@@ -3624,7 +3624,24 @@
         "value": 0.4
       },
       "fallback": "progress",
-      "contentHash": "4a38aca89f6b9ab6"
+      "encodings": [
+        {
+          "channel": "Slop level",
+          "field": "value",
+          "meaning": "How far along the job is: an empty vat at the start, full at the end."
+        },
+        {
+          "channel": "Its own loop",
+          "field": "value",
+          "meaning": "While the value is null the loader plays its own loop, which means the job is running but cannot tell how far along it is; it shows no amount."
+        },
+        {
+          "channel": "Bubbles, lobes and drips",
+          "meaning": "The bubbling, the bobbing lobes and the nozzle dripping into the puddle are motion only; read the level of the slop.",
+          "decoration": true
+        }
+      ],
+      "contentHash": "6946757749c8ef05"
     },
     "uiBindings": {
       "props": {},
@@ -3813,7 +3830,24 @@
         "value": null
       },
       "fallback": "progress",
-      "contentHash": "d554465d0d0bad86"
+      "encodings": [
+        {
+          "channel": "Glowing front",
+          "field": "value",
+          "meaning": "How far along the job is: the front sweeps across the card from one side to the other."
+        },
+        {
+          "channel": "Its own loop",
+          "field": "value",
+          "meaning": "While the value is null the loader plays its own loop, which means the job is running but cannot tell how far along it is; it shows no amount."
+        },
+        {
+          "channel": "Brewing field",
+          "meaning": "The soft field's colours and motion behind the front are style only.",
+          "decoration": true
+        }
+      ],
+      "contentHash": "825d5ee1cf629f2e"
     },
     "uiBindings": {
       "props": {},
