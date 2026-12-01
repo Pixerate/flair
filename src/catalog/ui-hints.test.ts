@@ -146,6 +146,32 @@ describe("uiFallback", () => {
   });
 });
 
+describe("encodings", () => {
+  it("say how to read every effect with a fallback: data channels name a prop, decoration names none", () => {
+    const withFallback = ids.filter((id) => UI_HINTS[id]!.ui.fallback);
+    expect(withFallback.sort()).toEqual(["flame-loader", "gauge", "generating-field", "liquid-loader", "slop-vat"]);
+    for (const id of withFallback) {
+      const { encodings, contract } = UI_HINTS[id]!.ui;
+      const props = Object.keys((contract?.props?.properties ?? {}) as object);
+      expect(encodings?.some((e) => !e.decoration), id).toBe(true);
+      expect(encodings?.some((e) => e.decoration), id).toBe(true);
+      for (const e of encodings!) {
+        expect(e.decoration ? e.field : props.includes(e.field!), `${id} · ${e.channel}`).toBe(e.decoration ? undefined : true);
+        expect(e.meaning, `${id} · ${e.channel}`).toMatch(/\.$/);
+      }
+    }
+    // The pilot's baseline types implement types that already say how to read them.
+    expect(UI_HINTS["toggle-switch"]!.ui.encodings).toBeUndefined();
+    expect(UI_HINTS["progress-bar"]!.ui.encodings).toBeUndefined();
+  });
+
+  it("read the gauge's needle as its value and its coloured bands as decoration", () => {
+    const encodings = UI_HINTS.gauge!.ui.encodings!;
+    expect(encodings[0]).toMatchObject({ channel: "Needle angle", field: "value" });
+    expect(encodings.find((e) => e.channel.includes("bands"))?.decoration).toBe(true);
+  });
+});
+
 describe("content hashes", () => {
   it("are 16 hex digits, one per effect, the same each time and the same in the lazy catalog", () => {
     const hashes = ids.map((id) => effectMeta(vector(id)).ui!.contentHash!);
