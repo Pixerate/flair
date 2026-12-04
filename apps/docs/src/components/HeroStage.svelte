@@ -231,7 +231,7 @@
     <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
       <button
         on:click={copyInstall}
-        class="glass group inline-flex items-center gap-3 rounded-full py-2.5 pl-5 pr-3 font-mono text-sm text-ink transition hover:bg-[var(--flair-glass-hover)]"
+        class="pressable glass group inline-flex items-center gap-3 rounded-full py-2.5 pl-5 pr-3 font-mono text-sm text-ink hover:bg-[var(--flair-glass-hover)]"
         aria-label="Copy the install command"
       >
         <span class="text-faint">$</span>
@@ -242,18 +242,18 @@
         </span>
         <span class="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>
       </button>
-      <a href="#effects" class="rounded-full bg-[var(--flair-ink)] px-5 py-2.5 text-sm font-medium text-[var(--flair-page)] no-underline transition hover:opacity-90">Browse effects</a>
-      <a href="/getting-started/introduction/" class="rounded-full px-4 py-2.5 text-sm font-medium text-muted no-underline transition hover:text-[var(--flair-ink)]">Docs →</a>
+      <a href="#effects" class="pressable rounded-full bg-[var(--flair-ink)] px-5 py-2.5 text-sm font-medium text-[var(--flair-page)] no-underline hover:opacity-90">Browse effects</a>
+      <a href="/getting-started/introduction/" class="pressable rounded-full px-4 py-2.5 text-sm font-medium text-muted no-underline hover:text-[var(--flair-ink)]">Docs →</a>
     </div>
 
     <!-- What is playing behind the title, and a way to step through. -->
     {#if webgl}
-      <div class="glass mt-12 flex items-center gap-1 whitespace-nowrap rounded-full p-1 text-xs">
+      <div class="pressable-each glass mt-12 flex items-center gap-1 whitespace-nowrap rounded-full p-1 text-xs">
         <button class="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-[var(--flair-glass-hover)] hover:text-[var(--flair-ink)]" aria-label="Previous background" on:click={() => show(index - 1, true)}>‹</button>
         <a href={`#effect/${scene.id}`} class="px-2 text-ink no-underline hover:opacity-80">{sceneName}</a>
         <div class="flex gap-1 px-1" aria-hidden="true">
           {#each SCENES as s, i (s.id)}
-            <span class="h-1 rounded-full bg-[var(--flair-ink)] transition-all duration-500 {i === index ? 'w-4 opacity-80' : 'w-1 opacity-30'}"></span>
+            <span class="h-1.5 w-1.5 rounded-full bg-[var(--flair-ink)] transition-[transform,opacity] duration-200 [transition-timing-function:var(--ease-out)] motion-reduce:transition-opacity {i === index ? 'scale-100 opacity-85' : 'scale-[0.67] opacity-30'}"></span>
           {/each}
         </div>
         <button class="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-[var(--flair-glass-hover)] hover:text-[var(--flair-ink)]" aria-label="Next background" on:click={() => show(index + 1, true)}>›</button>

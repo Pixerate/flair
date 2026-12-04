@@ -192,7 +192,7 @@
       }}
       on:dragleave={() => (dragging = false)}
       on:drop={onDrop}
-      class="relative aspect-video overflow-hidden rounded-2xl transition-colors {dragging ? 'ring-2 ring-[var(--flair-ink)]' : ''} {treatment ? (darkPage ? 'bg-[#111827] text-[#e5e7eb]' : 'bg-[#fbfaf7] text-[#1f2937]') : lightGround ? 'bg-[#f1f1f5]' : 'bg-[#0d0d14]'}">
+      class="relative aspect-video overflow-hidden rounded-2xl {dragging ? 'ring-2 ring-[var(--flair-ink)]' : ''} {treatment ? (darkPage ? 'bg-[#111827] text-[#e5e7eb]' : 'bg-[#fbfaf7] text-[#1f2937]') : lightGround ? 'bg-[#f1f1f5]' : 'bg-[#0d0d14]'}">
       {#if isOverlay}
         <img src={SAMPLE_IMAGES.city} alt="" class="absolute inset-0 h-full w-full object-cover" />
       {/if}
@@ -233,7 +233,7 @@
           <button
             on:click={() => requestClose(() => dispatch("tag", tag))}
             title="Effects tagged {tag}"
-            class="rounded-md px-1.5 py-0.5 text-xs text-faint transition hover:bg-[var(--flair-glass-hover)] hover:text-ink"
+            class="pressable rounded-md px-1.5 py-0.5 text-xs text-faint hover:bg-[var(--flair-glass-hover)] hover:text-ink"
           >
             #{tag}
           </button>
@@ -246,7 +246,7 @@
             <button
               on:click={() => choose(name)}
               aria-pressed={preset === name}
-              class="rounded-full border px-3 py-1 text-xs transition {preset === name
+              class="pressable rounded-full border px-3 py-1 text-xs {preset === name
                 ? 'border-transparent bg-[var(--flair-ink)] text-[var(--flair-page)]'
                 : 'border-[var(--flair-line)] text-muted hover:border-[var(--flair-line-strong)] hover:text-ink'}"
             >

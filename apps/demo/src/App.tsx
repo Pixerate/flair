@@ -49,7 +49,7 @@ export function App() {
       <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-4 flex flex-wrap items-center gap-x-6 gap-y-3">
           <a href="#/gallery" className="flex items-center gap-3">
-            <span className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 via-fuchsia-500 to-rose-500 bg-[length:200%_200%] animate-gradient grid place-items-center font-bold text-white">
+            <span className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 via-fuchsia-500 to-rose-500 grid place-items-center font-bold text-white">
               F
             </span>
             <span className="font-semibold tracking-tight">
@@ -61,7 +61,7 @@ export function App() {
               <button
                 key={t.id}
                 onClick={() => go(t.id)}
-                className={`px-3 py-1.5 rounded-md text-sm transition ${
+                className={`btn-press px-3 py-1.5 rounded-md text-sm ${
                   tab === t.id ? "bg-slate-700 text-white shadow" : "text-slate-400 hover:text-slate-100"
                 }`}
                 aria-current={tab === t.id ? "page" : undefined}

@@ -47,4 +47,32 @@ describe("the standalone scene page's script", () => {
     expect(SCENE_RUNTIME).not.toContain("meta.generated");
     expect(SCENE_RUNTIME).not.toContain("loadEffect");
   });
+
+  it("moves the progress bar with a transform, not a width", async () => {
+    const { SCENE_RUNTIME } = await import("./runtime.generated.js");
+    expect(SCENE_RUNTIME).toMatch(/\.style\.transform=`scaleX\(\$\{Math\.min\(1,Math\.max\(0,/);
+    expect(SCENE_RUNTIME).not.toMatch(/\.style\.width=`\$\{[^`]*\*100\}%`/);
+  });
+});
+
+describe("the standalone scene page's controls", () => {
+  const page = async () => {
+    const { standaloneSceneHtml } = await import("./standalone.js");
+    return standaloneSceneHtml({ name: "controls", shots: [{ hold: 500 }] });
+  };
+
+  it("scales the timeline's progress on the compositor, clipped to the track", async () => {
+    const html = await page();
+    expect(html).toMatch(/\.timeline \{[^}]*overflow: hidden;/);
+    expect(html).toMatch(/\.timeline-progress \{[^}]*transform-origin: 0 50%;[^}]*transform: scaleX\(0\);/);
+    expect(html).not.toMatch(/\.timeline-progress \{[^}]*width:/);
+  });
+
+  it("hovers only for a fine pointer, presses with a small scale, and keeps still for reduced motion", async () => {
+    const html = await page();
+    expect(html).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.btn:hover/);
+    expect(html.split(".btn:hover").length).toBe(2);
+    expect(html).toContain(".btn:active { transform: scale(0.97); }");
+    expect(html).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.btn:active \{ transform: none; \}/);
+  });
 });

@@ -96,25 +96,34 @@ export async function standaloneSceneHtml(scene: Scene, options: StandaloneScene
       cursor: pointer;
       font-size: 0.9rem;
       font-weight: 500;
-      transition: background 0.15s;
+      touch-action: manipulation;
+      transition: background-color 150ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
     }
-    .btn:hover { background: rgba(255, 255, 255, 0.25); }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { background: rgba(255, 255, 255, 0.25); }
+    }
+    .btn:active { transform: scale(0.97); }
     .timeline {
       flex: 1;
       height: 6px;
       background: rgba(255, 255, 255, 0.2);
       border-radius: 3px;
+      overflow: hidden;
       cursor: pointer;
       position: relative;
     }
+    /* Scaled, not resized, as the scene plays: it moves on the compositor without a layout each frame. */
     .timeline-progress {
       position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
+      inset: 0;
       background: #3b82f6;
-      border-radius: 3px;
-      width: 0%;
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      will-change: transform;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: background-color 150ms ease; }
+      .btn:active { transform: none; }
     }
     .shot-badge {
       font-size: 0.85rem;
