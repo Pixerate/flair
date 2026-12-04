@@ -38,14 +38,16 @@ const version = packageJson.version;
     border: 1px solid var(--flair-line);
     color: var(--flair-muted);
     text-decoration: none;
-    transition: all 0.15s ease;
+    transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
     white-space: nowrap;
     user-select: none;
   }
 
-  .flair-version:hover {
-    color: var(--flair-ink);
-    border-color: var(--flair-line-strong);
-    background: var(--flair-glass-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .flair-version:hover {
+      color: var(--flair-ink);
+      border-color: var(--flair-line-strong);
+      background: var(--flair-glass-hover);
+    }
   }
 </style>

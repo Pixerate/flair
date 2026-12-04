@@ -127,7 +127,7 @@ function SoundPicker({ renderer }: { renderer: ShaderRenderer | undefined }) {
       <span className="text-slate-400">Sound</span>
       <div className="flex gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1">
         {options.map(([id, label]) => (
-          <button key={id} onClick={() => void pick(id)} className={`rounded-md px-2.5 py-1 ${sound === id ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-100"}`} aria-pressed={sound === id}>
+          <button key={id} onClick={() => void pick(id)} className={`btn-press rounded-md px-2.5 py-1 ${sound === id ? "bg-slate-700 text-white" : "text-slate-400 hover:text-slate-100"}`} aria-pressed={sound === id}>
             {label}
           </button>
         ))}
@@ -242,7 +242,7 @@ function SourceEditor({ editor, source, errors }: { editor: EffectEditor; source
       <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-2 text-sm">
         <span className="font-medium">Source</span>
         <span className="text-slate-500">GLSL ES 3.00 · controls are uniforms marked // @control</span>
-        <button onClick={apply} disabled={!dirty} className="ml-auto rounded-md bg-violet-600 px-3 py-1 text-white disabled:opacity-40 hover:bg-violet-500">
+        <button onClick={apply} disabled={!dirty} className="btn-press ml-auto rounded-md bg-violet-600 px-3 py-1 text-white disabled:opacity-40 hover:bg-violet-500">
           Compile <kbd className="text-xs opacity-70">⌘↵</kbd>
         </button>
       </div>
@@ -321,10 +321,10 @@ export function EditorTab({ editor }: { editor: EffectEditor }) {
             ))}
           </select>
           <div className="ml-auto flex gap-1.5 text-sm">
-            <button onClick={() => editor.undo()} disabled={!state.history.canUndo} className="rounded-md border border-slate-700 px-2.5 py-1 disabled:opacity-40 hover:bg-slate-800" title={state.history.undoName}>
+            <button onClick={() => editor.undo()} disabled={!state.history.canUndo} className="btn-press rounded-md border border-slate-700 px-2.5 py-1 disabled:opacity-40 hover:bg-slate-800" title={state.history.undoName}>
               Undo
             </button>
-            <button onClick={() => editor.redo()} disabled={!state.history.canRedo} className="rounded-md border border-slate-700 px-2.5 py-1 disabled:opacity-40 hover:bg-slate-800" title={state.history.redoName}>
+            <button onClick={() => editor.redo()} disabled={!state.history.canRedo} className="btn-press rounded-md border border-slate-700 px-2.5 py-1 disabled:opacity-40 hover:bg-slate-800" title={state.history.redoName}>
               Redo
             </button>
           </div>
@@ -356,7 +356,7 @@ export function EditorTab({ editor }: { editor: EffectEditor }) {
           <h2 className="mb-2 text-sm font-medium text-slate-300">Presets</h2>
           <div className="flex flex-wrap gap-1.5">
             {doc.presets.map((p) => (
-              <button key={p.name} onClick={() => editor.applyPreset(p.name)} className="rounded-full border border-slate-700 px-3 py-1 text-sm hover:border-violet-500">
+              <button key={p.name} onClick={() => editor.applyPreset(p.name)} className="btn-press rounded-full border border-slate-700 px-3 py-1 text-sm hover:border-violet-500">
                 {p.name}
               </button>
             ))}
@@ -365,7 +365,7 @@ export function EditorTab({ editor }: { editor: EffectEditor }) {
                 const name = prompt("Preset name");
                 if (name) editor.savePreset(name);
               }}
-              className="rounded-full border border-dashed border-slate-600 px-3 py-1 text-sm text-slate-400 hover:text-slate-100"
+              className="btn-press rounded-full border border-dashed border-slate-600 px-3 py-1 text-sm text-slate-400 hover:text-slate-100"
             >
               + Save current
             </button>
@@ -375,10 +375,10 @@ export function EditorTab({ editor }: { editor: EffectEditor }) {
         <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
           <div className="mb-3 flex items-center gap-2">
             <h2 className="text-sm font-medium text-slate-300">Controls</h2>
-            <button onClick={() => editor.randomize()} className="ml-auto rounded-md border border-slate-700 px-2 py-0.5 text-xs hover:bg-slate-800">
+            <button onClick={() => editor.randomize()} className="btn-press ml-auto rounded-md border border-slate-700 px-2 py-0.5 text-xs hover:bg-slate-800">
               Randomize
             </button>
-            <button onClick={() => editor.resetValues()} className="rounded-md border border-slate-700 px-2 py-0.5 text-xs hover:bg-slate-800">
+            <button onClick={() => editor.resetValues()} className="btn-press rounded-md border border-slate-700 px-2 py-0.5 text-xs hover:bg-slate-800">
               Reset
             </button>
           </div>
@@ -388,11 +388,11 @@ export function EditorTab({ editor }: { editor: EffectEditor }) {
         <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2">
           <h2 className="text-sm font-medium text-slate-300">Export</h2>
           <div className="flex flex-wrap gap-1.5 text-sm">
-            <button onClick={() => download(`${doc.basedOn ?? "effect"}.flair.json`, JSON.stringify(doc, null, 2), "application/json")} className="rounded-md border border-slate-700 px-2.5 py-1 hover:bg-slate-800">
+            <button onClick={() => download(`${doc.basedOn ?? "effect"}.flair.json`, JSON.stringify(doc, null, 2), "application/json")} className="btn-press rounded-md border border-slate-700 px-2.5 py-1 hover:bg-slate-800">
               Document JSON
             </button>
             {kind === "shader" && (
-              <button onClick={exportHtml} className="rounded-md border border-slate-700 px-2.5 py-1 hover:bg-slate-800">
+              <button onClick={exportHtml} className="btn-press rounded-md border border-slate-700 px-2.5 py-1 hover:bg-slate-800">
                 Standalone HTML
               </button>
             )}

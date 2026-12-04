@@ -126,9 +126,9 @@ describe("uiFallback", () => {
     for (const id of ["liquid-loader", "flame-loader", "generating-field", "slop-vat"]) {
       const loader = getEffect(id)!;
       expect(UI_HINTS[id]!.ui.fallback).toBe("progress");
-      expect(uiFallback(loader, { value: 0.6 })).toEqual({ implements: "progress", props: { value: 60 } });
-      expect(uiFallback(loader, { value: null })).toEqual({ implements: "spinner", props: {} });
-      expect(uiFallback(loader, {})).toEqual({ implements: "spinner", props: {} });
+      expect(uiFallback(loader, { value: 0.6 })).toEqual({ implements: "progress", props: { value: 60, label: "Loading" } });
+      expect(uiFallback(loader, { value: null })).toEqual({ implements: "spinner", props: { label: "Loading" } });
+      expect(uiFallback(loader, {})).toEqual({ implements: "spinner", props: { label: "Loading" } });
       for (const value of [0.6, null]) {
         const out = uiFallback(loader, { value })!;
         expect(validFallback(out), JSON.stringify(validFallback.errors)).toBe(true);
@@ -143,6 +143,32 @@ describe("uiFallback", () => {
     expect(uiFallback(vector("toggle-switch"), { checked: true })).toBeUndefined();
     expect(() => uiFallback(vector("gauge"), { value: "72" })).toThrow(/"gauge"'s "value" must be a number/);
     expect(() => uiFallback(getEffect("aurora")!, {})).toThrow(/not offered as a UI component/);
+  });
+});
+
+describe("encodings", () => {
+  it("say how to read every effect with a fallback: data channels name a prop, decoration names none", () => {
+    const withFallback = ids.filter((id) => UI_HINTS[id]!.ui.fallback);
+    expect(withFallback.sort()).toEqual(["flame-loader", "gauge", "generating-field", "liquid-loader", "slop-vat"]);
+    for (const id of withFallback) {
+      const { encodings, contract } = UI_HINTS[id]!.ui;
+      const props = Object.keys((contract?.props?.properties ?? {}) as object);
+      expect(encodings?.some((e) => !e.decoration), id).toBe(true);
+      expect(encodings?.some((e) => e.decoration), id).toBe(true);
+      for (const e of encodings!) {
+        expect(e.decoration ? e.field : props.includes(e.field!), `${id} · ${e.channel}`).toBe(e.decoration ? undefined : true);
+        expect(e.meaning, `${id} · ${e.channel}`).toMatch(/\.$/);
+      }
+    }
+    // The pilot's baseline types implement types that already say how to read them.
+    expect(UI_HINTS["toggle-switch"]!.ui.encodings).toBeUndefined();
+    expect(UI_HINTS["progress-bar"]!.ui.encodings).toBeUndefined();
+  });
+
+  it("read the gauge's needle as its value and its coloured bands as decoration", () => {
+    const encodings = UI_HINTS.gauge!.ui.encodings!;
+    expect(encodings[0]).toMatchObject({ channel: "Needle angle", field: "value" });
+    expect(encodings.find((e) => e.channel.includes("bands"))?.decoration).toBe(true);
   });
 });
 

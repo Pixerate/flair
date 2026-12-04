@@ -110,6 +110,22 @@ export interface UiComponentContract {
   sizing?: UiSizing;
 }
 
+/**
+ * How to read one part of a data visual or paradigm (`UiEncoding`, Pixerate/schemas#104): a visual
+ * `channel` and the data `field` it shows, or `decoration: true` (and no field) for a part that
+ * shows no data, so readers know not to read it as data.
+ */
+export interface UiEncoding {
+  /** The channel as a reader sees it, e.g. "Needle angle". */
+  channel: string;
+  /** The data it shows, as a path into the props, e.g. `value`; absent for decoration. */
+  field?: string;
+  /** What it means, in a sentence. */
+  meaning: string;
+  /** True when it shows no data (style or motion only). */
+  decoration?: boolean;
+}
+
 /** What a provider attaches to an item it offers as a UI component (`UiDescriptor`). */
 export interface UiDescriptor {
   /** The component type id it implements, e.g. `switch`, or a new type such as `gauge`. */
@@ -125,6 +141,8 @@ export interface UiDescriptor {
   example?: { [key: string]: JsonValue };
   /** The baseline type {@link uiFallback} renders it as where it can't run, e.g. `progress` (schemas 2.6.0). */
   fallback?: string;
+  /** What each visual channel shows, and which parts are decoration, in reading order (schemas `UiEncoding`). */
+  encodings?: UiEncoding[];
   /** Changes whenever the item's output changes, so a sync can tell. */
   contentHash?: string;
 }
@@ -203,13 +221,18 @@ function gaugeAsProgress(props: Readonly<Record<string, JsonValue>>): UiFallback
 /**
  * A loader as the baseline `progress`, its `value` (0–1) as a percent; while
  * the job cannot tell how far along it is (`null` or no value), the baseline
- * `spinner` instead.
+ * `spinner` instead. Both are labelled "Loading": a loader is named by its
+ * host's `aria-label`, which is not in its data, and the baseline types take
+ * their accessible name from `label`, so without one they would have none.
  */
 function loaderAsProgress(props: Readonly<Record<string, JsonValue>>): UiFallback {
   const value = props.value;
-  if (typeof value !== "number") return { implements: "spinner", props: {} };
-  return { implements: "progress", props: { value: Math.round(value * 10000) / 100 } };
+  if (typeof value !== "number") return { implements: "spinner", props: { label: LOADING } };
+  return { implements: "progress", props: { value: Math.round(value * 10000) / 100, label: LOADING } };
 }
+
+/** A loader fallback's accessible name. */
+const LOADING = "Loading";
 
 /** Where Flair renders vector components: its React and Svelte wrappers, and any page with `mountEffect`. */
 const WEB: UiPlatformTarget[] = ["react", "svelte", "html-page"];
@@ -219,7 +242,7 @@ const WEB: UiPlatformTarget[] = ["react", "svelte", "html-page"];
  * `null` while it cannot tell (the loader then plays its own loop), shown as
  * a progress bar to assistive tech and named by `aria-label`.
  */
-function loaderUi(colorRoles: string[], example: number | null, platforms: UiPlatformTarget[] = WEB): Omit<UiDescriptor, "contentHash"> {
+function loaderUi(colorRoles: string[], example: number | null, reading: LoaderReading, platforms: UiPlatformTarget[] = WEB): Omit<UiDescriptor, "contentHash"> {
   return {
     implements: "loader",
     group: "paradigm",
@@ -246,7 +269,20 @@ function loaderUi(colorRoles: string[], example: number | null, platforms: UiPla
     platforms,
     example: { value: example },
     fallback: "progress",
+    encodings: [
+      { channel: reading.channel, field: "value", meaning: reading.meaning },
+      { channel: "Its own loop", field: "value", meaning: "While the value is null the loader plays its own loop, which means the job is running but cannot tell how far along it is; it shows no amount." },
+      { channel: reading.decorationChannel, meaning: reading.decoration, decoration: true },
+    ],
   };
+}
+
+/** How one loader shows its `value`, and the motion that is only style, for its {@link UiEncoding}s. */
+interface LoaderReading {
+  channel: string;
+  meaning: string;
+  decorationChannel: string;
+  decoration: string;
 }
 
 /** Every catalog effect offered as a UI component, by id. */
@@ -330,6 +366,14 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
       platforms: WEB,
       example: { value: 72, max: 100, unit: "%", label: "Performance" },
       fallback: "progress",
+      encodings: [
+        { channel: "Needle angle", field: "value", meaning: "How far the reading is along the scale: 0 on the left, the scale's maximum on the right." },
+        { channel: "Number on the right", field: "max", meaning: "The scale's maximum (100 when not given)." },
+        { channel: "Reading under the dial", field: "value", meaning: "The value written out, with its unit." },
+        { channel: "Caption", field: "label", meaning: "What the gauge measures." },
+        { channel: "Green, amber and red bands", meaning: "Fixed shares of the scale (amber from 60%, red from 85%), not limits from the data; a reading in the red is not a judgement unless the scale was chosen to make it one.", decoration: true },
+        { channel: "Needle sweep and count-up", meaning: "The needle swings past the value and settles, and the reading counts up; only where they come to rest shows the value.", decoration: true },
+      ],
     },
     bindings: {
       props: { value: "value", max: "max", unit: "unit", label: "label" },
@@ -338,22 +382,42 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
     fallback: gaugeAsProgress,
   },
   "liquid-loader": {
-    ui: loaderUi(["accent", "track-off", "border"], 0.6),
+    ui: loaderUi(["accent", "track-off", "border"], 0.6, {
+      channel: "Liquid level",
+      meaning: "How far along the job is: empty at the bottom of the glass, full at the top.",
+      decorationChannel: "Waves and bubbles",
+      decoration: "The waves rolling across the surface and the rising bubbles are motion only; read the level where the surface settles.",
+    }),
     bindings: { props: {}, colors: { accent: "uLiquid", "track-off": "uBack", border: "uGlass" }, progress: { control: "uProgress", animate: "uAnimate" } },
     fallback: loaderAsProgress,
   },
   "flame-loader": {
-    ui: loaderUi(["track-off"], 0.65),
+    ui: loaderUi(["track-off"], 0.65, {
+      channel: "Burnt length",
+      meaning: "How far along the job is: the bar burns from the left, and the leading edge is where it has got to.",
+      decorationChannel: "Flames and sparks",
+      decoration: "The flames' height, the glow and the flying sparks are motion only; read where the burning edge is.",
+    }),
     bindings: { props: {}, colors: { "track-off": "uTrack" }, progress: { control: "uProgress", animate: "uAnimate" } },
     fallback: loaderAsProgress,
   },
   "generating-field": {
-    ui: loaderUi(["accent", "accent-ink", "focus"], null),
+    ui: loaderUi(["accent", "accent-ink", "focus"], null, {
+      channel: "Glowing front",
+      meaning: "How far along the job is: the front sweeps across the card from one side to the other.",
+      decorationChannel: "Brewing field",
+      decoration: "The soft field's colours and motion behind the front are style only.",
+    }),
     bindings: { props: {}, colors: { accent: "uColorA", "accent-ink": "uColorB", focus: "uColorC" }, progress: { control: "uProgress", animate: "uAnimate" } },
     fallback: loaderAsProgress,
   },
   "slop-vat": {
-    ui: loaderUi(["accent", "surface", "ink"], 0.4),
+    ui: loaderUi(["accent", "surface", "ink"], 0.4, {
+      channel: "Slop level",
+      meaning: "How far along the job is: an empty vat at the start, full at the end.",
+      decorationChannel: "Bubbles, lobes and drips",
+      decoration: "The bubbling, the bobbing lobes and the nozzle dripping into the puddle are motion only; read the level of the slop.",
+    }),
     bindings: { props: {}, colors: { accent: "slop", surface: "vat", ink: "inkColor" }, progress: { control: "level", animate: "animate" } },
     fallback: loaderAsProgress,
   },

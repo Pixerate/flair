@@ -88,11 +88,11 @@ const result = await callTool(tools, call.name, call.input);`}</code>
                 setArgs(input);
                 await run("run_commands", input);
               }}
-              className="ml-auto rounded-md bg-violet-600 px-3 py-1 text-sm hover:bg-violet-500"
+              className="btn-press ml-auto rounded-md bg-violet-600 px-3 py-1 text-sm hover:bg-violet-500"
             >
               Run a sample agent plan
             </button>
-            <button onClick={onShow} className="rounded-md border border-slate-700 px-3 py-1 text-sm hover:bg-slate-800">
+            <button onClick={onShow} className="btn-press rounded-md border border-slate-700 px-3 py-1 text-sm hover:bg-slate-800">
               See it in the editor
             </button>
           </div>
@@ -110,7 +110,7 @@ const result = await callTool(tools, call.name, call.input);`}</code>
             className="block h-48 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 font-mono text-xs"
             aria-label="Tool arguments (JSON)"
           />
-          <button onClick={() => run(tool, args)} className="rounded-md border border-slate-600 px-3 py-1 text-sm hover:bg-slate-800">
+          <button onClick={() => run(tool, args)} className="btn-press rounded-md border border-slate-600 px-3 py-1 text-sm hover:bg-slate-800">
             Call {tool}
           </button>
           <div className="space-y-2 max-h-96 overflow-auto">

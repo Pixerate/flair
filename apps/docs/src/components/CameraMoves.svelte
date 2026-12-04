@@ -91,7 +91,14 @@
   let started = 0;
   let resize: ResizeObserver | null = null;
   let visibility: IntersectionObserver | null = null;
+  let motion: MediaQueryList | null = null;
+  /** With reduced motion the board holds the first shot, settled, and nothing plays. */
+  let reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** The blur last written, so a hold does not rewrite the filter every frame. */
+  let lastBlur = "0 0";
   const filterId = `camera-blur-${Math.random().toString(36).slice(2, 8)}`;
+  /** Blur past about 20 px reads as a smear rather than motion. */
+  const MAX_BLUR = 18;
 
   $: move = MOVES[selected]!;
   $: stage = sceneStage(move.scene);
@@ -100,35 +107,56 @@
   $: entry = track[shot] ?? track[0]!;
   $: shots = JSON.stringify(move.scene.shots.map(({ title, camera }) => ({ title, camera })), null, 1);
   $: (selected, (started = performance.now()), (shot = 0));
-  $: mountGraph(graphEl);
+  $: mountGraph(graphEl, reduced);
+  // Held still, the board redraws when the tab or its size changes.
+  $: if (reduced && visible && contentEl) render(track[0]!.moveMs, track, stage, width);
 
-  /** The flow-network effect, playing inside the graph card. */
-  function mountGraph(host: HTMLDivElement | null) {
+  /** The flow-network effect, playing inside the graph card (resting at its end with reduced motion). */
+  function mountGraph(host: HTMLDivElement | null, still: boolean) {
     graph?.dispose();
     graph = null;
     const effect = getEffect("flow-network");
     if (!host || effect?.kind !== "vector") return;
-    graph = new SvgPlayer(host, renderVectorEffect(effect, effectDefaults(effect)), { hold: effect.hold, pauseWhenHidden: true });
+    graph = new SvgPlayer(host, renderVectorEffect(effect, effectDefaults(effect)), { hold: effect.hold, pauseWhenHidden: true, autoplay: !still });
+    if (still) graph.settle();
   }
 
   /**
-   * Plays the camera on the DOM board: `cameraAt` gives the view at a time,
+   * Shows the camera at `t` ms on the DOM board: `cameraAt` gives the view,
    * which becomes the board's zoom and scroll, `cameraTransform` (its 3D
    * angle) and `cameraBlur` (an SVG blur that streaks along a pan).
    */
-  function draw(now: number) {
-    const t = (now - started) % total;
+  function render(t: number, track: ReturnType<typeof cameraTrack>, stage: ReturnType<typeof sceneStage>, width: number) {
     const at = [...track].reverse().find((e) => e.startMs <= t) ?? track[0]!;
     const view = cameraAt(at, t - at.startMs, stage);
     const k = width / stage.width;
     contentEl.style.transform = `scale(${k * view.zoom}) translate(${view.scrollX}px, ${view.scrollY}px)`;
     boardEl.style.transform = cameraTransform(view, stage, width);
-    const [sx, sy] = cameraBlur(view, stage, width);
-    blurEl.setAttribute("stdDeviation", `${sx} ${sy}`);
-    boardEl.style.filter = sx > 0 ? `url(#${filterId})` : "none";
+    const [bx, by] = cameraBlur(view, stage, width);
+    const sx = Math.min(MAX_BLUR, bx);
+    const sy = Math.min(MAX_BLUR, by);
+    const blurring = sx > 0 || sy > 0;
+    const nextBlur = `${sx} ${sy}`;
+    if (blurring && nextBlur !== lastBlur) blurEl.setAttribute("stdDeviation", (lastBlur = nextBlur));
+    boardEl.style.filter = blurring ? `url(#${filterId})` : "none";
     if (shot !== at.index) shot = at.index;
+  }
+
+  function draw(now: number) {
+    render((now - started) % total, track, stage, width);
     raf = requestAnimationFrame(draw);
   }
+
+  /** Plays while on screen and motion is not reduced. */
+  function sync() {
+    if (typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(raf);
+    raf = visible && !reduced ? requestAnimationFrame(draw) : 0;
+  }
+
+  const onMotionChange = () => {
+    reduced = Boolean(motion?.matches);
+    sync();
+  };
 
   onMount(() => {
     started = performance.now();
@@ -136,17 +164,19 @@
     width = frameEl.clientWidth;
     resize = new ResizeObserver(([e]) => e && (width = e.contentRect.width));
     resize.observe(frameEl);
-    // Only plays while on screen.
+    motion = matchMedia("(prefers-reduced-motion: reduce)");
+    motion.addEventListener("change", onMotionChange);
+    onMotionChange();
     visibility = new IntersectionObserver(([e]) => {
       visible = Boolean(e?.isIntersecting);
-      cancelAnimationFrame(raf);
-      raf = visible ? requestAnimationFrame(draw) : 0;
+      sync();
     });
     visibility.observe(frameEl);
   });
 
   onDestroy(() => {
     if (typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(raf);
+    motion?.removeEventListener("change", onMotionChange);
     resize?.disconnect();
     visibility?.disconnect();
     graph?.dispose();
@@ -164,7 +194,7 @@
         <button
           on:click={() => (selected = i)}
           aria-pressed={selected === i}
-          class="rounded-full px-3.5 py-1.5 text-xs transition {selected === i ? 'bg-[var(--flair-ink)] text-[var(--flair-page)]' : 'text-muted hover:text-[var(--flair-ink)]'}"
+          class="pressable rounded-full px-3.5 py-1.5 text-xs {selected === i ? 'bg-[var(--flair-ink)] text-[var(--flair-page)]' : 'text-muted hover:text-[var(--flair-ink)]'}"
         >
           {m.name}
         </button>

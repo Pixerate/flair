@@ -6,6 +6,10 @@
 const token = (name) => `rgb(var(--${name}-rgb) / <alpha-value>)`;
 
 export default {
+  // `hover:` styles only for a pointer that hovers, so a tap does not leave them stuck on a touch screen.
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}", "./node_modules/@pixerate/editor-react/dist/**/*.js"],
   theme: {
     extend: {
@@ -18,15 +22,6 @@ export default {
         muted: { DEFAULT: token("muted"), foreground: token("muted-foreground") },
         primary: { DEFAULT: token("primary"), foreground: token("primary-foreground") },
         destructive: { DEFAULT: token("destructive"), foreground: token("destructive-foreground") },
-      },
-      keyframes: {
-        gradient: {
-          "0%, 100%": { backgroundPosition: "0% 50%" },
-          "50%": { backgroundPosition: "100% 50%" },
-        },
-      },
-      animation: {
-        gradient: "gradient 6s ease infinite",
       },
     },
   },

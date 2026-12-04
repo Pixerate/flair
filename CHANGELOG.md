@@ -1,5 +1,23 @@
 # @pixerate/flair
 
+## 0.146.0
+
+### Minor Changes
+
+- 5b891c1: The gauge and the loaders say how to read them (Pixerate/surreal-ui#38): their UI descriptors have `encodings` (schemas `UiEncoding`, Pixerate/schemas#104). Each entry gives a visual channel and the prop it shows, such as the gauge's needle angle for `value` or a loader's level for `value`, or marks a part as `decoration` that shows no data, such as the gauge's coloured bands or a loader's waves, flames and drips. Their content hashes change.
+
+## 0.145.1
+
+### Patch Changes
+
+- 54c8b91: The loaders' fallbacks (`uiFallback`) now carry `label: "Loading"`, on both the `progress` and the `spinner` they give, so the baseline component they render as has an accessible name.
+
+## 0.145.0
+
+### Minor Changes
+
+- df2450a: New `pixel-speckles` overlay shader: faint, twinkling pixel squares (rounded squares, corners 28% of their side) scattered over a transparent background and tinted along a four-stop gradient, for decorating the empty space around a title. Spacing, density, size and opacity ranges, twinkle depth and speed, seed, gradient colours and corner roundness are controls, and up to four keep-clear rectangles (`uClear1`–`uClear4`, normalised x, y, width, height from the top left; zero-sized when unused) leave speckles out where a title or button sits. Light page (fainter and sparser) and Dark page presets use Swash's brand gradient. It loops every 30 s, rests on a still frame under reduced motion, and is compiled to Metal as `PixelSpeckles` in `FlairEffects`.
+
 ## 0.144.0
 
 ### Minor Changes

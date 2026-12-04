@@ -1,10 +1,10 @@
 ---
-// Fades `.reveal` sections up as they scroll into view (styles in custom.css).
+// Fades `.reveal` sections up as they scroll into view (styles in custom.css; with reduced motion they only fade).
 ---
 
 <script>
   const sections = document.querySelectorAll('.reveal');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+  if (!('IntersectionObserver' in window)) {
     sections.forEach((el) => el.classList.add('is-visible'));
   } else {
     const observer = new IntersectionObserver(
