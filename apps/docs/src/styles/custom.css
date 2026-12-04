@@ -218,9 +218,6 @@ h1#_top {
 
 /* Effect cards in the catalog: a border that brightens and a slight lift on hover. Their focus ring
    (a box-shadow) is never transitioned, so it shows at once, and no shadow is painted over live previews. */
-:root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
 .explorer-card {
   transition: border-color 150ms ease, transform 160ms var(--ease-out);
 }
