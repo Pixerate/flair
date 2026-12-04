@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
-  import { mountEffect, type MountedEffect } from "@pixerate/flair/embed";
-  import { effectDefaults, loadEffect, type EffectDefinition } from "@pixerate/flair/catalog";
-  import { getEffectMeta } from "@pixerate/flair/catalog/lazy";
+  // The lazy entries load only the effects the hero plays, not the whole catalog.
+  import { mountEffect, type MountedEffect } from "@pixerate/flair/embed/lazy";
+  import { getEffectMeta, loadEffect, type ShaderEffect } from "@pixerate/flair/catalog/lazy";
+  import { controlValue, parseControls } from "@pixerate/flair";
 
   type Theme = "dark" | "light";
 
@@ -16,20 +17,37 @@
   ];
   /** Ms each background plays before the next fades in. */
   const HOLD = 9000;
+  /** Crossfades: a quick one when someone steps, a slow glide when the hero moves on by itself. */
+  const MANUAL_FADE = { ms: 280, easing: "var(--ease-out)" };
+  const AMBIENT_FADE = { ms: 1400, easing: "ease-out" };
+  /** The most background renderers (WebGL contexts) alive at once, fading or waiting to. */
+  const MAX_LAYERS = 3;
 
-  const hosts: HTMLDivElement[] = [];
+  /** A background playing (or loading) in its own element on the stage; the last is on top. */
+  interface Layer {
+    el: HTMLDivElement;
+    mounted: MountedEffect;
+    effect: ShaderEffect;
+    scene: number;
+    /** Fading in or in; until then it is transparent, so it can go at any time. */
+    shown: boolean;
+    cleanup?: ReturnType<typeof setTimeout>;
+  }
+
+  let stage: HTMLDivElement;
   let titleHost: HTMLDivElement;
-  let layers: ({ mounted: MountedEffect; effect: EffectDefinition; scene: number } | null)[] = [null, null];
-  let front = 0;
+  let layers: Layer[] = [];
   let index = 0;
   /** Bumped by every change of background, so a slow load that was overtaken is dropped. */
   let request = 0;
   let title: MountedEffect | null = null;
-  let titleShown = false;
+  let titleState: "loading" | "ready" | "fallback" = "loading";
+  let destroyed = false;
   let webgl = true;
   let reducedMotion = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let copied = false;
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let theme: Theme = "dark";
   let themeWatch: MutationObserver | null = null;
 
@@ -42,38 +60,65 @@
   }
 
   /** A scene's control values for a theme: its preset for that theme over the effect's defaults. */
-  function valuesFor(effect: EffectDefinition, i: number, t: Theme) {
-    const preset = SCENES[i]![t];
-    return effectDefaults(effect, preset ? { preset } : {});
+  function valuesFor(effect: ShaderEffect, i: number, t: Theme) {
+    const name = SCENES[i]![t];
+    const preset = name ? effect.presets?.find((p) => p.name === name)?.values : undefined;
+    return Object.fromEntries(parseControls(effect.source).map((c) => [c.name, controlValue(c, preset)]));
   }
 
   function schedule() {
     clearTimeout(timer);
-    if (!reducedMotion) timer = setTimeout(() => show(index + 1), HOLD);
+    if (!reducedMotion) timer = setTimeout(() => show(index + 1, false), HOLD);
   }
 
-  async function show(next: number) {
+  function drop(layer: Layer) {
+    clearTimeout(layer.cleanup);
+    layer.mounted.dispose();
+    layer.el.remove();
+    layers = layers.filter((l) => l !== layer);
+  }
+
+  /**
+   * Moves to a background. The scene (its name and dot) changes at once, so quick
+   * steps all count; the picture follows once it has loaded, fading in over the one
+   * playing, which is let go only once it is covered.
+   */
+  async function show(next: number, manual: boolean) {
     const i = (next + SCENES.length) % SCENES.length;
     const mine = ++request;
-    const back = 1 - front;
+    index = i;
+    clearTimeout(timer);
+    // A background still loading for an earlier step is not on screen yet: let it go.
+    for (const layer of layers.filter((l) => !l.shown)) drop(layer);
     try {
       const effect = await loadEffect(SCENES[i]!.id);
-      if (mine !== request) return;
-      layers[back]?.mounted.dispose();
-      const mounted = mountEffect(hosts[back]!, effect, {
+      if (mine !== request || destroyed) return;
+      if (effect.kind !== "shader") throw new Error(`"${effect.id}" is not a shader effect.`);
+      const el = document.createElement("div");
+      el.className = "absolute inset-0";
+      el.style.opacity = "0";
+      stage.appendChild(el);
+      const mounted = await mountEffect(el, effect, {
         values: valuesFor(effect, i, theme),
         className: "absolute inset-0 h-full w-full",
       });
+      const layer: Layer = { el, mounted, effect, scene: i, shown: false };
+      layers = [...layers, layer];
+      if (mine !== request || destroyed) return drop(layer);
+      // Without WebGL2 the effect does not throw, it draws nothing: check, and fall back to the still.
+      if (!mounted.renderer?.supported || !mounted.renderer.status.ok) {
+        drop(layer);
+        throw new Error(mounted.renderer?.supported ? "The background shader could not start." : "No WebGL2.");
+      }
       // A full-screen background at device resolution costs a lot for little: one pixel per CSS pixel looks the same behind glass.
-      mounted.renderer?.setPixelRatio(1);
-      layers[back] = { mounted, effect, scene: i };
+      mounted.renderer.setPixelRatio(1);
+      // Keep the live renderers few when someone steps fast: the oldest is the most covered.
+      while (layers.length > MAX_LAYERS) drop(layers[0]!);
       await mounted.ready();
-      if (mine !== request) return;
-      hosts[back]!.style.opacity = "1";
-      hosts[front]!.style.opacity = "0";
-      front = back;
-      index = i;
+      if (mine !== request || destroyed) return drop(layer);
+      reveal(layer, manual);
     } catch (err) {
+      if (mine !== request || destroyed) return;
       webgl = false;
       console.warn("Flair hero: no WebGL2, showing the still fallback.", err);
       return;
@@ -81,18 +126,34 @@
     schedule();
   }
 
+  /** Fades a layer in over the others, then lets go of the ones it covers. */
+  function reveal(layer: Layer, manual: boolean) {
+    const fade = manual ? MANUAL_FADE : AMBIENT_FADE;
+    const ms = reducedMotion ? 0 : fade.ms;
+    layer.shown = true;
+    layer.el.style.transition = ms ? `opacity ${ms}ms ${fade.easing}` : "none";
+    // Commit the transparent start, so the change of opacity transitions.
+    void layer.el.offsetWidth;
+    layer.el.style.opacity = "1";
+    layer.cleanup = setTimeout(() => {
+      const at = layers.indexOf(layer);
+      if (at > 0) for (const old of layers.slice(0, at)) drop(old);
+    }, ms + 50);
+  }
+
   /** Repaints the playing backgrounds in the new theme's palette, in place. */
   function applyTheme(next: Theme) {
     if (next === theme) return;
     theme = next;
-    for (const layer of layers) layer?.mounted.setValues(valuesFor(layer.effect, layer.scene, theme));
+    for (const layer of layers) layer.mounted.setValues(valuesFor(layer.effect, layer.scene, theme));
   }
 
   async function copyInstall() {
     try {
       await navigator.clipboard.writeText("pnpm add @pixerate/flair");
       copied = true;
-      setTimeout(() => (copied = false), 1600);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => (copied = false), 1600);
     } catch {
       // Clipboard refused (an insecure origin, say): the command stays on screen to copy by hand.
     }
@@ -103,24 +164,39 @@
     theme = pageTheme();
     themeWatch = new MutationObserver(() => applyTheme(pageTheme()));
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    show(0);
-    loadEffect("iridescent-text")
-      .then(async (effect) => {
-        title = mountEffect(titleHost, effect, {
-          values: { uSize: 0.96, uHalo: 0.55 },
-          className: "absolute inset-0 h-full w-full",
-        });
-        await title.ready();
-        titleShown = true;
+    show(0, false);
+    mountEffect(titleHost, "iridescent-text", {
+      values: { uSize: 0.96, uHalo: 0.55 },
+      className: "absolute inset-0 h-full w-full",
+    })
+      .then(async (mounted) => {
+        if (destroyed) return mounted.dispose();
+        // Without WebGL2 (or when the shader cannot start) the effect draws nothing: show the plain word instead.
+        if (!mounted.renderer?.supported || !mounted.renderer.status.ok) {
+          mounted.dispose();
+          titleState = "fallback";
+          return;
+        }
+        title = mounted;
+        await mounted.ready();
+        if (!destroyed) titleState = "ready";
       })
-      .catch(() => (titleShown = false));
+      .catch(() => {
+        if (!destroyed) titleState = "fallback";
+      });
   });
 
   onDestroy(() => {
+    destroyed = true;
     clearTimeout(timer);
+    clearTimeout(copyTimer);
     themeWatch?.disconnect();
     request++;
-    for (const layer of layers) layer?.mounted.dispose();
+    for (const layer of layers) {
+      clearTimeout(layer.cleanup);
+      layer.mounted.dispose();
+    }
+    layers = [];
     title?.dispose();
   });
 </script>
@@ -128,9 +204,8 @@
 <section class="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-[var(--flair-page)] text-ink">
   <!-- Live backgrounds, crossfading. -->
   <div aria-hidden="true" class="absolute inset-0">
-    {#each [0, 1] as i}
-      <div bind:this={hosts[i]} class="absolute inset-0 opacity-0 transition-opacity duration-[1400ms] ease-out"></div>
-    {/each}
+    <!-- Each background mounts in its own layer here (see show), the newest on top. -->
+    <div bind:this={stage} class="absolute inset-0"></div>
     {#if !webgl}
       <div class="absolute inset-0 bg-[radial-gradient(60%_60%_at_30%_40%,rgba(176,76,255,0.35),transparent),radial-gradient(50%_50%_at_75%_60%,rgba(47,230,224,0.25),transparent)]"></div>
     {/if}
@@ -141,10 +216,14 @@
   </div>
 
   <div class="relative mx-auto flex min-h-[78vh] max-w-5xl flex-col items-center justify-center px-6 pb-24 pt-14 text-center">
-    <!-- The title is drawn live by the iridescent-text effect; the plain word shows until it is ready, or without WebGL2. -->
+    <!-- The title is drawn live by the iridescent-text effect and revealed once it has drawn. The plain word is
+         for screen readers meanwhile, and shows only without WebGL2 (or without JavaScript). -->
     <h1 class="relative m-0 aspect-[5/2] w-full max-w-[880px]">
-      <span class="iridescent-text absolute inset-0 grid place-items-center text-7xl font-black tracking-tight transition-opacity duration-700 md:text-9xl {titleShown ? 'opacity-0' : 'opacity-100'}">Flair</span>
-      <div bind:this={titleHost} aria-hidden="true" class="absolute inset-0 transition-opacity duration-700 {titleShown ? 'opacity-100' : 'opacity-0'}"></div>
+      <span class={titleState === "fallback" ? "iridescent-text absolute inset-0 grid place-items-center text-7xl font-black tracking-tight md:text-9xl" : "sr-only"}>Flair</span>
+      <noscript>
+        <span aria-hidden="true" class="iridescent-text absolute inset-0 grid place-items-center text-7xl font-black tracking-tight md:text-9xl">Flair</span>
+      </noscript>
+      <div bind:this={titleHost} aria-hidden="true" class="hero-title-stage absolute inset-0 {titleState === 'ready' ? 'is-ready' : ''}"></div>
     </h1>
 
     <p class="mt-2 max-w-xl text-lg text-muted md:text-xl">Visual effects and motion graphics for the web.</p>
@@ -157,13 +236,11 @@
       >
         <span class="text-faint">$</span>
         <span>pnpm add @pixerate/flair</span>
-        <span class="grid h-7 w-7 place-items-center rounded-full bg-[var(--flair-glass-hover)] text-muted transition group-hover:text-ink">
-          {#if copied}
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7" /></svg>
-          {:else}
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-          {/if}
+        <span class="copy-swap h-7 w-7 rounded-full bg-[var(--flair-glass-hover)] text-muted transition group-hover:text-ink" aria-hidden="true">
+          <svg data-active={String(copied)} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7" /></svg>
+          <svg data-active={String(!copied)} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
         </span>
+        <span class="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>
       </button>
       <a href="#effects" class="rounded-full bg-[var(--flair-ink)] px-5 py-2.5 text-sm font-medium text-[var(--flair-page)] no-underline transition hover:opacity-90">Browse effects</a>
       <a href="/getting-started/introduction/" class="rounded-full px-4 py-2.5 text-sm font-medium text-muted no-underline transition hover:text-[var(--flair-ink)]">Docs →</a>
@@ -172,14 +249,14 @@
     <!-- What is playing behind the title, and a way to step through. -->
     {#if webgl}
       <div class="glass mt-12 flex items-center gap-1 whitespace-nowrap rounded-full p-1 text-xs">
-        <button class="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-[var(--flair-glass-hover)] hover:text-[var(--flair-ink)]" aria-label="Previous background" on:click={() => show(index - 1)}>‹</button>
+        <button class="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-[var(--flair-glass-hover)] hover:text-[var(--flair-ink)]" aria-label="Previous background" on:click={() => show(index - 1, true)}>‹</button>
         <a href={`#effect/${scene.id}`} class="px-2 text-ink no-underline hover:opacity-80">{sceneName}</a>
         <div class="flex gap-1 px-1" aria-hidden="true">
           {#each SCENES as s, i (s.id)}
             <span class="h-1 rounded-full bg-[var(--flair-ink)] transition-all duration-500 {i === index ? 'w-4 opacity-80' : 'w-1 opacity-30'}"></span>
           {/each}
         </div>
-        <button class="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-[var(--flair-glass-hover)] hover:text-[var(--flair-ink)]" aria-label="Next background" on:click={() => show(index + 1)}>›</button>
+        <button class="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-[var(--flair-glass-hover)] hover:text-[var(--flair-ink)]" aria-label="Next background" on:click={() => show(index + 1, true)}>›</button>
       </div>
     {/if}
   </div>
