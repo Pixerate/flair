@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.146.2
+
+### Patch Changes
+
+- d93de6a: The SVG sanitiser (`parseSvg`, `svgFrameMarkup` and the standalone scene page) now drops SMIL `<animate>`, `<set>`, `<animateTransform>` and `<animateMotion>` elements that target `href`, `xlink:href`, `src` or an `on*` handler, which could otherwise rewrite a safe link to a `javascript:` URL while the picture plays. Harmless SMIL animations are kept.
+
 ## 0.146.1
 
 ### Patch Changes
