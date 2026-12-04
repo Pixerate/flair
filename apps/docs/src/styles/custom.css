@@ -117,6 +117,26 @@ body {
   -webkit-text-fill-color: transparent;
 }
 
+/* The hero's live title (HeroStage.svelte): hidden until the effect has drawn, then revealed once. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.hero-title-stage {
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 350ms var(--ease-out), transform 350ms var(--ease-out);
+}
+.hero-title-stage.is-ready {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-title-stage {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+}
+
 /* Each page opens with its own headline, so Starlight's page title stays a small label above it. */
 h1#_top {
   font-size: inherit;
