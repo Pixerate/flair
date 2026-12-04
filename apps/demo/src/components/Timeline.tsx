@@ -17,15 +17,15 @@ export function Timeline({ editor, state }: { editor: EffectEditor; state: Effec
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button onClick={() => editor.toggle()} className="rounded-md bg-violet-600 hover:bg-violet-500 px-3 py-1 font-medium w-20">
+        <button onClick={() => editor.toggle()} className="btn-press rounded-md bg-violet-600 hover:bg-violet-500 px-3 py-1 font-medium w-20">
           {playing ? "Pause" : "Play"}
         </button>
-        <button onClick={() => editor.stop()} className="rounded-md border border-slate-700 px-2.5 py-1 hover:bg-slate-800">
+        <button onClick={() => editor.stop()} className="btn-press rounded-md border border-slate-700 px-2.5 py-1 hover:bg-slate-800">
           Stop
         </button>
         <button
           onClick={() => editor.setRecording(!recording)}
-          className={`rounded-md border px-2.5 py-1 ${recording ? "border-rose-500 bg-rose-500/20 text-rose-200" : "border-slate-700 hover:bg-slate-800"}`}
+          className={`btn-press rounded-md border px-2.5 py-1 ${recording ? "border-rose-500 bg-rose-500/20 text-rose-200" : "border-slate-700 hover:bg-slate-800"}`}
           title="While recording, changing a control keyframes it at the playhead"
         >
           ● Record
@@ -89,7 +89,13 @@ export function Timeline({ editor, state }: { editor: EffectEditor; state: Effec
             ))}
           </div>
         ))}
-        <span className="absolute top-0 bottom-0 w-0.5 bg-violet-400 pointer-events-none" style={{ left: pct(time) }} />
+        {/* A full-width carrier moved with a transform (its percentages are of the track), so playing and scrubbing skip layout. */}
+        <span
+          className="absolute inset-0 pointer-events-none will-change-transform"
+          style={{ transform: `translateX(${Math.min(1, Math.max(0, time / doc.duration)) * 100}%)` }}
+        >
+          <span className="block h-full w-0.5 -translate-x-1/2 bg-violet-400" />
+        </span>
       </div>
       {tracked.length === 0 && <p className="text-xs text-slate-500">Press ◆ next to a control to keyframe it at the playhead, or turn on Record and change values while scrubbing.</p>}
     </div>

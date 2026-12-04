@@ -163,3 +163,39 @@ h1#_top {
     transition: none !important;
   }
 }
+
+/* Press feedback: a control dips a little under the pointer and springs back, so a press registers
+   before the click does. `.pressable` for buttons, pills and links, `.pressable-each` for the buttons in
+   a group, `.pressable-card` for a large card (a smaller dip, so a 16:9 thumbnail does not shrink much).
+   The small round buttons over a preview (`button.glass-on-dark`) get it too, with a hover. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+:is(.pressable, .pressable-each > button, button.glass-on-dark) {
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+/* A selected pill changes at once, with what it picks; only its press eases. */
+:is(.pressable, .pressable-each > button)[aria-pressed='true'] {
+  transition: transform 160ms var(--ease-out);
+}
+:is(.pressable, .pressable-each > button, button.glass-on-dark):active:not(:disabled) {
+  transform: scale(0.97);
+}
+.pressable-card {
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-out);
+}
+.pressable-card:active:not(:disabled) {
+  transform: scale(0.985);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.glass-on-dark:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pressable, .pressable-each > button, button.glass-on-dark, .pressable-card):active:not(:disabled) {
+    transform: none;
+  }
+}

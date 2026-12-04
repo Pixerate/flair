@@ -164,7 +164,7 @@
         <button
           on:click={() => (selected = i)}
           aria-pressed={selected === i}
-          class="rounded-full px-3.5 py-1.5 text-xs transition {selected === i ? 'bg-[var(--flair-ink)] text-[var(--flair-page)]' : 'text-muted hover:text-[var(--flair-ink)]'}"
+          class="pressable rounded-full px-3.5 py-1.5 text-xs {selected === i ? 'bg-[var(--flair-ink)] text-[var(--flair-page)]' : 'text-muted hover:text-[var(--flair-ink)]'}"
         >
           {m.name}
         </button>

@@ -249,9 +249,14 @@ function EffectCard({ effect, onOpen }: { effect: EffectDefinition; onOpen: () =
   return (
     <button
       onClick={onOpen}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      className="group text-left rounded-xl border border-slate-800 bg-slate-900 overflow-hidden hover:border-violet-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 transition"
+      // A touch has no hover: a tap opens the card rather than starting its hover-only demo.
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") setHovered(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "touch") setHovered(false);
+      }}
+      className="card-press group text-left rounded-xl border border-slate-800 bg-slate-900 overflow-hidden hover:border-violet-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
     >
       <div className={`relative aspect-video ${effect.kind === "text-treatment" ? "bg-white" : effect.kind === "vector" && !showsOverPicture(effect) ? "bg-slate-100" : "bg-black"}`}>
         {showsOverPicture(effect) && <img src={SAMPLE_IMAGES.city} alt="" className="absolute inset-0 h-full w-full object-cover" />}
@@ -290,7 +295,7 @@ export function GalleryTab({ onOpen }: { onOpen: (id: string) => void }) {
   const categories = EFFECT_CATEGORY_GROUPS.find((g) => g.name === group)?.categories ?? [];
   const count = (query: { group?: string; category?: EffectCategory }) => findEffects({ text, ...query }).length;
   const chip = (on: boolean) =>
-    `rounded-full px-3 py-1 text-sm border transition ${on ? "border-violet-500 bg-violet-500/15 text-violet-100" : "border-slate-700 text-slate-400 hover:text-slate-100"}`;
+    `btn-press rounded-full px-3 py-1 text-sm border ${on ? "border-violet-500 bg-violet-500/15 text-violet-100" : "border-slate-700 text-slate-400 hover:text-slate-100"}`;
 
   return (
     <div className="space-y-5">

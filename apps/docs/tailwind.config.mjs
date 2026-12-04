@@ -1,5 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // `hover:` styles only for a pointer that hovers, so a tap does not leave them stuck on a touch screen.
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: [
     './src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}',
   ],
