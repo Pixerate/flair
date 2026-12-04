@@ -27,6 +27,30 @@ describe("parseSvg", () => {
     expect(svg.querySelector("image")!.getAttribute("href")).toBeNull();
     expect(parseSvg("<div>no</div>")).toBeUndefined();
   });
+
+  it("drops SMIL animations that would set a link or handler while running", () => {
+    for (const [tag, target] of [
+      ["set", "href"],
+      ["animate", "xlink:href"],
+      ["set", " SRC "],
+      ["animate", "onbegin"],
+      ["animateTransform", "onclick"],
+      ["animateMotion", "href"],
+    ]) {
+      const svg = parseSvg(
+        `<svg xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"><a href="#ok"><circle r="4"/>` +
+          `<${tag} attributeName="${target}" to="javascript:alert(1)" values="javascript:alert(1)" begin="0s"><set attributeName="r" to="1"/></${tag}></a></svg>`,
+      )!;
+      expect(svg.querySelector("a")!.getAttribute("href"), `${tag} ${target}`).toBe("#ok");
+      expect(svg.innerHTML, `${tag} ${target}`).not.toMatch(/javascript|attributeName/);
+    }
+  });
+
+  it("keeps harmless SMIL animations", () => {
+    const svg = parseSvg(`<svg viewBox="0 0 10 10"><circle r="4"><animate attributeName="r" from="1" to="4" dur="1s"/><set attributeName="fill" to="red"/></circle></svg>`)!;
+    expect(svg.querySelector("animate")!.getAttribute("attributeName")).toBe("r");
+    expect(svg.querySelector("set")!.getAttribute("attributeName")).toBe("fill");
+  });
 });
 
 describe("svgView", () => {

@@ -21,8 +21,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
  * The `<svg>` in `markup`, parsed and made safe to show: no scripts, event
- * handlers, `<foreignObject>` or links outside itself. Undefined when it is
- * not an SVG.
+ * handlers, `<foreignObject>`, links outside itself, or SMIL animations that
+ * set a link or handler. Undefined when it is not an SVG.
  */
 export function parseSvg(markup: string): SVGSVGElement | undefined {
   // Parsed as XML, an <svg> without its namespace is not an SVG at all.
@@ -36,6 +36,8 @@ export function parseSvg(markup: string): SVGSVGElement | undefined {
   if (svg.namespaceURI !== SVG_NS || svg.localName !== "svg" || doc.querySelector("parsererror"))
     return undefined;
   for (const bad of svg.querySelectorAll("script, foreignObject")) bad.remove();
+  for (const el of svg.querySelectorAll("*"))
+    if (el.isConnected && animatesUnsafe(el.localName, el.getAttribute("attributeName"))) el.remove();
   for (const el of [svg, ...svg.querySelectorAll("*")]) {
     for (const attr of [...el.attributes]) {
       const name = attr.name.toLowerCase();
@@ -45,6 +47,20 @@ export function parseSvg(markup: string): SVGSVGElement | undefined {
     }
   }
   return document.importNode(svg, true) as unknown as SVGSVGElement;
+}
+
+const SMIL = new Set(["animate", "animatetransform", "animatemotion", "set"]);
+
+/**
+ * @internal Whether a `tag` element animating `attributeName` could get past
+ * the link and handler checks: SMIL sets attributes while it runs, so
+ * `<set attributeName="href" to="javascript:…">` would rewrite a link that
+ * was safe when parsed. Such elements are dropped with all they hold.
+ */
+export function animatesUnsafe(tag: string, attributeName: string | null | undefined): boolean {
+  if (!SMIL.has(tag.toLowerCase()) || attributeName == null) return false;
+  const name = attributeName.trim().toLowerCase();
+  return /^(?:(?:xlink:)?href|src)$/.test(name) || name.startsWith("on");
 }
 
 /** Live views made so far, for ids unique on the page (see {@link scopeIds}). */
