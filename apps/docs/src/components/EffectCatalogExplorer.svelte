@@ -82,7 +82,7 @@
     tags = [tag];
     kind = "all";
     pickGroup("All");
-    document.getElementById("effects")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("effects")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
 
   /** The list's own hash: `#effects?tag=glass,hover`, so a tag search can be shared. */
@@ -137,7 +137,7 @@
     if (found) {
       selected = found;
       await tick();
-      document.getElementById("effects")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("effects")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     }
   }
 
@@ -255,7 +255,7 @@
           on:pointerenter={() => (hoveredId = effect.id)}
           on:pointerleave={() => (hoveredId = null)}
         >
-          <div class="relative aspect-video overflow-hidden rounded-2xl ring-1 ring-[var(--flair-line)] transition duration-300 group-hover:-translate-y-0.5 group-hover:shadow-xl group-hover:shadow-black/20 group-hover:ring-[var(--flair-line-strong)] group-focus-visible:ring-2 group-focus-visible:ring-violet-400">
+          <div class="explorer-card relative aspect-video overflow-hidden rounded-2xl border border-[var(--flair-line)] group-focus-visible:ring-2 group-focus-visible:ring-violet-400">
             <EffectPreviewCard effectMeta={effect} hovered={hoveredId === effect.id} />
             {#if isNew.has(effect.id)}
               <span class="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0c0c14] shadow-sm backdrop-blur-md">New</span>

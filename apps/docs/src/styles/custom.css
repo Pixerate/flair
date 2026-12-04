@@ -208,10 +208,30 @@ h1#_top {
   transform: none;
 }
 
+/* With reduced motion they only fade in, without moving. */
 @media (prefers-reduced-motion: reduce) {
   .reveal {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+}
+
+/* Effect cards in the catalog: a border that brightens and a slight lift on hover. Their focus ring
+   (a box-shadow) is never transitioned, so it shows at once, and no shadow is painted over live previews. */
+.explorer-card {
+  transition: border-color 150ms ease, transform 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .explorer-card {
+    border-color: var(--flair-line-strong);
+    transform: scale(1.01);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer-card {
+    transition: border-color 150ms ease;
+  }
+  .group:hover .explorer-card {
+    transform: none;
   }
 }

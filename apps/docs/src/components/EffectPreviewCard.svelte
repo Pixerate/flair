@@ -30,6 +30,10 @@
   let timingHover: ((on: boolean) => void) | null = null;
   /** When a vector demo starts over after a real hover. */
   let restartAt = 0;
+  /** Lets the demo cursor up after a click; cleared when a real hover takes over. */
+  let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+  /** A strong ease-out: quick to answer, gentle to land. */
+  const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
   $: isOverlay = showsOverPicture(effectMeta);
   $: lightGround = effectMeta.kind === "vector" && !isOverlay;
@@ -45,9 +49,15 @@
   }
 
   function onHover(on: boolean) {
-    // A real hover takes over from the demo: the demo cursor steps aside for the real one.
-    if (on && cursorEl) cursorEl.style.opacity = "0";
-    else restartAt = performance.now() + 1200;
+    // A real hover takes over from the demo: the demo cursor steps briskly aside for the real one.
+    if (on) {
+      clearTimeout(releaseTimer);
+      releaseTimer = undefined;
+      if (cursorEl) {
+        cursorEl.style.transitionDuration = "100ms";
+        cursorEl.style.opacity = "0";
+      }
+    } else restartAt = performance.now() + 1200;
     if (trigger === "hover" || trigger === "press") svgPlayer?.setActive(on);
     timingHover?.(on);
   }
@@ -70,15 +80,30 @@
         const at = (ms: number) => ({ uImage: SAMPLE_IMAGES.landscape, ...cameraPreviewValues(effect, values, ms, 16 / 9) });
         const handle = sharedThumbnailPool().register(canvasEl, CAMERA_PREVIEW_SOURCE, at(0), (ok) => (webglFailed = !ok));
         shaderHandle = handle;
+        // With reduced motion it plays only while hovered: no frames are asked for while it sits still.
+        const media = matchMedia("(prefers-reduced-motion: reduce)");
         const begin = performance.now();
         let raf = 0;
         const step = (now: number) => {
-          raf = requestAnimationFrame(step);
-          if (matchMedia("(prefers-reduced-motion: reduce)").matches && !hovered) return;
           handle.update(CAMERA_PREVIEW_SOURCE, at(now - begin));
+          raf = requestAnimationFrame(step);
         };
-        raf = requestAnimationFrame(step);
-        stopDemo = () => cancelAnimationFrame(raf);
+        const run = (on: boolean) => {
+          if (on && !raf) raf = requestAnimationFrame(step);
+          else if (!on && raf) {
+            cancelAnimationFrame(raf);
+            raf = 0;
+          }
+        };
+        const sync = () => run(!media.matches || hovered);
+        timingHover = (on) => run(!media.matches || on);
+        media.addEventListener("change", sync);
+        sync();
+        stopDemo = () => {
+          timingHover = null;
+          media.removeEventListener("change", sync);
+          run(false);
+        };
       } else if (effect.kind === "text-treatment") {
         // A text treatment plays its scripted edit (check a sentence, fix two words) on a paragraph of its own.
         const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -107,13 +132,22 @@
         };
       } else {
         // The player listens to nothing: the card's hover and the demo below drive it.
-        svgPlayer = new SvgPlayer(vectorHostEl, renderVectorEffect(effect, effectDefaults(effect)), {
+        // With reduced motion, one that plays by itself rests where it ends and plays only while hovered.
+        const still = !effect.trigger && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const player = new SvgPlayer(vectorHostEl, renderVectorEffect(effect, effectDefaults(effect)), {
           hold: effect.hold,
           trigger: effect.trigger,
           triggerTarget: document.createElement("div"),
           pauseWhenHidden: true,
+          autoplay: !still,
         });
-        stopDemo = runDemo(svgPlayer);
+        svgPlayer = player;
+        if (still) {
+          if (hovered) player.play();
+          else player.settle();
+          timingHover = (on) => (on ? player.play() : player.pause());
+          stopDemo = () => (timingHover = null);
+        } else stopDemo = runDemo(player);
       }
     } catch (err) {
       // Drop anything half set up; `loaded` goes back to false so the card retries when shown again.
@@ -140,12 +174,21 @@
       raf = requestAnimationFrame(step);
       return () => cancelAnimationFrame(raf);
     }
-    const showCursor = (state: "out" | "in" | "down") => {
+    // Gliding in or out takes 240 ms; pressing down and letting go, 120 ms.
+    const showCursor = (state: "out" | "in" | "down", release = false) => {
       if (!cursorEl) return;
+      cursorEl.style.transitionDuration = release || state === "down" ? "120ms" : "240ms";
       cursorEl.style.opacity = state === "out" ? "0" : "1";
-      cursorEl.style.transform = state === "out" ? "translate(28px, 28px)" : state === "down" ? "translate(0, 0) scale(0.85)" : "translate(0, 0)";
+      cursorEl.style.transform = state === "out" ? "translate(28px, 28px)" : state === "down" ? "translate(0, 0) scale(0.92)" : "translate(0, 0)";
     };
-    const ping = () => ringEl?.animate([{ transform: "scale(0.3)", opacity: 0.9 }, { transform: "scale(1.6)", opacity: 0 }], { duration: 450, easing: "ease-out" });
+    const ping = () =>
+      ringEl?.animate(
+        [
+          { transform: "scale(0.85)", opacity: 0.85 },
+          { transform: "scale(1.5)", opacity: 0 },
+        ],
+        { duration: 280, easing: EASE_OUT },
+      );
     let phase = 0;
     let waitUntil = performance.now() + 600;
     const timer = setInterval(() => {
@@ -161,7 +204,11 @@
         if (phase === 0) showCursor("in");
         else {
           showCursor("down");
-          setTimeout(() => showCursor("in"), 120);
+          clearTimeout(releaseTimer);
+          releaseTimer = setTimeout(() => {
+            releaseTimer = undefined;
+            if (!hovered) showCursor("in", true);
+          }, 120);
           ping();
           p.advance();
         }
@@ -178,7 +225,7 @@
         p.setActive(true);
         waitUntil = now + 900;
       } else if (phase === 2) {
-        showCursor(trigger === "press" ? "in" : "out");
+        showCursor(trigger === "press" ? "in" : "out", trigger === "press");
         p.setActive(false);
         waitUntil = now + 300;
       } else {
@@ -187,7 +234,11 @@
       }
       phase = (phase + 1) % 4;
     }, 100);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(releaseTimer);
+      releaseTimer = undefined;
+    };
   }
 
   function cleanup() {
@@ -239,7 +290,7 @@
       <div
         bind:this={cursorEl}
         aria-hidden="true"
-        class="pointer-events-none absolute left-1/2 top-1/2 opacity-0 transition-[opacity,transform] duration-300 ease-out"
+        class="pointer-events-none absolute left-1/2 top-1/2 opacity-0 transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
         style="transform: translate(28px, 28px)"
       >
         <span bind:this={ringEl} class="absolute -left-3 -top-3 h-6 w-6 rounded-full border-2 border-violet-500 opacity-0"></span>
