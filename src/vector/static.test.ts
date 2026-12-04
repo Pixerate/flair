@@ -66,6 +66,32 @@ describe("svgFrameMarkup", () => {
     }
   });
 
+  it("drops SMIL animations that would set a link or handler, and keeps harmless ones", () => {
+    for (const [tag, target] of [
+      ["set", "href"],
+      ["animate", "xlink:href"],
+      ["set", " SRC "],
+      ["animate", "onbegin"],
+      ["animateTransform", "onclick"],
+      ["animateMotion", "href"],
+    ]) {
+      const markup = svgFrameMarkup({
+        svg:
+          `<svg viewBox="0 0 10 10"><a href="#ok"><circle r="4"/>` +
+          `<${tag} attributeName="${target}" to="javascript:alert(1)" begin="0s"><set attributeName="r" to="1"/></${tag}>` +
+          `<rect id="after"/></a><set attributeName="href" to="javascript:alert(2)"/><circle id="last"/></svg>`,
+      })!;
+      expect(markup, `${tag} ${target}`).not.toMatch(/javascript|attributeName/);
+      const svg = parseSvg(markup)!;
+      expect(svg.querySelector("a")!.getAttribute("href")).toBe("#ok");
+      // Dropping ends with the element: what follows it is kept.
+      expect(svg.querySelector("a > #after"), `${tag} ${target}`).not.toBeNull();
+      expect(svg.querySelector("#last"), `${tag} ${target}`).not.toBeNull();
+    }
+    const kept = svgFrameMarkup({ svg: `<svg viewBox="0 0 10 10"><circle r="4"><animate attributeName="r" from="1" to="4" dur="1s"/></circle></svg>` })!;
+    expect(kept).toMatch(/<animate attributeName="r"/);
+  });
+
   it("is undefined for markup that is not an svg", () => {
     expect(svgFrameMarkup({ svg: "<div>no</div>" })).toBeUndefined();
   });

@@ -6,7 +6,7 @@
 
 import { pathAngleAt, pathPointAt } from "./morph.js";
 import { SVG_PICTURE, svgFrame, type SvgBox, type SvgMotion } from "./motion.js";
-import { svgDuration } from "./svg.js";
+import { animatesUnsafe, svgDuration } from "./svg.js";
 
 /** @internal An element of a parsed picture (see `svgFrameTree`). */
 export interface SvgNode {
@@ -19,6 +19,8 @@ type Node = SvgNode;
 
 /** Elements dropped with all they hold: they run code or show outside markup. */
 const DROPPED = new Set(["script", "foreignobject", "iframe", "object", "embed"]);
+/** SMIL elements, which are dropped (with all they hold) when they animate a link or handler. */
+const SMIL_DROPPED = new Set(["animate", "animatetransform", "animatemotion", "set"]);
 const ATTR = /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g;
 const TOKEN = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<[!?][^>]*>|<\/\s*([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[^\s=/>"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*)\s*(\/?)>/g;
 
@@ -58,7 +60,7 @@ function parse(markup: string): Node | undefined {
     } else if (close) {
       const tag = close.toLowerCase();
       if (dropping) {
-        if (DROPPED.has(tag)) dropping--;
+        if (DROPPED.has(tag) || SMIL_DROPPED.has(tag)) dropping--;
         continue;
       }
       // Close up to the matching element; a stray closing tag is ignored.
@@ -66,15 +68,26 @@ function parse(markup: string): Node | undefined {
       while (i > 0 && stack[i]!.tag.toLowerCase() !== tag) i--;
       if (i > 0) stack.length = i;
     } else if (open) {
-      if (DROPPED.has(open.toLowerCase())) {
+      const tag = open.toLowerCase();
+      if (DROPPED.has(tag)) {
         if (!selfClosing) dropping++;
         continue;
       }
-      if (dropping) continue;
+      if (dropping) {
+        // Count nested elements that end dropping, so their closing tags pair up.
+        if (!selfClosing && SMIL_DROPPED.has(tag)) dropping++;
+        continue;
+      }
       const node: Node = { tag: open, attrs: [], children: [] };
+      let target: string | undefined;
       for (const a of attrs.matchAll(ATTR)) {
         const value = decode(a[2] ?? a[3] ?? a[4] ?? "");
+        if (a[1]!.toLowerCase() === "attributename") target = value;
         if (safeAttr(a[1]!, value)) node.attrs.push([a[1]!, value]);
+      }
+      if (animatesUnsafe(tag, target)) {
+        if (!selfClosing) dropping++;
+        continue;
       }
       stack[stack.length - 1]!.children.push(node);
       if (!selfClosing) stack.push(node);
