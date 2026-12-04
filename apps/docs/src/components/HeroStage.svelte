@@ -47,6 +47,7 @@
   let reducedMotion = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let copied = false;
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let theme: Theme = "dark";
   let themeWatch: MutationObserver | null = null;
 
@@ -151,7 +152,8 @@
     try {
       await navigator.clipboard.writeText("pnpm add @pixerate/flair");
       copied = true;
-      setTimeout(() => (copied = false), 1600);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => (copied = false), 1600);
     } catch {
       // Clipboard refused (an insecure origin, say): the command stays on screen to copy by hand.
     }
@@ -187,6 +189,7 @@
   onDestroy(() => {
     destroyed = true;
     clearTimeout(timer);
+    clearTimeout(copyTimer);
     themeWatch?.disconnect();
     request++;
     for (const layer of layers) {
@@ -233,13 +236,11 @@
       >
         <span class="text-faint">$</span>
         <span>pnpm add @pixerate/flair</span>
-        <span class="grid h-7 w-7 place-items-center rounded-full bg-[var(--flair-glass-hover)] text-muted transition group-hover:text-ink">
-          {#if copied}
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7" /></svg>
-          {:else}
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-          {/if}
+        <span class="copy-swap h-7 w-7 rounded-full bg-[var(--flair-glass-hover)] text-muted transition group-hover:text-ink" aria-hidden="true">
+          <svg data-active={String(copied)} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7" /></svg>
+          <svg data-active={String(!copied)} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
         </span>
+        <span class="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>
       </button>
       <a href="#effects" class="rounded-full bg-[var(--flair-ink)] px-5 py-2.5 text-sm font-medium text-[var(--flair-page)] no-underline transition hover:opacity-90">Browse effects</a>
       <a href="/getting-started/introduction/" class="rounded-full px-4 py-2.5 text-sm font-medium text-muted no-underline transition hover:text-[var(--flair-ink)]">Docs →</a>
