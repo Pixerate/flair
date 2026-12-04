@@ -103,15 +103,34 @@ function Bars() {
   );
 }
 
-/** The flow-network effect, playing inside the graph card. */
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+/** Blur past about 20 px reads as a smear rather than motion. */
+const MAX_BLUR = 18;
+
+/** Whether the visitor prefers reduced motion, following changes. */
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => typeof matchMedia === "function" && matchMedia(REDUCED_MOTION).matches);
+  useEffect(() => {
+    const media = matchMedia(REDUCED_MOTION);
+    const onChange = () => setReduced(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+  return reduced;
+}
+
+/** The flow-network effect, playing inside the graph card (resting at its end with reduced motion). */
 function Graph() {
   const host = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
   useEffect(() => {
     const effect = getEffect("flow-network");
     if (effect?.kind !== "vector") return;
-    const player = new SvgPlayer(host.current!, renderVectorEffect(effect, effectDefaults(effect)), { hold: effect.hold, pauseWhenHidden: true });
+    const player = new SvgPlayer(host.current!, renderVectorEffect(effect, effectDefaults(effect)), { hold: effect.hold, pauseWhenHidden: true, autoplay: !reduced });
+    if (reduced) player.settle();
     return () => player.dispose();
-  }, []);
+  }, [reduced]);
   return <div ref={host} className="absolute inset-[10%_4%_4%]" />;
 }
 
@@ -148,31 +167,51 @@ function CameraPlayer({ scene }: { scene: Scene }) {
   const blur = useRef<SVGFEGaussianBlurElement>(null);
   const filterId = `camera-blur-${useId().replace(/:/g, "")}`;
   const [shot, setShot] = useState(0);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     let raf = 0;
+    let visible = false;
     const start = performance.now();
     // Measured on resize, not every frame: reading layout after writing transforms forces a layout per frame.
     let width = frame.current!.clientWidth;
-    const resize = new ResizeObserver(([entry]) => entry && (width = entry.contentRect.width));
-    resize.observe(frame.current!);
-    const draw = (now: number) => {
-      const t = (now - start) % total;
+    /** The blur last written, so a hold does not rewrite the filter every frame. */
+    let lastBlur = "0 0";
+    const render = (t: number) => {
       const entry = [...track].reverse().find((e) => e.startMs <= t) ?? track[0]!;
       const view = cameraAt(entry, t - entry.startMs, stage);
       const k = width / stage.width;
       content.current!.style.transform = `scale(${k * view.zoom}) translate(${view.scrollX}px, ${view.scrollY}px)`;
       board.current!.style.transform = cameraTransform(view, stage, width);
-      const [sx, sy] = cameraBlur(view, stage, width);
-      blur.current!.setAttribute("stdDeviation", `${sx} ${sy}`);
-      board.current!.style.filter = sx > 0 ? `url(#${filterId})` : "none";
+      const [bx, by] = cameraBlur(view, stage, width);
+      const sx = Math.min(MAX_BLUR, bx);
+      const sy = Math.min(MAX_BLUR, by);
+      const blurring = sx > 0 || sy > 0;
+      const nextBlur = `${sx} ${sy}`;
+      if (blurring && nextBlur !== lastBlur) blur.current!.setAttribute("stdDeviation", (lastBlur = nextBlur));
+      board.current!.style.filter = blurring ? `url(#${filterId})` : "none";
       setShot((s) => (s === entry.index ? s : entry.index));
+    };
+    // With reduced motion the board holds the first shot, settled, and nothing plays.
+    const still = () => render(track[0]!.moveMs);
+    const draw = (now: number) => {
+      render((now - start) % total);
       raf = requestAnimationFrame(draw);
     };
+    const resize = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      width = entry.contentRect.width;
+      if (reduced && visible) still();
+    });
+    resize.observe(frame.current!);
     // Only plays while on screen.
     const visibility = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
       cancelAnimationFrame(raf);
-      raf = entry?.isIntersecting ? requestAnimationFrame(draw) : 0;
+      raf = 0;
+      if (!visible) return;
+      if (reduced) still();
+      else raf = requestAnimationFrame(draw);
     });
     visibility.observe(frame.current!);
     return () => {
@@ -180,7 +219,7 @@ function CameraPlayer({ scene }: { scene: Scene }) {
       visibility.disconnect();
       resize.disconnect();
     };
-  }, [track, stage, total, filterId]);
+  }, [track, stage, total, filterId, reduced]);
 
   const entry = track[shot]!;
   return (

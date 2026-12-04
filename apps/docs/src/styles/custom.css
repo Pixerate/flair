@@ -117,6 +117,58 @@ body {
   -webkit-text-fill-color: transparent;
 }
 
+/* Motion curves: a strong ease-out for things arriving, and a drawer curve for sheets. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Two states stacked in one cell (an icon and its checkmark, "Copy" and "Copied"): the cell keeps the
+   size of the larger, and `data-active` crossfades between them. */
+.copy-swap {
+  display: inline-grid;
+  place-items: center;
+}
+.copy-swap > * {
+  grid-area: 1 / 1;
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), filter 180ms var(--ease-out);
+}
+.copy-swap > [data-active='false'] {
+  opacity: 0;
+  transform: scale(0.85);
+  filter: blur(2px);
+  pointer-events: none;
+}
+.copy-swap > [data-active='true'] {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy-swap > * {
+    transform: none !important;
+    filter: none !important;
+    transition: opacity 150ms ease;
+  }
+}
+
+/* The hero's live title (HeroStage.svelte): hidden until the effect has drawn, then revealed once. */
+.hero-title-stage {
+  opacity: 0;
+  transform: scale(0.97);
+  transition: opacity 350ms var(--ease-out), transform 350ms var(--ease-out);
+}
+.hero-title-stage.is-ready {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-title-stage {
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+}
+
 /* Each page opens with its own headline, so Starlight's page title stays a small label above it. */
 h1#_top {
   font-size: inherit;
@@ -156,11 +208,31 @@ h1#_top {
   transform: none;
 }
 
+/* With reduced motion they only fade in, without moving. */
 @media (prefers-reduced-motion: reduce) {
   .reveal {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
+    transform: none;
+    transition: opacity 200ms ease;
+  }
+}
+
+/* Effect cards in the catalog: a border that brightens and a slight lift on hover. Their focus ring
+   (a box-shadow) is never transitioned, so it shows at once, and no shadow is painted over live previews. */
+.explorer-card {
+  transition: border-color 150ms ease, transform 160ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .explorer-card {
+    border-color: var(--flair-line-strong);
+    transform: scale(1.01);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer-card {
+    transition: border-color 150ms ease;
+  }
+  .group:hover .explorer-card {
+    transform: none;
   }
 }
 
@@ -168,9 +240,6 @@ h1#_top {
    before the click does. `.pressable` for buttons, pills and links, `.pressable-each` for the buttons in
    a group, `.pressable-card` for a large card (a smaller dip, so a 16:9 thumbnail does not shrink much).
    The small round buttons over a preview (`button.glass-on-dark`) get it too, with a hover. */
-:root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
 :is(.pressable, .pressable-each > button, button.glass-on-dark) {
   touch-action: manipulation;
   transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease;
