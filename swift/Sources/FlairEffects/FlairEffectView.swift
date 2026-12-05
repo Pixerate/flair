@@ -168,11 +168,13 @@ final class FlairMTKCoordinator: NSObject, MTKViewDelegate {
         scrollTracker?.apply(to: &state)
 
         guard let cmd = renderer.commandQueue.makeCommandBuffer() else { return }
+        // The layer shows its drawable as premultiplied, and shaders write straight alpha.
         try? renderer.render(
             anyEffect: effect,
             state: state,
             to: drawable.texture,
-            commandBuffer: cmd
+            commandBuffer: cmd,
+            premultiplied: effect.isTransparent
         )
         cmd.present(drawable)
         cmd.commit()

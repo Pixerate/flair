@@ -40,7 +40,17 @@ public final class FlairRenderer: @unchecked Sendable {
     private struct PipelineKey: Hashable {
         let functionName: String
         let pixelFormat: UInt
-        let isTransparent: Bool
+        let blend: PipelineBlend
+    }
+
+    /// How a pipeline writes a shader's straight-alpha output to its target.
+    private enum PipelineBlend: Hashable {
+        /// As the shader wrote it.
+        case replace
+        /// Blended over what is in the target.
+        case over
+        /// Replacing the target, with the colour multiplied by its alpha.
+        case premultiply
     }
 
     private struct SamplerKey: Hashable {
@@ -97,14 +107,14 @@ public final class FlairRenderer: @unchecked Sendable {
      * bundled `.metal` source on first use, which this bounds.
      */
     public func prepare(anyEffect effect: AnyFlairEffect, pixelFormat: MTLPixelFormat = .rgba8Unorm, timeoutMs: Double) throws {
-        let key = PipelineKey(functionName: effect.functionName, pixelFormat: pixelFormat.rawValue, isTransparent: false)
+        let key = PipelineKey(functionName: effect.functionName, pixelFormat: pixelFormat.rawValue, blend: .replace)
         if lock.withLock({ pipelines[key] }) != nil { return }
         final class Outcome: @unchecked Sendable { var error: Error? }
         let outcome = Outcome()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                _ = try self.pipelineState(functionName: effect.functionName, effectId: effect.effectId, pixelFormat: pixelFormat, isTransparent: false)
+                _ = try self.pipelineState(functionName: effect.functionName, effectId: effect.effectId, pixelFormat: pixelFormat, blend: .replace)
             } catch {
                 outcome.error = error
             }
@@ -162,7 +172,14 @@ public final class FlairRenderer: @unchecked Sendable {
         )
     }
 
-    /// Renders a type-erased `AnyFlairEffect` into `targetTexture`.
+    /**
+     * Renders a type-erased `AnyFlairEffect` into `targetTexture`.
+     *
+     * Shaders write straight alpha. Pass `premultiplied` when the target is shown by something that
+     * reads it as premultiplied, such as a layer's drawable: otherwise a transparent effect's faint
+     * pixels, which carry their full colour and a small alpha, come out bright. It is ignored
+     * when the effect is blended over the target.
+     */
     public func render(
         anyEffect effect: AnyFlairEffect,
         state: FlairFrameState,
@@ -170,7 +187,8 @@ public final class FlairRenderer: @unchecked Sendable {
         commandBuffer: MTLCommandBuffer? = nil,
         loadAction: MTLLoadAction = .clear,
         clearColor: MTLClearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0),
-        blendOver: Bool = false
+        blendOver: Bool = false,
+        premultiplied: Bool = false
     ) throws {
         var frameState = state
         frameState.width = Float(targetTexture.width)
@@ -180,7 +198,7 @@ public final class FlairRenderer: @unchecked Sendable {
             functionName: effect.functionName,
             effectId: effect.effectId,
             pixelFormat: targetTexture.pixelFormat,
-            isTransparent: blendOver || (effect.isTransparent && loadAction == .load)
+            blend: blendOver || (effect.isTransparent && loadAction == .load) ? .over : (premultiplied ? .premultiply : .replace)
         )
 
         let ownsBuffer = (commandBuffer == nil)
@@ -277,13 +295,15 @@ public final class FlairRenderer: @unchecked Sendable {
         return try readCGImage(from: texture)
     }
 
-    /// Renders a type-erased `AnyFlairEffect` offscreen and returns upright RGBA8 pixel bytes (`width * height * 4`).
+    /// Renders a type-erased `AnyFlairEffect` offscreen and returns upright RGBA8 pixel bytes (`width * height * 4`):
+    /// straight alpha, as the shader wrote them, or premultiplied when `premultiplied` is set.
     public func renderBytes(
         anyEffect effect: AnyFlairEffect,
         width: Int = 320,
         height: Int = 180,
         time: Float = 0,
-        state: FlairFrameState? = nil
+        state: FlairFrameState? = nil,
+        premultiplied: Bool = false
     ) throws -> [UInt8] {
         let w = max(1, width)
         let h = max(1, height)
@@ -305,7 +325,7 @@ public final class FlairRenderer: @unchecked Sendable {
         if state == nil { frameState.time = time }
         frameState.flipY = true
 
-        try render(anyEffect: effect, state: frameState, to: texture)
+        try render(anyEffect: effect, state: frameState, to: texture, premultiplied: premultiplied)
         let bytesPerRow = w * 4
         var bytes = Array<UInt8>(repeating: 0, count: bytesPerRow * h)
         texture.getBytes(
@@ -360,9 +380,9 @@ public final class FlairRenderer: @unchecked Sendable {
         functionName: String,
         effectId: String,
         pixelFormat: MTLPixelFormat,
-        isTransparent: Bool
+        blend: PipelineBlend
     ) throws -> MTLRenderPipelineState {
-        let key = PipelineKey(functionName: functionName, pixelFormat: pixelFormat.rawValue, isTransparent: isTransparent)
+        let key = PipelineKey(functionName: functionName, pixelFormat: pixelFormat.rawValue, blend: blend)
         lock.lock()
         if let cached = pipelines[key] {
             lock.unlock()
@@ -380,13 +400,25 @@ public final class FlairRenderer: @unchecked Sendable {
             throw FlairRendererError.shaderFunctionNotFound(functionName)
         }
         colorAttachment.pixelFormat = pixelFormat
-        if isTransparent {
+        switch blend {
+        case .replace:
+            break
+        case .over:
             colorAttachment.isBlendingEnabled = true
             colorAttachment.sourceRGBBlendFactor = .sourceAlpha
             colorAttachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
             colorAttachment.rgbBlendOperation = .add
             colorAttachment.sourceAlphaBlendFactor = .one
             colorAttachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            colorAttachment.alphaBlendOperation = .add
+        case .premultiply:
+            // The same as the web renderer's `premultiplyOutput`: `rgb * a`, `a`, replacing the target.
+            colorAttachment.isBlendingEnabled = true
+            colorAttachment.sourceRGBBlendFactor = .sourceAlpha
+            colorAttachment.destinationRGBBlendFactor = .zero
+            colorAttachment.rgbBlendOperation = .add
+            colorAttachment.sourceAlphaBlendFactor = .one
+            colorAttachment.destinationAlphaBlendFactor = .zero
             colorAttachment.alphaBlendOperation = .add
         }
 
