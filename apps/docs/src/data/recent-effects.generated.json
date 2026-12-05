@@ -883,7 +883,7 @@
     "name": "Item unlock",
     "kind": "vector",
     "category": "game",
-    "description": "A locked inventory tile rattling until its padlock springs open and drops away; the tile flashes, lights up in the item's rarity colour and the item springs out with a tag and sparkles.",
+    "description": "A locked inventory tile rattling until its padlock springs open and drops away; the tile flashes, lights up in the item's rarity colour and the item (an icon, or a picture of your own) springs out with a tag and sparkles.",
     "tags": [
       "game",
       "progression",
@@ -922,6 +922,13 @@
         "line": 3
       },
       {
+        "n": "picture",
+        "t": "text",
+        "d": "",
+        "l": "Picture (a data:image/ URL; shown in place of the item)",
+        "line": 4
+      },
+      {
         "n": "tile",
         "t": "vec3",
         "d": {
@@ -932,7 +939,7 @@
           ]
         },
         "c": 1,
-        "line": 4
+        "line": 5
       },
       {
         "n": "lock",
@@ -946,7 +953,7 @@
         },
         "l": "Padlock",
         "c": 1,
-        "line": 5
+        "line": 6
       },
       {
         "n": "item",
@@ -959,7 +966,7 @@
           ]
         },
         "c": 1,
-        "line": 6
+        "line": 7
       }
     ],
     "presets": [
@@ -980,6 +987,12 @@
           "label": "Tag (may be empty)",
           "holds": "copy",
           "default": "NEW"
+        },
+        {
+          "name": "picture",
+          "label": "Picture (a data:image/ URL; shown in place of the item)",
+          "holds": "copy",
+          "default": ""
         }
       ],
       "interactions": [],
