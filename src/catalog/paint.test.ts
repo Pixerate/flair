@@ -7,8 +7,8 @@ import { PAINT_HINTS, PAINT_MAPS, PAINT_REPEATS, paintHint } from "./paint.js";
 
 const hinted = Object.entries(PAINT_HINTS);
 
-/** Categories whose effects never make good paint: they need sound, or are type, widgets or banners. */
-const NEVER_PAINT = new Set(["audio", "text", "loader", "meme", "broadcast", "annotation", "icon", "scroll", "3d", "camera", "timing", "transition"]);
+/** Categories whose effects never make good paint: they need sound, or are type, widgets, banners or one moment at one place (a game's reward). */
+const NEVER_PAINT = new Set(["audio", "text", "loader", "meme", "broadcast", "annotation", "icon", "scroll", "3d", "camera", "timing", "transition", "game"]);
 
 describe("paint hints", () => {
   it("are on some of the effects that draw a picture of their own, well under half of them", () => {

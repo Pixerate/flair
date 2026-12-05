@@ -340,6 +340,33 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
     },
     bindings: { props: { value: "value", label: "label" }, colors: { accent: "accent", "track-off": "track", ink: "ink" } },
   },
+  "xp-bar": {
+    ui: {
+      implements: "progress",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            value: { type: "number", minimum: 0, maximum: 100, description: "Percent of the way to the next level." },
+            label: { type: "string", description: "What is being earned; also its accessible name." },
+            level: { type: "integer", minimum: 1, maximum: 998, description: "The current level, shown in the chip." },
+          },
+          required: ["value"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        // It rests on the bar filled to its value.
+        a11y: { role: "progressbar", keyboard: {}, labelFrom: "prop", reducedMotionAt: 1 },
+        colorRoles: ["accent", "track-off", "surface", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 320 / 76 },
+      },
+      platforms: WEB,
+      example: { value: 80, label: "Experience", level: 7 },
+    },
+    bindings: { props: { value: "value", label: "label", level: "level" }, colors: { accent: "bar", "track-off": "track", surface: "panel", ink: "ink" } },
+  },
   gauge: {
     ui: {
       implements: "gauge",
