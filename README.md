@@ -1255,6 +1255,31 @@ struct HeroCard: View {
 }
 ```
 
+##### Vector effects in Swift (`FlairVectorEffects`)
+
+The package's third library plays the catalog's vector effects (animated SVG pictures such as `item-unlock` or `loot-chest`) in SwiftUI:
+
+```swift
+.product(name: "FlairVectorEffects", package: "flair"),
+```
+
+```swift
+import FlairVectorEffects
+
+FlairVectorEffectView(FlairVectorEffect("item-unlock", preset: "Legendary", values: ["label": "FOUND"]), loops: false) {
+    // called once, after the last frame's hold
+}
+```
+
+Values are the effect's controls by name: numbers, switches, text, and colours as `#rrggbb`. `loops: false` plays once and stops on the last frame; `isPaused` shows the last frame, which is what to show for Reduce Motion. `FlairVectorEngine.shared` lists the effects (`effectIds`), describes one as the catalog's JSON (`describe`) and opens one for drawing yourself (`play(_:)` gives a `FlairVectorPlayback` with `draw(at:in:rect:)` and `image(at:width:height:)`).
+
+How it works: the catalog and its timing are Flair's own JavaScript (`flair-vector.js`, rebuilt with `pnpm swift:vector` whenever a vector effect or the vector engine changes), run in JavaScriptCore, which gives each frame as SVG markup. The [Pixerate editors' Swift package](https://github.com/Pixerate/editor) reads the markup (`parseVectorSvg`) and draws it with CoreGraphics (`VectorSceneDrawer`). So a frame shows what the editor's Swift vector renderer can draw, and gains what that gains:
+
+- Effects that need filters or luminance masks are refused for now (`play` works, drawing throws): 36 of the 203 offered. A test counts them.
+- Pictures (`<image>` with a `data:image/` URL, such as `item-unlock`'s `picture`) are drawn by this library between the layers of markup, since the editor's vector model has no pictures. A clip or mask on a picture's ancestors is not applied to it.
+- Words draw as outlines of the system's fonts: the library sets the editor's CoreText shaper unless the app has set a shaper with outlines.
+- Effects that answer the pointer (`trigger`) or lay out a list of items are not offered.
+
 ##### Flair in the Pixerate editors' Swift package (`FlairEditorEffects`)
 
 `FlairEditorEffects` is the Swift side of `flairEffects()`: `FlairEffectProvider` implements the `EffectProvider` of the [Pixerate editors' Swift package](https://github.com/Pixerate/editor) (`PixeratePaint`), so a Swift editor gets Flair's Metal shaders as effect paper, effect layers, fills and effect paint, saved and replayed like any provider's. The editor never depends on Flair; the product is optional, so an app that only takes `FlairEffects` never fetches the editor.

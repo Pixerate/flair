@@ -22,6 +22,12 @@ let package = Package(
             name: "FlairEditorEffects",
             targets: ["FlairEditorEffects"]
         ),
+        // Flair's vector effects (animated SVG pictures), drawn by the editor's vector renderer.
+        // Optional, as FlairEditorEffects is.
+        .library(
+            name: "FlairVectorEffects",
+            targets: ["FlairVectorEffects"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/Pixerate/editor.git", from: "0.73.0"),
@@ -49,6 +55,23 @@ let package = Package(
             ],
             // As the editor's own targets: async code runs on its caller's executor.
             swiftSettings: [.enableUpcomingFeature("NonisolatedNonsendingByDefault")]
+        ),
+        .target(
+            name: "FlairVectorEffects",
+            dependencies: [
+                .product(name: "PixerateCore", package: "editor"),
+                .product(name: "PixerateVector", package: "editor"),
+                .product(name: "PixerateVectorUI", package: "editor"),
+            ],
+            path: "swift/Sources/FlairVectorEffects",
+            resources: [
+                .copy("Resources/flair-vector.js"),
+            ]
+        ),
+        .testTarget(
+            name: "FlairVectorEffectsTests",
+            dependencies: ["FlairVectorEffects"],
+            path: "swift/Tests/FlairVectorEffectsTests"
         ),
         .testTarget(
             name: "FlairEffectsTests",

@@ -49,7 +49,7 @@ describe("game progression effects", () => {
     }
   });
 
-  it.each(VECTORS.flatMap((id) => effectControls(getEffect(id)!).filter((c) => c.type === "text").map((c) => [id, c.name] as const)))("%s writes any words into %s, escaped", (id, name) => {
+  it.each(VECTORS.flatMap((id) => effectControls(getEffect(id)!).filter((c) => c.type === "text" && c.name !== "picture").map((c) => [id, c.name] as const)))("%s writes any words into %s, escaped", (id, name) => {
     const svg = draw(id, { [name]: `<b>Tom & "Jerry"</b>` }).svg;
     expect(svg).toContain("&lt;b&gt;Tom &amp;");
     expect(svg).not.toContain("<b>");
@@ -160,6 +160,14 @@ describe("loot", () => {
     expect(still).toMatch(/id="itemUnlockItem" transform="translate\(0 1\) rotate\(0\) scale\(1 1\)"/);
     expect(still).toContain(">RELIC</text>");
     expect(draw("item-unlock", { label: "" }).svg).toContain('<g opacity="0"><g id="itemUnlockTag"');
+    // A picture of the host's own takes the icon's place; anything but a data:image URL is left out.
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    expect(draw("item-unlock").svg).toContain('<g opacity="1"><path');
+    expect(draw("item-unlock").svg).toContain('<g opacity="0"><image href="data:image/gif;');
+    expect(draw("item-unlock", { picture: png }).svg).toContain(`<g opacity="1"><image href="${png}"`);
+    expect(draw("item-unlock", { picture: png }).svg).toContain('<g opacity="0"><path');
+    expect(draw("item-unlock", { picture: "https://example.com/a.png" }).svg).not.toContain("example.com");
+    expect(rest("item-unlock", { picture: png })).toContain(`href="${png}"`);
   });
 
   it("the chest throws every coin out and down to the ground, and lifts its prize", () => {
