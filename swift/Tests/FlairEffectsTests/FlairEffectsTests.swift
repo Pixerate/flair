@@ -147,6 +147,15 @@ final class FlairEffectsTests: XCTestCase {
         XCTAssertGreaterThan(brighterThanAlpha, 100, "the straight output should have faint, fully coloured pixels")
     }
 
+    /// An opaque effect floated with `uBackgroundAlpha` below 1 has to be shown as a transparent one.
+    func testFloatedEffectCountsAsTransparent() {
+        var aura = Aura()
+        XCTAssertFalse(AnyFlairEffect(aura).isTransparent)
+        aura.backgroundAlpha = 0
+        XCTAssertTrue(AnyFlairEffect(aura).isTransparent)
+        XCTAssertTrue(AnyFlairEffect(LootBeam()).isTransparent)
+    }
+
     func testOffscreenMetalRenderingAcrossAllPhases() throws {
         guard MTLCreateSystemDefaultDevice() != nil else {
             throw XCTSkip("No Metal device available.")

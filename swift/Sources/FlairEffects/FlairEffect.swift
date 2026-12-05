@@ -109,7 +109,7 @@ public struct AnyFlairEffect: Sendable, Equatable {
         self.phase = type.phase
         self.functionName = type.functionName
         self.uniformByteLength = type.uniformByteLength
-        self.isTransparent = type.isTransparent
+        self.isTransparent = type.isTransparent || Self.floats(effect)
         self.loopDuration = type.loopDuration
         self.controls = type.controls
         self.samplerBindings = type.samplerBindings
@@ -130,6 +130,17 @@ public struct AnyFlairEffect: Sendable, Equatable {
             let decoded = try JSONDecoder().decode(E.self, from: data)
             return AnyFlairEffect(decoded)
         }
+    }
+
+    /// Whether an opaque effect has had its background keyed out with `uBackgroundAlpha` below 1,
+    /// which leaves it as see-through as an effect declared transparent.
+    private static func floats<E: FlairEffect>(_ effect: E) -> Bool {
+        guard !E.isTransparent, E.controls.contains(where: { $0.name == "uBackgroundAlpha" }),
+              let data = try? JSONEncoder().encode(effect),
+              let values = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let alpha = (values["uBackgroundAlpha"] as? NSNumber)?.doubleValue
+        else { return false }
+        return alpha < 1
     }
 
     public func withPreset(_ name: String) -> AnyFlairEffect {
