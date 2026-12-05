@@ -68,6 +68,7 @@ export type EffectCategory =
   | "loader"
   | "data"
   | "icon"
+  | "game"
   | "camera";
 
 /** Every category, in the order the catalog lists them. */
@@ -127,6 +128,7 @@ export const EFFECT_CATEGORIES: readonly EffectCategory[] = [
   "loader",
   "data",
   "icon",
+  "game",
   "camera",
 ];
 
@@ -145,7 +147,7 @@ export const EFFECT_CATEGORY_GROUPS: readonly EffectCategoryGroup[] = [
   { name: "Type & titles", categories: ["text", "treatment", "morph", "broadcast", "annotation", "sticker"] },
   { name: "Paths", categories: ["path"] },
   { name: "Inputs", categories: ["interaction", "audio", "scroll"] },
-  { name: "Interface", categories: ["ui", "icon", "data"] },
+  { name: "Interface", categories: ["ui", "icon", "data", "game"] },
   { name: "Loaders", categories: ["loader"] },
   { name: "Transitions", categories: ["transition"] },
   { name: "Camera", categories: ["camera"] },

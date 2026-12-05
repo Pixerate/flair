@@ -17,8 +17,8 @@ const ids = Object.keys(UI_HINTS);
 const vector = (id: string) => getEffect(id) as VectorEffect;
 
 describe("UI hints", () => {
-  it("are the pilot's three effects and the loaders that show progress", () => {
-    expect(ids.sort()).toEqual(["flame-loader", "gauge", "generating-field", "liquid-loader", "progress-bar", "slop-vat", "toggle-switch"]);
+  it("are the pilot's three effects, the loaders that show progress and the XP bar", () => {
+    expect(ids.sort()).toEqual(["flame-loader", "gauge", "generating-field", "liquid-loader", "progress-bar", "slop-vat", "toggle-switch", "xp-bar"]);
     expect(uiHint("aurora")).toBeUndefined();
     expect(uiHint("constructor")).toBeUndefined();
   });
@@ -72,7 +72,7 @@ describe("UI hints", () => {
   });
 
   it("render from their examples", () => {
-    const words: Record<string, string[]> = { "toggle-switch": [], "progress-bar": ["Uploading"], gauge: ["Performance", "100"] };
+    const words: Record<string, string[]> = { "toggle-switch": [], "progress-bar": ["Uploading"], gauge: ["Performance", "100"], "xp-bar": ["Experience", ">7<"] };
     for (const id of ids.filter((i) => getEffect(i)!.kind === "vector" && i in words)) {
       const effect = vector(id);
       const { values } = uiValues(effect, UI_HINTS[id]!.ui.example ?? {});
