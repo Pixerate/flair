@@ -6,7 +6,7 @@
 import { effectControls, effectDefaults, EFFECTS, renderVectorEffect, type ControlValue, type VectorEffect } from "../src/catalog/index.js";
 import type { SvgMotion } from "../src/vector/motion.js";
 import { transformMatrix } from "../src/vector/animated.js";
-import { getAttr, parseViewBox, serialize, setAttr, svgFrameMarkup, svgFrameTree, svgViewBox, type SvgNode } from "../src/vector/static.js";
+import { getAttr, parseViewBox, serialize, setAttr, svgFrameTree, svgViewBox, type SvgNode } from "../src/vector/static.js";
 import { svgDuration } from "../src/vector/svg.js";
 
 const vectors = new Map<string, VectorEffect>();
@@ -33,6 +33,23 @@ interface PictureLayer {
 const times = (m: number[], n: number[]) => [m[0]! * n[0]! + m[2]! * n[1]!, m[1]! * n[0]! + m[3]! * n[1]!, m[0]! * n[2]! + m[2]! * n[3]!, m[1]! * n[2]! + m[3]! * n[3]!, m[0]! * n[4]! + m[2]! * n[5]! + m[4]!, m[1]! * n[4]! + m[3]! * n[5]! + m[5]!];
 
 /**
+ * Takes out every element scaled to nothing (an item before it springs out): it shows nothing, and
+ * a renderer cannot place what it holds (a matrix with no inverse).
+ */
+function dropFlat(node: SvgNode): void {
+  node.children = node.children.filter((child) => {
+    if (typeof child === "string" || child.tag.toLowerCase() === "defs") return true;
+    const t = getAttr(child, "transform");
+    if (t) {
+      const m = transformMatrix(t);
+      if (Math.abs(m[0]! * m[3]! - m[1]! * m[2]!) < 1e-9) return false;
+    }
+    dropFlat(child);
+    return true;
+  });
+}
+
+/**
  * A frame as layers, bottom first: markup, and between the markup each `<image>` that shows (the
  * editor's vector reader has no pictures, so the host draws those). Clips and masks on a picture's
  * ancestors are not applied to it. A frame with no picture showing is one layer of markup.
@@ -40,6 +57,7 @@ const times = (m: number[], n: number[]) => [m[0]! * n[0]! + m[2]! * n[1]!, m[1]
 function frameLayers(motion: SvgMotion, ms: number): ({ svg: string } | { image: PictureLayer })[] {
   const tree = svgFrameTree(motion, [], ms);
   if (!tree) return [];
+  dropFlat(tree.svg);
   const pictures: { at: number; layer: PictureLayer }[] = [];
   let count = 0;
   const find = (node: SvgNode, matrix: number[], opacity: number) => {
@@ -112,7 +130,11 @@ const api = {
   /** An open effect's picture at `ms`, as SVG markup; "" when it is not open. */
   frame(handle: number, ms: number): string {
     const motion = open.get(handle);
-    return motion ? (svgFrameMarkup(motion, { at: ms }) ?? "") : "";
+    const tree = motion && svgFrameTree(motion, [], ms);
+    if (!tree) return "";
+    dropFlat(tree.svg);
+    if (!getAttr(tree.svg, "xmlns")) setAttr(tree.svg, "xmlns", "http://www.w3.org/2000/svg");
+    return serialize(tree.svg);
   },
   /** An open effect's picture at `ms` as layers (see `frameLayers`), as JSON; "[]" when it is not open. */
   layers(handle: number, ms: number): string {

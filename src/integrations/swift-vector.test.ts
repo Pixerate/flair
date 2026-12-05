@@ -59,6 +59,9 @@ describe("the Swift vector player's JavaScript", () => {
     // The tile sits at the middle of the 200 × 200 picture; the item rests 1 below it.
     expect(layers[1]!.image!.matrix).toEqual([1, 0, 0, 1, 100, 101]);
     expect(layers[0]!.svg).toContain("itemUnlockGlowDisc");
+    // Before the tag pops in it is scaled to nothing, and is left out whole.
+    expect(api.frame(plain.handle, 0)).not.toContain(">NEW<");
+    expect(api.frame(plain.handle, plain.duration)).toContain(">NEW<");
     // What is drawn after the picture (the tag's word) is only in the layer over it.
     expect(layers[0]!.svg).not.toContain(">NEW<");
     expect(layers[2]!.svg).toContain(">NEW<");
