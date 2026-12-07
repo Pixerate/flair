@@ -2,6 +2,9 @@ import CoreGraphics
 import CoreText
 import Foundation
 import QuartzCore
+#if os(macOS)
+import CoreImage
+#endif
 
 /// Draws text treatment plans (`FlairTextTreatments.plan`) with Core Animation layers: plain layers
 /// for fills, outlines and carets, gradient layers for bands, and text layers for the typed word and
@@ -100,30 +103,52 @@ public final class FlairTextTreatmentRenderer {
             pill.addSublayer(label)
             out = pill
         case .path:
-            // One container, so the overlapping pieces composite before its opacity, glow and blend apply.
-            let group = CALayer()
-            group.frame = .zero
-            group.masksToBounds = false
-            for seg in layer.segments ?? [] {
+            if layer.evenOdd == true {
                 let shape = CAShapeLayer()
                 let path = CGMutablePath()
-                path.addLines(between: seg.points)
-                path.closeSubpath()
+                for seg in layer.segments ?? [] {
+                    guard !seg.points.isEmpty else { continue }
+                    path.addLines(between: seg.points)
+                    path.closeSubpath()
+                }
                 shape.path = path
-                shape.fillColor = seg.color.cgColor
+                shape.fillRule = .evenOdd
+                shape.fillColor = layer.color.cgColor
                 shape.actions = Self.noActions
-                group.addSublayer(shape)
+                out = shape
+            } else {
+                // One container, so the overlapping pieces composite before its opacity, glow and blend apply.
+                let group = CALayer()
+                group.frame = .zero
+                group.masksToBounds = false
+                for seg in layer.segments ?? [] {
+                    let shape = CAShapeLayer()
+                    let path = CGMutablePath()
+                    path.addLines(between: seg.points)
+                    path.closeSubpath()
+                    shape.path = path
+                    shape.fillColor = seg.color.cgColor
+                    shape.actions = Self.noActions
+                    group.addSublayer(shape)
+                }
+                out = group
             }
-            out = group
         case .rect:
             if let g = layer.gradient, layer.width > 0, layer.height > 0 {
                 let gradient = CAGradientLayer()
                 gradient.frame = layer.frame
                 gradient.colors = g.stops.map(\.color.cgColor)
                 gradient.locations = g.stops.map { NSNumber(value: $0.offset) }
-                // The plan's gradient is in the host's coordinates; a gradient layer's is unit, in its bounds.
-                gradient.startPoint = CGPoint(x: (g.x0 - layer.x) / layer.width, y: (g.y0 - layer.y) / layer.height)
-                gradient.endPoint = CGPoint(x: (g.x1 - layer.x) / layer.width, y: (g.y1 - layer.y) / layer.height)
+                if g.kind == "radial" {
+                    gradient.type = .radial
+                    let r = g.r ?? hypot(g.x1 - g.x0, g.y1 - g.y0)
+                    gradient.startPoint = CGPoint(x: (g.x0 - layer.x) / layer.width, y: (g.y0 - layer.y) / layer.height)
+                    gradient.endPoint = CGPoint(x: (g.x0 + r - layer.x) / layer.width, y: (g.y0 + r - layer.y) / layer.height)
+                } else {
+                    // The plan's gradient is in the host's coordinates; a gradient layer's is unit, in its bounds.
+                    gradient.startPoint = CGPoint(x: (g.x0 - layer.x) / layer.width, y: (g.y0 - layer.y) / layer.height)
+                    gradient.endPoint = CGPoint(x: (g.x1 - layer.x) / layer.width, y: (g.y1 - layer.y) / layer.height)
+                }
                 gradient.cornerRadius = layer.radius
                 out = gradient
             } else {
@@ -148,6 +173,11 @@ public final class FlairTextTreatmentRenderer {
             out.shadowOffset = .zero
         }
         #if os(macOS)
+        if let blur = layer.blur, blur > 0, let filter = CIFilter(name: "CIGaussianBlur") {
+            filter.setDefaults()
+            filter.setValue(blur, forKey: kCIInputRadiusKey)
+            out.filters = [filter]
+        }
         switch layer.blend {
         case "multiply": out.compositingFilter = "multiplyBlendMode"
         case "screen": out.compositingFilter = "screenBlendMode"

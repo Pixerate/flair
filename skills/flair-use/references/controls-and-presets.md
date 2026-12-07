@@ -59,7 +59,7 @@ Without a video they play on a preview clip of Flair's own. In Node, `flair rend
 
 ## Text treatments (agents' edits over text)
 
-Text treatments are catalog effects of kind `text-treatment` (the `treatment` category in [type-titles.md](effects/type-titles.md)): `soft-sweep` (the default), `marker-swipe`, `glow-underline`, `shimmer`, `scan-line`, `presence`, `design-frame` and `ribbon-curl` (a gradient ribbon curling past the caret as an edit lands; `darkTheme: true` for dark pages). They draw over a host's own text, from its line rectangles, and never change it. Each has the stages `caret`, `checking`, `selecting`, `typing` and `landed`; `color` is the agent's colour.
+Text treatments are catalog effects of kind `text-treatment` (the `treatment` category in [type-titles.md](effects/type-titles.md)): `soft-sweep` (the default), `marker-swipe`, `glow-underline`, `shimmer`, `scan-line`, `presence`, `design-frame`, `ribbon-curl`, `scribble-fix`, `hand-loop`, `beam-outline`, `thinking-dots`, `scramble-type`, `karaoke-wipe`, `focus-dim` and `caret-glow` (`darkTheme: true` for dark pages). They draw over a host's own text, from its line rectangles (plus optional `words` and `container` bounds), and never change it. Each has the stages `caret`, `thinking`, `checking`, `selecting`, `typing` and `landed`; `color` is the agent's colour.
 
 ```ts
 import { caretAt, mountTextTreatment, rangeRects } from "@pixerate/flair/embed";

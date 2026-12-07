@@ -111,13 +111,26 @@ function treatmentFixture(): string {
       { x: 40, y: 0, width: 120, height: 20 },
       { x: 0, y: 24, width: 64.5, height: 20 },
     ],
+    words: [
+      { x: 40, y: 0, width: 55, height: 20 },
+      { x: 100, y: 0, width: 60, height: 20 },
+      { x: 0, y: 24, width: 64.5, height: 20 },
+    ],
+    container: { x: 0, y: 0, width: 240, height: 120 },
     caret: { x: 64.5, y: 24, height: 20 },
     text: "word",
     label: "Agent",
     color: "#1d1d1f",
     background: "#ffffff",
   };
-  const single: TextTreatmentTarget = { lines: [{ x: 12, y: 30, width: 88, height: 17 }], caret: { x: 100, y: 30, height: 17 }, label: "Claude", background: "#202124" };
+  const single: TextTreatmentTarget = {
+    lines: [{ x: 12, y: 30, width: 88, height: 17 }],
+    words: [{ x: 12, y: 30, width: 40, height: 17 }, { x: 56, y: 30, width: 44, height: 17 }],
+    container: { x: 0, y: 0, width: 200, height: 100 },
+    caret: { x: 100, y: 30, height: 17 },
+    label: "Claude",
+    background: "#202124",
+  };
   const cases: unknown[] = [];
   for (const t of textTreatments) {
     for (const stage of TEXT_TREATMENT_STAGES) {

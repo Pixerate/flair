@@ -83,10 +83,15 @@ final class FlairTextTreatmentTests: XCTestCase {
         let lines = (json["lines"]?.array ?? []).map { l in
             CGRect(x: l["x"]!.number!, y: l["y"]!.number!, width: l["width"]!.number!, height: l["height"]!.number!)
         }
+        let words = (json["words"]?.array ?? []).map { w in
+            CGRect(x: w["x"]!.number!, y: w["y"]!.number!, width: w["width"]!.number!, height: w["height"]!.number!)
+        }
+        let container = json["container"].map { CGRect(x: $0["x"]!.number!, y: $0["y"]!.number!, width: $0["width"]!.number!, height: $0["height"]!.number!) }
         let caret = json["caret"].map { FlairTreatmentCaret(x: $0["x"]!.number!, y: $0["y"]!.number!, height: $0["height"]!.number!) }
         return FlairTreatmentTarget(lines: lines, caret: caret, text: json["text"]?.string, label: json["label"]?.string,
                                     color: json["color"]?.string.flatMap { FlairRGBA(hex: $0) },
-                                    background: json["background"]?.string.flatMap { FlairRGBA(hex: $0) })
+                                    background: json["background"]?.string.flatMap { FlairRGBA(hex: $0) },
+                                    words: words, container: container)
     }
 
     static func rgba(_ json: FlairJSON?) -> [Double] { json?.array?.compactMap(\.number) ?? [] }
@@ -106,6 +111,8 @@ final class FlairTextTreatmentTests: XCTestCase {
         assertClose([got.color.r, got.color.g, got.color.b, got.color.a], rgba(w["color"]), where_)
         XCTAssertEqual(got.stroke ?? 0, w["stroke"]?.number ?? 0, accuracy: 1e-9, where_)
         XCTAssertEqual(got.glow ?? 0, w["glow"]?.number ?? 0, accuracy: 1e-9, where_)
+        XCTAssertEqual(got.blur ?? 0, w["blur"]?.number ?? 0, accuracy: 1e-9, where_)
+        XCTAssertEqual(got.evenOdd ?? false, w["evenOdd"] == .bool(true), where_)
         XCTAssertEqual(got.text, w["text"]?.string, where_)
         XCTAssertEqual(got.size ?? 0, w["size"]?.number ?? 0, accuracy: 1e-9, where_)
         XCTAssertEqual(got.padX ?? 0, w["padX"]?.number ?? 0, accuracy: 1e-9, where_)
@@ -120,6 +127,8 @@ final class FlairTextTreatmentTests: XCTestCase {
         let g = w["gradient"]
         XCTAssertEqual(got.gradient == nil, g == nil, where_)
         if let gg = got.gradient, let g {
+            XCTAssertEqual(gg.kind, g["kind"]?.string ?? "linear", where_)
+            XCTAssertEqual(gg.r ?? 0, g["r"]?.number ?? 0, accuracy: 1e-4, where_)
             assertClose([gg.x0, gg.y0, gg.x1, gg.y1], ["x0", "y0", "x1", "y1"].map { g[$0]!.number! }, where_)
             let stops = g["stops"]!.array!
             XCTAssertEqual(gg.stops.count, stops.count, where_)

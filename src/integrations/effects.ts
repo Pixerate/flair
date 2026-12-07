@@ -904,7 +904,7 @@ export function flairEffects(options: FlairEffectsOptions = {}): FlairEffectProv
     if (!description) treatmentDescriptions.set(id, (description = describePlan(plan, treatment.presets ?? [])));
     const resolved = flairValues(plan.controls, resolveEffectValues(description, values));
     try {
-      return flairTreatmentPlan(treatment, { stage: request.stage, time: request.time, target: request.target, values: resolved, reduceMotion: request.reduceMotion ?? false });
+      return flairTreatmentPlan(treatment, { stage: request.stage, time: request.time, target: request.target, values: resolved, reduceMotion: request.reduceMotion ?? false }) as unknown as ContractTreatmentPlan;
     } catch (err) {
       throw new EffectUnsupportedError(err instanceof Error ? err.message : String(err), id);
     }
