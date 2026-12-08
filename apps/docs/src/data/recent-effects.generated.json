@@ -1,927 +1,1079 @@
 [
   {
-    "id": "force-field",
-    "name": "Force field",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A protective hex-grid or bubble energy dome over a picture that brightens under the pointer and sends chromatic ripples across the shield on every click.",
+    "id": "scribble-fix",
+    "name": "Scribble fix",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Scribbles out the old word in a back-and-forth cross-hatch while selecting, then draws a hand-drawn underline when the fix lands.",
     "tags": [
-      "magic",
-      "force-field",
-      "shield",
-      "sci-fi",
-      "hexagon",
-      "interactive",
-      "hover",
-      "click",
-      "ripple",
-      "image"
+      "agent",
+      "writing",
+      "edit",
+      "scribble",
+      "underline",
+      "hand-drawn",
+      "cross-hatch"
     ],
     "controls": [
       {
-        "n": "uImage",
-        "t": "sampler2D",
+        "n": "color",
+        "t": "vec3",
         "d": {
-          "sample": "city"
+          "c255": [
+            239,
+            68,
+            68
+          ]
         },
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
       },
       {
-        "n": "uColor",
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 260,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 950,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "passes",
+        "t": "float",
+        "d": 6,
+        "l": "Scribble passes",
+        "min": 2,
+        "max": 12,
+        "s": 1,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "strokeWidth",
+        "t": "float",
+        "d": 0.14,
+        "min": 0.05,
+        "max": 0.35,
+        "s": 0.01,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Ink red",
+      "Pencil",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "hand-loop",
+    "name": "Hand loop",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Draws a wobbly hand-drawn marker loop round the phrase being checked, or a margin bracket down the side of a multi-line range.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "circle",
+      "loop",
+      "bracket",
+      "marker",
+      "hand-drawn"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            158,
+            11
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 440,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "strokeWidth",
+        "t": "float",
+        "d": 0.14,
+        "min": 0.05,
+        "max": 0.35,
+        "s": 0.01,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "bracket",
+        "t": "bool",
+        "d": false,
+        "l": "Margin bracket",
+        "s": 0.01,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Amber marker",
+      "Bracket",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "beam-outline",
+    "name": "Beam outline",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "A bright beam with a fading tail travels round a rounded outline hugging the range being checked.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "beam",
+      "border",
+      "outline",
+      "glow",
+      "ai"
+    ],
+    "controls": [
+      {
+        "n": "color",
         "t": "vec3",
         "d": {
           "c255": [
             56,
-            232,
-            255
+            189,
+            248
           ]
         },
-        "l": "Shield colour",
+        "l": "Agent colour",
         "c": 1,
-        "line": 3
+        "s": 0.01,
+        "line": 1
       },
       {
-        "n": "uRadius",
+        "n": "caretWidth",
         "t": "float",
-        "d": 0.42,
-        "l": "Dome radius",
-        "min": 0.2,
-        "max": 0.6,
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
         "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uHexScale",
-        "t": "float",
-        "d": 18,
-        "l": "Hex scale (0 bubble)",
-        "max": 40,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uRim",
-        "t": "float",
-        "d": 0.75,
-        "l": "Rim glow",
-        "max": 1.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uRipple",
-        "t": "float",
-        "d": 0.85,
-        "l": "Impact ripple",
-        "max": 1.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when idle",
-        "line": 8
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Sci-fi hex",
-      "Soap shield",
-      "Red alert"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "interactive",
-      "interactions": [
-        "hover",
-        "click",
-        "pointer"
-      ],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "interactive",
-    "animated": true,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:27:00.615Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "teleport",
-    "name": "Teleport",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A subject is swept by a vertical beam-out column, breaking into rising particles of light before materialising back in place.",
-    "tags": [
-      "magic",
-      "teleport",
-      "beam",
-      "sci-fi",
-      "particles",
-      "cutout",
-      "fantasy"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "cutout"
-        },
-        "l": "Subject",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            79,
-            227,
-            255
-          ]
-        },
-        "l": "Beam colour",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uCore",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            230,
-            251,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            6,
-            9,
-            19
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uKey",
-        "t": "float",
-        "d": 0.25,
-        "l": "Remove background",
-        "max": 0.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uWidth",
-        "t": "float",
-        "d": 0.34,
-        "l": "Column width",
-        "min": 0.15,
-        "max": 0.65,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uParticles",
-        "t": "float",
-        "d": 0.8,
-        "max": 1.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uCycle",
-        "t": "float",
-        "d": 5,
-        "l": "Cycle (s)",
-        "min": 2,
-        "max": 10,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 10
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.45,
-        "l": "Beam phase (when still)",
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 109
-      }
-    ],
-    "presets": [
-      "Starship beam",
-      "Arcane warp",
-      "Transparent"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Subject",
-          "wants": "mask"
-        }
-      ],
-      "texts": [],
-      "video": "none",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "none",
-    "loop": 5,
-    "animated": true,
-    "duration": 5000,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:27:00.615Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "disintegrate",
-    "name": "Disintegrate",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A subject or picture crumbles along an erosion front into wind-blown dust grains and glowing embers, then reforms.",
-    "tags": [
-      "magic",
-      "disintegrate",
-      "dust",
-      "ash",
-      "grain",
-      "particles",
-      "cutout",
-      "image",
-      "fantasy"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "cutout"
-        },
-        "l": "Subject",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uEmber",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            138,
-            61
-          ]
-        },
-        "l": "Ember edge",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uKey",
-        "t": "float",
-        "d": 0.25,
-        "l": "Remove background",
-        "max": 0.5,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDirection",
-        "t": "float",
-        "d": 22,
-        "l": "Wind angle (°)",
-        "min": -180,
-        "max": 180,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uScatter",
-        "t": "float",
-        "d": 0.55,
-        "l": "Drift distance",
-        "min": 0.1,
-        "max": 1.2,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDensity",
-        "t": "float",
-        "d": 110,
-        "l": "Grain density",
-        "min": 40,
-        "max": 220,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uCycle",
-        "t": "float",
-        "d": 6,
-        "l": "Cycle (s)",
-        "min": 2,
-        "max": 12,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 9
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.45,
-        "l": "Erosion (when still)",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Snap ash",
-      "Golden dust",
-      "Arcane shards"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Subject",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "loop": 6,
-    "animated": true,
-    "duration": 6000,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:27:00.615Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "energy-blast",
-    "name": "Energy blast",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A charged orb gathers converging sparks and fires a crackling spell beam with an expanding shockwave on every click.",
-    "tags": [
-      "magic",
-      "spell",
-      "beam",
-      "orbs",
-      "shockwave",
-      "interactive",
-      "click",
-      "overlay",
-      "fantasy",
-      "anime"
-    ],
-    "controls": [
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            77,
-            201,
-            255
-          ]
-        },
-        "l": "Energy colour",
-        "c": 1,
         "line": 2
       },
       {
-        "n": "uCore",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
         "line": 3
       },
       {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            6,
-            7,
-            15
-          ]
-        },
-        "c": 1,
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
         "line": 4
       },
       {
-        "n": "uBackgroundAlpha",
+        "n": "checkMs",
         "t": "float",
-        "d": 0,
-        "l": "Background opacity",
+        "d": 680,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
         "b": 3,
         "line": 5
       },
       {
-        "n": "uAngle",
+        "n": "selectMs",
         "t": "float",
-        "d": 0,
-        "l": "Aim angle (°)",
-        "min": -180,
-        "max": 180,
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
         "b": 3,
         "line": 6
       },
       {
-        "n": "uCharge",
+        "n": "landMs",
         "t": "float",
-        "d": 0.35,
-        "l": "Charge time (s)",
-        "min": 0.1,
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
         "b": 3,
         "line": 7
       },
       {
-        "n": "uWidth",
+        "n": "beamWidth",
         "t": "float",
-        "d": 0.08,
-        "l": "Beam width",
-        "min": 0.02,
-        "max": 0.2,
+        "d": 0.14,
+        "min": 0.05,
+        "max": 0.35,
+        "s": 0.01,
         "b": 3,
         "line": 8
       },
       {
-        "n": "uLife",
+        "n": "glow",
         "t": "float",
-        "d": 1.6,
-        "l": "Lifetime (s)",
-        "min": 0.6,
-        "max": 3,
+        "d": 0.22,
+        "max": 0.6,
+        "s": 0.02,
         "b": 3,
         "line": 9
       },
       {
-        "n": "uDemo",
+        "n": "darkTheme",
         "t": "bool",
-        "d": true,
-        "l": "Demo when idle",
+        "d": false,
+        "s": 0.01,
         "line": 10
       }
     ],
     "presets": [
-      "Arcane bolt",
-      "Solar kame",
-      "Eldritch",
-      "With background"
+      "Sky beam",
+      "Violet",
+      "Dark theme"
     ],
     "inputs": {
-      "accepts": [],
+      "accepts": [
+        "text"
+      ],
       "images": [],
       "texts": [],
-      "interactions": [
-        "click"
-      ],
-      "transparent": true
+      "interactions": [],
+      "transparent": false
     },
-    "swiftReady": true,
-    "transparent": true,
     "animated": true,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:27:00.615Z",
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
     "commitHash": "",
     "order": 0
   },
   {
-    "id": "invisibility-shimmer",
-    "name": "Invisibility shimmer",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A predator-cloak active-camouflage ripple over a subject, bending light through its silhouette with chromatic prism edges as it cloaks and decloaks.",
+    "id": "thinking-dots",
+    "name": "Thinking dots",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Three hopping dots and a soft pulse at the agent's caret while it thinks about the next edit.",
     "tags": [
-      "magic",
-      "invisibility",
-      "cloak",
-      "stealth",
-      "sci-fi",
-      "refraction",
-      "distortion",
-      "cutout",
-      "image"
+      "agent",
+      "writing",
+      "edit",
+      "thinking",
+      "dots",
+      "typing-indicator",
+      "pulse"
     ],
     "controls": [
       {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "cutout"
-        },
-        "l": "Subject",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTint",
+        "n": "color",
         "t": "vec3",
         "d": {
           "c255": [
-            156,
-            235,
-            255
+            99,
+            102,
+            241
           ]
         },
-        "l": "Shimmer tint",
+        "l": "Agent colour",
         "c": 1,
-        "line": 3
+        "s": 0.01,
+        "line": 1
       },
       {
-        "n": "uKey",
+        "n": "caretWidth",
         "t": "float",
-        "d": 0.25,
-        "l": "Remove background",
-        "max": 0.5,
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
         "b": 3,
-        "line": 4
+        "line": 2
       },
       {
-        "n": "uRefraction",
-        "t": "float",
-        "d": 0.035,
-        "l": "Distortion",
-        "max": 0.1,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uFringe",
-        "t": "float",
-        "d": 0.6,
-        "l": "Chromatic fringe",
-        "max": 1.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uCloak",
-        "t": "float",
-        "d": 0.85,
-        "l": "Cloak amount",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uCycle",
-        "t": "float",
-        "d": 5,
-        "l": "Cycle (s)",
-        "min": 2,
-        "max": 10,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uAnimate",
+        "n": "nameTag",
         "t": "bool",
         "d": true,
-        "line": 9
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.65,
-        "l": "Cloak phase (when still)",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Predator cloak",
-      "Ghost veil",
-      "Heat mirage"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Subject",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "loop": 5,
-    "animated": true,
-    "duration": 5000,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:27:00.615Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "power-aura",
-    "name": "Power aura",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",
-    "tags": [
-      "magic",
-      "aura",
-      "anime",
-      "power-up",
-      "streak",
-      "sparks",
-      "cutout",
-      "image",
-      "fantasy"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "cutout"
-        },
-        "l": "Subject",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uInner",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            245,
-            184
-          ]
-        },
-        "l": "Inner aura",
-        "c": 1,
+        "s": 0.01,
         "line": 3
       },
       {
-        "n": "uOuter",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            184,
-            0
-          ]
-        },
-        "l": "Outer aura",
-        "c": 1,
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
         "line": 4
       },
       {
-        "n": "uKey",
+        "n": "checkMs",
         "t": "float",
-        "d": 0.25,
-        "l": "Remove background",
-        "max": 0.5,
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
         "b": 3,
         "line": 5
       },
       {
-        "n": "uHeight",
+        "n": "selectMs",
         "t": "float",
-        "d": 0.35,
-        "l": "Flame reach",
-        "min": 0.1,
-        "max": 0.6,
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
         "b": 3,
         "line": 6
       },
       {
-        "n": "uStreaks",
+        "n": "landMs",
         "t": "float",
-        "d": 0.8,
-        "l": "Rising streaks",
-        "max": 1.5,
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
         "b": 3,
         "line": 7
       },
       {
-        "n": "uSparks",
+        "n": "dotSize",
         "t": "float",
-        "d": 0.6,
-        "l": "Arc sparks",
-        "max": 1.5,
+        "d": 0.22,
+        "min": 0.1,
+        "max": 0.4,
+        "s": 0.02,
         "b": 3,
         "line": 8
       },
       {
-        "n": "uSpeed",
+        "n": "pingHalo",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Indigo",
+      "Minimal dots",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scramble-type",
+    "name": "Scramble type",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "The word being typed settles out of flickering random glyphs or flashes red and cyan glitch copies before landing as plain text.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "scramble",
+      "glitch",
+      "ghost",
+      "typing"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            16,
+            185,
+            129
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
         "t": "float",
-        "d": 1.4,
-        "min": 0.2,
-        "max": 3,
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "glitch",
+        "t": "bool",
+        "d": false,
+        "l": "Glitch copies",
+        "s": 0.01,
+        "line": 8
+      },
+      {
+        "n": "scrambleCount",
+        "t": "float",
+        "d": 3,
+        "l": "Scramble letters",
+        "min": 1,
+        "max": 8,
+        "s": 1,
         "b": 3,
         "line": 9
       },
       {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
         "line": 10
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 11
       }
     ],
     "presets": [
-      "Golden saiyan",
-      "Blue spirit",
-      "Dark ki"
+      "Scramble",
+      "Glitch",
+      "Dark theme"
     ],
     "inputs": {
       "accepts": [
-        "image",
-        "video",
-        "svg"
+        "text"
       ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Subject",
-          "wants": "picture"
-        }
-      ],
+      "images": [],
       "texts": [],
-      "video": "filter",
       "interactions": [],
       "transparent": false
     },
-    "swiftReady": true,
-    "video": "filter",
     "animated": true,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:27:00.615Z",
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "karaoke-wipe",
+    "name": "Karaoke wipe",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Lights up the changed words one at a time, left to right, when the edit lands.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "karaoke",
+      "words",
+      "highlight",
+      "wipe"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            236,
+            72,
+            153
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 520,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "wordStagger",
+        "t": "float",
+        "d": 120,
+        "l": "Word stagger (ms)",
+        "max": 400,
+        "s": 10,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "Pink",
+      "Gold",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "focus-dim",
+    "name": "Focus dim",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Dims the rest of the container with a soft edge while checking, keeping the eye on the words being read.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "focus",
+      "spotlight",
+      "dim",
+      "blur"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            59,
+            130,
+            246
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 650,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "dimAlpha",
+        "t": "float",
+        "d": 0.28,
+        "l": "Dim opacity",
+        "min": 0.05,
+        "max": 0.7,
+        "s": 0.01,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "feather",
+        "t": "float",
+        "d": 6,
+        "l": "Edge feather (px)",
+        "max": 16,
+        "s": 1,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Soft focus",
+      "Deep spotlight",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "caret-glow",
+    "name": "Caret glow",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "A soft radial light round the caret that breathes while present or thinking and brightens while typing.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "caret",
+      "glow",
+      "halo",
+      "radial",
+      "light"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            139,
+            92,
+            246
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "haloSize",
+        "t": "float",
+        "d": 1.5,
+        "l": "Halo radius",
+        "min": 0.5,
+        "max": 3,
+        "s": 0.1,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "haloAlpha",
+        "t": "float",
+        "d": 0.45,
+        "l": "Halo opacity",
+        "min": 0.1,
+        "max": 0.9,
+        "s": 0.02,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Warm amber",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:31:48.479Z",
     "commitHash": "",
     "order": 0
   },
@@ -1092,7 +1244,933 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:27:00.614Z",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "force-field",
+    "name": "Force field",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A protective hex-grid or bubble energy dome over a picture that brightens under the pointer and sends chromatic ripples across the shield on every click.",
+    "tags": [
+      "magic",
+      "force-field",
+      "shield",
+      "sci-fi",
+      "hexagon",
+      "interactive",
+      "hover",
+      "click",
+      "ripple",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            232,
+            255
+          ]
+        },
+        "l": "Shield colour",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uRadius",
+        "t": "float",
+        "d": 0.42,
+        "l": "Dome radius",
+        "min": 0.2,
+        "max": 0.6,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uHexScale",
+        "t": "float",
+        "d": 18,
+        "l": "Hex scale (0 bubble)",
+        "max": 40,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uRim",
+        "t": "float",
+        "d": 0.75,
+        "l": "Rim glow",
+        "max": 1.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uRipple",
+        "t": "float",
+        "d": 0.85,
+        "l": "Impact ripple",
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when idle",
+        "line": 8
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Sci-fi hex",
+      "Soap shield",
+      "Red alert"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "interactive",
+      "interactions": [
+        "hover",
+        "click",
+        "pointer"
+      ],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "interactive",
+    "animated": true,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "teleport",
+    "name": "Teleport",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A subject is swept by a vertical beam-out column, breaking into rising particles of light before materialising back in place.",
+    "tags": [
+      "magic",
+      "teleport",
+      "beam",
+      "sci-fi",
+      "particles",
+      "cutout",
+      "fantasy"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            79,
+            227,
+            255
+          ]
+        },
+        "l": "Beam colour",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uCore",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            230,
+            251,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            9,
+            19
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWidth",
+        "t": "float",
+        "d": 0.34,
+        "l": "Column width",
+        "min": 0.15,
+        "max": 0.65,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uParticles",
+        "t": "float",
+        "d": 0.8,
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uCycle",
+        "t": "float",
+        "d": 5,
+        "l": "Cycle (s)",
+        "min": 2,
+        "max": 10,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 10
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.45,
+        "l": "Beam phase (when still)",
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 109
+      }
+    ],
+    "presets": [
+      "Starship beam",
+      "Arcane warp",
+      "Transparent"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "svg",
+        "text",
+        "mask"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "mask"
+        }
+      ],
+      "texts": [],
+      "video": "none",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "none",
+    "loop": 5,
+    "animated": true,
+    "duration": 5000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "disintegrate",
+    "name": "Disintegrate",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A subject or picture crumbles along an erosion front into wind-blown dust grains and glowing embers, then reforms.",
+    "tags": [
+      "magic",
+      "disintegrate",
+      "dust",
+      "ash",
+      "grain",
+      "particles",
+      "cutout",
+      "image",
+      "fantasy"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uEmber",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            138,
+            61
+          ]
+        },
+        "l": "Ember edge",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDirection",
+        "t": "float",
+        "d": 22,
+        "l": "Wind angle (°)",
+        "min": -180,
+        "max": 180,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uScatter",
+        "t": "float",
+        "d": 0.55,
+        "l": "Drift distance",
+        "min": 0.1,
+        "max": 1.2,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 110,
+        "l": "Grain density",
+        "min": 40,
+        "max": 220,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCycle",
+        "t": "float",
+        "d": 6,
+        "l": "Cycle (s)",
+        "min": 2,
+        "max": 12,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 9
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.45,
+        "l": "Erosion (when still)",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Snap ash",
+      "Golden dust",
+      "Arcane shards"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "loop": 6,
+    "animated": true,
+    "duration": 6000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "energy-blast",
+    "name": "Energy blast",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A charged orb gathers converging sparks and fires a crackling spell beam with an expanding shockwave on every click.",
+    "tags": [
+      "magic",
+      "spell",
+      "beam",
+      "orbs",
+      "shockwave",
+      "interactive",
+      "click",
+      "overlay",
+      "fantasy",
+      "anime"
+    ],
+    "controls": [
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            77,
+            201,
+            255
+          ]
+        },
+        "l": "Energy colour",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uCore",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            7,
+            15
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 0,
+        "l": "Aim angle (°)",
+        "min": -180,
+        "max": 180,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCharge",
+        "t": "float",
+        "d": 0.35,
+        "l": "Charge time (s)",
+        "min": 0.1,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uWidth",
+        "t": "float",
+        "d": 0.08,
+        "l": "Beam width",
+        "min": 0.02,
+        "max": 0.2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uLife",
+        "t": "float",
+        "d": 1.6,
+        "l": "Lifetime (s)",
+        "min": 0.6,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when idle",
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Arcane bolt",
+      "Solar kame",
+      "Eldritch",
+      "With background"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [
+        "click"
+      ],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "invisibility-shimmer",
+    "name": "Invisibility shimmer",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A predator-cloak active-camouflage ripple over a subject, bending light through its silhouette with chromatic prism edges as it cloaks and decloaks.",
+    "tags": [
+      "magic",
+      "invisibility",
+      "cloak",
+      "stealth",
+      "sci-fi",
+      "refraction",
+      "distortion",
+      "cutout",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            156,
+            235,
+            255
+          ]
+        },
+        "l": "Shimmer tint",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uRefraction",
+        "t": "float",
+        "d": 0.035,
+        "l": "Distortion",
+        "max": 0.1,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFringe",
+        "t": "float",
+        "d": 0.6,
+        "l": "Chromatic fringe",
+        "max": 1.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCloak",
+        "t": "float",
+        "d": 0.85,
+        "l": "Cloak amount",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCycle",
+        "t": "float",
+        "d": 5,
+        "l": "Cycle (s)",
+        "min": 2,
+        "max": 10,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 9
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.65,
+        "l": "Cloak phase (when still)",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Predator cloak",
+      "Ghost veil",
+      "Heat mirage"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "loop": 5,
+    "animated": true,
+    "duration": 5000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T11:31:48.479Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "power-aura",
+    "name": "Power aura",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",
+    "tags": [
+      "magic",
+      "aura",
+      "anime",
+      "power-up",
+      "streak",
+      "sparks",
+      "cutout",
+      "image",
+      "fantasy"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uInner",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            245,
+            184
+          ]
+        },
+        "l": "Inner aura",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uOuter",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            184,
+            0
+          ]
+        },
+        "l": "Outer aura",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uHeight",
+        "t": "float",
+        "d": 0.35,
+        "l": "Flame reach",
+        "min": 0.1,
+        "max": 0.6,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uStreaks",
+        "t": "float",
+        "d": 0.8,
+        "l": "Rising streaks",
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSparks",
+        "t": "float",
+        "d": 0.6,
+        "l": "Arc sparks",
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1.4,
+        "min": 0.2,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Golden saiyan",
+      "Blue spirit",
+      "Dark ki"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T11:31:48.479Z",
     "commitHash": "",
     "order": 0
   },
@@ -1854,1140 +2932,5 @@
     "addedAt": "2026-12-05T12:48:19Z",
     "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
     "order": 748
-  },
-  {
-    "id": "loot-chest",
-    "name": "Loot chest",
-    "kind": "vector",
-    "category": "game",
-    "description": "A treasure chest shaking, then throwing its lid open: a beam in the loot's rarity colour pours out, coins arc out to land either side and the prize rises out of it and hovers.",
-    "tags": [
-      "game",
-      "progression",
-      "loot",
-      "chest",
-      "treasure",
-      "reward",
-      "rarity",
-      "coin",
-      "open"
-    ],
-    "controls": [
-      {
-        "n": "rarity",
-        "t": "int",
-        "d": 3,
-        "l": "Rarity (0 common, 1 rare, 2 epic, 3 legendary)",
-        "max": 3,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "icon",
-        "t": "int",
-        "d": 0,
-        "l": "Prize (0 gem, 1 sword, 2 potion, 3 star)",
-        "max": 3,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "wood",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            139,
-            90,
-            43
-          ]
-        },
-        "l": "Chest",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "trim",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            217,
-            154,
-            28
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "coin",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            253,
-            224,
-            71
-          ]
-        },
-        "l": "Coins",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 6
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 7
-      }
-    ],
-    "presets": [
-      "Common",
-      "Rare",
-      "Epic",
-      "Legendary",
-      "Iron chest",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1800,
-    "animated": true,
-    "duration": 4980,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 747
-  },
-  {
-    "id": "item-unlock",
-    "name": "Item unlock",
-    "kind": "vector",
-    "category": "game",
-    "description": "A locked inventory tile rattling until its padlock springs open and drops away; the tile flashes, lights up in the item's rarity colour and the item (an icon, or a picture of your own) springs out with a tag and sparkles.",
-    "tags": [
-      "game",
-      "progression",
-      "unlock",
-      "items",
-      "inventory",
-      "padlock",
-      "rarity",
-      "reward",
-      "skill"
-    ],
-    "controls": [
-      {
-        "n": "rarity",
-        "t": "int",
-        "d": 2,
-        "l": "Rarity (0 common, 1 rare, 2 epic, 3 legendary)",
-        "max": 3,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "icon",
-        "t": "int",
-        "d": 0,
-        "l": "Item (0 gem, 1 sword, 2 potion, 3 star)",
-        "max": 3,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "label",
-        "t": "text",
-        "d": "NEW",
-        "l": "Tag (may be empty)",
-        "line": 3
-      },
-      {
-        "n": "picture",
-        "t": "text",
-        "d": "",
-        "l": "Picture (a data:image/ URL; shown in place of the item)",
-        "line": 4
-      },
-      {
-        "n": "tile",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            30,
-            34,
-            51
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "lock",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            168,
-            177,
-            196
-          ]
-        },
-        "l": "Padlock",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "item",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 7
-      }
-    ],
-    "presets": [
-      "Common",
-      "Rare",
-      "Epic",
-      "Legendary",
-      "Skill unlocked"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "label",
-          "label": "Tag (may be empty)",
-          "holds": "copy",
-          "default": "NEW"
-        },
-        {
-          "name": "picture",
-          "label": "Picture (a data:image/ URL; shown in place of the item)",
-          "holds": "copy",
-          "default": ""
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 4310,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 746
-  },
-  {
-    "id": "achievement-unlocked",
-    "name": "Achievement unlocked",
-    "kind": "vector",
-    "category": "game",
-    "description": "An achievement toast springing up from below: its medal spins in with a ring, the achievement's name slides in under a small heading, its points count up in a chip and a shine crosses the card.",
-    "tags": [
-      "game",
-      "progression",
-      "achievement",
-      "unlock",
-      "toast",
-      "notification",
-      "trophy",
-      "reward",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "kicker",
-        "t": "text",
-        "d": "ACHIEVEMENT UNLOCKED",
-        "l": "Heading",
-        "line": 1
-      },
-      {
-        "n": "name",
-        "t": "text",
-        "d": "Speed Runner",
-        "l": "Achievement",
-        "line": 2
-      },
-      {
-        "n": "points",
-        "t": "int",
-        "d": 50,
-        "l": "Points (0: none)",
-        "max": 9999,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "icon",
-        "t": "int",
-        "d": 0,
-        "l": "Medal (0 trophy, 1 star, 2 bolt, 3 crown)",
-        "max": 3,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "leave",
-        "t": "bool",
-        "d": false,
-        "l": "Slide away at the end",
-        "line": 5
-      },
-      {
-        "n": "stay",
-        "t": "float",
-        "d": 2.4,
-        "l": "Time on screen before it leaves (s)",
-        "min": 1,
-        "max": 6,
-        "s": 0.1,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "card",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            23,
-            26,
-            46
-          ]
-        },
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            52,
-            211,
-            153
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "l": "Text",
-        "c": 1,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Trophy gold",
-      "Secret found",
-      "Slides away",
-      "Light"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "kicker",
-          "label": "Heading",
-          "holds": "copy",
-          "default": "ACHIEVEMENT UNLOCKED"
-        },
-        {
-          "name": "name",
-          "label": "Achievement",
-          "holds": "copy",
-          "default": "Speed Runner"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 3100,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 745
-  },
-  {
-    "id": "rank-up-badge",
-    "name": "Rank-up badge",
-    "kind": "vector",
-    "category": "game",
-    "description": "A rank badge being promoted: the old metal shield rattles, flashes and turns into the next rank's metal as it gains a stripe, laurels draw on either side and a ribbon writes the new rank's name.",
-    "tags": [
-      "game",
-      "progression",
-      "rank",
-      "tier",
-      "badge",
-      "promotion",
-      "league",
-      "shield",
-      "reward"
-    ],
-    "controls": [
-      {
-        "n": "rank",
-        "t": "int",
-        "d": 3,
-        "l": "Rank reached (1 bronze, 2 silver, 3 gold, 4 diamond)",
-        "min": 1,
-        "max": 4,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "ribbon",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            190,
-            18,
-            60
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Ribbon text",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 5
-      }
-    ],
-    "presets": [
-      "Bronze",
-      "Silver",
-      "Diamond",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 4330,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 744
-  },
-  {
-    "id": "level-up-banner",
-    "name": "Level-up banner",
-    "kind": "vector",
-    "category": "game",
-    "description": "A level-up moment: rays fan out and turn behind a shield that springs in, its number punching from the old level to the new one as a ribbon unfurls with the words and sparkles pop round it.",
-    "tags": [
-      "game",
-      "progression",
-      "level-up",
-      "level",
-      "banner",
-      "celebration",
-      "reward",
-      "title",
-      "rays"
-    ],
-    "controls": [
-      {
-        "n": "title",
-        "t": "text",
-        "d": "LEVEL UP",
-        "line": 1
-      },
-      {
-        "n": "level",
-        "t": "int",
-        "d": 8,
-        "l": "New level",
-        "min": 1,
-        "max": 999,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "subtitle",
-        "t": "text",
-        "d": "New perks unlocked",
-        "l": "Line under it (may be empty)",
-        "line": 3
-      },
-      {
-        "n": "banner",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            29,
-            72
-          ]
-        },
-        "l": "Ribbon",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "shield",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            30,
-            27,
-            75
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            250,
-            204,
-            21
-          ]
-        },
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Text",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 8
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Royal purple",
-      "Emerald",
-      "Prestige",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "title",
-          "label": "Title",
-          "holds": "copy",
-          "default": "LEVEL UP"
-        },
-        {
-          "name": "subtitle",
-          "label": "Line under it (may be empty)",
-          "holds": "copy",
-          "default": "New perks unlocked"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 5300,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 743
-  },
-  {
-    "id": "xp-bar",
-    "name": "XP bar",
-    "kind": "vector",
-    "category": "game",
-    "description": "An experience bar on a HUD plate filling as the points gained count up; when the gain crosses a level it fills to the end, flashes, bumps the level number and fills again from empty.",
-    "tags": [
-      "game",
-      "progression",
-      "xp",
-      "experience",
-      "level",
-      "progress",
-      "bar",
-      "hud",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "label",
-        "t": "text",
-        "d": "Experience",
-        "line": 1
-      },
-      {
-        "n": "level",
-        "t": "int",
-        "d": 7,
-        "min": 1,
-        "max": 998,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "from",
-        "t": "float",
-        "d": 35,
-        "l": "Bar at the start (%)",
-        "max": 100,
-        "s": 1,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "value",
-        "t": "float",
-        "d": 80,
-        "l": "Bar at the end (%)",
-        "max": 100,
-        "s": 1,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "gain",
-        "t": "int",
-        "d": 240,
-        "l": "Points gained",
-        "max": 99999,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "unit",
-        "t": "text",
-        "d": "XP",
-        "line": 6
-      },
-      {
-        "n": "levelUp",
-        "t": "bool",
-        "d": false,
-        "l": "Level up on the way",
-        "line": 7
-      },
-      {
-        "n": "bar",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            163,
-            230,
-            53
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "track",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            42,
-            47,
-            69
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "panel",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            20,
-            23,
-            42
-          ]
-        },
-        "l": "Plate",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "l": "Text",
-        "c": 1,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Level up",
-      "Nearly there",
-      "Mana blue",
-      "Light"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "label",
-          "label": "Label",
-          "holds": "copy",
-          "default": "Experience"
-        },
-        {
-          "name": "unit",
-          "label": "Unit",
-          "holds": "copy",
-          "default": "XP"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1400,
-    "animated": true,
-    "duration": 3190,
-    "ui": {
-      "implements": "progress",
-      "contract": {
-        "props": {
-          "type": "object",
-          "properties": {
-            "value": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 100,
-              "description": "Percent of the way to the next level."
-            },
-            "label": {
-              "type": "string",
-              "description": "What is being earned; also its accessible name."
-            },
-            "level": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 998,
-              "description": "The current level, shown in the chip."
-            }
-          },
-          "required": [
-            "value"
-          ],
-          "additionalProperties": false
-        },
-        "state": [],
-        "events": [],
-        "a11y": {
-          "role": "progressbar",
-          "keyboard": {},
-          "labelFrom": "prop",
-          "reducedMotionAt": 1
-        },
-        "colorRoles": [
-          "accent",
-          "track-off",
-          "surface",
-          "ink"
-        ],
-        "motion": false,
-        "sizing": {
-          "mode": "intrinsic",
-          "aspectRatio": 4.2105263157894735
-        }
-      },
-      "platforms": [
-        "react",
-        "svelte",
-        "html-page"
-      ],
-      "example": {
-        "value": 80,
-        "label": "Experience",
-        "level": 7
-      },
-      "contentHash": "bc79366cfe334407"
-    },
-    "uiBindings": {
-      "props": {
-        "value": "value",
-        "label": "label",
-        "level": "level"
-      },
-      "colors": {
-        "accent": "bar",
-        "track-off": "track",
-        "surface": "panel",
-        "ink": "ink"
-      }
-    },
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 742
-  },
-  {
-    "id": "xp-orbs",
-    "name": "XP orbs",
-    "kind": "shader",
-    "category": "game",
-    "description": "Orbs of experience bursting out of a point, hanging for a beat, then streaking one after another along curved paths into a target such as the XP bar, which pulses as each one lands.",
-    "tags": [
-      "game",
-      "progression",
-      "xp",
-      "experience",
-      "orbs",
-      "collect",
-      "pickup",
-      "reward",
-      "overlay",
-      "one-shot"
-    ],
-    "controls": [
-      {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.3,
-          0.35
-        ],
-        "l": "From (0–1)",
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uTarget",
-        "t": "vec2",
-        "d": [
-          0.82,
-          0.82
-        ],
-        "l": "To (0–1)",
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            163,
-            230,
-            53
-          ]
-        },
-        "l": "Orbs",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uCore",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            247,
-            254,
-            231
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 12,
-        "l": "Orbs",
-        "min": 3,
-        "max": 24,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 1,
-        "l": "Orb size",
-        "min": 0.4,
-        "max": 2.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uScatter",
-        "t": "float",
-        "d": 0.2,
-        "min": 0.05,
-        "max": 0.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 9
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.62,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Gold to the corner",
-      "Souls",
-      "Down to the bar",
-      "Mid flight"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 2.4,
-    "animated": true,
-    "duration": 2400,
-    "module": "shaders/game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 741
-  },
-  {
-    "id": "loot-beam",
-    "name": "Loot beam",
-    "kind": "shader",
-    "category": "game",
-    "description": "The beam that marks loot on the ground: a column of light in the loot's rarity colour rising from a glowing pool, streaks running up it, the pool breathing and sparks floating off.",
-    "tags": [
-      "game",
-      "progression",
-      "loot",
-      "beam",
-      "rarity",
-      "drop",
-      "light",
-      "pillars",
-      "overlay",
-      "loop"
-    ],
-    "controls": [
-      {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.5,
-          0.16
-        ],
-        "l": "Loot (0–1)",
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            158,
-            11
-          ]
-        },
-        "l": "Rarity colour",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uCore",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            244,
-            214
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uHeight",
-        "t": "float",
-        "d": 0.85,
-        "min": 0.2,
-        "max": 1.5,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uWidth",
-        "t": "float",
-        "d": 0.045,
-        "min": 0.01,
-        "max": 0.2,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uIntensity",
-        "t": "float",
-        "d": 1,
-        "max": 1.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 3,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSparks",
-        "t": "int",
-        "d": 9,
-        "max": 16,
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Common",
-      "Rare",
-      "Epic",
-      "Legendary"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 740
   }
 ]
