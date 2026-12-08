@@ -26,6 +26,8 @@ export {
   UI_COLOR_ROLES,
   UI_HINTS,
   uiContentHash,
+  uiComponentTypes,
+  uiFilterIssue,
   uiHint,
   uiFallback,
   uiValues,

@@ -13,7 +13,7 @@ import { DEVICE_KINDS, deviceIndex, type DeviceKind } from "../catalog/devices.j
 import { SAMPLE_IMAGES, svgMarkupUrl, textImage } from "../catalog/images.js";
 import type { ImageSlot, TextSlot } from "../catalog/inputs.js";
 import { renderVectorEffect, type CameraEffect, type EffectDefinition, type EffectItems, type ShaderEffect, type VectorEffect, type VectorItem } from "../catalog/types.js";
-import { effectUi, uiValues, type EffectUiHint, type JsonValue } from "../catalog/ui-hints.js";
+import { effectUi, scrubRangeIssue, uiValues, type EffectUiHint, type JsonValue } from "../catalog/ui-hints.js";
 import { resolveAsset as resolveOne } from "../scene/assets.js";
 import type { SubjectResolver } from "../scene/layers.js";
 import type { AudioSource } from "../shader/audio.js";
@@ -730,10 +730,12 @@ function describeUi(el: HTMLElement, hint: EffectUiHint, values: Record<string, 
     return;
   }
   if (hint.ui.implements === "stepper") {
-    const steps = Array.isArray(data.steps) ? data.steps : [];
-    const total = Math.max(1, steps.length || 4);
+    // As many steps as the data gives, else as the labels control holds (split as the effect splits it).
+    const binding = hint.bindings.props.steps;
+    const labels = binding && typeof binding === "object" && "control" in binding ? String(values[binding.control] ?? "").split(binding.join.trim() || binding.join) : [];
+    const total = Math.max(1, Array.isArray(data.steps) ? data.steps.length : labels.length || 1);
     const currentCtrl = typeof hint.bindings.props.current === "string" ? hint.bindings.props.current : "";
-    const current = currentCtrl && typeof values[currentCtrl] === "number" ? (values[currentCtrl] as number) : total;
+    const current = Math.min(total, currentCtrl && typeof values[currentCtrl] === "number" ? (values[currentCtrl] as number) : total);
     el.setAttribute("aria-valuemin", "0");
     el.setAttribute("aria-valuemax", String(total));
     el.setAttribute("aria-valuenow", String(current));
@@ -757,8 +759,11 @@ function describeUi(el: HTMLElement, hint: EffectUiHint, values: Record<string, 
  * A vector effect run as a UI component: typed data fills its bound
  * controls, controlled state (`checked`, `open`, `value`) is shown,
  * updated and reported through `onEvent`, its ARIA role, state and keys
- * are set from its contract, continuous loaders loop when motion is allowed,
- * and under reduced motion it shows `a11y.reducedMotionAt` still.
+ * are set from its contract, continuous loaders loop when motion is allowed
+ * (and settle once given a value), and under reduced motion it shows
+ * `a11y.reducedMotionAt` still. State changes play on the same player where
+ * they can; a change that redraws the picture (a slider's value, new data)
+ * keeps keyboard focus and a drag in progress.
  */
 function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint, initial: Record<string, ControlValue>, options: MountOptions): MountedEffect {
   const contract = hint.ui.contract ?? {};
@@ -767,6 +772,9 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
   const stateEntry = Object.entries(hint.bindings.state ?? {})[0];
   const stateName = stateEntry?.[0];
   const stateBinding = stateEntry?.[1];
+  const scrub = stateBinding?.interaction === "scrub" ? stateBinding : undefined;
+  const isHover = stateBinding?.interaction === "hover";
+  const dismiss = stateBinding?.interaction === "click" && stateBinding.mode === "dismiss" ? stateBinding : undefined;
   const event = contract.state?.find((s) => s.name === stateName)?.event;
   const actionEvent = !stateName ? contract.events?.[0]?.name : undefined;
 
@@ -779,62 +787,82 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
     values = { ...base, ...input.values };
     return input.state;
   };
+  /** A scrubbed component's range, from its current values. */
+  const range = () => {
+    const at = (name: string | undefined, fallback: number) => {
+      const v = name === undefined ? undefined : values[name];
+      return typeof v === "number" ? v : fallback;
+    };
+    return { min: at(scrub?.min, 0), max: at(scrub?.max, 1) };
+  };
+  /** Refuses a state value that does not fit, with a sentence saying what does. */
+  const checkState = (value: unknown): void => {
+    if (!stateName) return;
+    if (scrub) {
+      if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`"${def.id}"'s "${stateName}" must be a number, not ${JSON.stringify(value)}.`);
+      const { min, max } = range();
+      const why = scrubRangeIssue(def.id, stateName, value, min, max);
+      if (why) throw new Error(why);
+    } else if (typeof value !== "boolean") {
+      throw new Error(`"${def.id}"'s "${stateName}" must be true or false, not ${JSON.stringify(value)}.`);
+    }
+  };
   const given = fill(options.data ?? {});
   const controlled = !!stateName && options.state !== undefined && stateName in options.state;
-  let on = stateName && stateBinding?.interaction !== "scrub" ? Boolean((controlled ? options.state![stateName] : given[stateName]) ?? false) : false;
-  let numVal =
-    stateBinding?.interaction === "scrub"
-      ? Number((controlled ? options.state![stateName!] : given[stateName!]) ?? values[stateBinding.control] ?? 0)
-      : 0;
-  if (stateBinding?.interaction === "scrub") {
-    if (numVal < 0) numVal = Number(values[stateBinding.min ?? "min"] ?? 0);
-    values = { ...values, [stateBinding.control]: numVal };
+  if (controlled) checkState(options.state![stateName!]);
+  const startState = stateName ? (controlled ? options.state![stateName] : given[stateName]) : undefined;
+  let on = !scrub && Boolean(startState ?? false);
+  let numVal = 0;
+  if (scrub) {
+    numVal = typeof startState === "number" ? startState : Number(values[scrub.control] ?? range().min);
+    if (!(numVal >= range().min)) numVal = range().min;
+    values = { ...values, [scrub.control]: numVal };
   }
   const emit = (name: string, detail: Record<string, JsonValue>) => options.onEvent?.(name, detail);
 
   let player: SvgPlayer;
+  /** While the picture is being redrawn: focus moving with it is not the visitor's. */
+  let rebuilding = false;
   /** Plays the next click step (or jumps to its end, still). */
   const step = () => {
     player.advance();
     if (still) player.settle();
   };
-  const toggle = () => {
-    if (!stateName || stateBinding?.interaction === "scrub") return;
-    const next = !on;
+  /** Shows `on` on the player there is: plays to it, or jumps there still. */
+  const show = () => {
+    if (dismiss) {
+      // Its one step comes in and goes away again: open rests part way in, where it is in view; closed is before it starts.
+      if (on) {
+        player.advance(dismiss.openAt);
+        if (still) player.settle();
+      } else player.reset();
+    } else if (isHover) {
+      player.setActive(on);
+      if (still) {
+        if (on) player.settle();
+        else player.reset();
+      }
+    } else step();
+    describe();
+  };
+  /** Asks for state `next` (a click, a key, the pointer): reported, and shown unless the host owns it. */
+  const request = (next: boolean) => {
+    if (!stateName || scrub || next === on) return;
     if (!controlled) {
       on = next;
-      if (stateBinding?.interaction === "click" && stateBinding.mode === "dismiss") build();
-      else {
-        step();
-        describe();
-      }
+      show();
     }
     if (event) emit(event, { [stateName]: next });
   };
-  const setHover = (want: boolean) => {
-    if (!stateName || stateBinding?.interaction !== "hover") return;
-    if (want === on) return;
-    if (!controlled) {
-      on = want;
-      if (want) {
-        player.play();
-        if (still) player.settle();
-      } else {
-        build();
-      }
-      describe();
-    }
-    if (event) emit(event, { [stateName]: want });
-  };
+  const toggle = () => request(!on);
   const setScrub = (raw: number) => {
-    if (!stateName || stateBinding?.interaction !== "scrub") return;
-    const min = Number(values[stateBinding.min ?? "min"] ?? 0);
-    const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
+    if (!stateName || !scrub) return;
+    const { min, max } = range();
     const next = Math.min(max, Math.max(min, Math.round(raw)));
     if (next === numVal) return;
     if (!controlled) {
       numVal = next;
-      values = { ...values, [stateBinding.control]: next };
+      values = { ...values, [scrub.control]: next };
       build();
     }
     if (event) emit(event, { [stateName]: next });
@@ -848,8 +876,7 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
     } else if (action === "dismiss" || action === "close") {
       if (on) {
         e.preventDefault();
-        if (stateBinding?.interaction === "hover") setHover(false);
-        else toggle();
+        request(false);
       }
     } else if (action === "activate") {
       e.preventDefault();
@@ -857,10 +884,9 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
       else player.play();
       if (still) player.settle();
       if (actionEvent) emit(actionEvent, {});
-    } else if (stateBinding?.interaction === "scrub") {
+    } else if (scrub) {
       e.preventDefault();
-      const min = Number(values[stateBinding.min ?? "min"] ?? 0);
-      const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
+      const { min, max } = range();
       const delta = e.shiftKey ? 10 : 1;
       if (action === "increment") setScrub(numVal + delta);
       else if (action === "decrement") setScrub(numVal - delta);
@@ -872,96 +898,127 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
   const describe = () => {
     const el = player.view.element;
     describeUi(el, hint, values, data, options.label);
-    if (stateBinding?.interaction === "scrub") {
-      const min = Number(values[stateBinding.min ?? "min"] ?? 0);
-      const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
+    if (scrub) {
+      const { min, max } = range();
       el.setAttribute("aria-valuemin", String(min));
       el.setAttribute("aria-valuemax", String(max));
       el.setAttribute("aria-valuenow", String(numVal));
-    } else if (stateBinding?.interaction === "hover") {
+    } else if (isHover) {
       el.setAttribute("aria-expanded", String(on));
-    } else if (stateName && stateBinding?.mode !== "dismiss") {
+    } else if (stateName && !dismiss) {
       el.setAttribute(a11y?.role === "button" ? "aria-pressed" : "aria-checked", String(on));
     }
   };
+
+  // A slider follows the pointer from press to release, across redraws: the moves are heard on the window, not the element.
+  let dragging = false;
+  /** The pointer's place along the track, as a value: the picture is letterboxed into its element (`meet`), so its box is found first. */
+  const scrubFromPointer = (ev: PointerEvent) => {
+    if (!scrub) return;
+    const svg = player.view.element.querySelector("svg");
+    const rect = (svg ?? player.view.element).getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const box = (svg?.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+    const [bx, , bw, bh] = box.length === 4 && box.every(Number.isFinite) && box[2]! > 0 && box[3]! > 0 ? box : [0, 0, rect.width, rect.height];
+    const stretch = svg?.getAttribute("preserveAspectRatio")?.trim() === "none";
+    const scale = Math.min(rect.width / bw!, rect.height / bh!);
+    const x = stretch ? bx! + ((ev.clientX - rect.left) / rect.width) * bw! : bx! + (ev.clientX - rect.left - (rect.width - bw! * scale) / 2) / scale;
+    const track = scrub.track ?? { x: bx!, width: bw! };
+    const t = Math.min(1, Math.max(0, (x - track.x) / track.width));
+    const { min, max } = range();
+    setScrub(min + t * (max - min));
+  };
+  const onDragMove = (ev: PointerEvent) => {
+    if (dragging) scrubFromPointer(ev);
+  };
+  const endDrag = () => {
+    dragging = false;
+    if (typeof window === "undefined") return;
+    window.removeEventListener("pointermove", onDragMove);
+    window.removeEventListener("pointerup", endDrag);
+    window.removeEventListener("pointercancel", endDrag);
+  };
+  const startDrag = (ev: PointerEvent) => {
+    if (!dragging && typeof window !== "undefined") {
+      window.addEventListener("pointermove", onDragMove);
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+    }
+    dragging = true;
+    scrubFromPointer(ev);
+  };
+
   const build = () => {
-    player?.dispose();
-    const motion = renderVectorEffect(def, values);
-    const loop = !still && (options.loop ?? (!def.trigger && Boolean(contract.motion)));
-    const rest = Math.max(1, Math.round((a11y?.reducedMotionAt ?? 1) * (svgDuration(motion) + (def.hold ?? 600))));
-    const isScrub = stateBinding?.interaction === "scrub";
-    const isHover = stateBinding?.interaction === "hover";
-    const isDismiss = stateBinding?.interaction === "click" && stateBinding.mode === "dismiss";
-    const trigger = isScrub ? undefined : def.trigger;
-    player = new SvgPlayer(host, motion, {
-      hold: def.hold,
-      loop,
-      ...(loop ? (options.duration !== undefined ? { duration: options.duration } : {}) : { duration: options.duration ?? rest }),
-      ...(options.playOnEnter !== undefined ? { playOnEnter: options.playOnEnter } : {}),
-      ...(trigger ? { trigger } : {}),
-      ...(stateName && !isScrub && !isHover
-        ? {
-            onTrigger: () => {
-              toggle();
-              return false;
-            },
-          }
-        : actionEvent
+    const old = player?.view.element;
+    const refocus = !!old && typeof document !== "undefined" && !!document.activeElement && old.contains(document.activeElement);
+    rebuilding = true;
+    try {
+      player?.dispose();
+      const motion = renderVectorEffect(def, values);
+      // A loader given a real value shows it and stays; only one that cannot tell how far along it is loops.
+      const known = Boolean(hint.bindings.progress) && typeof data.value === "number";
+      const loop = !still && (options.loop ?? (!def.trigger && Boolean(contract.motion) && !known));
+      const rest = Math.max(1, Math.round((a11y?.reducedMotionAt ?? 1) * (svgDuration(motion) + (def.hold ?? 600))));
+      const trigger = scrub ? undefined : def.trigger;
+      player = new SvgPlayer(host, motion, {
+        hold: def.hold,
+        loop,
+        ...(loop ? (options.duration !== undefined ? { duration: options.duration } : {}) : { duration: options.duration ?? rest }),
+        ...(options.playOnEnter !== undefined ? { playOnEnter: options.playOnEnter } : {}),
+        ...(trigger ? { trigger } : {}),
+        // A hovered component plays from its state (`setActive`), so a controlled one opens only when the host says: the player hears no pointer of its own.
+        ...(isHover && typeof document !== "undefined" ? { triggerTarget: document.createElement("span") } : {}),
+        ...(stateName && !scrub && !isHover
           ? {
               onTrigger: () => {
-                emit(actionEvent, {});
-                return true;
+                toggle();
+                return false;
               },
             }
-          : {}),
-      autoplay: !still && (options.autoplay ?? true),
-      pauseWhenHidden: options.pauseWhenHidden ?? true,
-    });
-    const el = player.view.element;
-    if (options.className) el.className = options.className;
-    el.addEventListener("keydown", onKey);
-    if (isHover) {
-      el.addEventListener("pointerenter", () => setHover(true));
-      el.addEventListener("pointerleave", () => setHover(false));
-      el.addEventListener("focusin", () => setHover(true));
-      el.addEventListener("focusout", () => setHover(false));
-    }
-    if (isScrub) {
-      const scrubFromPointer = (ev: PointerEvent) => {
-        const rect = el.getBoundingClientRect();
-        if (!rect.width) return;
-        const rel = (ev.clientX - rect.left) / rect.width;
-        // Track spans x=40..320 in a 360-wide viewBox.
-        const t = Math.min(1, Math.max(0, (rel - 40 / 360) / (280 / 360)));
-        const min = Number(values[stateBinding.min ?? "min"] ?? 0);
-        const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
-        setScrub(min + t * (max - min));
-      };
-      let dragging = false;
-      el.addEventListener("pointerdown", (ev) => {
-        dragging = true;
-        scrubFromPointer(ev);
+          : actionEvent
+            ? {
+                onTrigger: () => {
+                  emit(actionEvent, {});
+                  return true;
+                },
+              }
+            : {}),
+        autoplay: !still && (options.autoplay ?? true),
+        pauseWhenHidden: options.pauseWhenHidden ?? true,
       });
-      el.addEventListener("pointermove", (ev) => {
-        if (dragging) scrubFromPointer(ev);
-      });
-      el.addEventListener("pointerup", () => {
-        dragging = false;
-      });
-    }
-    if (isDismiss) {
-      if (on) {
+      const el = player.view.element;
+      if (options.className) el.className = options.className;
+      el.addEventListener("keydown", onKey);
+      if (isHover) {
+        el.addEventListener("pointerenter", () => request(true));
+        el.addEventListener("pointerleave", () => request(false));
+        el.addEventListener("focusin", () => {
+          if (!rebuilding) request(true);
+        });
+        el.addEventListener("focusout", () => {
+          if (!rebuilding) request(false);
+        });
+      }
+      if (scrub) el.addEventListener("pointerdown", startDrag);
+      if (dismiss) {
+        if (on) {
+          player.advance(dismiss.openAt);
+          player.settle();
+        }
+      } else if (isHover) {
+        if (on) player.settle();
+      } else if (stateName && !scrub && on) {
+        // Shown on from the start: the end of its first step, without playing it.
         player.advance();
         player.settle();
+      } else if (still && !trigger) {
+        player.settle();
       }
-    } else if (stateName && !isScrub && on) {
-      // Shown on from the start: the end of its first step, without playing it.
-      player.advance();
-      player.settle();
-    } else if (still && !trigger) {
-      player.settle();
+      describe();
+      if (refocus) el.focus({ preventScroll: true });
+    } finally {
+      rebuilding = false;
     }
-    describe();
   };
   build();
   return {
@@ -974,7 +1031,7 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
     },
     get state() {
       if (!stateName) return {};
-      return { [stateName]: stateBinding?.interaction === "scrub" ? numVal : on };
+      return { [stateName]: scrub ? numVal : on };
     },
     setSubject(subject) {
       const taken = subjectValues(def, subject).values;
@@ -989,44 +1046,44 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
     },
     setData(next) {
       const nextState = fill({ ...data, ...next });
-      if (stateBinding?.interaction === "scrub" && stateName && typeof nextState[stateName] === "number") {
-        numVal = nextState[stateName] as number;
-        values = { ...values, [stateBinding.control]: numVal };
+      if (scrub && stateName) {
+        const want = typeof nextState[stateName] === "number" ? (nextState[stateName] as number) : numVal;
+        const { min, max } = range();
+        const why = scrubRangeIssue(def.id, stateName, want, min, max);
+        if (why) throw new Error(`${why} Pass "${stateName}" with the new range.`);
+        numVal = want;
+        values = { ...values, [scrub.control]: numVal };
+      } else if (stateName && !controlled && typeof nextState[stateName] === "boolean") {
+        on = nextState[stateName] as boolean;
       }
       build();
     },
     setState(next) {
-      if (!stateName || !(stateName in next)) return;
-      if (stateBinding?.interaction === "scrub") {
-        if (typeof next[stateName] !== "number") return;
-        const want = next[stateName] as number;
-        if (want === numVal) return;
-        numVal = want;
-        values = { ...values, [stateBinding.control]: numVal };
+      const keys = Object.keys(next).filter((k) => next[k] !== undefined);
+      const unknown = keys.find((k) => k !== stateName);
+      if (unknown !== undefined) {
+        throw new Error(stateName ? `"${def.id}" has no state "${unknown}"; its state is "${stateName}".` : `"${def.id}" has no state "${unknown}"; it has no controlled state (give it data instead).`);
+      }
+      if (!stateName || !keys.length) return;
+      const value = next[stateName];
+      checkState(value);
+      if (scrub) {
+        if (value === numVal) return;
+        numVal = value as number;
+        values = { ...values, [scrub.control]: numVal };
         build();
         return;
       }
-      const want = Boolean(next[stateName]);
-      if (want === on) return;
-      on = want;
-      if (stateBinding?.interaction === "click" && stateBinding.mode === "dismiss") {
-        build();
-      } else if (stateBinding?.interaction === "hover") {
-        if (want) {
-          player.play();
-          if (still) player.settle();
-        } else {
-          build();
-        }
-        describe();
-      } else {
-        step();
-        describe();
-      }
+      if (value === on) return;
+      on = value as boolean;
+      show();
     },
     play: () => player.play(),
     pause: () => player.pause(),
-    dispose: () => player.dispose(),
+    dispose: () => {
+      endDrag();
+      player.dispose();
+    },
     ready: async () => {},
   };
 }

@@ -139,8 +139,8 @@ describe("uiValues", () => {
   });
 
   it("maps structured arrays and objects onto flat and slot controls", () => {
-    expect(uiValues(vector("stat-cards"), { items: [{ value: "4,800", label: "Users" }, { value: "98%", label: "Uptime" }] }).values).toEqual({
-      values: "4800,98%",
+    expect(uiValues(vector("stat-cards"), { items: [{ value: "4.8k", label: "Users" }, { value: "98%", label: "Uptime" }] }).values).toEqual({
+      values: "4.8k,98%",
       labels: "Users,Uptime",
     });
     expect(uiValues(vector("leaderboard"), { items: [{ name: "Ada", score: 100 }, { name: "Bob", score: 80 }] }).values).toEqual({
@@ -159,8 +159,57 @@ describe("uiValues", () => {
       source1: "S1",
       body1: "B1",
       title2: "T2",
+      // Fields an item leaves out, and slots past the last item, are blank rather than the effect's demo copy.
+      source2: "",
+      body2: "",
+      title3: "",
+      source3: "",
+      body3: "",
       more: 4,
     });
+  });
+
+  it("writes blank slot fields for what an item leaves out, so none of the demo copy shows", () => {
+    const { values } = uiValues(vector("insight-cards"), { items: [{ title: "Mine" }] });
+    expect(values).toMatchObject({ count: 1, flagged: 0, title1: "Mine", source1: "", body1: "", title2: "", title3: "" });
+    const svg = renderVectorEffect(vector("insight-cards"), values).svg;
+    expect(svg).toContain("Mine");
+    for (const demo of ["Federal Decree-Law", "Critical concerns", "Propose deregulation"]) expect(svg).not.toContain(demo);
+  });
+
+  it("refuses an item that holds its control's delimiter, rather than changing it", () => {
+    expect(() => uiValues(vector("stat-cards"), { items: [{ value: "4,800", label: "Users" }] })).toThrow(
+      /"stat-cards"'s items\[0\]\.value is "4,800", which contains ",": that character separates the items of its "values" control.*write it without ","/,
+    );
+    expect(() => uiValues(vector("leaderboard"), { items: [{ name: "Smith, J", score: 1 }, { name: "B", score: 2 }] })).toThrow(/items\[0\]\.name is "Smith, J"/);
+    // The stepper joins with " · " and the effect splits on "·": a label holding "·" is refused, one with spaces is fine.
+    expect(() => uiValues(vector("step-progress"), { steps: ["A·B", "C"] })).toThrow(/steps\[0\] is "A·B", which contains "·"/);
+    const { values } = uiValues(vector("step-progress"), { steps: ["Sign up", "Pay now"], current: 1 });
+    expect(values.labels).toBe("Sign up · Pay now");
+    expect(renderVectorEffect(vector("step-progress"), values).svg).toContain("Pay now");
+  });
+
+  it("refuses more than one flagged item", () => {
+    expect(() => uiValues(vector("insight-cards"), { items: [{ title: "A", flagged: true }, { title: "B" }, { title: "C", flagged: true }] })).toThrow(
+      /"insight-cards"'s "items" flags 2 items \(items\[0\], items\[2\]\), but it can mark only one; set "flagged": true on at most one item/,
+    );
+  });
+
+  it("refuses a stepper's current past its steps, and hides the steps it does not have", () => {
+    expect(() => uiValues(vector("step-progress"), { steps: ["A", "B"], current: 3 })).toThrow(/"current" is 3, but there are only 2 step\(s\); give at most 2/);
+    expect(() => uiValues(vector("step-progress"), { current: 4 })).not.toThrow();
+    const svg = renderVectorEffect(vector("step-progress"), uiValues(vector("step-progress"), { steps: ["A", "B"], current: 2 }).values).svg;
+    expect(svg.match(/<g display="inline"><circle/g)?.length).toBe(2);
+    expect(svg.match(/<g display="none"><circle/g)?.length).toBe(2);
+  });
+
+  it("refuses a slider value outside its range, and a range that is empty", () => {
+    expect(() => uiValues(vector("slider-scrub"), { min: 0, max: 100, value: 150 })).toThrow(/"slider-scrub"'s "value" is 150, outside its range; give a number from 0 to 100/);
+    expect(() => uiValues(vector("slider-scrub"), { min: 50, max: 50 })).toThrow(/"min" \(50\) must be less than its "max" \(50\)/);
+    expect(() => uiValues(vector("slider-scrub"), { min: 80, max: 20, value: 30 })).toThrow(/must be less than/);
+    // Left out, min and max are the effect's own (0 and 400).
+    expect(() => uiValues(vector("slider-scrub"), { value: 300 })).not.toThrow();
+    expect(() => uiValues(vector("slider-scrub"), { value: 500 })).toThrow(/from 0 to 400/);
   });
 });
 

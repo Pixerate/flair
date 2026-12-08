@@ -19,6 +19,7 @@
  */
 
 import { parseControls, type ControlDef, type ControlValue } from "../shader/controls.js";
+import { SLIDER_TRACK } from "./slider-track.js";
 import { renderVectorEffect, vectorEffectControls, type EffectDefinition } from "./types.js";
 
 // ---------------------------------------------------------------------------
@@ -185,9 +186,26 @@ export interface UiSlotPropBinding {
 export type UiPropBinding = string | UiJoinPropBinding | UiParallelPropBinding | UiSlotPropBinding;
 
 export type UiStateBinding =
-  | { interaction: "click"; mode?: "toggle" | "dismiss" }
+  | {
+      interaction: "click";
+      /**
+       * `toggle` (default): each click step flips the state. `dismiss`: the
+       * one click step brings the component in and takes it away again (a
+       * toast), so open rests `openAt` ms into the step, where it is in view.
+       */
+      mode?: "toggle" | "dismiss";
+      /** With `mode: "dismiss"`: ms into the click step where an open component rests, fully in view. */
+      openAt?: number;
+    }
   | { interaction: "hover" }
-  | { interaction: "scrub"; control: string; min?: string; max?: string };
+  | {
+      interaction: "scrub";
+      control: string;
+      min?: string;
+      max?: string;
+      /** Where the track lies along the picture's x axis, in viewBox units: a pointer at `x` is `min`, at `x + width` is `max`. */
+      track?: { x: number; width: number };
+    };
 
 /**
  * How a {@link UiDescriptor} maps onto the effect's controls:
@@ -229,6 +247,13 @@ export interface EffectUiHint {
    * along it is gives `spinner` instead.
    */
   fallback?: (props: Readonly<Record<string, JsonValue>>) => UiFallback;
+  /**
+   * Checks the props together (what one prop's schema cannot say, like a
+   * stepper's `current` against how many `steps` there are): a sentence
+   * saying what is wrong and what fits, or undefined. `defaults` are the
+   * effect's control values, for props left out. Flair's, like `bindings`.
+   */
+  check?: (input: Readonly<Record<string, unknown>>, defaults: Readonly<Record<string, ControlValue>>) => string | undefined;
 }
 
 /** A number written for people: up to two decimals, no trailing zeros. */
@@ -278,13 +303,14 @@ function stepperAsProgress(props: Readonly<Record<string, JsonValue>>): UiFallba
   return { implements: "progress", props: { value: percent, label: `${active} (${current}/${total})` } };
 }
 
-/** A KPI tile as the baseline `progress`: full bar labelled with its formatted figure. */
-function kpiAsProgress(props: Readonly<Record<string, JsonValue>>): UiFallback {
-  const label = typeof props.label === "string" ? props.label : "Metric";
+/** A KPI tile as a baseline `badge`: its label and formatted figure (a KPI has no scale, so no amount to show as progress). */
+function kpiAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const label = typeof props.label === "string" && props.label.trim() ? `${props.label.trim()}: ` : "";
   const value = typeof props.value === "number" ? props.value : 0;
   const prefix = typeof props.prefix === "string" ? props.prefix : "";
   const suffix = typeof props.suffix === "string" ? props.suffix : "";
-  return { implements: "progress", props: { value: 100, label: `${label}: ${prefix}${reading(value)}${suffix}` } };
+  const figure = typeof props.decimals === "number" ? value.toFixed(props.decimals) : reading(value);
+  return { implements: "badge", props: { label: `${label}${prefix}${figure}${suffix}` } };
 }
 
 /** A number ticker as a baseline `badge` showing its formatted value. */
@@ -329,7 +355,7 @@ function leaderboardAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallb
  * `null` while it cannot tell (the loader then plays its own loop), shown as
  * a progress bar to assistive tech and named by `aria-label`.
  */
-function loaderUi(colorRoles: string[], example: number | null, reading: LoaderReading, platforms: UiPlatformTarget[] = WEB_SWIFT): Omit<UiDescriptor, "contentHash"> {
+function loaderUi(colorRoles: string[], example: number | null, reading: LoaderReading, platforms: UiPlatformTarget[] = WEB): Omit<UiDescriptor, "contentHash"> {
   return {
     implements: "loader",
     group: "paradigm",
@@ -519,7 +545,7 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
     bindings: {
       props: { label: "label", min: "min", max: "max" },
       colors: { surface: "background", accent: "accent", "track-off": "track", ink: "ink" },
-      state: { value: { interaction: "scrub", control: "value", min: "min", max: "max" } },
+      state: { value: { interaction: "scrub", control: "value", min: "min", max: "max", track: { x: SLIDER_TRACK.x, width: SLIDER_TRACK.w } } },
     },
   },
   "tooltip-pop": {
@@ -585,7 +611,8 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
     bindings: {
       props: { title: "title", message: "message", duration: "duration" },
       colors: { surface: "background", "surface-raised": "card", accent: "accent", ink: "ink" },
-      state: { open: { interaction: "click", mode: "dismiss" } },
+      // In by 340 ms, past its place and back by 540, its badge's tick drawn by 700: open rests there, before the timer runs down.
+      state: { open: { interaction: "click", mode: "dismiss", openAt: 720 } },
     },
   },
   "copy-button": {
@@ -844,6 +871,11 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
       colors: { accent: "accent", "track-off": "track", surface: "card", ink: "ink" },
     },
     fallback: stepperAsProgress,
+    check: (input, defaults) => {
+      if (typeof input.current !== "number") return undefined;
+      const steps = Array.isArray(input.steps) ? input.steps.length : String(defaults.labels ?? "").split("·").length;
+      return input.current > steps ? `"step-progress"'s "current" is ${input.current}, but there are only ${steps} step(s); give at most ${steps}, or more "steps".` : undefined;
+    },
   },
   "skeleton-shimmer": {
     ui: {
@@ -912,12 +944,19 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
     fallback: loaderAsProgress,
   },
   "slop-vat": {
-    ui: loaderUi(["accent", "surface", "ink"], 0.4, {
-      channel: "Slop level",
-      meaning: "How far along the job is: an empty vat at the start, full at the end.",
-      decorationChannel: "Bubbles, lobes and drips",
-      decoration: "The bubbling, the bobbing lobes and the nozzle dripping into the puddle are motion only; read the level of the slop.",
-    }),
+    ui: loaderUi(
+      ["accent", "surface", "ink"],
+      0.4,
+      {
+        channel: "Slop level",
+        meaning: "How far along the job is: an empty vat at the start, full at the end.",
+        decorationChannel: "Bubbles, lobes and drips",
+        decoration: "The bubbling, the bobbing lobes and the nozzle dripping into the puddle are motion only; read the level of the slop.",
+      },
+      // A vector loader: Swift's FlairVectorEngine takes its typed data (`dataJson`) and maps `value` onto its level. The shader loaders
+      // stay web-only, as nothing on the Swift side maps `value` onto their uProgress / uAnimate.
+      WEB_SWIFT,
+    ),
     bindings: { props: {}, colors: { accent: "slop", surface: "vat", ink: "inkColor" }, progress: { control: "level", animate: "animate" } },
     fallback: loaderAsProgress,
   },
@@ -1165,7 +1204,7 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
       platforms: WEB_SWIFT,
       swiftReady: true,
       example: { label: "Monthly revenue", value: 48.2, decimals: 1, prefix: "$", suffix: "k", delta: 12.4, caption: "vs last month", trend: [3, 4, 3.5, 5, 4.8, 6, 7.2] },
-      fallback: "progress",
+      fallback: "badge",
       encodings: [
         { channel: "Metric title", field: "label", meaning: "What the KPI measures." },
         { channel: "Headline figure", field: "value", meaning: "The current value, formatted with prefix, decimals and suffix." },
@@ -1179,7 +1218,7 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
       props: { label: "label", value: "value", decimals: "decimals", prefix: "prefix", suffix: "suffix", delta: "delta", caption: "caption", trend: { control: "trend", join: "," } },
       colors: { surface: "card", ink: "ink", accent: "accent", success: "up", danger: "down" },
     },
-    fallback: kpiAsProgress,
+    fallback: kpiAsBadge,
   },
   "stat-cards": {
     ui: {
@@ -1332,6 +1371,23 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
   },
 };
 
+/** The UI component types catalog effects implement (their `ui.implements`), sorted: what a `ui` query filter takes. */
+export function uiComponentTypes(): string[] {
+  return [...new Set(Object.values(UI_HINTS).map((h) => h.ui.implements))].sort();
+}
+
+/**
+ * Why `ui` is not a filter a catalog query takes (`true`, `false`, or a type
+ * from {@link uiComponentTypes}), as a sentence listing the types, or
+ * undefined when it is. `name` is what the filter is called where it was given.
+ */
+export function uiFilterIssue(ui: unknown, name = "ui"): string | undefined {
+  if (ui === undefined || typeof ui === "boolean") return undefined;
+  const types = uiComponentTypes();
+  if (typeof ui === "string" && types.includes(ui)) return undefined;
+  return `${name} takes true (every UI component), false (no UI) or a component type an effect implements: ${types.join(", ")}; not ${JSON.stringify(ui)}.`;
+}
+
 /** The UI hint for a catalog effect id, if it has one. */
 export function uiHint(id: string): EffectUiHint | undefined {
   return Object.hasOwn(UI_HINTS, id) ? UI_HINTS[id] : undefined;
@@ -1473,9 +1529,37 @@ function misfit(value: unknown, schema: JsonSchemaDocument | undefined, path = "
   return undefined;
 }
 
-/** Sanitizes an item string for a delimited text control by removing embedded delimiters. */
-function joinItems(items: readonly unknown[], join: string): string {
-  return items.map((item) => (join ? String(item ?? "").split(join).join("") : String(item ?? ""))).join(join);
+/**
+ * Items joined into one delimited text control. The effect splits that text
+ * on the delimiter (without its spaces: " · " splits on "·"), so an item that
+ * contains it would come apart: refused with a sentence naming where, rather
+ * than changed. `where(i)` names item `i` (`items[1].value`).
+ */
+function joinItems(effectId: string, items: readonly unknown[], join: string, control: string, where: (i: number) => string): string {
+  const mark = join.trim() || join;
+  const texts = items.map((item) => String(item ?? ""));
+  const bad = mark ? texts.findIndex((t) => t.includes(mark)) : -1;
+  if (bad >= 0) {
+    throw new Error(
+      `"${effectId}"'s ${where(bad)} is ${JSON.stringify(texts[bad])}, which contains ${JSON.stringify(mark)}: that character separates the items of its "${control}" control, so it cannot be in one; write it without ${JSON.stringify(mark)}${mark === "," ? ' (like "4800" or "4.8k" for "4,800")' : ""}.`,
+    );
+  }
+  return texts.join(join);
+}
+
+/** The effect's control defaults, by name. */
+function controlDefaults(controls: readonly Pick<ControlDef, "name" | "default">[]): Record<string, ControlValue> {
+  return Object.fromEntries(controls.map((c) => [c.name, c.default]));
+}
+
+/**
+ * Why a scrubbed value does not fit its range (`min` must be below `max`, and
+ * the value between them), as a sentence, or undefined when it does.
+ */
+export function scrubRangeIssue(effectId: string, name: string, value: number | undefined, min: number, max: number): string | undefined {
+  if (!(min < max)) return `"${effectId}"'s "min" (${min}) must be less than its "max" (${max}).`;
+  if (value !== undefined && (value < min || value > max)) return `"${effectId}"'s "${name}" is ${value}, outside its range; give a number from ${min} to ${max} (its "min" and "max").`;
+  return undefined;
 }
 
 /**
@@ -1520,32 +1604,51 @@ export function uiValues(effect: EffectDefinition, input: Readonly<Record<string
       if (typeof binding === "string") {
         out.values[binding] = (controlType.get(binding) === "text" && typeof value === "number" ? String(value) : value) as ControlValue;
       } else if ("control" in binding) {
-        out.values[binding.control] = joinItems(value as unknown[], binding.join);
+        out.values[binding.control] = joinItems(effect.id, value as unknown[], binding.join, binding.control, (i) => `${name}[${i}]`);
       } else if ("fields" in binding) {
         const arr = value as Record<string, unknown>[];
         for (const [fieldKey, controlName] of Object.entries(binding.fields)) {
           out.values[controlName] = joinItems(
+            effect.id,
             arr.map((item) => item[fieldKey]),
             binding.join,
+            controlName,
+            (i) => `${name}[${i}].${fieldKey}`,
           );
         }
       } else {
         const arr = value as Record<string, unknown>[];
         if (binding.count) out.values[binding.count] = arr.length;
         if (binding.flagged) {
-          const flaggedIdx = arr.findIndex((item) => item.flagged === true);
-          out.values[binding.flagged] = flaggedIdx >= 0 ? flaggedIdx + 1 : 0;
+          const flagged = arr.flatMap((item, i) => (item.flagged === true ? [i] : []));
+          if (flagged.length > 1) {
+            throw new Error(`"${effect.id}"'s "${name}" flags ${flagged.length} items (${flagged.map((i) => `${name}[${i}]`).join(", ")}), but it can mark only one; set "flagged": true on at most one item.`);
+          }
+          out.values[binding.flagged] = flagged.length ? flagged[0]! + 1 : 0;
         }
+        // Every slot is written: a field an item leaves out (and every slot past the last item) is blank, not the effect's demo copy.
         for (const [fieldKey, slotControls] of Object.entries(binding.slots)) {
           for (let i = 0; i < slotControls.length; i++) {
-            if (i < arr.length && arr[i]![fieldKey] !== undefined) {
-              out.values[slotControls[i]!] = String(arr[i]![fieldKey]);
-            }
+            const field = i < arr.length ? arr[i]![fieldKey] : undefined;
+            out.values[slotControls[i]!] = field === undefined || field === null ? "" : String(field);
           }
         }
       }
     }
   }
+  const defaults = controlDefaults(controls);
+  for (const [name, binding] of Object.entries(hint.bindings.state ?? {})) {
+    if (binding.interaction !== "scrub") continue;
+    const at = (prop: string | undefined, fallback: number) => {
+      const v = prop === undefined ? undefined : (out.values[prop] ?? defaults[prop]);
+      return typeof v === "number" ? v : fallback;
+    };
+    const given = input[name];
+    const why = scrubRangeIssue(effect.id, name, typeof given === "number" ? given : undefined, at(binding.min, 0), at(binding.max, 1));
+    if (why) throw new Error(why);
+  }
+  const why = hint.check?.(input, defaults);
+  if (why) throw new Error(why);
   return out;
 }
 

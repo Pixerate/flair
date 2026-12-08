@@ -9,7 +9,22 @@ import { EFFECT_CATEGORIES, EFFECT_CATEGORY_GROUPS, VIDEO_USES, type VectorContr
 import type { SvgEase, SvgMotion } from "../vector/motion.js";
 import { getPrimitive, listPrimitives, PRIMITIVE_KINDS, PRIMITIVES, primitiveTags, type PrimitiveKind } from "../motion/index.js";
 import { didYouMean } from "../motion/params.js";
-import { EFFECT_INPUTS, EFFECT_INTERACTIONS, effectInputs, effectTags, findEffects, getEffect, normaliseTag, type EffectInput, type EffectInteraction, type EffectQuery } from "../catalog/index.js";
+import {
+  EFFECT_INPUTS,
+  EFFECT_INTERACTIONS,
+  effectInputs,
+  effectTags,
+  effectUi,
+  findEffects,
+  getEffect,
+  normaliseTag,
+  uiComponentTypes,
+  uiFilterIssue,
+  uiValues,
+  type EffectInput,
+  type EffectInteraction,
+  type EffectQuery,
+} from "../catalog/index.js";
 import { DEFAULT_FOOTAGE_FPS, timingEffects, timingLength, timingSample, timingValues } from "../catalog/timing.js";
 import { checkStage, TEXT_TREATMENT_STAGE_NOTES, TEXT_TREATMENT_STAGES, textTreatmentPlan, textTreatments, textTreatmentValues, type TextTreatmentTarget, type TreatmentPlanLayer } from "../catalog/treatment.js";
 import { rgbToHex } from "../shader/controls.js";
@@ -98,7 +113,7 @@ const catalogFilters = {
   swiftReady: { type: "boolean", description: "Only effects available in the FlairEffects Swift/Metal package (true), or not (false)." },
   ui: {
     type: ["boolean", "string"],
-    description: "Only effects offered as UI components (true), not UI (false), or implementing a specific component type such as \"switch\" or \"gauge\".",
+    description: `Only effects offered as UI components (true), not UI (false), or implementing one component type: ${uiComponentTypes().join(", ")}. Each UI effect's result carries its \`ui\` type; set its typed data with ui.setData after effect.load.`,
   },
   output: {
     type: "string",
@@ -107,13 +122,15 @@ const catalogFilters = {
   },
 } as const;
 
-type CatalogFilters = Pick<EffectQuery, "text" | "category" | "group" | "kind" | "tags" | "video" | "accepts" | "interaction" | "transparent" | "swiftReady" | "output">;
+type CatalogFilters = Pick<EffectQuery, "text" | "category" | "group" | "kind" | "tags" | "video" | "accepts" | "interaction" | "transparent" | "swiftReady" | "ui" | "output">;
 
 /** The catalog's tags, worked out on first use. */
 let knownTags: Set<string> | undefined;
 
 /** A catalog query from command params, with its tags written as the catalog writes them; refuses a tag no effect has. */
 function catalogQuery(filters: CatalogFilters): EffectQuery {
+  const uiIssue = uiFilterIssue(filters.ui);
+  if (uiIssue) throw new Error(`${uiIssue} catalog.search with ui true lists every UI component.`);
   if (!filters.tags) return filters;
   knownTags ??= new Set(effectTags().map((t) => t.tag));
   const tags = filters.tags.map(normaliseTag);
@@ -329,6 +346,7 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
         const found = findEffects(catalogQuery(filters));
         const effects = found.slice(offset, offset + limit).map((e) => {
           const inputs = effectInputs(e);
+          const ui = effectUi(e);
           return {
             id: e.id,
             name: e.name,
@@ -342,6 +360,7 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
             ...(inputs.interactions.length ? { interactions: inputs.interactions } : {}),
             ...(inputs.transparent ? { transparent: true } : {}),
             ...(e.kind === "shader" ? { swiftReady: true } : {}),
+            ...(ui ? { ui: ui.ui.implements } : {}),
             presets: e.presets?.map((p) => p.name) ?? [],
           };
         });
@@ -678,6 +697,35 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
         if (!filled.ok) throw new Error(filled.issues.join(" "));
         done(editor.setValues(filled.values));
         return { ok: true, shown: filled.shown, of: p.items.length, issues: editor.getState().issues };
+      },
+    },
+    {
+      id: "ui.setData",
+      label: "Set component data",
+      group: "Values",
+      keywords: ["ui", "component", "props", "data", "state", "typed"],
+      description:
+        "For an effect offered as a UI component (catalog.search with ui true or a component type; each result names its `ui` type): sets its controls from typed data, by the props and state its contract names (gauge: {value, max, unit, label}; stat-cards: {items: [{value, label}]}; toggle-switch: {checked}), checked against the contract first and refused, all or nothing, with a sentence naming what does not fit. Props left out keep their values. Returns {implements, set: the controls it set, state: the controlled state it took}. effect.describe shows the controls; a page passes the same data to mountEffect's `data`.",
+      params: {
+        type: "object",
+        properties: { data: { type: "object", description: "Prop (or state) name → value, as the component's contract takes them." } },
+        required: ["data"],
+        additionalProperties: false,
+      },
+      run: (editor, p: { data: Record<string, unknown> }) => {
+        const { document: doc, controls } = editor.getState();
+        const effect = doc.basedOn ? getEffect(doc.basedOn) : undefined;
+        const components = uiComponentTypes().join(", ");
+        if (!effect || !effectUi(effect)) {
+          throw new Error(`"${doc.name}" is not offered as a UI component, so it takes no typed data; set its controls with values.set, or load a component (catalog.search with ui true, or one of ${components}, then effect.load).`);
+        }
+        if (!effectUi(effect, controls)) {
+          throw new Error(`"${doc.name}" was edited and no longer has the controls its UI bindings fill; load "${effect.id}" again with effect.load, or set its controls with values.set.`);
+        }
+        if (!p?.data || typeof p.data !== "object" || Array.isArray(p.data)) throw new Error(`data must be an object of "${effect.id}"'s props, like ${JSON.stringify(effectUi(effect)!.ui.example ?? {})}.`);
+        const { values, state } = uiValues(effect, p.data);
+        done(editor.setValues(values));
+        return { ok: true, implements: effectUi(effect)!.ui.implements, set: Object.keys(values), state, issues: editor.getState().issues };
       },
     },
     {

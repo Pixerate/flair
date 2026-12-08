@@ -266,6 +266,115 @@ describe("UI components", () => {
     copy.dispose();
   });
 
+  it("shows an open toast in view, with reduced motion on and off, and dismisses it", () => {
+    const toast = (host: HTMLElement) => host.querySelector("#toast")!;
+    const inView = (host: HTMLElement) => {
+      const t = toast(host).getAttribute("transform")!;
+      const x = Number(/translate\(\s*(-?[\d.]+)/.exec(t)?.[1]);
+      return Math.abs(x) < 20 && Number(toast(host).getAttribute("opacity")) > 0;
+    };
+    for (const reducedMotion of ["always", "never"] as const) {
+      const host = document.createElement("div");
+      const events: unknown[] = [];
+      const shown = mountEffect(host, "toast-notification", { data: { title: "Saved", message: "All good" }, state: { open: true }, onEvent: (_, d) => events.push(d), reducedMotion });
+      expect(inView(host), reducedMotion).toBe(true);
+      expect(Number(toast(host).getAttribute("opacity")), reducedMotion).toBe(1);
+      // Escape asks to dismiss; controlled, it stays until the host says.
+      shown.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      expect(events).toEqual([{ open: false }]);
+      expect(inView(host)).toBe(true);
+      shown.setState!({ open: false });
+      expect(inView(host)).toBe(false);
+      shown.setState!({ open: true });
+      shown.player!.settle();
+      expect(inView(host), reducedMotion).toBe(true);
+      shown.dispose();
+
+      // Its example, uncontrolled: open from its data, gone on Escape.
+      const example = mountEffect(host, "toast-notification", { data: { title: "Key generated", message: "Ready", open: true }, reducedMotion });
+      expect(inView(host), reducedMotion).toBe(true);
+      example.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      expect(example.state).toEqual({ open: false });
+      expect(inView(host)).toBe(false);
+      example.dispose();
+    }
+  });
+
+  it("keeps focus on an uncontrolled slider as arrow keys step it", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const events: unknown[] = [];
+    const slider = mountEffect(host, "slider-scrub", { data: { label: "Volume", min: 0, max: 100, value: 40 }, onEvent: (_, d) => events.push(d), reducedMotion: "always" });
+    slider.element.focus();
+    expect(document.activeElement).toBe(slider.element);
+    key(document.activeElement as HTMLElement, "ArrowRight");
+    expect(document.activeElement).toBe(slider.element);
+    key(document.activeElement as HTMLElement, "ArrowRight");
+    expect(slider.state).toEqual({ value: 42 });
+    expect(events).toEqual([{ value: 41 }, { value: 42 }]);
+    expect(document.activeElement).toBe(slider.element);
+    expect(slider.element.getAttribute("aria-valuenow")).toBe("42");
+    slider.dispose();
+    host.remove();
+  });
+
+  it("follows a slider drag across several moves, mapping the pointer onto the letterboxed track", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const events: number[] = [];
+    const slider = mountEffect(host, "slider-scrub", { data: { label: "Volume", min: 0, max: 100, value: 0 }, onEvent: (_, d) => events.push(d.value as number), reducedMotion: "always" });
+    // The element is 720 × 400; the 360 × 160 picture fits at 2× (720 × 320), letterboxed 40px top and bottom. The track spans x 40–320 of it, 80–640 on screen.
+    const rect = { left: 0, top: 0, width: 720, height: 400, right: 720, bottom: 400, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+    const proto = Element.prototype as unknown as { getBoundingClientRect: () => DOMRect };
+    const original = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = () => rect;
+    try {
+      const pointer = (type: string, clientX: number, target: EventTarget) => target.dispatchEvent(new MouseEvent(type, { clientX, clientY: 200, bubbles: true }));
+      pointer("pointerdown", 80 + 560 * 0.25, slider.element);
+      expect(slider.state).toEqual({ value: 25 });
+      // The picture is redrawn on each change; the drag carries on, heard on the window.
+      pointer("pointermove", 80 + 560 * 0.5, window);
+      pointer("pointermove", 80 + 560 * 0.75, window);
+      pointer("pointermove", 700, window);
+      expect(events).toEqual([25, 50, 75, 100]);
+      expect(host.querySelector("#value")!.textContent).toBe("100");
+      pointer("pointerup", 700, window);
+      pointer("pointermove", 80, window);
+      expect(slider.state).toEqual({ value: 100 });
+    } finally {
+      proto.getBoundingClientRect = original;
+    }
+    slider.dispose();
+    host.remove();
+  });
+
+  it("refuses state that does not fit, with a sentence", () => {
+    const host = document.createElement("div");
+    const slider = mountEffect(host, "slider-scrub", { data: { min: 0, max: 100 }, state: { value: 10 }, reducedMotion: "always" });
+    expect(() => slider.setState!({ value: "50" })).toThrow(/"slider-scrub"'s "value" must be a number, not "50"/);
+    expect(() => slider.setState!({ value: 101 })).toThrow(/"value" is 101, outside its range; give a number from 0 to 100/);
+    expect(() => slider.setState!({ checked: true })).toThrow(/"slider-scrub" has no state "checked"; its state is "value"/);
+    expect(() => slider.setData!({ max: 5 })).toThrow(/"value" is 10, outside its range; give a number from 0 to 5/);
+    expect(slider.state).toEqual({ value: 10 });
+    slider.dispose();
+    expect(() => mountEffect(host, "slider-scrub", { data: { min: 0, max: 100 }, state: { value: 300 } })).toThrow(/from 0 to 100/);
+    const toggle = mountEffect(host, "toggle-switch", { state: { checked: false }, reducedMotion: "always" });
+    expect(() => toggle.setState!({ checked: "yes" })).toThrow(/"toggle-switch"'s "checked" must be true or false, not "yes"/);
+    toggle.dispose();
+  });
+
+  it("settles a loader given a real value, and loops one that cannot tell", () => {
+    const host = document.createElement("div");
+    const known = mountEffect(host, "slop-vat", { data: { value: 0.4 }, label: "Uploading", reducedMotion: "never" });
+    expect(Number.isFinite(known.player!.duration)).toBe(true);
+    known.player!.seek(known.player!.duration * 3);
+    expect(known.player!.currentTime).toBe(known.player!.duration);
+    known.setData!({ value: null });
+    known.player!.seek(known.player!.duration * 2.5);
+    expect(known.player!.currentTime).toBeLessThan(known.player!.duration);
+    known.dispose();
+  });
+
   it("loops continuous loaders when motion is allowed, and accepts structured data", () => {
     const host = document.createElement("div");
     const spin = mountEffect(host, "spinner", { label: "Loading", reducedMotion: "never" });

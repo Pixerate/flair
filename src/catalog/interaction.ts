@@ -3,6 +3,7 @@ import { morphPaths } from "../vector/morph.js";
 import type { SvgAnimation, SvgMotion } from "../vector/motion.js";
 import { textWidthEm } from "./images.js";
 import { styleControls, styleDerived } from "./neubrutal.js";
+import { SLIDER_TRACK } from "./slider-track.js";
 import type { VectorEffect } from "./types.js";
 
 /*
@@ -669,7 +670,7 @@ export const toastNotification: VectorEffect = {
 };
 
 /** Slider scrub's track, the knob's start and end along it, and where the cursor rests. */
-const SLIDER = { x: 40, y: 90, w: 280 };
+const SLIDER = SLIDER_TRACK;
 const KNOB_FROM = r1(SLIDER.x + SLIDER.w * 0.14);
 const KNOB_TO = r1(SLIDER.x + SLIDER.w * 0.82);
 const knobAt = (x: number) => `translate(${r1(x)} ${SLIDER.y})`;

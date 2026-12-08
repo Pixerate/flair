@@ -20,6 +20,7 @@ import {
   normaliseTag,
   renderVectorEffect,
   sanitizeEffectValues,
+  uiFilterIssue,
   type EffectCategory,
   type EffectDefinition,
   type EffectInput,
@@ -1073,6 +1074,8 @@ export function effectQueryFromFlags(flags: { accepts?: readonly string[]; inter
   if (flags.category && !(EFFECT_CATEGORIES as readonly string[]).includes(flags.category)) {
     throw new Error(`--category takes one of ${EFFECT_CATEGORIES.join(', ')}; not "${flags.category}".`);
   }
+  const uiIssue = uiFilterIssue(flags.ui, '--ui');
+  if (uiIssue) throw new Error(`${uiIssue} --ui on its own lists every UI component.`);
   if (flags.kind && !['shader', 'vector', 'camera', 'timing', 'text-treatment'].includes(flags.kind)) throw new Error(`--kind takes shader, vector, camera, timing or text-treatment; not "${flags.kind}".`);
   return {
     ...(accepts ? { accepts } : {}),

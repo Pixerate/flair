@@ -272,6 +272,8 @@ export {
   UI_HINTS,
   uiContentHash,
   uiDescription,
+  uiComponentTypes,
+  uiFilterIssue,
   uiHint,
   uiFallback,
   uiValues,
