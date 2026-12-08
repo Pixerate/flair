@@ -126,6 +126,35 @@ describe("ThumbnailPool", () => {
     expect([canvas.width, canvas.height]).toEqual([200, 100]);
   });
 
+  it("gives each instanced thumbnail its own buffers, and clears before drawing its sprites", () => {
+    const { webgl, raf, pool, observer } = setup();
+    const sprites = (fields: string) =>
+      [
+        "// @instances uItems max=8 default=2",
+        fields,
+        "// @vertex",
+        "void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) { v.position = quadUv * 10.0; }",
+        "// @fragment",
+        "void mainSprite(out vec4 fragColor, in FlairFragment frag) { fragColor = vec4(1.0); }",
+      ].join("\n");
+    const wide = card();
+    const narrow = card();
+    pool.register(wide, sprites("in vec4 a; // @field\nin vec4 b; // @field"));
+    pool.register(narrow, sprites("in vec2 a; // @field"));
+    observer().show(wide);
+    observer().show(narrow);
+    raf.frame(1000);
+    // One compile per frame: the second compiles on the next.
+    raf.frame(1100);
+    const gl = webgl.contexts[0]!;
+    // Both name their control uItems, with strides of 8 and 2 floats: each gets its own vertex array.
+    expect(gl.named("vertexAttribPointer").map((c) => c.args[4])).toEqual([32, 32, 8]);
+    expect(gl.vertexArrays).toHaveLength(2);
+    const draws = gl.calls.filter((c) => c.name === "clear" || c.name === "drawArraysInstanced").map((c) => c.name);
+    expect(draws.length).toBeGreaterThanOrEqual(6);
+    for (let i = 0; i < draws.length; i += 2) expect(draws.slice(i, i + 2)).toEqual(["clear", "drawArraysInstanced"]);
+  });
+
   it("crops tall thumbnails by width", () => {
     const { webgl, raf, pool, observer } = setup();
     const canvas = card(100, 200);

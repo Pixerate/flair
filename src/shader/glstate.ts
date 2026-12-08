@@ -16,6 +16,7 @@ export interface GlState {
   activeTexture: number;
   textures: (WebGLTexture | null)[];
   vertexArray: WebGLVertexArrayObject | null;
+  arrayBuffer: WebGLBuffer | null;
   blend: boolean;
   blendFunc: [number, number, number, number];
   enabled: Record<number, boolean>;
@@ -47,6 +48,7 @@ export function saveGlState(gl: WebGL2RenderingContext): GlState {
     activeTexture,
     textures,
     vertexArray: gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null,
+    arrayBuffer: gl.getParameter(gl.ARRAY_BUFFER_BINDING) as WebGLBuffer | null,
     blend: gl.isEnabled(gl.BLEND),
     blendFunc: [gl.BLEND_SRC_RGB, gl.BLEND_DST_RGB, gl.BLEND_SRC_ALPHA, gl.BLEND_DST_ALPHA].map((p) => gl.getParameter(p) as number) as GlState["blendFunc"],
     enabled: Object.fromEntries(caps.map((cap) => [cap, gl.isEnabled(cap)])),
@@ -76,6 +78,7 @@ export function restoreGlState(gl: WebGL2RenderingContext, state: GlState) {
   });
   gl.activeTexture(state.activeTexture);
   gl.bindVertexArray(state.vertexArray);
+  gl.bindBuffer(gl.ARRAY_BUFFER, state.arrayBuffer);
   for (const [cap, on] of Object.entries(state.enabled)) (on ? gl.enable : gl.disable).call(gl, Number(cap));
   gl.blendFuncSeparate(...state.blendFunc);
   const [r, g, b, a] = state.colorMask;

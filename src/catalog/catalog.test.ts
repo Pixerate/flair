@@ -65,12 +65,18 @@ describe("catalog", () => {
   });
 
   it.each(SHADER_EFFECTS.map((e) => [e.id, e] as const))("shader %s declares mainImage and controls", (_, effect) => {
-    expect(effect.source).toMatch(/void mainImage\(out vec4 fragColor, in vec2 fragCoord\)/);
     const controls = parseControls(effect.source);
+    const isInstanced = controls.some((c) => c.type === "instances");
+    if (isInstanced) {
+      expect(effect.source).toMatch(/void mainVertex\(out FlairVertex v, in int instanceId, in vec2 quadUv\)/);
+      expect(effect.source).toMatch(/void mainSprite\(out vec4 fragColor, in FlairFragment frag\)/);
+    } else {
+      expect(effect.source).toMatch(/void mainImage\(out vec4 fragColor, in vec2 fragCoord\)/);
+    }
     expect(controls.length).toBeGreaterThan(0);
     // Every uniform the source declares is a control (the built-ins come from the wrapper).
     const uniforms = [...effect.source.matchAll(/^\s*uniform\s+\w+\s+(\w+)\s*;/gm)].map((m) => m[1]);
-    expect(controls.map((c) => c.name).sort()).toEqual(uniforms.sort());
+    expect(controls.filter((c) => c.type !== "instances").map((c) => c.name).sort()).toEqual(uniforms.sort());
     for (const c of controls) expect(c.label).not.toBe("");
   });
 
@@ -1415,7 +1421,7 @@ describe("particle effects", () => {
     const text = getEffect("particle-text")!;
     expect(text).toMatchObject({ video: "none", loop: 6 });
     expect(effectDefaults(text).uText).toBe(textImage("FLAIR"));
-    for (const effect of particles.filter((e) => e.id !== "particle-text")) expect(effect.kind === "shader" && effect.video, effect.id).toBeUndefined();
+    for (const effect of particles.filter((e) => e.id !== "particle-text" && e.id !== "sprite-emitter")) expect(effect.kind === "shader" && effect.video, effect.id).toBeUndefined();
   });
 });
 
@@ -2712,7 +2718,7 @@ describe("3d, space, weather and water effects", () => {
   const ids = (category: EffectCategory) => findEffects({ category }).map((e) => e.id);
 
   it("fill the new categories and add to space", () => {
-    expect(ids("3d")).toEqual(["globe", "rotating-shapes", "isometric-city", "wireframe-terrain", "metaballs-3d", "torus-knot", "cover-flow", "gemstone"]);
+    expect(ids("3d")).toEqual(["globe", "rotating-shapes", "isometric-city", "wireframe-terrain", "metaballs-3d", "torus-knot", "cover-flow", "tile-fold", "gemstone"]);
     expect(ids("weather")).toEqual(["rain-streaks", "thunderstorm", "rainbow", "wind-gust", "hail"]);
     expect(ids("water")).toEqual(["ocean-waves", "underwater-scene", "pond-ripples", "waterfall", "water-reflection"]);
     for (const id of ["planet", "spiral-galaxy", "solar-system"]) expect(ids("space")).toContain(id);

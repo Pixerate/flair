@@ -111,7 +111,7 @@ export interface SceneLayer {
   id?: string;
   /** A catalog effect's id: a shader or vector effect. Leave it out for a bare picture or a custom `source`. */
   effect?: string;
-  /** A custom shader instead of a catalog effect: GLSL ES 3.00 with `void mainImage(out vec4 fragColor, in vec2 fragCoord)`, its uniforms `// @control`. */
+  /** A custom shader instead of a catalog effect: GLSL ES 3.00 with `void mainImage(out vec4 fragColor, in vec2 fragCoord)` (or an instanced sprite pass: `// @vertex` with `mainVertex` and `// @fragment` with `mainSprite`), its uniforms `// @control`. */
   source?: string;
   /** A preset of the effect's, by name. */
   preset?: string;

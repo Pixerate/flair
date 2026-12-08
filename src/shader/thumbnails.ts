@@ -7,6 +7,7 @@ import {
   type CompiledShader,
 } from "./program.js";
 import { TextureCache } from "./textures.js";
+import { InstanceStore } from "./instances.js";
 
 /** Controls a registered thumbnail. */
 export interface ThumbnailHandle {
@@ -57,6 +58,8 @@ interface Entry {
   values?: Record<string, ControlValue>;
   controls: ControlDef[];
   shader: CompiledShader | null;
+  /** Its own instance buffers: thumbnails share a context, and effects reuse control names with other layouts. */
+  instances?: InstanceStore;
   failed: boolean;
   dirty: boolean;
   visible: boolean;
@@ -209,7 +212,11 @@ export class ThumbnailPool {
     canvas.height = this.renderHeight;
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
-      for (const entry of this.entries) entry.shader = null;
+      for (const entry of this.entries) {
+        entry.shader = null;
+        // Its buffers went with the context.
+        entry.instances = undefined;
+      }
       this.textures?.dispose();
     });
     canvas.addEventListener("webglcontextrestored", () => {
@@ -245,6 +252,8 @@ export class ThumbnailPool {
   private release(entry: Entry) {
     if (entry.shader) this.gl?.deleteProgram(entry.shader.program);
     entry.shader = null;
+    if (entry.instances && this.gl) entry.instances.dispose(this.gl);
+    entry.instances = undefined;
   }
 
   private compile(entry: Entry, gl: WebGL2RenderingContext) {
@@ -279,6 +288,8 @@ export class ThumbnailPool {
         pointer: [w / 2, h / 2, entry.hovered ? 1 : 0, 0],
       },
       this.textures ?? undefined,
+      entry.shader.instanced ? (entry.instances ??= new InstanceStore()) : undefined,
+      [0, 0, 0, this.alpha ? 0 : 1],
     );
     // The GL canvas's drawing buffer is valid until this task ends; copy it now.
     // WebGL draws from the bottom left, so the frame sits at the bottom of the canvas.

@@ -5,6 +5,7 @@ import { layerEffect, layerEffectIds } from '../catalog/layer-index.js';
 import { montageValues } from '../catalog/montage.js';
 import { didYouMean } from '../motion/params.js';
 import { checkControlValue, parseControls, type ControlDef } from '../shader/controls.js';
+import { SHADER_ENTRY_POINTS, shaderEntryProblem } from '../shader/instances.js';
 import { ASSET_REF, DEFAULT_TRANSITION_MS, isAsset, isSlot, LAYER_ROLES, LAYER_TIMING_FIELDS, subjectKind, SUBJECT_KINDS, type SceneLayer } from './layers.js';
 import type { Scene } from './types.js';
 
@@ -161,10 +162,11 @@ export function checkLayer(layer: unknown, ctx: LayerContext): string[] {
       accepts = entry.accepts;
     }
   } else if (layer.source !== undefined) {
-    if (typeof layer.source !== 'string' || !/\bmainImage\s*\(/.test(layer.source)) {
-      issues.push(`${named} "source" is a GLSL ES 3.00 shader with void mainImage(out vec4 fragColor, in vec2 fragCoord), its uniforms declared with // @control.`);
+    const entry = typeof layer.source === 'string' ? shaderEntryProblem(layer.source) : 'It is not a string.';
+    if (entry) {
+      issues.push(`${named} "source" is a GLSL ES 3.00 shader with ${SHADER_ENTRY_POINTS}, its uniforms declared with // @control. ${entry}`);
     } else {
-      issues.push(...valueIssues(parseControls(layer.source), layer.values, `${named}'s shader`));
+      issues.push(...valueIssues(parseControls(layer.source as string), layer.values, `${named}'s shader`));
     }
     if (layer.preset !== undefined) issues.push(`${named} has a custom "source", which has no presets; set its "values" instead.`);
   } else if (layer.subject === undefined) {

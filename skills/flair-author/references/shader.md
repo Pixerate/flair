@@ -55,7 +55,27 @@ A uniform is a control when its line ends with `// @control` and attributes:
 | `filter=` `wrap=` | sampling of a `sampler2D`: `mipmap`/`linear`/`nearest`; `repeat`/`clamp`/`mirror` |
 | `path` | a `sampler2D` that takes SVG path data or points (`fit=contain|cover|none`, `margin=`) |
 
-Types: `float`, `int`, `bool`, `vec2`, `vec3`, `vec4`, `sampler2D`. Every uniform the effect reads should be a control (except the built-ins), so people and agents can set it. One declaration per line.
+Types: `float`, `int`, `bool`, `vec2`, `vec3`, `vec4`, `sampler2D`, `instances`. Every uniform the effect reads should be a control (except the built-ins), so people and agents can set it. One declaration per line.
+
+### Instanced sprite pass (`// @vertex` & `// @fragment`)
+
+For many independently moving quads (word reflows, particles, 3D tile grids), declare an `// @instances` block and split the shader into `// @vertex` and `// @fragment`:
+
+```glsl
+// @instances uItems max=2048 label="Sprites"
+in vec4 fromRect;  // @field label="From" default=0,0,0,0
+in vec4 toRect;    // @field label="To" default=0,0,0,0
+
+// @vertex
+void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {
+  // v.position is in top-left pixels (y down); v.depth in [-1, 1]; v.w for perspective.
+}
+
+// @fragment
+void mainSprite(out vec4 fragColor, in FlairFragment frag) {
+  fragColor = vec4(frag.color.rgb, frag.color.a);
+}
+```
 
 ## Overlays and alpha
 

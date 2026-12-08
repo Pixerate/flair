@@ -25,7 +25,7 @@ import {
   videoSeconds,
 } from './effect.js';
 import zlib from 'node:zlib';
-import { chromeArgs, encodePng, ffmpegPath, fragmentSource, frameStates, pageControls, planOutput, renderPageHtml, scriptedPointer, sequencePath } from './recorder.js';
+import { chromeArgs, encodePng, ffmpegPath, findChrome, fragmentSource, frameStates, pageControls, pageShader, planOutput, renderPageHtml, scriptedPointer, sequencePath } from './recorder.js';
 
 const fixture = (name: string) => path.resolve(__dirname, '../../tests/fixtures', name);
 const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
@@ -81,6 +81,43 @@ describe('the render page', () => {
     }
     expect(html).toContain('premultipliedAlpha: false');
   });
+
+  it('draws an instanced effect with its vertex stage and packed items, as ShaderRenderer does', async () => {
+    const emitter = getEffect('sprite-emitter')!;
+    if (emitter.kind !== 'shader') throw new Error('sprite-emitter is a shader');
+    const shader = await pageShader(emitter.source, { uCount: 12 }, false);
+    expect(shader.vertex).toContain('mainVertex(v, gl_InstanceID, quadUv);');
+    expect(shader.fragment).toContain('mainSprite(flair_color, frag);');
+    // No items given: the count control's number of default items.
+    expect(shader.instances).toMatchObject({ count: 12, stride: 16 });
+    expect(shader.instances!.data).toHaveLength(12 * 16);
+    expect(shader.controls.find((c) => c.name === 'uItems')!.value).toEqual([]);
+
+    const morph = getEffect('sprite-morph')!;
+    if (morph.kind !== 'shader') throw new Error('sprite-morph is a shader');
+    const items = await pageShader(morph.source, { uItems: [{ fromRect: [0.1, 0.1, 0.2, 0.2] }, { toRect: [0.5, 0.5, 0.2, 0.2] }] }, true);
+    expect(items.instances).toMatchObject({ count: 2, stride: 20 });
+    expect(items.instances!.data.slice(0, 4)).toEqual([0.1, 0.1, 0.2, 0.2].map(Math.fround));
+
+    const html = renderPageHtml({ width: 8, height: 8, frames: 1, alpha: true, background: '#000', send: 'png', shader });
+    expect(html).toContain('gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, sprites.count)');
+    expect(html).toContain('gl.vertexAttribDivisor(i, 1)');
+    // Mounted sources keep the full-screen path.
+    expect((await pageShader('void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0); }', {}, true)).vertex).toBeUndefined();
+  });
+
+  it.skipIf(!findChrome())('exports an instanced effect through headless Chrome', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flair-test-'));
+    const file = path.join(dir, 'tiles.png');
+    try {
+      await exportEffect('tile-fold', { outputPath: file, width: 96, height: 64, duration: 1 / 30, fps: 30, software: true });
+      const written = fs.existsSync(file) ? file : path.join(file, fs.readdirSync(file)[0]!);
+      // A frame of folding tiles, not an empty one (a blank 96 × 64 PNG is about 100 bytes).
+      expect(fs.statSync(written).size).toBeGreaterThan(1000);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it('keeps complete programs as written', () => {
     const program = fs.readFileSync(fixture('sample.frag'), 'utf8');

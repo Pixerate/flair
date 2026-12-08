@@ -45,6 +45,8 @@ export function parameterFieldFor(control: ControlDef, options: EffectParameterO
     case "path":
       // SVG path data, edited as text (a list of points shows as its JSON).
       return { ...base, type: "text", default: typeof control.default === "string" ? control.default : JSON.stringify(control.default) };
+    case "instances":
+      return { ...base, type: "text", default: JSON.stringify(control.default) };
     default: {
       const value = control.default as number[];
       if (control.color) {
@@ -63,8 +65,9 @@ export function parameterSchemaFor(controls: readonly ControlDef[], options: Eff
 
 /** A control value as a parameter value: colours become `#rrggbb` (`#rrggbbaa` for `vec4`). */
 export function toParameterValue(control: ControlDef, value: ControlValue): ParameterValue {
-  if (control.color && Array.isArray(value)) return rgba01ToHex(value, control.type === "vec4");
-  return Array.isArray(value) ? [...value] : value;
+  if (control.type === "instances") return JSON.stringify(value);
+  if (control.color && Array.isArray(value)) return rgba01ToHex(value as number[], control.type === "vec4");
+  return Array.isArray(value) ? [...(value as number[])] : value;
 }
 
 /** Control values as parameter values (see {@link toParameterValue}). */

@@ -3,6 +3,7 @@ import { SPECTRUM_BINS } from "./audio.js";
 import { MAX_CLICKS, MAX_TRAIL } from "./pointer.js";
 import { bindPathTexture, type PathValue } from "./path.js";
 import { applyTextureSettings, type TextureSource } from "./textures.js";
+import { InstanceStore, orphanedFieldErrors, resolveInstanceCountFromControls, splitShaderStages } from "./instances.js";
 
 /**
  * Shaders are written Shadertoy-style: the source defines
@@ -106,6 +107,8 @@ export interface CompiledShader {
   program: WebGLProgram;
   builtins: Record<string, WebGLUniformLocation | null>;
   uniforms: Map<string, WebGLUniformLocation | null>;
+  instanced?: boolean;
+  instanceControl?: ControlDef;
 }
 
 export type CompileResult =
@@ -134,6 +137,102 @@ export function wrapSource(source: string): string {
   return `${PRELUDE}#line 1\n${source.replace(/^\s*#version[^\n]*/m, "")}\n${EPILOGUE}`;
 }
 
+const INSTANCED_VERTEX_UNIFORMS = `#version 300 es
+precision highp float;
+precision highp int;
+uniform vec3 iResolution;
+uniform float iTime;
+uniform float iTimeDelta;
+uniform int iFrame;
+uniform vec4 iMouse;
+uniform vec4 iPointer;
+uniform vec4 iClicks[${MAX_CLICKS}];
+uniform vec4 iTrail[${MAX_TRAIL}];
+uniform vec4 iAudio;
+uniform vec4 iSpectrum[${SPECTRUM_BINS / 4}];
+uniform float iBeat;
+uniform vec4 iScroll;
+struct FlairVertex {
+  vec2 position;
+  float depth;
+  float w;
+  vec2 uv;
+  vec4 color;
+  vec4 data;
+};
+out vec2 flair_vUv;
+out vec4 flair_vColor;
+out vec4 flair_vData;
+`;
+
+const INSTANCED_VERTEX_EPILOGUE = `
+void main() {
+  vec2 quadUvs[6] = vec2[6](
+    vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(0.0, 1.0),
+    vec2(1.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0)
+  );
+  vec2 quadUv = quadUvs[gl_VertexID];
+  FlairVertex v;
+  v.position = quadUv * iResolution.xy;
+  v.depth = 0.0;
+  v.w = 1.0;
+  v.uv = quadUv;
+  v.color = vec4(1.0);
+  v.data = vec4(0.0);
+  mainVertex(v, gl_InstanceID, quadUv);
+  float w = abs(v.w) > 1e-6 ? v.w : 1.0;
+  vec2 ndc = vec2(
+    (v.position.x / max(iResolution.x, 1.0)) * 2.0 - 1.0,
+    1.0 - (v.position.y / max(iResolution.y, 1.0)) * 2.0
+  );
+  gl_Position = vec4(ndc * w, clamp(v.depth, -1.0, 1.0) * w, w);
+  flair_vUv = v.uv;
+  flair_vColor = v.color;
+  flair_vData = v.data;
+}
+`;
+
+const INSTANCED_FRAGMENT_STRUCT = `
+struct FlairFragment {
+  vec2 uv;
+  vec4 color;
+  vec4 data;
+  vec2 fragCoord;
+};
+in vec2 flair_vUv;
+in vec4 flair_vColor;
+in vec4 flair_vData;
+`;
+
+const INSTANCED_FRAGMENT_EPILOGUE = `
+void main() {
+  vec4 flair_color = vec4(0.0);
+  FlairFragment frag;
+  frag.uv = flair_vUv;
+  frag.color = flair_vColor;
+  frag.data = flair_vData;
+  frag.fragCoord = vec2(gl_FragCoord.x, iResolution.y - gl_FragCoord.y);
+  mainSprite(flair_color, frag);
+  flair_FragColor = vec4(flair_color.rgb, clamp(flair_color.a, 0.0, 1.0));
+}
+`;
+
+/** The complete GLSL ES 3.00 vertex shader for an instanced `// @vertex` + `// @fragment` source. */
+export function wrapInstancedVertexSource(source: string, instanceControl?: ControlDef): string {
+  const stages = splitShaderStages(source);
+  const fields = instanceControl?.instances?.fields ?? [];
+  const attrDecls = fields
+    .map((f, i) => `layout(location = ${i}) in ${f.type} ${f.name};`)
+    .join("\n");
+  return `${INSTANCED_VERTEX_UNIFORMS}${attrDecls ? `${attrDecls}\n` : ""}#line 1\n${stages.shared}\n#line ${stages.vertexLine}\n${stages.vertex}\n${INSTANCED_VERTEX_EPILOGUE}`;
+}
+
+/** The complete GLSL ES 3.00 fragment shader for an instanced `// @vertex` + `// @fragment` source. */
+export function wrapInstancedFragmentSource(source: string): string {
+  const stages = splitShaderStages(source);
+  return `${PRELUDE}${INSTANCED_FRAGMENT_STRUCT}#line 1\n${stages.shared}\n#line ${stages.fragmentLine}\n${stages.fragment}\n${INSTANCED_FRAGMENT_EPILOGUE}`;
+}
+
 /** Turns a driver log ("ERROR: 0:12: 'foo' : undeclared identifier") into line-numbered errors. */
 export function parseCompileLog(log: string, lineCount: number): CompileError[] {
   const errors: CompileError[] = [];
@@ -160,6 +259,18 @@ export function parseCompileLog(log: string, lineCount: number): CompileError[] 
 }
 
 let vertexCache = new WeakMap<WebGL2RenderingContext, WebGLShader>();
+let defaultInstanceStores = new WeakMap<WebGL2RenderingContext, InstanceStore>();
+const defaultsByControls = new WeakMap<ControlDef[], Map<string, ControlValue>>();
+
+/** The controls' defaults by name, made once per controls array (drawn every frame). */
+function controlDefaults(controls: ControlDef[]): Map<string, ControlValue> {
+  let defaults = defaultsByControls.get(controls);
+  if (!defaults) {
+    defaults = new Map(controls.map((c) => [c.name, c.default]));
+    defaultsByControls.set(controls, defaults);
+  }
+  return defaults;
+}
 
 function vertexShader(gl: WebGL2RenderingContext): WebGLShader {
   let vs = vertexCache.get(gl);
@@ -200,6 +311,7 @@ export function linkUtilityProgram(gl: WebGL2RenderingContext, fragment: string)
 /** Forgets cached GL objects. Call it after a context loss, before compiling on the restored context. */
 export function resetGlCaches() {
   vertexCache = new WeakMap();
+  defaultInstanceStores = new WeakMap();
 }
 
 /**
@@ -223,6 +335,72 @@ export function compileShader(
             "The graphics context was lost; reload the page if the preview does not come back.",
         },
       ],
+    };
+  }
+  const stages = splitShaderStages(source);
+  if (stages.instanced) {
+    if (!/\bmainVertex\s*\(/.test(stages.vertex) || !/\bmainSprite\s*\(/.test(stages.fragment)) {
+      return {
+        ok: false,
+        errors: [
+          {
+            line: 0,
+            message:
+              "Define void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) and void mainSprite(out vec4 fragColor, in FlairFragment frag).",
+          },
+        ],
+      };
+    }
+    const orphaned = orphanedFieldErrors(source, controls);
+    if (orphaned.length) return { ok: false, errors: orphaned };
+    const instanceControl = controls.find((c) => c.type === "instances");
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return {
+        ok: false,
+        errors: [{ line: 0, message: "WebGL could not create a shader (the context may be lost)." }],
+      };
+    }
+    gl.shaderSource(vs, wrapInstancedVertexSource(source, instanceControl));
+    gl.compileShader(vs);
+    if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+      const errors = parseCompileLog(gl.getShaderInfoLog(vs) ?? "", lineCount);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return { ok: false, errors };
+    }
+    gl.shaderSource(fs, wrapInstancedFragmentSource(source));
+    gl.compileShader(fs);
+    if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+      const errors = parseCompileLog(gl.getShaderInfoLog(fs) ?? "", lineCount);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return { ok: false, errors };
+    }
+    const program = gl.createProgram()!;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const errors = parseCompileLog(gl.getProgramInfoLog(program) ?? "", lineCount);
+      gl.deleteProgram(program);
+      return { ok: false, errors };
+    }
+    const builtins: CompiledShader["builtins"] = {};
+    for (const u of BUILTIN_UNIFORMS) builtins[u.name] = gl.getUniformLocation(program, u.name);
+    const uniforms = new Map(
+      controls
+        .filter((c) => c.type !== "instances")
+        .map((c) => [c.name, gl.getUniformLocation(program, c.name)] as const),
+    );
+    return {
+      ok: true,
+      shader: { program, builtins, uniforms, instanced: true, instanceControl },
     };
   }
   if (!/\bmainImage\s*\(/.test(source)) {
@@ -303,6 +481,11 @@ export interface FrameState {
  * textures from `textures` (a {@link TextureCache} for the same context): a
  * control's live source when it has one, else its URL's image. Without
  * `textures` they sample nothing.
+ *
+ * An instanced shader's sprites come from `instances` (one store per
+ * renderer; without one, a store shared by the context), and blend over
+ * the target, which is first cleared to `clear` (`false` keeps what is
+ * there). Sprites leave premultiplied colour in the target.
  */
 export function drawFrame(
   gl: WebGL2RenderingContext,
@@ -311,6 +494,8 @@ export function drawFrame(
   values: Record<string, ControlValue> | undefined,
   state: FrameState,
   textures?: TextureSource,
+  instances?: InstanceStore,
+  clear: readonly [number, number, number, number] | false = [0, 0, 0, 0],
 ) {
   gl.viewport(0, 0, state.width, state.height);
   gl.useProgram(shader.program);
@@ -367,6 +552,49 @@ export function drawFrame(
         break;
       }
     }
+  }
+  if (shader.instanced) {
+    // Sprites blend over what is in the target, so start from a clean one unless asked to keep it.
+    if (clear !== false) {
+      gl.clearColor(...clear);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    const instCtrl = shader.instanceControl ?? controls.find((c) => c.type === "instances");
+    let count = 0;
+    if (instCtrl?.instances) {
+      let store = instances;
+      if (!store) {
+        store = defaultInstanceStores.get(gl);
+        if (!store) {
+          store = new InstanceStore();
+          defaultInstanceStores.set(gl, store);
+        }
+      }
+      const fallbackCount = resolveInstanceCountFromControls(instCtrl.instances, values, controlDefaults(controls));
+      // The raw value: the store checks it against the layout only when it changes.
+      count = store.bind(gl, instCtrl.name, instCtrl.instances, values?.[instCtrl.name], fallbackCount);
+    }
+    if (count > 0) {
+      const wasBlend = gl.isEnabled(gl.BLEND);
+      const prevBlend = wasBlend
+        ? [
+            gl.getParameter(gl.BLEND_SRC_RGB) as number,
+            gl.getParameter(gl.BLEND_DST_RGB) as number,
+            gl.getParameter(gl.BLEND_SRC_ALPHA) as number,
+            gl.getParameter(gl.BLEND_DST_ALPHA) as number,
+          ]
+        : null;
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
+      if (prevBlend) {
+        gl.blendFuncSeparate(prevBlend[0]!, prevBlend[1]!, prevBlend[2]!, prevBlend[3]!);
+      } else {
+        gl.disable(gl.BLEND);
+      }
+    }
+    gl.bindVertexArray(null);
+    return;
   }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }

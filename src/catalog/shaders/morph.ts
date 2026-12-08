@@ -1,5 +1,5 @@
 import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
-import { SAMPLE_IMAGES, textImage } from "../images.js";
+import { SAMPLE_IMAGES, svgMarkupUrl, textImage } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
 
@@ -564,10 +564,128 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+/** "FLAIR", one letter centred in each fifth of the picture: sprite-morph's default atlas, sliced into five cells. */
+const FLAIR_ATLAS = svgMarkupUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 256" width="1280" height="256">${[..."FLAIR"]
+    .map((c, i) => `<text x="${128 + i * 256}" y="128" dy="0.35em" text-anchor="middle" font-family="'Arial Black', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif" font-weight="900" font-size="200" fill="#fff">${c}</text>`)
+    .join("")}</svg>`,
+);
+
+export const spriteMorph: ShaderEffect = {
+  kind: "shader",
+  id: "sprite-morph",
+  name: "Sprite morph",
+  description:
+    "Morphs many independent sprites or words from an atlas between two layouts with staggered timing, flight arcs, and 3D Y-axis turns.",
+  category: "morph",
+  transparent: true,
+  video: "none",
+  tags: ["morph", "sprite", "words", "text", "reflow", "instanced", "3d", "flip", "atlas"],
+  loop: 4,
+  source: glsl(
+    `// Sprite morph: each item glides from fromRect to toRect with a staggered delay, flight arc, and 3D Y-axis flip.
+uniform sampler2D uAtlas;  // @control filter=linear wrap=clamp default=${FLAIR_ATLAS} label="Sprite atlas"
+uniform bool uAnimate;     // @control default=true label="Animate"
+uniform float uProgress;   // @control min=0 max=1 default=0.5 label="Progress (when still)"
+uniform float uArc;        // @control min=-1 max=1 default=0.15 label="Flight arc"
+uniform float uFlip;       // @control min=-360 max=360 default=180 unit=degrees label="Y-axis flip"
+uniform bool uBackMirror;  // @control default=true label="Mirror back face"
+uniform float uPerspective;// @control min=100 max=3000 default=900 unit=pixels label="Perspective"
+uniform float uPixelCoords;// @control min=0 max=1 default=0 label="Pixel coordinates (0 norm, 1 px)"
+uniform float uGlow;       // @control min=0 max=1 default=0.12 label="Edge glow"
+uniform vec3 uTint;        // @control color default=#FFFFFF label="Tint"
+// @instances uItems max=2048 label="Sprites" default=5
+in vec4 fromRect;          // @field label="From rect (x, y, w, h)" default=0,0,0,0
+in vec4 toRect;            // @field label="To rect (x, y, w, h)" default=0,0,0,0
+in vec4 atlasRect;         // @field label="Atlas rect (x, y, w, h)" default=0,0,1,1
+in vec4 params;            // @field label="Delay, duration, flipScale, arcScale" default=0,1,1,1
+in vec4 tint;              // @field label="Tint RGBA" default=1,1,1,1
+
+float morphEase(float t) {
+  float x = clamp(t, 0.0, 1.0);
+  return x * x * (3.0 - 2.0 * x);
+}
+
+// @vertex
+void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {
+  float globalT = uAnimate ? 0.5 - 0.5 * cos(iTime * 6.2831853 / 4.0) : clamp(uProgress, 0.0, 1.0);
+  vec4 fRect = fromRect;
+  vec4 tRect = toRect;
+  vec4 aRect = atlasRect;
+  vec4 p = params;
+  vec4 col = tint;
+
+  if (fRect.z <= 0.0 || fRect.w <= 0.0) {
+    // No layout given: the default atlas's five letters, spelled in a row, then stacked in a column.
+    float idx = float(instanceId);
+    fRect = vec4(0.1 + idx * 0.16, 0.38, 0.16, 0.24);
+    tRect = vec4(0.44, 0.06 + idx * 0.18, 0.12, 0.18);
+    aRect = vec4(mod(idx, 5.0) * 0.2, 0.0, 0.2, 1.0);
+    p = vec4(idx * 0.06, 0.65, 1.0, 1.0);
+  }
+
+  vec2 res = max(iResolution.xy, vec2(1.0));
+  if (uPixelCoords >= 0.5 && fromRect.z > 0.0) {
+    fRect = vec4(fRect.xy / res, fRect.zw / res);
+    tRect = vec4(tRect.xy / res, tRect.zw / res);
+  }
+
+  float delay = clamp(p.x, 0.0, 0.95);
+  float dur = max(p.y, 0.05);
+  float t = morphEase((globalT - delay) / dur);
+
+  vec4 rect = mix(fRect, tRect, t);
+  float arcOffset = sin(t * 3.14159265) * uArc * p.w * res.y * 0.35;
+
+  vec2 center = (rect.xy + rect.zw * 0.5) * res + vec2(0.0, -arcOffset);
+  vec2 halfSize = rect.zw * 0.5 * res;
+  vec2 local = (quadUv - 0.5) * 2.0 * halfSize;
+
+  float angle = radians(uFlip * p.z) * t;
+  float ca = cos(angle);
+  float sa = sin(angle);
+  float rx = local.x * ca;
+  float rz = local.x * sa;
+
+  float persp = max(uPerspective, 50.0);
+  float w = max(0.15, 1.0 + rz / persp);
+  vec2 proj = vec2(rx, local.y) / w;
+
+  v.position = center + proj;
+  v.depth = clamp(rz / persp, -0.95, 0.95);
+  v.w = w;
+
+  float uCoord = quadUv.x;
+  if (!uBackMirror && ca < 0.0) {
+    uCoord = 1.0 - uCoord;
+  }
+  v.uv = vec2(aRect.x + uCoord * aRect.z, 1.0 - (aRect.y + quadUv.y * aRect.w));
+  v.color = vec4(col.rgb * uTint, col.a);
+  v.data = vec4(quadUv, abs(ca), t);
+}
+
+// @fragment
+void mainSprite(out vec4 fragColor, in FlairFragment frag) {
+  vec4 tex = texture(uAtlas, frag.uv);
+  float edge = min(min(frag.data.x, 1.0 - frag.data.x), min(frag.data.y, 1.0 - frag.data.y));
+  float rim = smoothstep(0.08, 0.0, edge) * uGlow;
+  vec3 rgb = tex.rgb * frag.color.rgb + frag.color.rgb * rim;
+  float a = clamp(tex.a * frag.color.a, 0.0, 1.0);
+  fragColor = vec4(rgb, a);
+}`,
+  ),
+  presets: [
+    { name: "Duo flip", values: { uFlip: 180, uBackMirror: true, uArc: 0.15 } },
+    { name: "Staggered glide", values: { uFlip: 0, uArc: 0.25, uGlow: 0.2 } },
+    { name: "Scatter assemble", values: { uFlip: 360, uBackMirror: false, uArc: -0.2 } },
+  ],
+};
+
 /** Shaders that turn one image into another: true morphs (category "morph") and morph-like transitions. */
 export const morphShaders: ShaderEffect[] = [
   featureMorph,
   silhouetteMorph,
+  spriteMorph,
   transitionLiquidMorph,
   transitionDisplacement,
   transitionLuma,

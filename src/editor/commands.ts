@@ -513,7 +513,7 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
       label: "Set shader source",
       group: "Effect",
       description:
-        "Replaces a shader effect's GLSL ES 3.00 source (Shadertoy-style mainImage; controls are uniforms annotated `// @control`). Returns the compile report when a preview compiled it (errors carry your source's line numbers), and the document's issues.",
+        "Replaces a shader effect's GLSL ES 3.00 source (Shadertoy-style mainImage, or an instanced sprite pass: `// @vertex` with mainVertex and `// @fragment` with mainSprite; controls are uniforms annotated `// @control`). Returns the compile report when a preview compiled it (errors carry your source's line numbers), and the document's issues.",
       params: { type: "object", properties: { source: { type: "string" } }, required: ["source"], additionalProperties: false },
       run: (editor, p: { source: string }) => {
         done(editor.setSource(p.source));

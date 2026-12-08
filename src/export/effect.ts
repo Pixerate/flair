@@ -30,7 +30,6 @@ import {
 import { subjectValues, type EffectSubject } from '../embed/index.js';
 import { didYouMean } from '../motion/params.js';
 import { checkControlValue, parseColor, type ControlDef, type ControlValue } from '../shader/controls.js';
-import { wrapSource } from '../shader/program.js';
 import { svgAnimatedMarkup } from '../vector/animated.js';
 import { changeLength, type SvgMotion } from '../vector/motion.js';
 import { svgFrameMarkup, svgViewBox } from '../vector/static.js';
@@ -41,7 +40,7 @@ import {
   findChrome,
   frameStates,
   imageDataUrl,
-  pageControls,
+  pageShader,
   planOutput,
   rgbaSink,
   runRender,
@@ -790,11 +789,7 @@ export async function exportEffect(effect: string | EffectDefinition, options: E
         background,
         send: plan.format === 'gif' ? 'rgba' : 'png',
         ...pageExtras(backdrop, box),
-        shader: {
-          fragment: wrapSource(def.source),
-          controls: await pageControls(def.source, values),
-          opaque: !plan.alpha && !drawsAlpha(def, values),
-        },
+        shader: await pageShader(def.source, values, !plan.alpha && !drawsAlpha(def, values)),
       },
       state,
       plan,

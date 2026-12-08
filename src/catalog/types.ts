@@ -747,7 +747,7 @@ export function vectorControlIssues(motion: SvgMotion): string[] {
 
 /** A vector control's value written into the picture: colours as hex, vectors space-separated, the rest as they are. */
 function written(control: Pick<ControlDef, "color">, value: ControlValue): string | number | boolean {
-  if (control.color && Array.isArray(value)) return rgbToHex(value);
+  if (control.color && Array.isArray(value)) return rgbToHex(value as number[]);
   if (Array.isArray(value)) return value.join(" ");
   return value;
 }

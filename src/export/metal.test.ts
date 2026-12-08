@@ -17,6 +17,7 @@ import {
   metalHashHeader,
   metalToolsAvailable,
   metalUniformLayout,
+  metalVertexSamplerErrors,
   packMetalUniforms,
   parseGlslangLog,
   swiftIdentifier,
@@ -40,6 +41,36 @@ const SWIFT_TEMPLATE_FILES: Record<keyof typeof SWIFT_TEMPLATES, string> = {
   FLAIR_EFFECT_VIEW_SWIFT: "Sources/FlairEffects/FlairEffectView.swift",
   FLAIR_TESTS_SWIFT: "Tests/FlairEffectsTests/FlairEffectsTests.swift",
 };
+
+describe("an instanced shader's Metal vertex stage", () => {
+  const source = (vertexBody: string, shared = "") =>
+    [
+      "uniform sampler2D uAtlas; // @control",
+      "// @instances uItems max=4",
+      "in vec4 rect; // @field",
+      shared,
+      "// @vertex",
+      "void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {",
+      vertexBody,
+      "}",
+      "// @fragment",
+      "void mainSprite(out vec4 fragColor, in FlairFragment frag) { fragColor = texture(uAtlas, frag.uv); }",
+    ].join("\n");
+
+  it("may sample images only in the fragment stage, and is refused with its line otherwise", () => {
+    const fine = source("  v.position = rect.xy + quadUv * rect.zw;");
+    expect(metalVertexSamplerErrors(fine, parseControls(fine))).toEqual([]);
+    const sampled = source("  v.color = texture(uAtlas, quadUv); // tinted by the atlas");
+    expect(metalVertexSamplerErrors(sampled, parseControls(sampled))).toEqual([
+      { line: 7, message: expect.stringMatching(/^The \/\/ @vertex section uses the image control uAtlas, but Metal's vertex stage has no textures: sample it in the \/\/ @fragment section/) },
+    ]);
+    const helper = source("  v.position = quadUv;", "vec4 atlasAt(vec2 p) { return texture(uAtlas, p); }");
+    expect(metalVertexSamplerErrors(helper, parseControls(helper))[0]).toMatchObject({ line: 4, message: expect.stringMatching(/^Code shared by both stages uses the image control uAtlas/) });
+    const result = compileShaderToMetal(sampled, { id: "sampled" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors[0]!.line).toBe(7);
+  });
+});
 
 describe("the Swift package's templates", () => {
   // `flair export metal` writes these files from the templates, so an edit made only to the

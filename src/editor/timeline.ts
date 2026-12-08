@@ -66,13 +66,15 @@ export function interpolateControlValue(control: ControlDef | undefined, a: Cont
     const v = a + (b - a) * t;
     return control?.type === "int" ? Math.round(v) : v;
   }
-  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
-    if (control?.color && a.length >= 3) {
-      const rgb = interpolateOklab(a.slice(0, 3) as ColorRGB, b.slice(0, 3) as ColorRGB, t);
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.length > 0 && typeof a[0] === "number" && typeof b[0] === "number") {
+    const na = a as number[];
+    const nb = b as number[];
+    if (control?.color && na.length >= 3) {
+      const rgb = interpolateOklab(na.slice(0, 3) as ColorRGB, nb.slice(0, 3) as ColorRGB, t);
       const out = rgb.map((c) => Math.min(1, Math.max(0, c)));
-      return a.length === 4 ? [...out, a[3]! + (b[3]! - a[3]!) * t] : out;
+      return na.length === 4 ? [...out, na[3]! + (nb[3]! - na[3]!) * t] : out;
     }
-    return a.map((v, i) => v + (b[i]! - v) * t);
+    return na.map((v, i) => v + (nb[i]! - v) * t);
   }
   return t < 0.5 ? a : b;
 }

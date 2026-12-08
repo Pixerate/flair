@@ -12,6 +12,7 @@ import { LiveAudio, type AudioFrame, type AudioSource } from "./audio.js";
 import { PointerTracker } from "./pointer.js";
 import { ScrollTracker, viewportProgress } from "./scroll.js";
 import { TextureCache, type ImageLoadError, type LiveSource } from "./textures.js";
+import { InstanceStore, requireInstancesControl } from "./instances.js";
 
 /** Whether the latest source compiled, and if not, why. */
 export interface CompileStatus {
@@ -78,6 +79,7 @@ export class ShaderRenderer {
   private textures: TextureCache | null = null;
   /** Live sources by image control, kept to set again on a restored context. */
   private live = new Map<string, LiveSource>();
+  private instances = new InstanceStore();
   private controls: ControlDef[] = [];
   private values: Record<string, ControlValue> | undefined;
   private source = "";
@@ -213,6 +215,8 @@ export class ShaderRenderer {
     const result = compileShader(this.gl, source, controls);
     if (result.ok) {
       if (this.shader) this.gl.deleteProgram(this.shader.program);
+      // The new program's instance layout may differ: its vertex arrays are made again (live buffers stay).
+      this.instances.dispose(this.gl);
       this.shader = result.shader;
       this.controls = controls;
       this.status = { ok: true, errors: [] };
@@ -233,6 +237,8 @@ export class ShaderRenderer {
    */
   setValues(values: Record<string, ControlValue> | undefined) {
     this.values = values;
+    // Values may have been changed in place: upload instances again.
+    this.instances.invalidate();
     this.syncTextures();
     if (!this.playing) this.render();
   }
@@ -252,6 +258,19 @@ export class ShaderRenderer {
     if (source) this.live.set(name, source);
     else this.live.delete(name);
     this.textures?.setLive(name, source);
+    if (!this.playing) this.render();
+  }
+
+  /**
+   * Feeds a live `Float32Array` buffer to an `instances` control (`null` goes
+   * back to the control's value). Retained across context restoration and
+   * redrawn immediately when paused. Throws when the shader has no
+   * `instances` control `name`. Pass the array again after refilling it in
+   * place, so the next frame uploads it.
+   */
+  setInstances(name: string, data: Float32Array | null, count?: number) {
+    const control = requireInstancesControl(this.controls, name);
+    this.instances.setLive(name, data, count, control.instances?.stride);
     if (!this.playing) this.render();
   }
 
@@ -381,6 +400,7 @@ export class ShaderRenderer {
     this.audio?.dispose();
     this.audio = null;
     if (this.gl && this.shader) this.gl.deleteProgram(this.shader.program);
+    if (this.gl) this.instances.dispose(this.gl);
     this.textures?.dispose();
     this.textures = null;
     // Free the context now rather than waiting for GC (browsers cap live contexts).
@@ -423,6 +443,8 @@ export class ShaderRenderer {
         scroll: (this.drawnScroll = this.scrollTracker.scroll(this.scrollNow)),
       },
       this.textures ?? undefined,
+      this.instances,
+      [0, 0, 0, this.alpha ? 0 : 1],
     );
   }
 
@@ -557,6 +579,7 @@ export class ShaderRenderer {
   private onLost = (e: Event) => {
     e.preventDefault();
     this.shader = null;
+    if (this.gl) this.instances.dispose(this.gl);
     this.textures?.dispose();
     this.textures = null;
     this.onContextLost?.(true);

@@ -11,6 +11,7 @@ interface Result {
 
 /** Effects that show a picture over a backdrop (see `BACKDROP` in the catalog). */
 const PICTURE_EFFECTS = SHADER_EFFECTS.filter((e) => /uniform float uBackdropAlpha;/.test(e.source));
+const INSTANCED_EFFECTS = SHADER_EFFECTS.filter((e) => parseControls(e.source).some((c) => c.type === "instances"));
 /**
  * These draw a whole opaque device or scene around the picture, so they stay opaque with a clear
  * backdrop (the funhouse mirror hangs on a wall unless its frame is turned off).
@@ -142,6 +143,27 @@ async function checkPaint(id: string): Promise<Result> {
  * image effects with a transparent icon and each paint hint along a stroke, and lists the results (also as
  * `window.flairCheck`, for automated runs).
  */
+async function checkInstanced(effect: ShaderEffect): Promise<Result> {
+  const frames = new ShaderFrames({ source: effect.source, width: 64, height: 64, alpha: true });
+  try {
+    await frames.ready();
+    frames.render(0.5);
+    const px = frames.readPixels();
+    let nonEmpty = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3]! > 0 || px[i]! > 0 || px[i + 1]! > 0 || px[i + 2]! > 0) nonEmpty++;
+    }
+    if (nonEmpty === 0) {
+      return { id: `${effect.id} (instanced)`, ok: false, errors: ["rendered completely empty frame"] };
+    }
+    return { id: `${effect.id} (instanced)`, ok: true, errors: [] };
+  } catch (e) {
+    return { id: `${effect.id} (instanced)`, ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+  } finally {
+    frames.dispose();
+  }
+}
+
 export function CheckPage() {
   const [results, setResults] = useState<Result[] | null>(null);
   useEffect(() => {
@@ -165,6 +187,7 @@ export function CheckPage() {
       // One at a time: browsers cap live WebGL contexts.
       for (const effect of PICTURE_EFFECTS) rendered.push(await checkIcon(effect));
       for (const id of Object.keys(PAINT_HINTS)) rendered.push(await checkPaint(id));
+      for (const effect of INSTANCED_EFFECTS) rendered.push(await checkInstanced(effect));
       if (cancelled) return;
       const out = [...compiled, ...rendered];
       (window as unknown as { flairCheck: Result[] }).flairCheck = out;

@@ -16,18 +16,28 @@
  */
 
 import { PATH_FITS, pathProblem, type PathFit } from "./path.js";
+import {
+  describeInstances,
+  INSTANCE_FIELD_COMPONENTS,
+  instancesProblem,
+  MAX_INSTANCE_FIELDS,
+  type InstanceFieldDef,
+  type InstanceFieldType,
+  type InstanceItem,
+  type InstanceLayout,
+} from "./instances.js";
 
 /** The uniform types a control can have. */
-export type ControlType = "float" | "int" | "bool" | "vec2" | "vec3" | "vec4" | "sampler2D" | "text" | "path";
+export type ControlType = "float" | "int" | "bool" | "vec2" | "vec3" | "vec4" | "sampler2D" | "text" | "path" | "instances";
 
 /**
  * A control's value: a number (`float`, `int`), a boolean (`bool`), the
  * components of a vector, an image URL (`sampler2D`; "" for none), a
- * string (`text`, vector effects only: shaders cannot take text), or a path
+ * string (`text`, vector effects only: shaders cannot take text), a path
  * (`path`: SVG path data, or points in frame pixels `[x0, y0, x1, y1, …]`;
- * see `shader/path.ts`).
+ * see `shader/path.ts`), or per-item instance data (`instances`).
  */
-export type ControlValue = number | boolean | number[] | string;
+export type ControlValue = number | boolean | number[] | string | InstanceItem[];
 
 /** How an image is sampled: Shadertoy's channel settings. */
 export interface TextureSettings {
@@ -69,10 +79,15 @@ export interface ControlDef {
    * 0–10 for `int`) only sizes the slider.
    */
   limits?: { min?: number; max?: number };
+  /** Per-item interleaved layout, for `instances` controls only. */
+  instances?: InstanceLayout;
 }
 
 const DECLARATION =
   /^\s*uniform\s+(float|int|bool|vec2|vec3|vec4|sampler2D)\s+([A-Za-z_]\w*)\s*;\s*\/\/\s*@control\b(.*)$/;
+const INSTANCES_DECLARATION = /^\s*\/\/\s*@instances\s+([A-Za-z_]\w*)(.*)$/;
+const FIELD_DECLARATION =
+  /^\s*in\s+(float|vec2|vec3|vec4)\s+([A-Za-z_]\w*)\s*;\s*\/\/\s*@field\b(.*)$/;
 const ATTRIBUTE = /([a-z]+)(?:=("[^"]*"|'[^']*'|\S+))?/gi;
 
 const COMPONENTS: Record<ControlType, number> = {
@@ -85,6 +100,7 @@ const COMPONENTS: Record<ControlType, number> = {
   sampler2D: 1,
   text: 1,
   path: 1,
+  instances: 1,
 };
 
 /** The number of components a control type has: 1 for scalars, `bool`, `sampler2D`, `text` and `path`, else the vector size. */
@@ -183,6 +199,7 @@ export function rgbToHex(rgb: number[]): string {
 
 function parseDefault(raw: string | undefined, type: ControlType, color: boolean): ControlValue {
   const n = COMPONENTS[type];
+  if (type === "instances") return [];
   if (type === "bool") return raw === "true" || raw === "1";
   if (type === "sampler2D" || type === "text" || type === "path") return raw ?? "";
   // Without a default, numbers start at 0 and colours at white.
@@ -248,6 +265,27 @@ export function controlFromDeclaration(name: string, type: ControlType, attribut
   return control;
 }
 
+function parseAttributes(text: string): Record<string, string | undefined> {
+  const attrs: Record<string, string | undefined> = {};
+  for (const a of text.matchAll(ATTRIBUTE)) {
+    attrs[a[1]!.toLowerCase()] = a[2]?.replace(/^(["'])(.*)\1$/s, "$2");
+  }
+  return attrs;
+}
+
+function parseFieldDefault(raw: string | undefined, type: InstanceFieldType): number | number[] {
+  const components = INSTANCE_FIELD_COMPONENTS[type];
+  if (raw === undefined) {
+    return components === 1 ? 0 : Array.from({ length: components }, () => 0);
+  }
+  const parts = raw
+    .split(",")
+    .map(Number)
+    .map((v) => (Number.isFinite(v) ? v : 0));
+  if (components === 1) return parts[0] ?? 0;
+  return Array.from({ length: components }, (_, i) => parts[i] ?? parts[parts.length - 1] ?? 0);
+}
+
 /**
  * The controls a source declares, in source order. A uniform declared twice
  * counts once (the first wins). Unknown attributes are ignored, and missing
@@ -257,14 +295,78 @@ export function controlFromDeclaration(name: string, type: ControlType, attribut
 export function parseControls(source: string): ControlDef[] {
   const controls: ControlDef[] = [];
   const seen = new Set<string>();
-  source.split("\n").forEach((text, index) => {
+  const lines = source.split("\n");
+  for (let index = 0; index < lines.length; index++) {
+    const text = lines[index]!;
     const m = DECLARATION.exec(text);
-    if (!m || seen.has(m[2]!)) return;
-    seen.add(m[2]!);
-    // `uniform sampler2D uPath; // @control path …`: a path, packed into a texture (see shader/path.ts).
-    const type = m[1] === "sampler2D" && /^\s*path\b/.test(m[3]!) ? "path" : (m[1] as ControlType);
-    controls.push(controlFromDeclaration(m[2]!, type, type === "path" ? m[3]!.replace(/^\s*path\b/, "") : m[3]!, index + 1));
-  });
+    if (m) {
+      if (seen.has(m[2]!)) continue;
+      seen.add(m[2]!);
+      // `uniform sampler2D uPath; // @control path …`: a path, packed into a texture (see shader/path.ts).
+      const type = m[1] === "sampler2D" && /^\s*path\b/.test(m[3]!) ? "path" : (m[1] as ControlType);
+      controls.push(controlFromDeclaration(m[2]!, type, type === "path" ? m[3]!.replace(/^\s*path\b/, "") : m[3]!, index + 1));
+      continue;
+    }
+    const inst = INSTANCES_DECLARATION.exec(text);
+    if (inst && !seen.has(inst[1]!)) {
+      const name = inst[1]!;
+      seen.add(name);
+      const attrs = parseAttributes(inst[2] ?? "");
+      const rawMax = attrs.max !== undefined && Number.isFinite(Number(attrs.max)) ? Math.round(Number(attrs.max)) : 1024;
+      const max = Math.max(1, Math.min(65536, rawMax));
+      const fields: InstanceFieldDef[] = [];
+      let offset = 0;
+      for (let j = index + 1; j < lines.length && fields.length < MAX_INSTANCE_FIELDS; j++) {
+        const nextLine = lines[j]!;
+        const fm = FIELD_DECLARATION.exec(nextLine);
+        if (fm) {
+          const fieldType = fm[1] as InstanceFieldType;
+          const fieldName = fm[2]!;
+          const fieldAttrs = parseAttributes(fm[3] ?? "");
+          const components = INSTANCE_FIELD_COMPONENTS[fieldType];
+          fields.push({
+            name: fieldName,
+            key: fieldName,
+            type: fieldType,
+            components,
+            offset,
+            default: parseFieldDefault(fieldAttrs.default, fieldType),
+            label: fieldAttrs.label ?? humanise(fieldName),
+            line: j + 1,
+          });
+          offset += components;
+          continue;
+        }
+        // Blank lines and comments may sit among the fields; a stage marker or anything else ends them.
+        if (/^\s*$/.test(nextLine)) continue;
+        if (/^\s*\/\//.test(nextLine) && !/^\s*\/\/\s*@(vertex|fragment|instances)\b/.test(nextLine)) continue;
+        break;
+      }
+      const defaultCount =
+        attrs.default !== undefined && Number.isFinite(Number(attrs.default))
+          ? Math.max(0, Math.min(max, Math.round(Number(attrs.default))))
+          : undefined;
+      controls.push({
+        name,
+        type: "instances",
+        label: attrs.label ?? humanise(name),
+        color: false,
+        min: 0,
+        max,
+        step: 1,
+        default: [],
+        line: index + 1,
+        instances: {
+          max,
+          stride: offset,
+          byteStride: offset * 4,
+          fields,
+          ...(attrs.count ? { countControl: attrs.count } : {}),
+          ...(defaultCount !== undefined ? { defaultCount } : {}),
+        },
+      });
+    }
+  }
   return controls;
 }
 
@@ -278,6 +380,9 @@ export function controlValue(
   if (control.type === "bool") return typeof v === "boolean" ? v : control.default;
   if (control.type === "sampler2D" || control.type === "text") return typeof v === "string" ? v : control.default;
   if (control.type === "path") return v === "" || !pathProblem(v) ? v : control.default;
+  if (control.type === "instances") {
+    return control.instances && !instancesProblem(control.instances, v) ? v : control.default;
+  }
   const n = COMPONENTS[control.type];
   if (n === 1) return typeof v === "number" ? v : control.default;
   if (control.color && typeof v === "string") {
@@ -321,6 +426,30 @@ export function checkControlValue(control: ControlDef, raw: unknown, options: { 
     if (raw === "") return { ok: true, value: "" };
     const problem = pathProblem(raw);
     return problem ? fail(`${control.name} ${problem}.`) : { ok: true, value: Array.isArray(raw) ? [...raw] : (raw as string) };
+  }
+  if (control.type === "instances") {
+    if (!control.instances) return fail(`${control.name} has no instance layout.`);
+    // A form edits the items as JSON text (see `parameterFieldFor`).
+    if (typeof raw === "string") {
+      try {
+        raw = JSON.parse(raw) as unknown;
+      } catch (e) {
+        return fail(`${control.name} takes its items as JSON, like [{"${control.instances.fields[0]?.key ?? "field"}": …}], and this is not JSON (${(e as Error).message}).`);
+      }
+    }
+    const problem = instancesProblem(control.instances, raw);
+    if (problem) return fail(`${control.name} ${problem}.`);
+    if (raw instanceof Float32Array) return { ok: true, value: Array.from(raw) };
+    const arr = raw as unknown[];
+    if (arr.length === 0 || typeof arr[0] === "number") return { ok: true, value: [...(arr as number[])] };
+    return {
+      ok: true,
+      value: (arr as InstanceItem[]).map((item) =>
+        Object.fromEntries(
+          Object.entries(item).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]),
+        ),
+      ),
+    };
   }
   if (control.color && typeof raw === "string") {
     const rgb = parseColor(raw);
@@ -391,12 +520,16 @@ export function describeValue(control: ControlDef, value: ControlValue): unknown
     const kb = Math.round((value.length * 3) / 4 / 1024);
     return `${value.slice(0, value.indexOf(",") + 1)}… (about ${kb} kB)`;
   }
-  if (control.color && Array.isArray(value)) return rgbToHex(value);
+  if (control.color && Array.isArray(value)) return rgbToHex(value as number[]);
   if (control.type === "path" && Array.isArray(value) && value.length > 16) {
+    const pts = value as number[];
     const r = (v: number) => Math.round(v * 10) / 10;
-    return `${value.length / 2} points, from (${r(value[0]!)}, ${r(value[1]!)}) to (${r(value[value.length - 2]!)}, ${r(value[value.length - 1]!)})`;
+    return `${pts.length / 2} points, from (${r(pts[0]!)}, ${r(pts[1]!)}) to (${r(pts[pts.length - 2]!)}, ${r(pts[pts.length - 1]!)})`;
   }
-  if (Array.isArray(value)) return value.map((v) => Math.round(v * 1000) / 1000);
+  if (control.type === "instances" && control.instances) {
+    return describeInstances(control.instances, value);
+  }
+  if (Array.isArray(value)) return value.map((v) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : v));
   if (typeof value === "number") return Math.round(value * 1000) / 1000;
   return value;
 }

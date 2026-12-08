@@ -288,6 +288,14 @@ export interface MountedEffect {
   setSubject(subject: EffectSubject | readonly EffectSubject[]): void;
   /** Changes control values (merged over the current ones). */
   setValues(values: Record<string, ControlValue>): void;
+  /**
+   * Feeds a live `Float32Array` buffer to an `instances` control (`null`
+   * goes back to the control's value): `count` items of the control's
+   * stride, interleaved. Throws when the effect has no such control (only
+   * shader effects that declare `// @instances` have one), naming the ones
+   * it has. Pass the array again after refilling it in place.
+   */
+  setInstances(name: string, data: Float32Array | null, count?: number): void;
   play(): void;
   pause(): void;
   /** For a UI component: new typed data (see `MountOptions.data`), merged over the last. */
@@ -327,6 +335,13 @@ export async function resolveSubject<S extends EffectSubject | readonly EffectSu
     out.push(found);
   }
   return (Array.isArray(subject) ? out : out[0]) as S;
+}
+
+/** `setInstances` for an effect that is not a shader, so has no `instances` controls: it refuses, saying which do. */
+function noInstances(def: EffectDefinition): MountedEffect["setInstances"] {
+  return (name) => {
+    throw new Error(`"${def.id}" is a ${def.kind} effect, which has no instances control "${name}": only shader effects that declare // @instances take setInstances (find them with findEffects({ accepts: ["instances"] })).`);
+  };
 }
 
 /** A mounted effect that resolves `{ asset }` subjects through `resolve` before applying them. */
@@ -386,6 +401,7 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
       element: preview.element,
       setSubject: (subject) => void subjectValues(def, subject),
       setValues: (next) => preview.setValues(next),
+      setInstances: noInstances(def),
       play: () => preview.play(),
       pause: () => preview.pause(),
       dispose: () => preview.dispose(),
@@ -402,6 +418,7 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
         timing.setLive(subjectValues(def, subject).live);
       },
       setValues: (next) => timing.setValues(next),
+      setInstances: noInstances(def),
       play: () => timing.play(),
       pause: () => timing.pause(),
       dispose: () => timing.dispose(),
@@ -608,6 +625,9 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
         renderer.setValues(values);
         describe();
       },
+      setInstances(name, data, count) {
+        renderer.setInstances(name, data, count);
+      },
       ...(ui && {
         setData(next: Readonly<Record<string, unknown>>) {
           fill({ ...data, ...next });
@@ -672,6 +692,7 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
       values = { ...values, ...next };
       build();
     },
+    setInstances: noInstances(def),
     play: () => {
       if (!still) player.play();
     },
@@ -1044,6 +1065,7 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
       values = { ...values, ...next };
       build();
     },
+    setInstances: noInstances(def),
     setData(next) {
       const nextState = fill({ ...data, ...next });
       if (scrub && stateName) {
@@ -1177,6 +1199,9 @@ function mountCameraMove(
     setValues(next) {
       values = { ...values, ...next };
       draw(at);
+    },
+    setInstances(name, data, count) {
+      renderer.setInstances(name, data, count);
     },
     play,
     pause,

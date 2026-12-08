@@ -16,6 +16,25 @@
  */
 
 export {
+  describeInstances,
+  INSTANCE_FIELD_COMPONENTS,
+  instanceData,
+  InstanceStore,
+  instancesProblem,
+  MAX_INSTANCE_FIELDS,
+  orphanedFieldErrors,
+  packInstanceItems,
+  requireInstancesControl,
+  resolveInstanceCountFromControls,
+  splitShaderStages,
+  type InstanceFieldDef,
+  type InstanceFieldType,
+  type InstanceItem,
+  type InstanceLayout,
+  type LiveInstanceBuffer,
+  type SplitShaderStages,
+} from "./instances.js";
+export {
   checkControlValue,
   coerceControlValue,
   componentCount,
@@ -61,6 +80,8 @@ export {
   resetGlCaches,
   ShaderCompileError,
   VERTEX_SOURCE,
+  wrapInstancedFragmentSource,
+  wrapInstancedVertexSource,
   wrapSource,
   type CompiledShader,
   type CompileError,
