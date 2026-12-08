@@ -442,7 +442,7 @@ export interface TimingEffect extends EffectBase {
 }
 
 /** A stage of a text treatment: what an agent (or anyone) is doing to the range it draws over. */
-export type TextTreatmentStage = "checking" | "selecting" | "typing" | "landed" | "caret";
+export type TextTreatmentStage = "checking" | "selecting" | "typing" | "landed" | "caret" | "thinking";
 
 /**
  * How a value eases between two keys: a CSS timing function's name, or a
@@ -489,8 +489,13 @@ export type TreatmentColor = string;
  *   its colour changing along it (`colorStops`): a flourish, a swoosh, a curl.
  * - `sparkles`: `count` soft dots shed along the drawn part of a curve (`points`),
  *   scattered `spread` either side, drifting down and twinkling.
+ * - `dots`: `count` circles at the caret spaced by `spacing` caret heights, hopping in turn
+ *   with `stagger` phase offset (for a `thinking` indicator).
+ * - `halo`: a soft radial gradient glow centred on the caret (`size` in caret heights).
+ * - `dim`: a layer covering `container` outside the range (even-odd cutout), softened with `blur`.
+ * - `frost`: `count` frosted particles shedding from a curve as `erase` sweeps across it.
  */
-export type TreatmentLayerType = "fill" | "band" | "caret" | "tag" | "cover" | "ghost" | "handles" | "ribbon" | "sparkles";
+export type TreatmentLayerType = "fill" | "band" | "caret" | "tag" | "cover" | "ghost" | "handles" | "ribbon" | "sparkles" | "dots" | "halo" | "dim" | "frost";
 
 /** How a layer mixes with what is under it. */
 export type TreatmentBlend = "normal" | "multiply" | "screen" | "plus-lighter";
@@ -589,8 +594,28 @@ export interface TreatmentLayer {
   spread?: TreatmentNumber;
   /** `sparkles`: how far they drift down through the stage, in caret heights (default 0.3). */
   drift?: TreatmentNumber;
-  /** `sparkles`: picks a different scatter (default 0). */
+  /** `sparkles` / `frost`: picks a different scatter (default 0). */
   seed?: TreatmentNumber;
+  /** `ribbon` / `sparkles` / `frost`: generates a zig-zag cross-hatch curve across the anchor box instead of hand-written `points`. */
+  zigzag?: { passes?: TreatmentNumber; jitter?: TreatmentNumber; seed?: TreatmentNumber; top?: TreatmentNumber; height?: TreatmentNumber };
+  /** `ribbon` / `sparkles` / `frost`: generates a wobbly ellipse loop (or bracket when `bracket` is true) around the range's bounds. */
+  loop?: { wobble?: TreatmentNumber; seed?: TreatmentNumber; padX?: TreatmentNumber; padY?: TreatmentNumber; turns?: TreatmentNumber; bracket?: boolean | string };
+  /** `ribbon` / `sparkles` / `frost`: generates a continuous rounded outline hugging the range's line boxes. */
+  outline?: { radius?: TreatmentNumber; padX?: TreatmentNumber; padY?: TreatmentNumber };
+  /** `ribbon`: evaluate `colorStops` along the drawn `[erase, reveal]` window (0 tail to 1 head) rather than the full curve. */
+  windowColors?: boolean;
+  /** `dots`: spacing between dots in caret heights (default 0.38), and per-dot phase offset (default 0.2). */
+  spacing?: TreatmentNumber;
+  stagger?: TreatmentNumber;
+  /** `ghost`: `"plain"` (default), `"scramble"` (trailing glyphs flicker), or `"glitch"` (offset red/cyan copies). */
+  ghostStyle?: "plain" | "scramble" | "glitch";
+  /** `ghost` with `ghostStyle: "scramble"`: trailing characters to scramble (default 3) and changes per pass (default 8). */
+  scrambleCount?: TreatmentNumber;
+  scrambleRate?: TreatmentNumber;
+  /** `ghost` with `ghostStyle: "glitch"`: px offset for glitch copies (default 2). */
+  glitchOffset?: TreatmentNumber;
+  /** Soft edge / feather blur in px (e.g. for `dim`). */
+  blur?: TreatmentNumber;
 }
 
 /**
@@ -615,7 +640,7 @@ export interface TreatmentStage {
   duration: TreatmentNumber;
   perPixel?: TreatmentNumber;
   stagger?: TreatmentNumber;
-  flow?: "each" | "sequence";
+  flow?: "each" | "sequence" | "words";
   /** Starts again at the end until stopped (a blinking caret). */
   loop?: boolean;
   /** Its version without motion (see {@link TreatmentReduced}); each stage has a default. */

@@ -396,6 +396,40 @@ describe("text treatments for agents", () => {
     expect(caret.result.samples).toHaveLength(3);
   });
 
+  it("draws the dim, word-flow and halo treatments for an agent, with their words, container, blur, holes and radial halo", () => {
+    const editor = createEffectEditor({ from: "aurora" });
+    type Layer = { source: string; rect: number[]; blur?: number; evenOdd?: boolean; gradient?: { kind?: string; center?: number[]; r?: number } };
+    type Answer = { samples: { layers: Layer[] }[] };
+    const run = (params: unknown) => {
+      const out = editor.commands.execute<Answer>("catalog.treatment", params);
+      if (!out.ok) throw new Error(out.message);
+      return out.result.samples.flatMap((s) => s.layers);
+    };
+
+    // The sample target has a container, so focus-dim shows its dim layer: even-odd, with the lines as holes.
+    const dim = run({ id: "focus-dim", stage: "checking" }).filter((l) => l.source === "dim");
+    expect(dim.length).toBeGreaterThan(0);
+    expect(dim[0]).toMatchObject({ evenOdd: true });
+    expect(dim.some((l) => (l.blur ?? 0) > 0)).toBe(true);
+    // With the agent's own container and words.
+    const own = run({ id: "focus-dim", stage: "checking", target: { lines: [{ x: 10, y: 10, width: 80, height: 18 }], container: { x: 0, y: 0, width: 300, height: 100 } } });
+    expect(own.find((l) => l.source === "dim")!.rect).toEqual([0, 0, 300, 100]);
+    const words = [
+      { x: 10, y: 10, width: 30, height: 18 },
+      { x: 46, y: 10, width: 44, height: 18 },
+    ];
+    expect(() => run({ id: "karaoke-wipe", stage: "checking", target: { lines: [{ x: 10, y: 10, width: 80, height: 18 }], words } })).not.toThrow();
+
+    // caret-glow's halo is reported as radial, with its centre and radius.
+    const halo = run({ id: "caret-glow", stage: "caret" }).find((l) => l.gradient?.kind === "radial");
+    expect(halo?.gradient).toMatchObject({ kind: "radial", center: expect.any(Array), r: expect.any(Number) });
+
+    // A bad container or word is refused, saying what it should be.
+    expect(editor.commands.execute("catalog.treatment", { id: "focus-dim", stage: "checking", target: { container: { x: 0, y: 0, width: -1, height: 10 } } })).toMatchObject({ ok: false });
+    expect(editor.commands.execute("catalog.treatment", { id: "focus-dim", stage: "checking", target: { container: { x: 0, y: 0 } } })).toMatchObject({ ok: false });
+    expect(editor.commands.execute("catalog.treatment", { id: "karaoke-wipe", stage: "checking", target: { words: [{ x: 0, y: 0, width: 10 }] } })).toMatchObject({ ok: false });
+  });
+
   it("refuses what is wrong, saying what would be right", async () => {
     const editor = createEffectEditor({ from: "aurora" });
     const run = (params: unknown) => editor.commands.execute("catalog.treatment", params);
@@ -412,5 +446,118 @@ describe("text treatments for agents", () => {
     const load = await callTool(provider, "run_command", { id: "effect.load", params: { id: "soft-sweep" } });
     expect(load.isError).toBe(true);
     expect(JSON.stringify(load.content)).toMatch(/text treatment.*catalog\.treatment/);
+  });
+});
+
+describe("follow-up treatments and layer capabilities", () => {
+  it("draws the new treatments for dark pages with darkTheme: marks screen, and a dim darkens with black", () => {
+    const target = {
+      lines: [{ x: 10, y: 20, width: 120, height: 18 }],
+      container: { x: 0, y: 0, width: 200, height: 60 },
+      caret: { x: 130, y: 20, height: 18 },
+      text: "word",
+      label: "Agent",
+      background: "#202124",
+    };
+    for (const id of ["scribble-fix", "hand-loop", "beam-outline", "thinking-dots", "scramble-type", "karaoke-wipe", "focus-dim", "caret-glow"]) {
+      const t = getTextTreatment(id)!;
+      let changed = false;
+      for (const stage of TEXT_TREATMENT_STAGES) {
+        const time = textTreatmentDuration(t, stage, target) / 2;
+        const light = textTreatmentPlan(t, { stage, time, target });
+        const dark = textTreatmentPlan(t, { stage, time, target, values: { darkTheme: true } });
+        expect(dark.layers.map((l) => l.source), `${id} ${stage}`).toEqual(light.layers.map((l) => l.source));
+        if (JSON.stringify(dark) !== JSON.stringify(light)) changed = true;
+        for (const l of dark.layers) {
+          if (l.source === "dim") expect(l.color.slice(0, 3)).toEqual([0, 0, 0]);
+          // thinking-dots' ping halo is already conditional (pingHalo), so withDarkTheme leaves it as it is.
+          else if (["fill", "band", "ribbon", "halo", "dots"].includes(l.source) && !(id === "thinking-dots" && l.source === "halo")) expect(l.blend, `${id} ${stage} ${l.source}`).toBe("screen");
+        }
+      }
+      expect(changed, id).toBe(true);
+    }
+  });
+
+  const lines = [
+    { x: 10, y: 20, width: 120, height: 18 },
+    { x: 10, y: 42, width: 80, height: 18 },
+  ];
+  const caret = { x: 90, y: 42, height: 18 };
+
+  it("scribble-fix generates a zig-zag cross-hatch while selecting and an underline on land", () => {
+    const e = getTextTreatment("scribble-fix")!;
+    const sel = textTreatmentPlan(e, { stage: "selecting", time: 200, target: { lines: [lines[0]!], caret } });
+    expect(sel.layers.some((l) => l.source === "ribbon" && l.segments!.length > 5)).toBe(true);
+    const landed = textTreatmentPlan(e, { stage: "landed", time: 300, target: { lines: [lines[0]!], caret } });
+    expect(landed.layers.some((l) => l.source === "ribbon")).toBe(true);
+  });
+
+  it("hand-loop draws a wobbly loop or a margin bracket around multi-line ranges", () => {
+    const e = getTextTreatment("hand-loop")!;
+    const loopPlan = textTreatmentPlan(e, { stage: "checking", time: 250, target: { lines } });
+    expect(loopPlan.layers.some((l) => l.source === "ribbon" && l.segments!.length > 4)).toBe(true);
+    const bracketPlan = textTreatmentPlan(e, { stage: "checking", time: 250, target: { lines }, values: { bracket: true } });
+    expect(bracketPlan.layers.some((l) => l.source === "ribbon" && l.segments!.length > 2)).toBe(true);
+  });
+
+  it("beam-outline traces a continuous rounded outline around wrapped lines with window-relative colors", () => {
+    const e = getTextTreatment("beam-outline")!;
+    const plan = textTreatmentPlan(e, { stage: "checking", time: 340, target: { lines } });
+    const ribbon = plan.layers.find((l) => l.source === "ribbon");
+    expect(ribbon?.segments?.length).toBeGreaterThan(10);
+    // Tail fades to 0 alpha and head is brighter.
+    const firstAlpha = ribbon!.segments![0]!.color[3];
+    const lastAlpha = ribbon!.segments!.at(-1)!.color[3];
+    expect(firstAlpha).toBeLessThan(lastAlpha);
+  });
+
+  it("thinking-dots plans the thinking stage with staggered hopping dots and radial halo", () => {
+    const e = getTextTreatment("thinking-dots")!;
+    const plan = textTreatmentPlan(e, { stage: "thinking", time: 180, target: { caret } });
+    expect(plan.done).toBe(false);
+    const dots = plan.layers.filter((l) => l.source === "dots");
+    expect(dots).toHaveLength(3);
+    expect(dots[0]!.y).not.toBe(dots[1]!.y);
+    const halo = plan.layers.find((l) => l.source === "halo");
+    expect(halo?.gradient?.kind).toBe("radial");
+  });
+
+  it("scramble-type scrambles trailing letters deterministically and emits glitch copies", () => {
+    const e = getTextTreatment("scramble-type")!;
+    const scrambled = textTreatmentPlan(e, { stage: "typing", time: 200, target: { lines: [lines[0]!], caret, text: "hello" } });
+    const ghost = scrambled.layers.find((l) => l.source === "ghost");
+    expect(ghost?.text).toHaveLength(5);
+    expect(ghost?.text?.startsWith("he")).toBe(true);
+    expect(ghost?.text).not.toBe("hello");
+
+    const glitched = textTreatmentPlan(e, { stage: "typing", time: 200, target: { lines: [lines[0]!], caret, text: "hello" }, values: { glitch: true } });
+    const ghosts = glitched.layers.filter((l) => l.source === "ghost");
+    expect(ghosts.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("karaoke-wipe steps through target.words in reading order", () => {
+    const e = getTextTreatment("karaoke-wipe")!;
+    const words = [
+      { x: 10, y: 20, width: 40, height: 18 },
+      { x: 56, y: 20, width: 40, height: 18 },
+    ];
+    const early = textTreatmentPlan(e, { stage: "landed", time: 60, target: { lines: [lines[0]!], words } });
+    expect(early.layers.filter((l) => l.source === "fill")).toHaveLength(1);
+    const later = textTreatmentPlan(e, { stage: "landed", time: 200, target: { lines: [lines[0]!], words } });
+    expect(later.layers.filter((l) => l.source === "fill")).toHaveLength(2);
+  });
+
+  it("focus-dim emits an even-odd cutout path with feather blur outside the range", () => {
+    const e = getTextTreatment("focus-dim")!;
+    const plan = textTreatmentPlan(e, { stage: "checking", time: 300, target: { lines, container: { x: 0, y: 0, width: 300, height: 200 } } });
+    const dim = plan.layers.find((l) => l.source === "dim");
+    expect(dim).toMatchObject({ kind: "path", evenOdd: true, blur: 6 });
+    expect(dim?.segments).toHaveLength(3);
+  });
+
+  it("ribbon-curl sheds frost particles as the ribbon erases", () => {
+    const e = getTextTreatment("ribbon-curl")!;
+    const plan = textTreatmentPlan(e, { stage: "landed", time: 1500, target: { lines: [lines[0]!], caret } });
+    expect(plan.layers.some((l) => l.source === "frost")).toBe(true);
   });
 });

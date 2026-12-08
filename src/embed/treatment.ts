@@ -60,10 +60,39 @@ function textPieces(range: Range): { node: Text; start: number; end: number }[] 
  * holds (not the boxes of elements it spans), rectangles on the same line
  * merged.
  */
-export function rangeRects(range: Range, container: Element): TreatmentRect[] {
+export function rangeRects(range: Range, container: Element, options: { words?: boolean } = {}): TreatmentRect[] {
   const origin = originOf(container);
   const doc = container.ownerDocument;
   const rects: TreatmentRect[] = [];
+  if (options.words) {
+    for (const piece of textPieces(range)) {
+      const slice = piece.node.data.slice(piece.start, piece.end);
+      for (const m of slice.matchAll(/\S+/g)) {
+        const sub = doc.createRange();
+        sub.setStart(piece.node, piece.start + m.index!);
+        sub.setEnd(piece.node, piece.start + m.index! + m[0].length);
+        let merged: TreatmentRect | undefined;
+        for (const r of Array.from(sub.getClientRects?.() ?? [])) {
+          if (r.width <= 0.5 || r.height <= 0.5) continue;
+          const box = { x: r.left - origin.x, y: r.top - origin.y, width: r.width, height: r.height };
+          if (!merged) {
+            merged = box;
+          } else {
+            const left = Math.min(merged.x, box.x);
+            const top = Math.min(merged.y, box.y);
+            merged = {
+              x: left,
+              y: top,
+              width: Math.max(merged.x + merged.width, box.x + box.width) - left,
+              height: Math.max(merged.y + merged.height, box.y + box.height) - top,
+            };
+          }
+        }
+        if (merged) rects.push(merged);
+      }
+    }
+    return rects;
+  }
   for (const piece of textPieces(range)) {
     const sub = doc.createRange();
     sub.setStart(piece.node, piece.start);
@@ -140,11 +169,22 @@ function drawLayer(svg: SVGSVGElement, defs: SVGDefsElement, layer: TreatmentPla
   const doc = svg.ownerDocument;
   const style: string[] = [];
   if (layer.blend !== "normal") style.push(`mix-blend-mode: ${layer.blend}`);
-  if (layer.glow) style.push(`filter: drop-shadow(0 0 ${num(layer.glow)}px ${rgba(layer.color)})`);
+  const filters: string[] = [];
+  if (layer.glow) filters.push(`drop-shadow(0 0 ${num(layer.glow)}px ${rgba(layer.color)})`);
+  if (layer.blur) filters.push(`blur(${num(layer.blur)}px)`);
+  if (filters.length) style.push(`filter: ${filters.join(" ")}`);
   const common: Record<string, string> = { opacity: num(layer.opacity), "data-source": layer.source };
   if (style.length) common.style = style.join("; ");
 
   if (layer.kind === "path") {
+    if (layer.evenOdd) {
+      const d = (layer.segments ?? [])
+        .filter((seg) => seg.points.length >= 3)
+        .map((seg) => `M${seg.points.map(([x, y]) => `${num(x)},${num(y)}`).join("L")}Z`)
+        .join(" ");
+      svg.appendChild(el(doc, "path", { ...common, d, "fill-rule": "evenodd", fill: rgb(layer.color), "fill-opacity": num(layer.color[3]) }));
+      return;
+    }
     // One group, so the overlapping pieces composite before its opacity, glow and blend apply.
     const g = el(doc, "g", common);
     for (const seg of layer.segments ?? []) {
@@ -185,7 +225,10 @@ function drawLayer(svg: SVGSVGElement, defs: SVGDefsElement, layer: TreatmentPla
   } else if (layer.gradient) {
     const gid = id();
     const g = layer.gradient;
-    const grad = el(doc, "linearGradient", { id: gid, gradientUnits: "userSpaceOnUse", x1: num(g.x0), y1: num(g.y0), x2: num(g.x1), y2: num(g.y1) });
+    const grad =
+      g.kind === "radial"
+        ? el(doc, "radialGradient", { id: gid, gradientUnits: "userSpaceOnUse", cx: num(g.x0), cy: num(g.y0), r: num(g.r ?? Math.hypot(g.x1 - g.x0, g.y1 - g.y0)) })
+        : el(doc, "linearGradient", { id: gid, gradientUnits: "userSpaceOnUse", x1: num(g.x0), y1: num(g.y0), x2: num(g.x1), y2: num(g.y1) });
     for (const stop of g.stops) grad.appendChild(el(doc, "stop", { offset: num(stop.offset), "stop-color": rgb(stop.color), "stop-opacity": num(stop.color[3]) }));
     defs.appendChild(grad);
     attrs.fill = `url(#${gid})`;
@@ -622,7 +665,16 @@ export function previewTextTreatment(host: HTMLElement, effect: TextTreatmentEff
   };
   const target = (t: TextTreatmentTarget): TextTreatmentTarget => {
     const c = colours();
-    return { ...t, background: hostColour(c.background)!, ...(c.color && { color: hostColour(c.color)! }), ...(c.font && { font: c.font }) };
+    const container =
+      t.container ??
+      (element.clientWidth > 0 && element.clientHeight > 0 ? { x: 0, y: 0, width: element.clientWidth, height: element.clientHeight } : undefined);
+    return {
+      ...t,
+      background: hostColour(c.background)!,
+      ...(c.color && { color: hostColour(c.color)! }),
+      ...(c.font && { font: c.font }),
+      ...(container && { container }),
+    };
   };
 
   const script = async (id: number) => {
@@ -635,6 +687,11 @@ export function previewTextTreatment(host: HTMLElement, effect: TextTreatmentEff
     })(), label });
     let caret = overlay.play("caret", caretTarget);
     await wait(500, id);
+    caret.stop();
+    const thinking = overlay.play("thinking", caretTarget);
+    await wait(520, id);
+    thinking.stop();
+    caret = overlay.play("caret", caretTarget);
     const last = textOf(spans[spans.length - 1]!.span);
     await until(overlay.play("checking", target({ lines: rangeRects(rangeOver(first, 0, last, last.length), element) })));
     for (const { span, part } of spans) {
@@ -661,7 +718,8 @@ export function previewTextTreatment(host: HTMLElement, effect: TextTreatmentEff
       typing.stop();
       // The caret at the end of the new word: flourishes (a ribbon, sparkles) are placed from it.
       const end = caretAt(word, word.length, element);
-      overlay.play("landed", target({ lines: rangeRects(rangeOver(word, 0, word, word.length), element), ...(end && { caret: end }) }));
+      const landedRange = rangeOver(word, 0, word, word.length);
+      overlay.play("landed", target({ lines: rangeRects(landedRange, element), words: rangeRects(landedRange, element, { words: true }), ...(end && { caret: end }) }));
       caretAtNode = { node: word, offset: word.length };
       caret = overlay.play("caret", caretTarget);
       await wait(320, id);
