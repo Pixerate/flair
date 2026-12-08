@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { checkControlValue, parseControls } from "../shader/controls.js";
 import { svgFrame, svgMotionIssues } from "../vector/motion.js";
 import { svgInlineLayout } from "../vector/static.js";
+import { svgAnimatedMarkup } from "../vector/animated.js";
 import { svgDuration } from "../vector/svg.js";
+import { subjectValues } from "../embed/mount.js";
 import type { EffectCategory, ShaderEffect, VectorEffect } from "./types.js";
 import { CREDIT_SLOTS, parseCredits } from "./cinematic.js";
 import { parseTerminalLines, TERMINAL_LINES } from "./crt.js";
@@ -284,7 +286,7 @@ describe("catalog", () => {
 
   it("covers the image and transition effects, and samples a Lucide-style icon", () => {
     expect(PICTURE_EFFECTS.length).toBeGreaterThanOrEqual(50);
-    for (const id of ["image-duotone", "transition-wipe", "feature-morph", "time-echo", "hover-swap"]) {
+    for (const id of ["image-duotone", "transition-wipe", "transition-push", "transition-dip", "feature-morph", "time-echo", "hover-swap"]) {
       expect(PICTURE_EFFECTS.map((e) => e.id)).toContain(id);
     }
     const icon = atob(SAMPLE_IMAGES.icon.split(",")[1]!);
@@ -438,6 +440,136 @@ describe("catalog", () => {
     expect(ys(renderVectorEffect(effect, { text }).svg).size).toBe(2);
     expect(ys(renderVectorEffect(effect, { text, inline: true }).svg).size).toBe(1);
     expect(ys(renderVectorEffect(effect, { text: "short one" }).svg).size).toBe(1);
+  });
+
+  it("split-flap starts blank for a single message, flips top then bottom flaps, and settles on text", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const motion = renderVectorEffect(effect, { text: "HI", columns: 4, charset: 0, order: 0, speed: 10 });
+    expect(svgMotionIssues(motion)).toEqual([]);
+
+    // 1 row of 4 columns: short text "HI" is centred in columns 1 and 2 (" HI ").
+    const at0 = svgFrame(motion.animate!, [], 0);
+    expect([0, 1, 2, 3].map((i) => at0.get(`splitFlapFace${i}`)!.text)).toEqual([" ", " ", " ", " "]);
+    expect([0, 1, 2, 3].map((i) => at0.get(`splitFlapCur${i}`)!.text)).toEqual([" ", " ", " ", " "]);
+    expect(at0.get("splitFlapTop1")!.attrs.transform).toBe("scale(1 1)");
+    expect(at0.get("splitFlapBot1")!.attrs.transform).toBe("scale(1 0)");
+
+    // Mid-way through a flip on cell 1: top flap scales down with shade, then bottom flap unfolds.
+    const firstFlip = motion.animate!.find((a) => a.id === "splitFlapTop1" && a.attrs?.transform?.[1] === "scale(1 0)")!;
+    const tStart = firstFlip.delay ?? 0;
+    const midTop = svgFrame(motion.animate!, [], tStart + (firstFlip.ms ?? 0) / 2);
+    expect(midTop.get("splitFlapTop1")!.attrs.transform).not.toBe("scale(1 1)");
+    expect(Number(midTop.get("splitFlapShade1")!.attrs.opacity)).toBeGreaterThan(0);
+    // The falling flap still shows the old card while the next one shows above the hinge.
+    expect(midTop.get("splitFlapFace1")!.text).toBe(" ");
+    expect(midTop.get("splitFlapNext1")!.text).not.toBe(" ");
+    const midBot = svgFrame(motion.animate!, [], tStart + (firstFlip.ms ?? 0) * 1.5);
+    expect(midBot.get("splitFlapFace1")!.text).toBe(midTop.get("splitFlapNext1")!.text);
+    expect(midBot.get("splitFlapCur1")!.text).toBe(" ");
+
+    const end = svgDuration(motion);
+    const atEnd = svgFrame(motion.animate!, [], end);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`splitFlapNext${i}`)!.text)).toEqual([" ", "H", "I", " "]);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`splitFlapFace${i}`)!.text)).toEqual([" ", "H", "I", " "]);
+    // Below the hinge the settled card shows: on the bottom flap if it is down, else printed on the card.
+    expect([0, 1, 2, 3].map((i) => (atEnd.get(`splitFlapBot${i}`)!.attrs.transform === "scale(1 1)" ? atEnd.get(`splitFlapFace${i}`) : atEnd.get(`splitFlapCur${i}`))!.text)).toEqual([" ", "H", "I", " "]);
+  });
+
+  it("split-flap cycles through multiple messages seamlessly, wraps rows, and caps flips per cell", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const cycle = renderVectorEffect(effect, { text: "A1", text2: "B2", text3: "C3", columns: 4, charset: 1, order: 2 });
+    expect(svgMotionIssues(cycle)).toEqual([]);
+
+    const atStart = svgFrame(cycle.animate!, [], 0);
+    const atEnd = svgFrame(cycle.animate!, [], svgDuration(cycle));
+    expect([0, 1, 2, 3].map((i) => atStart.get(`splitFlapFace${i}`)!.text)).toEqual([" ", "A", "1", " "]);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`splitFlapNext${i}`)!.text)).toEqual([" ", "A", "1", " "]);
+
+    // Visits text2 ("B2") and text3 ("C3") in the middle of the loop.
+    const textsAt = (ms: number) => [0, 1, 2, 3].map((i) => svgFrame(cycle.animate!, [], ms).get(`splitFlapNext${i}`)!.text).join("");
+    const samples = Array.from({ length: 40 }, (_, k) => textsAt((svgDuration(cycle) * k) / 40));
+    expect(samples).toContain(" B2 ");
+    expect(samples).toContain(" C3 ");
+
+    // Multi-row wrapping, digits charset + out-of-charset fallback.
+    const wrapped = renderVectorEffect(effect, { text: "GATE 12B TOKYO 🎉", columns: 8, charset: 2, order: 1, speed: 20 });
+    expect(svgMotionIssues(wrapped)).toEqual([]);
+    const endWrapped = svgFrame(wrapped.animate!, [], svgDuration(wrapped));
+    const settled = Array.from({ length: 16 }, (_, i) => endWrapped.get(`splitFlapNext${i}`)!.text).join("");
+    expect(settled).toContain("GATE 12B");
+    expect(settled).toContain("TOKYO 🎉");
+
+    // Three messages far apart on the drum (A, Z, M): every card's scheduled flips stay within the budget.
+    const far = renderVectorEffect(effect, { text: "AAAA", text2: "ZZZZ", text3: "MMMM", columns: 4, charset: 0 });
+    for (let i = 0; i < 4; i++) {
+      const flips = far.animate!.filter((a) => a.id === `splitFlapTop${i}` && a.attrs?.transform?.[1] === "scale(1 0)" && (a.ms ?? 0) > 0);
+      expect(flips.length).toBeGreaterThan(3);
+      expect(flips.length).toBeLessThanOrEqual(12);
+    }
+    const farEnd = svgFrame(far.animate!, [], svgDuration(far));
+    expect([0, 1, 2, 3].map((i) => farEnd.get(`splitFlapNext${i}`)!.text).join("")).toBe("AAAA");
+  });
+
+  it("split-flap gives each grapheme one card and keeps cases it cannot upper-case in one card", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const settledCards = (text: string, inline = false) => {
+      const motion = renderVectorEffect(effect, { text, columns: 4, charset: 1, inline });
+      const end = svgFrame(motion.animate!, [], svgDuration(motion));
+      return Array.from({ length: 48 }, (_, i) => end.get(`splitFlapNext${i}`)?.text).filter((t) => t !== undefined && t !== " " && t !== "");
+    };
+    expect(settledCards("👨‍👩‍👧")).toEqual(["👨‍👩‍👧"]);
+    expect(settledCards("é")).toEqual(["É"]);
+    expect(settledCards("🇬🇧")).toEqual(["🇬🇧"]);
+    expect(settledCards("ß")).toEqual(["ß"]);
+    expect(settledCards("é", true)).toEqual(["É"]);
+    // Inline, a line break is a space: one row, both words.
+    expect(settledCards("AB\nCD", true)).toEqual(["A", "B", "C", "D"]);
+    const inline = renderVectorEffect(effect, { text: "AB\nCD", inline: true });
+    expect(svgFrame(inline.animate!, [], svgDuration(inline)).get("splitFlapNext2")!.text).toBe(" ");
+  });
+
+  it("split-flap ends text that does not fit in an ellipsis card", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const cardsAt = (values: Record<string, string | number | boolean>, count: number) => {
+      const motion = renderVectorEffect(effect, values);
+      const end = svgFrame(motion.animate!, [], svgDuration(motion));
+      return Array.from({ length: count }, (_, i) => end.get(`splitFlapNext${i}`)!.text);
+    };
+    // 12 columns hold 4 rows: the fifth row's words are cut, and the last card says so.
+    const board = cardsAt({ text: "ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE", columns: 12, charset: 1 }, 48);
+    expect(board.filter((c) => c === ".")).toHaveLength(1);
+    expect(board.join("")).toContain("SEVEN EIGHT.");
+    expect(cardsAt({ text: "ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE", columns: 12, charset: 0 }, 48)).toContain("…");
+    // Inline, 48 cards: the 48th is the ellipsis.
+    const inline = cardsAt({ text: "X".repeat(60), inline: true, charset: 0 }, 48);
+    expect(inline.slice(0, 47).every((c) => c === "X")).toBe(true);
+    expect(inline[47]).toBe("…");
+    // Text that fits is not marked.
+    expect(cardsAt({ text: "NOW BOARDING", charset: 1 }, 12).join("")).toBe("NOW BOARDING");
+  });
+
+  it("split-flap's inline overhang covers its cards", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    for (const text of ["GATE 4", "W"]) {
+      const motion = renderVectorEffect(effect, { text, inline: true });
+      const svg = motion.svg;
+      const [vx, vy, vw, vh] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(" ").map(Number) as [number, number, number, number];
+      const [top, right, bottom, left] = /data-overhang="([^"]+)"/.exec(svg)![1]!.split(" ").map(Number) as [number, number, number, number];
+      const size = Number(/font-size="([^"]+)"/.exec(svg)![1]);
+      const card = /<rect id="splitFlapCard" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"[^>]*stroke-width="([^"]+)"/.exec(svg)!.slice(1).map(Number) as number[];
+      const [cx0, cy0, cw, ch, sw] = card as [number, number, number, number, number];
+      const cells = [...svg.matchAll(/display="inline" transform="translate\(([-\d.]+) ([-\d.]+)\)"/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      expect(cells.length).toBe(Array.from(text).length);
+      const eps = 0.11; // values are written to 0.1
+      for (const [x, y] of cells) {
+        expect(x + cx0 - sw / 2).toBeGreaterThanOrEqual(vx - left * size - eps);
+        expect(x + cx0 + cw + sw / 2).toBeLessThanOrEqual(vx + vw + right * size + eps);
+        expect(y + cy0 - sw / 2).toBeGreaterThanOrEqual(vy - top * size - eps);
+        expect(y + cy0 + ch + sw / 2).toBeLessThanOrEqual(vy + vh + bottom * size + eps);
+      }
+      expect(top).toBeGreaterThan(0.3);
+      expect(bottom).toBeGreaterThan(0.3);
+    }
   });
 
   it("gives the image morphs two pictures and a progress control", () => {
@@ -2234,7 +2366,20 @@ describe("scroll effects", () => {
   const scroll = findEffects({ category: "scroll" });
 
   it("has the shaders and the vector effects", () => {
-    expect(scroll.map((e) => e.id)).toEqual(["scroll-reveal", "parallax-layers", "scroll-progress-glow", "scroll-velocity-blur", "scroll-zoom", "scroll-draw", "scroll-counter", "scroll-steps"]);
+    expect(scroll.map((e) => e.id)).toEqual([
+      "scroll-reveal",
+      "parallax-layers",
+      "scroll-progress-glow",
+      "scroll-velocity-blur",
+      "scroll-zoom",
+      "scroll-mask-expand",
+      "scroll-tilt",
+      "scroll-compare",
+      "scroll-draw",
+      "scroll-counter",
+      "scroll-steps",
+      "scroll-text-highlight",
+    ]);
   });
 
   it.each(scroll.map((e) => [e.id, e] as const))("%s follows the scroll and is tagged for it", (_, effect) => {
@@ -2248,7 +2393,12 @@ describe("scroll effects", () => {
   });
 
   it("prefixes every vector id with the effect's name, and scrubs from start to end", () => {
-    for (const [id, prefix] of [["scroll-draw", "scrollDraw"], ["scroll-counter", "scrollCounter"], ["scroll-steps", "scrollSteps"]] as const) {
+    for (const [id, prefix] of [
+      ["scroll-draw", "scrollDraw"],
+      ["scroll-counter", "scrollCounter"],
+      ["scroll-steps", "scrollSteps"],
+      ["scroll-text-highlight", "scrollTextHighlight"],
+    ] as const) {
       const effect = getEffect(id) as VectorEffect;
       const motion = renderVectorEffect(effect, effectDefaults(effect));
       for (const [, name] of motion.svg.matchAll(/\sid="([^"]+)"/g)) expect(name, id).toMatch(new RegExp(`^${prefix}`));
@@ -2262,7 +2412,90 @@ describe("scroll effects", () => {
   });
 
   it("marks the overlays transparent", () => {
-    for (const id of ["scroll-reveal", "scroll-progress-glow"]) expect(getEffect(id)).toMatchObject({ transparent: true });
+    for (const id of ["scroll-reveal", "scroll-progress-glow", "scroll-mask-expand", "scroll-tilt"]) {
+      expect(getEffect(id)).toMatchObject({ transparent: true });
+    }
+  });
+
+  it("scroll-text-highlight supports currentColor, font inherit, inline mode, byLines, and svgAnimatedMarkup", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const colours = effectControls(effect).filter((c) => c.color);
+    const curValues = effectDefaults(effect, { values: Object.fromEntries(colours.map((c) => [c.name, "currentColor"])) });
+    const curMotion = renderVectorEffect(effect, curValues);
+    expect(curMotion.svg).toContain('"currentColor"');
+    expect(curMotion.svg).not.toMatch(/#[0-9a-f]{6}"/i);
+
+    const inlineMotion = renderVectorEffect(effect, { inline: true, font: "inherit", weight: 300 });
+    expect(inlineMotion.svg).toMatch(/^<svg viewBox="[\d.-]+ [\d.-]+ [\d.]+ [\d.]+" overflow="visible"/);
+    expect(inlineMotion.svg).toContain('font-family="inherit"');
+    expect(inlineMotion.svg).toContain('font-weight="300"');
+
+    const byLinesMotion = renderVectorEffect(effect, { byLines: true, text: "First line words here\nSecond line words here", accentStyle: 2 });
+    expect(svgDuration(byLinesMotion)).toBe(1000);
+    expect(svgAnimatedMarkup(byLinesMotion)).toContain("<svg");
+  });
+
+  it("scroll-compare exposes two image slots and binds subjects in order", () => {
+    const effect = getEffect("scroll-compare") as ShaderEffect;
+    const samplers = effectControls(effect).filter((c) => c.type === "sampler2D");
+    expect(samplers.map((p) => p.name)).toEqual(["uImage", "uAfter"]);
+    const values = subjectValues(effect, [{ image: "before.png" }, { image: "after.png" }]);
+    expect(values.values.uImage).toBe("before.png");
+    expect(values.values.uAfter).toBe("after.png");
+  });
+
+  it("scroll-compare starts on Before and ends on After, Before on the left or top of the divider", () => {
+    const source = (getEffect("scroll-compare") as ShaderEffect).source;
+    const main = source.slice(source.indexOf("void mainImage"));
+    // The shader's own expressions, which this mirrors on the CPU.
+    expect(main).toContain("vec2 dir = uDirection == 0 ? vec2(1.0, 0.0) : vec2(0.0, -1.0);");
+    expect(main).toContain("float splitPos = mix(halfSpan, -halfSpan, r);");
+    expect(main).toContain("float d = dot(p, dir) - splitPos;");
+    expect(main).toContain("float side = smoothstep(-feather, feather, d);");
+    expect(main).toContain("mix(pictureCoverRGBA(uImage, uv), pictureCoverRGBA(uAfter, uv), side)");
+    const aspect = 16 / 9;
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    // How much After shows at p (centred, in canvas heights), 0 Before to 1 After.
+    const after = (p: [number, number], r: number, direction: 0 | 1) => {
+      const dir = direction === 0 ? [1, 0] : [0, -1];
+      const halfSpan = Math.abs(dir[0]) * 0.5 * aspect + Math.abs(dir[1]) * 0.5;
+      const d = p[0] * dir[0] + p[1] * dir[1] - mix(halfSpan, -halfSpan, r);
+      return d > 0 ? 1 : 0;
+    };
+    const inset = 0.49;
+    const corners: [number, number][] = [[-inset * aspect, -inset], [-inset * aspect, inset], [inset * aspect, -inset], [inset * aspect, inset]];
+    for (const direction of [0, 1] as const) {
+      for (const c of corners) {
+        expect(after(c, 0, direction), `start, direction ${direction}`).toBe(0);
+        expect(after(c, 1, direction), `end, direction ${direction}`).toBe(1);
+      }
+    }
+    // Halfway: Before on the left (horizontal) or top (vertical), After on the other side.
+    expect(after([-0.4 * aspect, 0], 0.5, 0)).toBe(0);
+    expect(after([0.4 * aspect, 0], 0.5, 0)).toBe(1);
+    expect(after([0, 0.4], 0.5, 1)).toBe(0);
+    expect(after([0, -0.4], 0.5, 1)).toBe(1);
+  });
+
+  it("scroll-text-highlight matches highlights in any script, ignoring punctuation on both sides", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const marked = (text: string, highlight: string) => {
+      const out = effect.derived!(effectDefaults(effect, { values: { text, highlight, accentStyle: 1 } }));
+      return text.split(/\s+/).map((_, i) => Number(out[`markTo${i}`]) > 0);
+    };
+    expect(marked("Un café, s'il vous plaît.", "Café")).toEqual([false, true, false, false, false]);
+    expect(marked("We ship every week, rain or shine.", "every week,")).toEqual([false, false, true, true, false, false, false]);
+    expect(marked("Ünïcode wörds — «quoted»!", "«ünïcode», QUOTED")).toEqual([true, false, false, true]);
+  });
+
+  it("scroll-text-highlight keeps a currentColor pill faint so the word shows through", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const both = effect.derived!(effectDefaults(effect, { values: { accent: "currentColor", ink: "currentColor", accentStyle: 1 } }));
+    expect(Number(both.markOpacity)).toBeLessThan(0.5);
+    const coloured = effect.derived!(effectDefaults(effect, { values: { accentStyle: 1 } }));
+    expect(coloured.markOpacity).toBe(0.88);
+    const inline = effect.derived!(effectDefaults(effect, { values: { inline: true } }));
+    expect(inline.overhang).toBe("0.16 0.16 0.28 0.16");
   });
 });
 
@@ -3777,5 +4010,27 @@ describe("magic effects", () => {
       expect(effectDefaults(effect).uImage, id).toBe(SAMPLE_IMAGES.cutout);
       expect(parseControls(effect.source).some((c) => c.name === "uKey"), id).toBe(true);
     }
+  });
+
+  it("offers everyday push, slide, split and dip-to-colour transitions", () => {
+    const push = getEffect("transition-push");
+    const dip = getEffect("transition-dip");
+    expect(push).toBeDefined();
+    expect(dip).toBeDefined();
+    expect(isTransitionEffect(push!)).toBe(true);
+    expect(isTransitionEffect(dip!)).toBe(true);
+    expect(push!.category).toBe("transition");
+    expect(dip!.category).toBe("transition");
+    expect(push!.presets?.map((p) => p.name)).toEqual(["Push left", "Slide up", "Barn doors", "Split up/down"]);
+    expect(dip!.presets?.map((p) => p.name)).toEqual(["Dip to black", "Dip to white", "Flash"]);
+
+    const pushControls = effectControls(push!).map((c) => c.name);
+    expect(pushControls).toEqual(
+      expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uMode", "uDirection", "uEase", "uMotionBlur", "uGap", "uGapColor"]),
+    );
+    const dipControls = effectControls(dip!).map((c) => c.name);
+    expect(dipControls).toEqual(
+      expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uColor", "uHold", "uCurve"]),
+    );
   });
 });

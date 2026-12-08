@@ -730,4 +730,124 @@ describe("tool registry", () => {
     expect(misspelt.isError).toBe(true);
     expect((misspelt.content[0] as { type: "text"; text: string }).text).toContain("magic");
   });
+
+  it("discovers, configures, and validates split-flap through the agent tool provider", async () => {
+    const editor = createEffectEditor({ from: "aurora" });
+    const provider = createEffectToolProvider(editor);
+    const run = async (id: string, params?: Record<string, unknown>) => {
+      const res = await callTool(provider, "run_command", params === undefined ? { id } : { id, params });
+      const text = (res.content[0] as { type: "text"; text: string }).text;
+      let body: { ok?: boolean; result?: unknown; message?: string } | undefined;
+      try {
+        body = JSON.parse(text) as { ok?: boolean; result?: unknown; message?: string };
+      } catch {
+        // schema/param validation errors return plain text
+      }
+      return { res, text, body };
+    };
+
+    const byTag = await run("catalog.search", { tags: ["departure-board"] });
+    expect(byTag.body?.ok).toBe(true);
+    expect((byTag.body?.result as { effects: { id: string }[] }).effects.map((e) => e.id)).toContain("split-flap");
+
+    const loaded = await run("effect.load", { id: "split-flap" });
+    expect(loaded.body?.ok).toBe(true);
+
+    const preset = await run("preset.apply", { name: "Station" });
+    expect(preset.body?.ok).toBe(true);
+
+    const schema = await run("values.schema");
+    expect(schema.body?.ok).toBe(true);
+    expect((schema.body?.result as { properties: Record<string, unknown> }).properties).toHaveProperty("columns");
+
+    expect(
+      (await run("values.set", { values: { text: "FLIGHT 402", text2: "ON TIME", columns: 10, charset: 1, order: 2, speed: 18 } })).body?.ok,
+    ).toBe(true);
+
+    for (const [name, value, expected] of [
+      ["columns", 2, /4 to 24/],
+      ["columns", 40, /4 to 24/],
+      ["columns", "twelve", /number/i],
+      ["charset", -1, /0 to 2/],
+      ["charset", 5, /0 to 2/],
+      ["charset", "letters", /number/i],
+      ["order", 9, /0 to 2/],
+    ] as const) {
+      const bad = await run("values.set", { values: { [name]: value } });
+      expect(bad.res.isError).toBe(true);
+      expect(bad.text).toMatch(expected);
+    }
+
+    // State was left at the last valid values after refusals.
+    const described = await run("effect.describe");
+    expect((described.body?.result as { values: Record<string, unknown> }).values).toMatchObject({
+      columns: 10,
+      charset: 1,
+      order: 2,
+    });
+  });
+
+  it("discovers new scroll effects and validates their controls via effect.load and effect.set_controls", async () => {
+    const { createEffectToolRegistry } = await import("./agent.js");
+    const editor = createEffectEditor({ from: "scroll-reveal" });
+    const registry = createEffectToolRegistry(editor);
+
+    const res = await registry.callTool("run_command", { id: "catalog.search", params: { category: "scroll", limit: 50 } });
+    expect(res.isError).toBeFalsy();
+    const parsed = JSON.parse((res.content[0] as { type: "text"; text: string }).text) as { result: { total: number; effects: { id: string }[] } };
+    expect(parsed.result.total).toBe(12);
+    expect(parsed.result.effects.map((e) => e.id)).toEqual(
+      expect.arrayContaining(["scroll-text-highlight", "scroll-mask-expand", "scroll-tilt", "scroll-compare"]),
+    );
+
+    const loadTilt = await registry.callTool("run_command", { id: "effect.load", params: { id: "scroll-tilt" } });
+    expect(loadTilt.isError).toBeFalsy();
+
+    const valid = await registry.callTool("run_command", { id: "values.set", params: { values: { uTilt: 32, uExitTilt: true, uDemo: false } } });
+    expect(valid.isError).toBeFalsy();
+
+    const outOfRange = await registry.callTool("run_command", { id: "values.set", params: { values: { uTilt: 90 } } });
+    expect(outOfRange.isError).toBe(true);
+    expect(editor.getState().values.uTilt).toBe(32);
+
+    const text = (r: { content: unknown[] }) => (r.content[0] as { type: "text"; text: string }).text;
+    expect((await registry.callTool("run_command", { id: "effect.load", params: { id: "scroll-compare" } })).isError).toBeFalsy();
+    const before = editor.getState().values.uDirection;
+    const badDirection = await registry.callTool("run_command", { id: "values.set", params: { values: { uDirection: 2 } } });
+    expect(badDirection.isError).toBe(true);
+    expect(text(badDirection)).toMatch(/uDirection/);
+    expect(editor.getState().values.uDirection).toBe(before);
+
+    expect((await registry.callTool("run_command", { id: "effect.load", params: { id: "scroll-text-highlight" } })).isError).toBeFalsy();
+    const style = editor.getState().values.accentStyle;
+    const badStyle = await registry.callTool("run_command", { id: "values.set", params: { values: { accentStyle: 3 } } });
+    expect(badStyle.isError).toBe(true);
+    expect(text(badStyle)).toMatch(/accentStyle/);
+    expect(editor.getState().values.accentStyle).toBe(style);
+  });
+
+  it("loads transition-push and transition-dip, applies presets, and refuses out-of-bounds values", async () => {
+    const { createEffectToolRegistry } = await import("./agent.js");
+    const editor = createEffectEditor({ from: "transition-push" });
+    const registry = createEffectToolRegistry(editor);
+
+    const presetRes = await registry.callTool("run_command", { id: "preset.apply", params: { name: "Barn doors" } });
+    expect(presetRes.isError).toBeFalsy();
+    expect(editor.document.values.uMode).toBe(3);
+
+    const badVal = await registry.callTool("run_command", { id: "values.set", params: { values: { uMode: 9 } } });
+    expect(badVal.isError).toBe(true);
+    expect((badVal.content[0] as { type: "text"; text: string }).text).toMatch(/uMode takes a number from 0 to 3, not 9/);
+    expect(editor.document.values.uMode).toBe(3);
+
+    const loadDip = await registry.callTool("run_command", { id: "effect.load", params: { id: "transition-dip" } });
+    expect(loadDip.isError).toBeFalsy();
+    const dipPreset = await registry.callTool("run_command", { id: "preset.apply", params: { name: "Flash" } });
+    expect(dipPreset.isError).toBeFalsy();
+    expect(editor.document.values.uCurve).toBe(2);
+
+    const badHold = await registry.callTool("run_command", { id: "values.set", params: { values: { uHold: 2 } } });
+    expect(badHold.isError).toBe(true);
+    expect((badHold.content[0] as { type: "text"; text: string }).text).toMatch(/uHold takes a number from 0 to 0\.8, not 2/);
+  });
 });

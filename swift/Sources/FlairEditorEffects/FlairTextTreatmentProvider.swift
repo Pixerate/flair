@@ -64,10 +64,88 @@ extension FlairEffectProvider: TextTreatmentProvider {
 
     static func editorColour(_ c: FlairRGBA) -> TextTreatmentRGBA { TextTreatmentRGBA(c.r, c.g, c.b, c.a) }
 
+    /// Circles a radial gradient is drawn as: the editor's contract has only linear gradients.
+    static let radialRings = 4
+
+    /// A Flair layer as layers the editor's contract can draw, the same as the TypeScript `contractLayers`:
+    /// a radial gradient becomes concentric circles whose stacked alpha follows it, an even-odd path the
+    /// rectangles left between its holes, and blur (which the contract has no field for) is left out.
+    static func contractLayers(_ l: FlairTreatmentPlanLayer) -> [FlairTreatmentPlanLayer] {
+        var plain = l
+        plain.blur = nil
+        plain.evenOdd = nil
+        if let g = l.gradient, g.kind == "radial" {
+            plain.gradient = nil
+            let r = g.r ?? max(l.width, l.height) / 2
+            guard r > 0 else { return [] }
+            let want = (0..<radialRings).map { stopAt(g.stops, (Double($0) + 0.5) / Double(radialRings)) }
+            var out: [FlairTreatmentPlanLayer] = []
+            for k in stride(from: radialRings - 1, through: 0, by: -1) {
+                let a = min(want[k].a, 0.999)
+                let outer = k + 1 < radialRings ? min(want[k + 1].a, 0.999) : 0
+                let alpha = max(0, 1 - (1 - a) / (1 - outer))
+                guard alpha > 0 else { continue }
+                let rk = r * Double(k + 1) / Double(radialRings)
+                var ring = plain
+                ring.kind = .rect
+                ring.x = g.x0 - rk; ring.y = g.y0 - rk; ring.width = rk * 2; ring.height = rk * 2; ring.radius = rk
+                ring.color = FlairRGBA(want[k].r, want[k].g, want[k].b, alpha)
+                out.append(ring)
+            }
+            return out
+        }
+        if l.evenOdd == true, l.kind == .path, let segments = l.segments, let outerSeg = segments.first {
+            plain.segments = nil
+            plain.gradient = nil
+            func box(_ pts: [CGPoint]) -> (x0: Double, y0: Double, x1: Double, y1: Double) {
+                (pts.map { Double($0.x) }.min() ?? 0, pts.map { Double($0.y) }.min() ?? 0, pts.map { Double($0.x) }.max() ?? 0, pts.map { Double($0.y) }.max() ?? 0)
+            }
+            let o = box(outerSeg.points)
+            let holes = segments.dropFirst().map { box($0.points) }
+                .map { (x0: max($0.x0, o.x0), y0: max($0.y0, o.y0), x1: min($0.x1, o.x1), y1: min($0.y1, o.y1)) }
+                .filter { $0.x1 > $0.x0 && $0.y1 > $0.y0 }
+            let ys = Array(Set([o.y0, o.y1] + holes.flatMap { [$0.y0, $0.y1] })).sorted()
+            var out: [FlairTreatmentPlanLayer] = []
+            for i in 0..<max(ys.count - 1, 0) {
+                let y0 = ys[i], y1 = ys[i + 1]
+                let covering = holes.filter { $0.y0 <= y0 && $0.y1 >= y1 }.sorted { $0.x0 < $1.x0 }
+                var x = o.x0
+                func emit(_ x0: Double, _ x1: Double) {
+                    guard x1 > x0 else { return }
+                    var band = plain
+                    band.kind = .rect
+                    band.x = x0; band.y = y0; band.width = x1 - x0; band.height = y1 - y0; band.radius = 0
+                    out.append(band)
+                }
+                for h in covering {
+                    emit(x, h.x0)
+                    x = max(x, h.x1)
+                }
+                emit(x, o.x1)
+            }
+            return out
+        }
+        return [plain]
+    }
+
+    static func stopAt(_ stops: [(offset: Double, color: FlairRGBA)], _ t: Double) -> FlairRGBA {
+        guard let first = stops.first else { return FlairRGBA(0, 0, 0, 0) }
+        if t <= first.offset { return first.color }
+        for i in 1..<stops.count {
+            let a = stops[i - 1], b = stops[i]
+            if t <= b.offset {
+                let k = b.offset > a.offset ? (t - a.offset) / (b.offset - a.offset) : 1
+                func mix(_ x: Double, _ y: Double) -> Double { x + (y - x) * k }
+                return FlairRGBA(mix(a.color.r, b.color.r), mix(a.color.g, b.color.g), mix(a.color.b, b.color.b), mix(a.color.a, b.color.a))
+            }
+        }
+        return stops[stops.count - 1].color
+    }
+
     /// A Flair plan as the editor's (the typed word's layers carry the host's font back).
     static func editorPlan(_ p: FlairTextTreatmentPlan, font: String?) -> PixerateCore.TextTreatmentPlan {
         PixerateCore.TextTreatmentPlan(stage: TextTreatmentStage(rawValue: p.stage.rawValue)!, time: p.time, duration: p.duration, done: p.done, reduced: p.reduced,
-                                       layers: p.layers.map { l in
+                                       layers: p.layers.flatMap(contractLayers).map { l in
                                            TextTreatmentLayer(kind: TextTreatmentLayer.Kind(rawValue: l.kind.rawValue)!, source: l.source,
                                                               z: l.z == "behind" ? .behind : .above, x: l.x, y: l.y, width: l.width, height: l.height,
                                                               radius: l.radius, opacity: l.opacity, color: editorColour(l.color),

@@ -190,6 +190,12 @@ export const SAMPLE_TREATMENT_TARGET: TextTreatmentTarget = {
     { x: 40, y: 0, width: 120, height: 20 },
     { x: 0, y: 24, width: 64, height: 20 },
   ],
+  words: [
+    { x: 40, y: 0, width: 52, height: 20 },
+    { x: 100, y: 0, width: 60, height: 20 },
+    { x: 0, y: 24, width: 64, height: 20 },
+  ],
+  container: { x: 0, y: -16, width: 200, height: 76 },
   caret: { x: 64, y: 24, height: 20 },
   text: "word",
   label: "Agent",
@@ -209,10 +215,17 @@ function compactLayer(l: TreatmentPlanLayer) {
     color: rgbToHex(l.color),
     alpha: round2(l.color[3]),
     opacity: round2(l.opacity),
-    ...(l.gradient && { gradient: { from: round2(l.gradient.x0), to: round2(l.gradient.x1), alphas: l.gradient.stops.map((s) => round2(s.color[3])) } }),
+    ...(l.gradient && {
+      gradient:
+        l.gradient.kind === "radial"
+          ? { kind: "radial", center: [round2(l.gradient.x0), round2(l.gradient.y0)], r: round2(l.gradient.r ?? 0), alphas: l.gradient.stops.map((s) => round2(s.color[3])) }
+          : { from: round2(l.gradient.x0), to: round2(l.gradient.x1), alphas: l.gradient.stops.map((s) => round2(s.color[3])) },
+    }),
     ...(l.radius > 0 && { radius: round2(l.radius) }),
     ...(l.stroke && { stroke: l.stroke }),
     ...(l.glow && { glow: l.glow }),
+    ...(l.blur && { blur: round2(l.blur) }),
+    ...(l.evenOdd && { evenOdd: true, note: "filled even-odd: the inner rectangles are holes" }),
     ...(l.blend !== "normal" && { blend: l.blend }),
     ...(l.text !== undefined && { text: l.text }),
   };
@@ -407,9 +420,11 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
           times: { type: "array", items: { type: "number", minimum: 0 }, maxItems: TREATMENT_TIMES_LIMIT, description: "Ms into the stage to show the layers at." },
           target: {
             type: "object",
-            description: "The range it draws over: its line rectangles in reading order, the caret, and for some stages what has been typed (typing), a name tag (caret) and the text's colours.",
+            description: "The range it draws over: its line rectangles in reading order, the caret, word rectangles, the container's bounds, and for some stages what has been typed (typing), a name tag (caret) and the text's colours.",
             properties: {
               lines: { type: "array", items: treatmentRectSchema, maxItems: 50 },
+              words: { type: "array", items: treatmentRectSchema, maxItems: 200, description: "Word rectangles in reading order, for treatments that flow word by word (else they follow the lines)." },
+              container: { ...treatmentRectSchema, description: "The bounds of the text's container, for treatments that dim the rest of it (focus-dim)." },
               caret: { type: "object", properties: { x: { type: "number" }, y: { type: "number" }, height: { type: "number", minimum: 0 } }, required: ["x", "y", "height"], additionalProperties: false },
               text: { type: "string" },
               label: { type: "string" },

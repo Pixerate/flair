@@ -28,6 +28,32 @@ final class FlairTextTreatmentProviderTests: XCTestCase {
         XCTAssertEqual(caret.layers.map(\.source), ["caret", "tag"])
     }
 
+    /// The contract has no radial gradients, blur or even-odd paths: halos become circles and dims rectangles.
+    func testDrawsOnlyWithShapesTheContractHas() throws {
+        let provider = FlairEffectProvider()
+        let halo = try provider.textTreatmentPlan("caret-glow", PixerateCore.TextTreatmentPlanRequest(stage: .caret, time: 300, target: target), values: nil)
+        let rings = halo.layers.filter { $0.source == "halo" }
+        XCTAssertGreaterThan(rings.count, 1)
+        for r in rings {
+            XCTAssertNil(r.gradient)
+            XCTAssertEqual(r.radius, r.width / 2, accuracy: 1e-9)
+        }
+
+        let lines = [CGRect(x: 10, y: 10, width: 80, height: 18), CGRect(x: 10, y: 30, width: 50, height: 18)]
+        let focus = try XCTUnwrap(FlairTextTreatments.treatment(id: "focus-dim"))
+        let flair = FlairTextTreatments.plan(focus, stage: .checking, time: 400,
+                                             target: FlairTreatmentTarget(lines: lines, container: CGRect(x: 0, y: 0, width: 200, height: 60)), values: [:])
+        XCTAssertTrue(flair.layers.contains { $0.source == "dim" && $0.evenOdd == true })
+        let dims = FlairEffectProvider.editorPlan(flair, font: nil).layers.filter { $0.source == "dim" }
+        XCTAssertGreaterThan(dims.count, 1)
+        XCTAssertTrue(dims.allSatisfy { $0.kind == .rect })
+        func covered(_ x: Double, _ y: Double) -> Int { dims.filter { x >= $0.x && x < $0.x + $0.width && y >= $0.y && y < $0.y + $0.height }.count }
+        XCTAssertEqual(covered(1, 1), 1)
+        XCTAssertEqual(covered(40, 19), 0)
+        XCTAssertEqual(covered(30, 35), 0)
+        for y in stride(from: 0.0, to: 60, by: 0.5) { XCTAssertLessThanOrEqual(covered(40, y), 1) }
+    }
+
     func testRefusesWithTheContractsCodes() {
         let provider = FlairEffectProvider()
         let request = PixerateCore.TextTreatmentPlanRequest(stage: .caret, time: 0, target: target)
