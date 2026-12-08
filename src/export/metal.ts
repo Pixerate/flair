@@ -758,6 +758,37 @@ export function wrapMetalSource(
 }
 
 /**
+ * Lines where an instanced shader's vertex stage (its `// @vertex` section,
+ * or the shared code before the stage markers, which both stages get) uses
+ * an image or path control. The Metal vertex function has no textures bound,
+ * so these are refused with their 1-based lines rather than left to fail as
+ * undeclared names.
+ */
+export function metalVertexSamplerErrors(source: string, controls: readonly ControlDef[]): { line: number; message: string }[] {
+  const samplers = controls.filter((c) => c.type === "sampler2D" || c.type === "path").map((c) => c.name);
+  if (!samplers.length) return [];
+  const stages = splitShaderStages(source);
+  if (!stages.instanced) return [];
+  const uses = new RegExp(`\\b(${samplers.join("|")})\\b`);
+  const errors: { line: number; message: string }[] = [];
+  const scan = (text: string, firstLine: number, where: string) =>
+    text.split("\n").forEach((line, i) => {
+      if (CONTROL_DECLARATION_LINE.test(line)) return;
+      const code = line.replace(/\/\/.*$/, "");
+      const m = uses.exec(code);
+      if (m) {
+        errors.push({
+          line: firstLine + i,
+          message: `${where} uses the image control ${m[1]}, but Metal's vertex stage has no textures: sample it in the // @fragment section (mainSprite) and pass what the vertex needs through per-item fields or v.data.`,
+        });
+      }
+    });
+  scan(stages.shared, 1, "Code shared by both stages");
+  scan(stages.vertex, stages.vertexLine, "The // @vertex section");
+  return errors;
+}
+
+/**
  * Wraps the `// @vertex` stage of an instanced shader into Vulkan GLSL 450
  * with `FlairUniforms` (`set = 0, binding = 0`) and `layout(location = i) in`
  * per-instance attributes.
@@ -932,6 +963,11 @@ export function compileShaderToMetal(source: string, options: CompileMetalOption
       ok: false,
       errors: [{ line: 0, message: "Define void mainImage(out vec4 fragColor, in vec2 fragCoord)." }],
     };
+  }
+
+  if (stages.instanced) {
+    const sampled = metalVertexSamplerErrors(source, options.controls ?? parseControls(source));
+    if (sampled.length) return { ok: false, errors: sampled };
   }
 
   const tools = metalToolsAvailable();
@@ -1404,7 +1440,8 @@ export function generateSwiftEffectStruct(
       const terms = parts
         .map((name) => {
           const prop = propByUniform.get(name);
-          return prop ? `max(0, Int(self.${swiftIdentifier(prop)}))` : null;
+          // Rounded, and 0 when not finite, as `resolveInstanceCountFromControls` does.
+          return prop ? `{ let n = Float(self.${swiftIdentifier(prop)}).rounded(); return n.isFinite ? Int(min(max(n, 0), 65536)) : 0 }()` : null;
         })
         .filter((x): x is string => x !== null);
       if (terms.length > 0) return `min(${inst.max}, ${terms.join(" * ")})`;

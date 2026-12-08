@@ -101,26 +101,72 @@ public final class FlairRenderer: @unchecked Sendable {
         }
     }
 
+    /// The key live instances are kept under: one effect's control, or (with no `effectId`) any effect's control of that name.
+    private static func liveInstancesKey(_ uniformName: String, effectId: String?) -> String {
+        "\(effectId ?? "*")/\(uniformName)"
+    }
+
     /// Binds a live per-instance float array to a named `instances` control (pass `nil` to clear).
-    public func setLiveInstances(_ floats: [Float]?, count: Int? = nil, for uniformName: String) {
+    ///
+    /// Pass `effectId` to feed only that effect's control. Without it the floats feed any effect with
+    /// a control of that name whose stride they fit (a whole number of its items), since effects
+    /// reuse names such as `uItems` with different layouts.
+    public func setLiveInstances(_ floats: [Float]?, count: Int? = nil, for uniformName: String, effectId: String? = nil) {
         lock.lock()
         defer { lock.unlock() }
+        let key = Self.liveInstancesKey(uniformName, effectId: effectId)
         if let floats = floats {
-            liveInstances[uniformName] = LiveInstances(buffer: nil, floats: floats, count: count ?? -1, offset: 0)
+            liveInstances[key] = LiveInstances(buffer: nil, floats: floats, count: count ?? -1, offset: 0)
         } else {
-            liveInstances.removeValue(forKey: uniformName)
+            liveInstances.removeValue(forKey: key)
         }
     }
 
     /// Binds a live `MTLBuffer` containing interleaved per-instance floats to `[[buffer(1)]]`.
-    public func setLiveInstanceBuffer(_ buffer: MTLBuffer?, count: Int, offset: Int = 0, for uniformName: String) {
+    ///
+    /// Pass `effectId` to feed only that effect's control. Without it the buffer feeds any effect with a
+    /// control of that name whose `count` items of its stride fit in the buffer from `offset`.
+    public func setLiveInstanceBuffer(_ buffer: MTLBuffer?, count: Int, offset: Int = 0, for uniformName: String, effectId: String? = nil) {
         lock.lock()
         defer { lock.unlock() }
+        let key = Self.liveInstancesKey(uniformName, effectId: effectId)
         if let buffer = buffer {
-            liveInstances[uniformName] = LiveInstances(buffer: buffer, floats: nil, count: max(0, count), offset: max(0, offset))
+            liveInstances[key] = LiveInstances(buffer: buffer, floats: nil, count: max(0, count), offset: max(0, offset))
         } else {
-            liveInstances.removeValue(forKey: uniformName)
+            liveInstances.removeValue(forKey: key)
         }
+    }
+
+    /// The live instances for an effect's binding: its own, else a shared one that fits its stride.
+    private func resolvedLiveInstances(effectId: String, binding: FlairInstanceBinding) -> LiveInstances? {
+        lock.withLock {
+            if let own = liveInstances[Self.liveInstancesKey(binding.name, effectId: effectId)] { return own }
+            guard let shared = liveInstances[Self.liveInstancesKey(binding.name, effectId: nil)] else { return nil }
+            if let floats = shared.floats {
+                let fits = floats.count % binding.stride == 0 && (shared.count < 0 || shared.count * binding.stride <= floats.count)
+                return fits ? shared : nil
+            }
+            if let buffer = shared.buffer {
+                return shared.offset + shared.count * binding.byteStride <= buffer.length ? shared : nil
+            }
+            return nil
+        }
+    }
+
+    /// Per-instance floats over 4 KB (too many for `setVertexBytes`), kept while they are unchanged.
+    private var instanceBuffers: [String: (floats: [Float], buffer: MTLBuffer)] = [:]
+
+    /// A buffer holding `floats`, made only when they change (the GPU may still be reading the last one,
+    /// so a changed array gets a new buffer rather than being written into the old).
+    private func instanceBuffer(_ floats: [Float], byteLength: Int, key: String) -> MTLBuffer? {
+        if let cached = lock.withLock({ instanceBuffers[key] }), cached.floats == floats, cached.buffer.length >= byteLength {
+            return cached.buffer
+        }
+        guard let buffer = floats.withUnsafeBytes({ raw in
+            raw.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: byteLength, options: .storageModeShared) }
+        }) else { return nil }
+        lock.withLock { instanceBuffers[key] = (floats, buffer) }
+        return buffer
     }
 
     /// Clears cached textures that are no longer needed.
@@ -268,33 +314,35 @@ public final class FlairRenderer: @unchecked Sendable {
         passDesc.colorAttachments[0].clearColor = clearColor
 
         let uniformData = effect.packedUniforms(state: frameState)
-        var resolvedInstanceBuffer: (buffer: MTLBuffer, offset: Int, count: Int)?
+        // Where the per-instance floats come from: a host's buffer, or floats set with `setVertexBytes`
+        // when they fit in 4 KB, else a buffer kept while they are unchanged.
+        enum InstanceSource {
+            case buffer(MTLBuffer, offset: Int)
+            case bytes([Float], byteLength: Int)
+        }
+        var instances: (source: InstanceSource, count: Int)?
         if isInstanced, let binding = effect.instanceBinding, binding.stride > 0 {
-            let live: LiveInstances? = lock.withLock { liveInstances[binding.name] }
-            if let live {
+            let floatsSource = { (floats: [Float], count: Int) -> (InstanceSource, Int)? in
+                let byteLength = count * binding.byteStride
+                guard count > 0, byteLength > 0 else { return nil }
+                if byteLength <= 4096 { return (.bytes(floats, byteLength: byteLength), count) }
+                let key = "\(effect.effectId)/\(binding.name)"
+                guard let buffer = self.instanceBuffer(floats, byteLength: byteLength, key: key) else { return nil }
+                return (.buffer(buffer, offset: 0), count)
+            }
+            if let live = resolvedLiveInstances(effectId: effect.effectId, binding: binding) {
                 if let buf = live.buffer {
                     let count = min(binding.maxCount, max(0, live.count))
-                    if count > 0 { resolvedInstanceBuffer = (buf, live.offset, count) }
+                    if count > 0 { instances = (.buffer(buf, offset: live.offset), count) }
                 } else if let floats = live.floats {
                     let maxFromFloats = floats.count / binding.stride
                     let count = min(binding.maxCount, max(0, live.count >= 0 ? min(live.count, maxFromFloats) : maxFromFloats))
-                    let byteLen = count * binding.byteStride
-                    if count > 0, byteLen > 0, let buf = floats.withUnsafeBytes({ raw in
-                        raw.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: byteLen, options: .storageModeShared) }
-                    }) {
-                        resolvedInstanceBuffer = (buf, 0, count)
-                    }
+                    instances = floatsSource(floats, count)
                 }
             } else {
                 let packed = effect.packedInstances()
                 let maxFromFloats = packed.floats.count / binding.stride
-                let count = min(binding.maxCount, max(0, min(packed.count, maxFromFloats)))
-                let byteLen = count * binding.byteStride
-                if count > 0, byteLen > 0, let buf = packed.floats.withUnsafeBytes({ raw in
-                    raw.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: byteLen, options: .storageModeShared) }
-                }) {
-                    resolvedInstanceBuffer = (buf, 0, count)
-                }
+                instances = floatsSource(packed.floats, min(binding.maxCount, max(0, min(packed.count, maxFromFloats))))
             }
         }
         if let encoder = cmd.makeRenderCommandEncoder(descriptor: passDesc) {
@@ -319,8 +367,15 @@ public final class FlairRenderer: @unchecked Sendable {
                 encoder.setFragmentSamplerState(smp, index: index)
             }
             if isInstanced {
-                if let inst = resolvedInstanceBuffer, inst.count > 0 {
-                    encoder.setVertexBuffer(inst.buffer, offset: inst.offset, index: 1)
+                if let inst = instances, inst.count > 0 {
+                    switch inst.source {
+                    case .buffer(let buffer, let offset):
+                        encoder.setVertexBuffer(buffer, offset: offset, index: 1)
+                    case .bytes(let floats, let byteLength):
+                        floats.withUnsafeBytes { raw in
+                            if let base = raw.baseAddress { encoder.setVertexBytes(base, length: byteLength, index: 1) }
+                        }
+                    }
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: inst.count)
                 }
             } else {
@@ -823,6 +878,14 @@ public final class FlairRenderer: @unchecked Sendable {
         mipmapped: Bool,
         commandBuffer: MTLCommandBuffer
     ) -> MTLTexture {
+        let pixels = Self.straightAlphaPixels(cgImage)
+        return makeRGBA8Texture(pixels: pixels, width: max(1, cgImage.width), height: max(1, cgImage.height), mipmapped: mipmapped, commandBuffer: commandBuffer)
+    }
+
+    /// A picture's RGBA8 pixels, rows bottom up, with straight alpha: what WebGL's texture cache uploads
+    /// (`UNPACK_PREMULTIPLY_ALPHA_WEBGL` off), so a shader samples the same colour on both. Core Graphics
+    /// only draws premultiplied RGBA8, so partly transparent pixels are divided back by their alpha.
+    static func straightAlphaPixels(_ cgImage: CGImage) -> [UInt8] {
         let w = max(1, cgImage.width)
         let h = max(1, cgImage.height)
         var pixels = Array<UInt8>(repeating: 0, count: w * h * 4)
@@ -853,7 +916,7 @@ public final class FlairRenderer: @unchecked Sendable {
             }
             i += 4
         }
-        return makeRGBA8Texture(pixels: pixels, width: w, height: h, mipmapped: mipmapped, commandBuffer: commandBuffer)
+        return pixels
     }
 
     private func defaultTexture2D() -> MTLTexture {
