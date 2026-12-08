@@ -396,6 +396,40 @@ describe("text treatments for agents", () => {
     expect(caret.result.samples).toHaveLength(3);
   });
 
+  it("draws the dim, word-flow and halo treatments for an agent, with their words, container, blur, holes and radial halo", () => {
+    const editor = createEffectEditor({ from: "aurora" });
+    type Layer = { source: string; rect: number[]; blur?: number; evenOdd?: boolean; gradient?: { kind?: string; center?: number[]; r?: number } };
+    type Answer = { samples: { layers: Layer[] }[] };
+    const run = (params: unknown) => {
+      const out = editor.commands.execute<Answer>("catalog.treatment", params);
+      if (!out.ok) throw new Error(out.message);
+      return out.result.samples.flatMap((s) => s.layers);
+    };
+
+    // The sample target has a container, so focus-dim shows its dim layer: even-odd, with the lines as holes.
+    const dim = run({ id: "focus-dim", stage: "checking" }).filter((l) => l.source === "dim");
+    expect(dim.length).toBeGreaterThan(0);
+    expect(dim[0]).toMatchObject({ evenOdd: true });
+    expect(dim.some((l) => (l.blur ?? 0) > 0)).toBe(true);
+    // With the agent's own container and words.
+    const own = run({ id: "focus-dim", stage: "checking", target: { lines: [{ x: 10, y: 10, width: 80, height: 18 }], container: { x: 0, y: 0, width: 300, height: 100 } } });
+    expect(own.find((l) => l.source === "dim")!.rect).toEqual([0, 0, 300, 100]);
+    const words = [
+      { x: 10, y: 10, width: 30, height: 18 },
+      { x: 46, y: 10, width: 44, height: 18 },
+    ];
+    expect(() => run({ id: "karaoke-wipe", stage: "checking", target: { lines: [{ x: 10, y: 10, width: 80, height: 18 }], words } })).not.toThrow();
+
+    // caret-glow's halo is reported as radial, with its centre and radius.
+    const halo = run({ id: "caret-glow", stage: "caret" }).find((l) => l.gradient?.kind === "radial");
+    expect(halo?.gradient).toMatchObject({ kind: "radial", center: expect.any(Array), r: expect.any(Number) });
+
+    // A bad container or word is refused, saying what it should be.
+    expect(editor.commands.execute("catalog.treatment", { id: "focus-dim", stage: "checking", target: { container: { x: 0, y: 0, width: -1, height: 10 } } })).toMatchObject({ ok: false });
+    expect(editor.commands.execute("catalog.treatment", { id: "focus-dim", stage: "checking", target: { container: { x: 0, y: 0 } } })).toMatchObject({ ok: false });
+    expect(editor.commands.execute("catalog.treatment", { id: "karaoke-wipe", stage: "checking", target: { words: [{ x: 0, y: 0, width: 10 }] } })).toMatchObject({ ok: false });
+  });
+
   it("refuses what is wrong, saying what would be right", async () => {
     const editor = createEffectEditor({ from: "aurora" });
     const run = (params: unknown) => editor.commands.execute("catalog.treatment", params);

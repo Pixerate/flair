@@ -70,6 +70,7 @@ import type { SvgMotion } from "../vector/motion.js";
 import { svgDuration, svgView } from "../vector/svg.js";
 import { instantiateTemplate as fillTemplate, type SceneTemplate, type TemplateValues } from "../scene/template.js";
 import { pathTrail } from "./path-trail.js";
+import { contractTreatmentPlan } from "./treatment-contract.js";
 import { sequenceOf, templateDescriptionOf, templateSummaryOf } from "./templates.js";
 
 /** Draws one frame of an animated SVG as pixels (see {@link FlairEffectsOptions.rasterizeSvg}). */
@@ -904,7 +905,8 @@ export function flairEffects(options: FlairEffectsOptions = {}): FlairEffectProv
     if (!description) treatmentDescriptions.set(id, (description = describePlan(plan, treatment.presets ?? [])));
     const resolved = flairValues(plan.controls, resolveEffectValues(description, values));
     try {
-      return flairTreatmentPlan(treatment, { stage: request.stage, time: request.time, target: request.target, values: resolved, reduceMotion: request.reduceMotion ?? false }) as unknown as ContractTreatmentPlan;
+      // The contract has no thinking stage, radial gradients, blur or even-odd paths: draw those from shapes it has.
+      return contractTreatmentPlan(flairTreatmentPlan(treatment, { stage: request.stage, time: request.time, target: request.target, values: resolved, reduceMotion: request.reduceMotion ?? false }));
     } catch (err) {
       throw new EffectUnsupportedError(err instanceof Error ? err.message : String(err), id);
     }
