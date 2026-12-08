@@ -93,6 +93,7 @@ import { meltShaders } from "./shaders/melt.js";
 import { phyllotaxisShaders } from "./shaders/phyllotaxis.js";
 import { pixelShaders } from "./shaders/pixel.js";
 import { pyroShaders } from "./shaders/pyro.js";
+import { magicShaders } from "./shaders/magic.js";
 import { timewarpShaders } from "./shaders/timewarp.js";
 import { morphShaders } from "./shaders/morph.js";
 import { overlayEffects } from "./shaders/overlay.js";
@@ -347,6 +348,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ...morphShaders,
   ...interactionShaders,
   ...pyroShaders,
+  ...magicShaders,
   ...timewarpShaders,
   ...meltShaders,
   ...electricShaders,

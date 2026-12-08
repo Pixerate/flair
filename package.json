@@ -1,6 +1,6 @@
 {
   "name": "@pixerate/flair",
-  "version": "0.148.0",
+  "version": "0.149.0",
   "description": "Web visual effects and motion graphics: WebGL2 shader effects, animated vector effects, a catalog of ready-made effects, and a UI-agnostic, agent-ready effect editor.",
   "author": "Pixerate",
   "license": "MIT",
@@ -147,7 +147,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.12",
-    "@pixerate/editor": "^0.330.0",
+    "@pixerate/editor": "^0.349.2",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

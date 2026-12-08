@@ -32,6 +32,7 @@ export type EffectCategory =
   | "morph"
   | "interaction"
   | "pyrotechnics"
+  | "magic"
   | "timewarp"
   | "timing"
   | "melt"
@@ -91,6 +92,7 @@ export const EFFECT_CATEGORIES: readonly EffectCategory[] = [
   "morph",
   "interaction",
   "pyrotechnics",
+  "magic",
   "timewarp",
   "timing",
   "melt",
@@ -143,7 +145,7 @@ export const EFFECT_CATEGORY_GROUPS: readonly EffectCategoryGroup[] = [
   { name: "Backgrounds", categories: ["gradient", "organic", "pattern", "relief", "space", "3d", "weather", "water", "atmosphere"] },
   { name: "Light", categories: ["light", "lighting", "glow", "shadow", "electric", "fire", "hologram"] },
   { name: "Pictures", categories: ["image", "cinematic", "film", "beauty", "distortion", "retro", "crt", "comic", "anime", "horror", "emergency", "meme", "timewarp", "timing", "melt", "montage"] },
-  { name: "Particles & FX", categories: ["overlay", "splatter", "bubble", "particles", "trail", "debris", "impact", "pyrotechnics"] },
+  { name: "Particles & FX", categories: ["overlay", "splatter", "bubble", "particles", "trail", "debris", "impact", "pyrotechnics", "magic"] },
   { name: "Type & titles", categories: ["text", "treatment", "morph", "broadcast", "annotation", "sticker"] },
   { name: "Paths", categories: ["path"] },
   { name: "Inputs", categories: ["interaction", "audio", "scroll"] },
