@@ -1,0 +1,665 @@
+import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
+import { SAMPLE_IMAGES } from "../images.js";
+import type { ShaderEffect } from "../types.js";
+import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
+
+/**
+ * Shared cutout/subject sampling helper for magic effects that key out a solid
+ * corner background when `uKey > 0` while preserving existing alpha (such as
+ * `SAMPLE_IMAGES.cutout` or transparent SVGs). Defined before `mainImage` so
+ * `PICTURE_EFFECTS` lint/test rules are satisfied.
+ */
+const SUBJECT_KEY = `
+vec4 magicSubject(sampler2D tex, vec2 uv, float keyTol) {
+  if (textureSize(tex, 0).x <= 1) return vec4(testCard(fract(uv)), 1.0);
+  vec4 c = textureLod(tex, uv, 0.0);
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+  float a = c.a;
+  if (keyTol > 0.0) {
+    vec4 corner = textureLod(tex, vec2(0.01, 0.99), 0.0);
+    if (corner.a > 0.5) {
+      vec3 keyCol = corner.rgb / max(corner.a, 1e-3);
+      vec3 rgb = c.rgb / max(c.a, 1e-3);
+      a *= smoothstep(keyTol, keyTol + 0.14, distance(rgb, keyCol));
+    }
+  }
+  return vec4(c.rgb, a);
+}`.trim();
+
+/** Glow-to-alpha helper for additive light over transparent or opaque backdrops. */
+const MAGIC_GLOW = `
+vec4 magicGlow(vec3 c) {
+  c = 1.0 - exp(-max(c, 0.0));
+  float a = max(c.r, max(c.g, c.b));
+  return vec4(c / max(a, 1e-4), a);
+}`.trim();
+
+export const magicPortal: ShaderEffect = {
+  kind: "shader",
+  id: "magic-portal",
+  name: "Magic portal",
+  description:
+    "A sparking sling-ring portal spinning open from a bright point to reveal a second picture or video, with fiery embers tangentially whipping off the rim.",
+  category: "magic",
+  video: "transition",
+  loop: 4,
+  tags: ["magic", "portal", "transition", "sparks", "fantasy", "teleport", "wormhole", "image"],
+  source: glsl(
+    `// Magic portal: a spinning ring of sparks opens onto a second picture (uTo) inside uFrom.
+uniform sampler2D uFrom;     // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="From image"
+uniform sampler2D uTo;       // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.city} label="Portal destination"
+uniform bool uAnimate;       // @control default=true label="Animate"
+uniform float uProgress;     // @control min=0 max=1 default=0.5 label="Openness (when still)"
+uniform vec3 uColor;         // @control color default=#FF9A2E label="Spark colour"
+uniform vec3 uCore;          // @control color default=#FFF3CC label="Core"
+uniform float uRadius;       // @control min=0.15 max=0.55 default=0.38 label="Max radius"
+uniform float uSparks;       // @control min=0 max=1.5 default=0.8 label="Sparks"
+uniform float uSpin;         // @control min=-3 max=3 default=1.2 label="Spin"
+${BACKDROP_CONTROLS}`,
+    HASH,
+    NOISE,
+    ROTATE,
+    PICTURE,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+
+  float open = uAnimate ? smoothstep(0.08, 0.92, 0.5 - 0.5 * cos(iTime * 6.28318 / 4.0)) : uProgress;
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+  float R = mix(0.02, uRadius, open);
+
+  // Subtle spatial warp near the portal rim.
+  float rimDist = abs(r - R);
+  float warpZone = exp(-rimDist * rimDist / 0.0025) * open;
+  vec2 dir = r > 1e-4 ? p / r : vec2(1.0, 0.0);
+  vec2 uvFrom = uv + dir * warpZone * 0.025 * sin(ang * 4.0 - iTime * uSpin * 3.0);
+  vec2 uvTo = uv - dir * warpZone * 0.018;
+
+  vec4 fromPic = pictureCoverRGBA(uFrom, uvFrom);
+  vec4 toPic = pictureCoverRGBA(uTo, uvTo);
+
+  float inside = smoothstep(R + 0.012, R - 0.012, r) * smoothstep(0.02, 0.14, open);
+  vec4 base = mix(fromPic, toPic, inside);
+
+  // Spinning fiery ring & tangential spark streaks.
+  float t = iTime * uSpin;
+  float ringNoise = vnoise(vec2(ang * 5.0 - t * 3.2, r * 28.0 - t * 2.0));
+  float ring = exp(-pow((r - R) / (0.014 + 0.01 * ringNoise), 2.0));
+  float innerGlow = exp(-rimDist / 0.035) * 0.35;
+
+  // Tangential sparks whipping outward along the ring.
+  float sparks = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec2 sp = rot(t * (1.1 + fi * 0.35) + fi * 2.1) * p;
+    float sa = atan(sp.y, sp.x);
+    float sr = length(sp);
+    float cell = floor((sa + 3.14159) * (10.0 + fi * 6.0));
+    float h = hash12(vec2(cell, fi * 7.3 + floor(iTime * 4.0)));
+    float band = smoothstep(R - 0.01, R + 0.08 + h * 0.07, sr) * exp(-abs(sr - (R + 0.02 + h * 0.05)) * 45.0);
+    float streak = pow(0.5 + 0.5 * sin(sa * (10.0 + fi * 6.0) + sr * 25.0 * sign(uSpin + 0.001)), 6.0);
+    sparks += band * streak * step(0.35, h);
+  }
+
+  float energy = (ring * (0.85 + 0.5 * ringNoise) + innerGlow) * smoothstep(0.0, 0.12, open)
+               + sparks * uSparks * smoothstep(0.05, 0.25, open);
+  vec3 ringCol = uColor * energy + uCore * pow(ring, 2.2) * 1.1;
+
+  vec3 col = base.rgb + ringCol;
+  float a = max(base.a, clamp(energy, 0.0, 1.0));
+  fragColor = vec4(clamp(col, 0.0, 1.0), a);
+}`,
+  ),
+  presets: [
+    { name: "Sling ring", values: { uColor: [1.0, 0.604, 0.18], uCore: [1.0, 0.953, 0.8], uSparks: 0.9, uSpin: 1.4 } },
+    { name: "Arcane blue", values: { uColor: [0.22, 0.65, 1.0], uCore: [0.88, 0.97, 1.0], uSparks: 0.75, uSpin: -1.1 } },
+    { name: "Void", values: { uColor: [0.68, 0.22, 1.0], uCore: [0.95, 0.8, 1.0], uSparks: 0.6, uSpin: 0.8 } },
+  ],
+};
+
+export const forceField: ShaderEffect = {
+  kind: "shader",
+  id: "force-field",
+  name: "Force field",
+  description:
+    "A protective hex-grid or bubble energy dome over a picture that brightens under the pointer and sends chromatic ripples across the shield on every click.",
+  category: "magic",
+  video: "interactive",
+  tags: ["magic", "force-field", "shield", "sci-fi", "hexagon", "interactive", "hover", "click", "ripple", "image"],
+  source: glsl(
+    `// Force field: interactive hex/bubble shield over a picture, rippling on hover and click.
+uniform sampler2D uImage;    // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.city} label="Image"
+uniform vec3 uColor;         // @control color default=#38E8FF label="Shield colour"
+uniform float uRadius;       // @control min=0.2 max=0.6 default=0.42 label="Dome radius"
+uniform float uHexScale;     // @control min=0 max=40 default=18 label="Hex scale (0 bubble)"
+uniform float uRim;          // @control min=0 max=1.5 default=0.75 label="Rim glow"
+uniform float uRipple;       // @control min=0 max=1.5 default=0.85 label="Impact ripple"
+uniform bool uDemo;          // @control default=true label="Demo when idle"
+${BACKDROP_CONTROLS}`,
+    HASH,
+    PICTURE,
+    `float hexDist(vec2 p) {
+  p = abs(p);
+  return max(dot(p, normalize(vec2(1.0, 1.73205))), p.x);
+}
+
+vec4 hexGrid(vec2 p) {
+  vec2 r = vec2(1.0, 1.73205);
+  vec2 h = r * 0.5;
+  vec2 a = mod(p, r) - h;
+  vec2 b = mod(p - h, r) - h;
+  vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+  float edge = 0.5 - hexDist(gv);
+  vec2 id = p - gv;
+  return vec4(edge, id.x, id.y, length(gv));
+}
+
+vec4 fieldClick(int i, bool demo) {
+  if (!demo || iClicks[0].w > 0.5) return iClicks[i];
+  float k = floor(iTime / 2.2) - float(i);
+  vec2 h = hash22(vec2(k * 1.73 + 0.5, 4.1));
+  return vec4((0.28 + 0.44 * h) * iResolution.xy, k * 2.2, 1.0);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+
+  float r = length(p);
+  float domeMask = smoothstep(uRadius + 0.015, uRadius - 0.015, r);
+  float fresnel = pow(clamp(r / max(uRadius, 1e-3), 0.0, 1.0), 3.0) * domeMask;
+
+  // Hover point & idle Lissajous drift.
+  vec2 drift = iResolution.xy * (0.5 + vec2(0.18 * sin(iTime * 0.7), 0.14 * cos(iTime * 0.9)));
+  float h = clamp(iPointer.z, 0.0, 1.0);
+  vec2 hoverPx = mix(drift, iPointer.xy, h);
+  vec2 hp = (hoverPx / iResolution.xy - 0.5) * vec2(aspect, 1.0);
+  float hoverGlow = exp(-dot(p - hp, p - hp) / 0.025) * mix(uDemo ? 0.45 : 0.0, 1.0, h) * domeMask;
+
+  // Impact ripples from clicks.
+  float impact = 0.0;
+  vec2 refractShift = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec4 clk = fieldClick(i, uDemo);
+    if (clk.w < 0.5) continue;
+    float age = iTime - clk.z;
+    if (age < 0.0 || age > 1.8) continue;
+    vec2 cp = (clk.xy / iResolution.xy - 0.5) * vec2(aspect, 1.0);
+    float d = length(p - cp);
+    float waveR = age * 0.48;
+    float ring = exp(-pow((d - waveR) / 0.028, 2.0)) * exp(-age * 2.1);
+    float flash = exp(-d * d / 0.012) * exp(-age * 5.0);
+    impact += (ring + flash * 0.7) * uRipple;
+    vec2 n = d > 1e-4 ? (p - cp) / d : vec2(0.0);
+    refractShift += n * ring * 0.014 * uRipple;
+  }
+
+  // Spherical dome distortion inside the shield.
+  vec2 domeWarp = p * domeMask * 0.035 * (r / max(uRadius, 1e-3));
+  vec4 pic = pictureCoverRGBA(uImage, uv + domeWarp + refractShift);
+
+  // Hexagonal lattice (when uHexScale > 0.5).
+  float hexLine = 0.0;
+  if (uHexScale > 0.5) {
+    vec3 surf = vec3(p / max(uRadius, 1e-3), sqrt(max(0.0, 1.0 - dot(p, p) / max(uRadius * uRadius, 1e-4))));
+    vec2 hexUV = surf.xy / (0.65 + 0.35 * surf.z) * uHexScale;
+    vec4 hx = hexGrid(hexUV);
+    float pulse = 0.65 + 0.35 * sin(iTime * 2.4 + hash12(hx.yz) * 6.28318);
+    hexLine = smoothstep(0.06, 0.01, hx.x) * pulse * domeMask;
+  }
+
+  float rimRing = exp(-pow((r - uRadius) / 0.01, 2.0)) * uRim;
+  float shieldEnergy = fresnel * uRim * 0.7 + rimRing + hexLine * (0.22 + 0.85 * impact + 0.6 * hoverGlow) + impact * domeMask * 0.75 + hoverGlow * 0.35;
+
+  vec3 col = pic.rgb + uColor * shieldEnergy + vec3(0.85, 0.97, 1.0) * (impact * 0.45 + rimRing * 0.35) * domeMask;
+  float a = max(pic.a, clamp(shieldEnergy, 0.0, 1.0));
+  fragColor = vec4(clamp(col, 0.0, 1.0), a);
+}`,
+  ),
+  presets: [
+    { name: "Sci-fi hex", values: { uColor: [0.22, 0.91, 1.0], uHexScale: 18, uRim: 0.75, uRipple: 0.85 } },
+    { name: "Soap shield", values: { uColor: [0.72, 0.88, 1.0], uHexScale: 0, uRim: 0.95, uRipple: 0.7 } },
+    { name: "Red alert", values: { uColor: [1.0, 0.22, 0.25], uHexScale: 22, uRim: 1.0, uRipple: 1.15 } },
+  ],
+};
+
+export const teleport: ShaderEffect = {
+  kind: "shader",
+  id: "teleport",
+  name: "Teleport",
+  description:
+    "A subject is swept by a vertical beam-out column, breaking into rising particles of light before materialising back in place.",
+  category: "magic",
+  video: "none",
+  loop: 5,
+  tags: ["magic", "teleport", "beam", "sci-fi", "particles", "cutout", "fantasy"],
+  source: glsl(
+    `// Teleport: a light column scans a masked/keyed subject, dissolving it into rising motes and back.
+uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.cutout} label="Subject"
+uniform vec3 uColor;         // @control color default=#4FE3FF label="Beam colour"
+uniform vec3 uCore;          // @control color default=#E6FBFF label="Core"
+uniform vec3 uBackground;    // @control color default=#060913 label="Background"
+uniform float uKey;          // @control min=0 max=0.5 default=0.25 label="Remove background"
+uniform float uWidth;        // @control min=0.15 max=0.65 default=0.34 label="Column width"
+uniform float uParticles;    // @control min=0 max=1.5 default=0.8 label="Particles"
+uniform float uCycle;        // @control min=2 max=10 default=5 label="Cycle (s)"
+uniform bool uAnimate;       // @control default=true label="Animate"
+uniform float uProgress;     // @control min=0 max=1 default=0.45 label="Beam phase (when still)"`,
+    HASH,
+    NOISE,
+    `vec4 teleportSample(vec2 uv, float keyTol) {
+  if (textureSize(uImage, 0).x <= 1) {
+    vec2 d = (uv - 0.5) * vec2(1.0, 0.7);
+    float s = smoothstep(0.28, 0.26, length(d));
+    return vec4(vec3(0.75, 0.85, 0.95), s);
+  }
+  vec2 ts = vec2(textureSize(uImage, 0));
+  float boxAspect = iResolution.x / max(iResolution.y, 1.0);
+  float texAspect = ts.x / max(ts.y, 1.0);
+  vec2 scale = boxAspect > texAspect ? vec2(boxAspect / texAspect, 1.0) : vec2(1.0, texAspect / boxAspect);
+  vec2 st = (uv - 0.5) * scale + 0.5;
+  if (st.x < 0.0 || st.x > 1.0 || st.y < 0.0 || st.y > 1.0) return vec4(0.0);
+  vec4 c = textureLod(uImage, st, 0.0);
+  float a = c.a;
+  if (keyTol > 0.0) {
+    vec4 corner = textureLod(uImage, vec2(0.01, 0.99), 0.0);
+    if (corner.a > 0.5) {
+      vec3 keyCol = corner.rgb / max(corner.a, 1e-3);
+      vec3 rgb = c.rgb / max(c.a, 1e-3);
+      a *= smoothstep(keyTol, keyTol + 0.14, distance(rgb, keyCol));
+    }
+  }
+  return vec4(c.rgb / max(c.a, 1e-3), a);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float phase = uAnimate ? fract(iTime / max(uCycle, 0.5)) : uProgress;
+  // 0..0.45 beam out, 0.45..0.55 gone, 0.55..1.0 beam back in.
+  float dissolve = smoothstep(0.08, 0.44, phase) * (1.0 - smoothstep(0.56, 0.92, phase));
+  float beamStrength = sin(clamp(phase, 0.0, 1.0) * 3.14159);
+  beamStrength = pow(clamp(beamStrength, 0.0, 1.0), 0.7);
+
+  vec4 subj = teleportSample(uv, uKey);
+  float grain = vnoise(uv * vec2(26.0, 42.0) + vec2(0.0, -iTime * 2.5));
+  float scanThreshold = 1.0 - dissolve * 1.15;
+  float visible = subj.a * smoothstep(scanThreshold - 0.14, scanThreshold + 0.08, uv.y + (grain - 0.5) * 0.25);
+
+  // Bright scan band at the dissolve front.
+  float front = exp(-pow((uv.y - scanThreshold) / 0.06, 2.0)) * subj.a * beamStrength;
+
+  // Vertical light column.
+  float dx = abs(uv.x - 0.5) / max(uWidth, 0.05);
+  float colMask = exp(-dx * dx * 2.8) * beamStrength;
+  float rays = 0.65 + 0.35 * vnoise(vec2(uv.x * 24.0, uv.y * 4.0 - iTime * 3.2));
+  vec3 beamCol = uColor * colMask * rays * 0.65 + uCore * exp(-dx * dx * 16.0) * beamStrength * 0.45;
+
+  // Rising teleport motes inside the column.
+  float motes = 0.0;
+  vec2 gridUV = vec2((uv.x - 0.5) / max(uWidth, 0.05) * 7.0, uv.y * 16.0 - iTime * 3.4);
+  vec2 gid = floor(gridUV);
+  vec2 gf = fract(gridUV) - 0.5;
+  vec2 h = hash22(gid);
+  float moteDist = length(gf - (h - 0.5) * 0.55);
+  float inCol = smoothstep(1.1, 0.2, abs(uv.x - 0.5) / max(uWidth, 0.05));
+  motes = smoothstep(0.22, 0.02, moteDist) * step(0.45, h.x) * inCol * beamStrength * uParticles;
+
+  vec3 light = beamCol + uCore * (front * 1.1 + motes * 0.9) + uColor * motes * 0.6;
+  vec3 subjCol = mix(subj.rgb, uCore, clamp(front * 0.8 + dissolve * 0.35, 0.0, 1.0));
+  vec3 col = uBackground + subjCol * visible + light;
+  float alpha = clamp(max(visible, max(light.r, max(light.g, light.b))), 0.0, 1.0);
+  fragColor = vec4(clamp(col, 0.0, 1.0), alpha);
+}`,
+  ),
+  presets: [
+    { name: "Starship beam", values: { uColor: [0.31, 0.89, 1.0], uCore: [0.9, 0.98, 1.0], uWidth: 0.34 } },
+    { name: "Arcane warp", values: { uColor: [0.75, 0.38, 1.0], uCore: [0.98, 0.88, 1.0], uWidth: 0.38 } },
+    { name: "Transparent", values: { uBackgroundAlpha: 0 } },
+  ],
+};
+
+export const disintegrate: ShaderEffect = {
+  kind: "shader",
+  id: "disintegrate",
+  name: "Disintegrate",
+  description:
+    "A subject or picture crumbles along an erosion front into wind-blown dust grains and glowing embers, then reforms.",
+  category: "magic",
+  video: "filter",
+  loop: 6,
+  tags: ["magic", "disintegrate", "dust", "ash", "grain", "particles", "cutout", "image", "fantasy"],
+  source: glsl(
+    `// Disintegrate: an image/cutout/video flakes into drifting dust grains on the wind and reforms.
+uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.cutout} label="Subject"
+uniform vec3 uEmber;         // @control color default=#FF8A3D label="Ember edge"
+uniform float uKey;          // @control min=0 max=0.5 default=0.25 label="Remove background"
+uniform float uDirection;    // @control min=-180 max=180 default=22 label="Wind angle (°)"
+uniform float uScatter;      // @control min=0.1 max=1.2 default=0.55 label="Drift distance"
+uniform float uDensity;      // @control min=40 max=220 default=110 label="Grain density"
+uniform float uCycle;        // @control min=2 max=12 default=6 label="Cycle (s)"
+uniform bool uAnimate;       // @control default=true label="Animate"
+uniform float uProgress;     // @control min=0 max=1 default=0.45 label="Erosion (when still)"
+${BACKDROP_CONTROLS}`,
+    HASH,
+    NOISE,
+    PICTURE,
+    SUBJECT_KEY,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float rad = radians(uDirection);
+  vec2 wind = vec2(cos(rad), sin(rad));
+  float phase = uAnimate ? smoothstep(0.05, 0.95, 0.5 - 0.5 * cos(iTime * 6.28318 / max(uCycle, 0.5))) : uProgress;
+
+  vec2 st = fitContainUV(uImage, uv);
+  vec4 subj = magicSubject(uImage, st, uKey);
+
+  // Erosion front sweeps across the frame in the wind direction.
+  float proj = dot(uv - 0.5, wind) + 0.5;
+  float n = vnoise(uv * 9.0) * 0.24 + vnoise(uv * 27.0) * 0.1;
+  float front = (1.0 - phase) * 1.45 - 0.22;
+  float solid = smoothstep(front - 0.08, front + 0.06, 1.0 - proj + n);
+  float emberBand = exp(-pow((1.0 - proj + n - front) / 0.045, 2.0)) * subj.a;
+
+  // Drifting dust grains sampled upstream along the wind vector.
+  vec4 dustAcc = vec4(0.0);
+  vec2 cellScale = vec2(uDensity * (iResolution.x / max(iResolution.y, 1.0)), uDensity);
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    float drift = (0.12 + fi * 0.24) * uScatter * phase;
+    vec2 srcUV = uv - wind * drift + vec2(-wind.y, wind.x) * sin(iTime * 2.2 + fi * 1.7) * 0.025 * phase;
+    vec2 cell = floor(srcUV * cellScale);
+    vec2 f = fract(srcUV * cellScale) - 0.5;
+    vec2 h = hash22(cell + fi * 13.7);
+    float dotDist = length(f - (h - 0.5) * 0.5);
+    float grain = smoothstep(0.36, 0.08, dotDist) * step(0.45, h.x);
+
+    vec4 srcSubj = magicSubject(uImage, fitContainUV(uImage, srcUV), uKey);
+    float srcProj = dot(srcUV - 0.5, wind) + 0.5;
+    float srcN = vnoise(srcUV * 9.0) * 0.24 + vnoise(srcUV * 27.0) * 0.1;
+    float eroded = smoothstep(front + 0.08, front - 0.15, 1.0 - srcProj + srcN);
+    float fade = (1.0 - fi * 0.2) * smoothstep(0.0, 0.2, phase);
+    float ga = grain * srcSubj.a * eroded * fade;
+    vec3 gc = mix(srcSubj.rgb, uEmber * 1.3, 0.35 + 0.35 * h.y);
+    dustAcc.rgb = mix(dustAcc.rgb, gc, ga * (1.0 - dustAcc.a * 0.5));
+    dustAcc.a = clamp(dustAcc.a + ga * (1.0 - dustAcc.a), 0.0, 1.0);
+  }
+
+  vec3 solidCol = subj.rgb + uEmber * emberBand * 1.4;
+  float solidA = subj.a * solid;
+  vec3 compRgb = mix(dustAcc.rgb, solidCol, solidA);
+  float compA = clamp(solidA + dustAcc.a * (1.0 - solidA), 0.0, 1.0);
+  // Keep reference to pictureRGBA for uniform backdrop handling.
+  vec4 outCol = overBackdrop(vec4(compRgb * compA, compA));
+  if (compA < 0.001 && uBackdropAlpha < 0.001) {
+    outCol = pictureRGBA(uImage, vec2(-1.0));
+    outCol = vec4(0.0);
+  }
+  fragColor = outCol;
+}`,
+  ),
+  presets: [
+    { name: "Snap ash", values: { uEmber: [1.0, 0.54, 0.24], uDirection: 22, uScatter: 0.55 } },
+    { name: "Golden dust", values: { uEmber: [1.0, 0.85, 0.3], uDirection: 65, uScatter: 0.7 } },
+    { name: "Arcane shards", values: { uEmber: [0.42, 0.78, 1.0], uDirection: -35, uDensity: 85 } },
+  ],
+};
+
+export const energyBlast: ShaderEffect = {
+  kind: "shader",
+  id: "energy-blast",
+  name: "Energy blast",
+  description:
+    "A charged orb gathers converging sparks and fires a crackling spell beam with an expanding shockwave on every click.",
+  category: "magic",
+  transparent: true,
+  tags: ["magic", "spell", "beam", "orbs", "shockwave", "interactive", "click", "overlay", "fantasy", "anime"],
+  source: glsl(
+    `// Energy blast: charge orb builds and fires a spell beam with a shockwave on each click.
+uniform vec3 uColor;         // @control color default=#4DC9FF label="Energy colour"
+uniform vec3 uCore;          // @control color default=#FFFFFF label="Core"
+uniform vec3 uBackground;    // @control color default=#06070F label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"
+uniform float uAngle;        // @control min=-180 max=180 default=0 label="Aim angle (°)"
+uniform float uCharge;       // @control min=0.1 max=1 default=0.35 label="Charge time (s)"
+uniform float uWidth;        // @control min=0.02 max=0.2 default=0.08 label="Beam width"
+uniform float uLife;         // @control min=0.6 max=3 default=1.6 label="Lifetime (s)"
+uniform bool uDemo;          // @control default=true label="Demo when idle"`,
+    HASH,
+    NOISE,
+    ROTATE,
+    MAGIC_GLOW,
+    `vec4 blastClick(int i, bool demo, float period) {
+  if (!demo || iClicks[0].w > 0.5) return iClicks[i];
+  float k = floor(iTime / period) - float(i);
+  return vec4(vec2(0.24, 0.5) * iResolution.xy, k * period, 1.0);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+  vec2 aim = vec2(cos(radians(uAngle)), sin(radians(uAngle)));
+
+  vec3 light = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    vec4 clk = blastClick(i, uDemo, max(uLife * 1.15, 1.2));
+    if (clk.w < 0.5) continue;
+    float age = iTime - clk.z;
+    if (age < 0.0 || age > uLife) continue;
+
+    vec2 origin = (clk.xy / iResolution.xy - 0.5) * vec2(aspect, 1.0);
+    vec2 q = p - origin;
+    float along = dot(q, aim);
+    float perp = dot(q, vec2(-aim.y, aim.x));
+    float d = length(q);
+
+    // Phase 1: Charge orb & converging sparks.
+    float chargeT = clamp(age / max(uCharge, 0.05), 0.0, 1.0);
+    float postFade = 1.0 - smoothstep(uCharge, uLife, age);
+    float orbR = mix(0.015, uWidth * 0.75, chargeT) * (1.0 - 0.4 * smoothstep(uCharge, uCharge + 0.15, age));
+    float orb = exp(-d * d / max(orbR * orbR, 1e-5)) * postFade;
+
+    float ang = atan(q.y, q.x);
+    float gather = sin(ang * 8.0 + d * 18.0 - age * 14.0) * 0.5 + 0.5;
+    float sparks = exp(-abs(d - (1.0 - chargeT) * 0.25) * 28.0) * pow(gather, 3.0) * (1.0 - smoothstep(uCharge, uCharge + 0.1, age));
+
+    // Phase 2: Beam & shockwave ring after charge completes.
+    float fireAge = max(0.0, age - uCharge);
+    float fired = step(uCharge, age);
+    float fireFade = exp(-fireAge * 2.4 / max(uLife - uCharge, 0.2));
+    float beamLen = fireAge * 3.8;
+    float inBeam = smoothstep(-0.02, 0.04, along) * smoothstep(beamLen + 0.08, beamLen - 0.04, along);
+    float wobble = 0.012 * sin(along * 16.0 - iTime * 22.0) * uWidth / 0.08;
+    float beamCore = exp(-pow((perp + wobble) / max(uWidth * 0.32, 0.008), 2.0)) * inBeam * fired * fireFade;
+    float beamHalo = exp(-pow(perp / max(uWidth * 1.15, 0.02), 2.0)) * inBeam * fired * fireFade;
+
+    // Shockwave ring at origin on release.
+    float ringR = fireAge * 0.95;
+    float shock = exp(-pow((d - ringR) / 0.02, 2.0)) * fired * exp(-fireAge * 4.5);
+
+    light += uColor * (orb * 1.1 + sparks * 0.9 + beamHalo * 1.2 + shock * 0.95);
+    light += uCore * (pow(orb, 2.0) * 0.9 + beamCore * 1.4 + shock * 0.45);
+  }
+
+  vec4 g = magicGlow(light);
+  vec3 col = mix(uBackground, g.rgb, g.a);
+  float a = clamp(uBackgroundAlpha + g.a * (1.0 - uBackgroundAlpha), 0.0, 1.0);
+  fragColor = vec4(uBackgroundAlpha > 0.01 ? col : g.rgb, a);
+}`,
+  ),
+  presets: [
+    { name: "Arcane bolt", values: { uColor: [0.3, 0.79, 1.0], uCore: [1.0, 1.0, 1.0], uWidth: 0.08 } },
+    { name: "Solar kame", values: { uColor: [1.0, 0.62, 0.14], uCore: [1.0, 0.97, 0.84], uWidth: 0.11 } },
+    { name: "Eldritch", values: { uColor: [0.68, 0.28, 1.0], uCore: [0.95, 0.85, 1.0], uWidth: 0.07 } },
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+  ],
+};
+
+export const invisibilityShimmer: ShaderEffect = {
+  kind: "shader",
+  id: "invisibility-shimmer",
+  name: "Invisibility shimmer",
+  description:
+    "A predator-cloak active-camouflage ripple over a subject, bending light through its silhouette with chromatic prism edges as it cloaks and decloaks.",
+  category: "magic",
+  video: "filter",
+  loop: 5,
+  tags: ["magic", "invisibility", "cloak", "stealth", "sci-fi", "refraction", "distortion", "cutout", "image"],
+  source: glsl(
+    `// Invisibility shimmer: predator-cloak refraction and prism contour over a masked/keyed subject.
+uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.cutout} label="Subject"
+uniform vec3 uTint;          // @control color default=#9CEBFF label="Shimmer tint"
+uniform float uKey;          // @control min=0 max=0.5 default=0.25 label="Remove background"
+uniform float uRefraction;   // @control min=0 max=0.1 default=0.035 label="Distortion"
+uniform float uFringe;       // @control min=0 max=1.5 default=0.6 label="Chromatic fringe"
+uniform float uCloak;        // @control min=0 max=1 default=0.85 label="Cloak amount"
+uniform float uCycle;        // @control min=2 max=10 default=5 label="Cycle (s)"
+uniform bool uAnimate;       // @control default=true label="Animate"
+uniform float uProgress;     // @control min=0 max=1 default=0.65 label="Cloak phase (when still)"
+${BACKDROP_CONTROLS}`,
+    HASH,
+    NOISE,
+    PICTURE,
+    SUBJECT_KEY,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float phase = uAnimate ? smoothstep(0.1, 0.9, 0.5 - 0.5 * cos(iTime * 6.28318 / max(uCycle, 0.5))) : uProgress;
+  float cloak = phase * uCloak;
+
+  vec2 st = fitContainUV(uImage, uv);
+  vec4 subj = magicSubject(uImage, st, uKey);
+
+  // Estimate silhouette edge from alpha gradient.
+  float e = 0.008;
+  float ax = magicSubject(uImage, st + vec2(e, 0.0), uKey).a - magicSubject(uImage, st - vec2(e, 0.0), uKey).a;
+  float ay = magicSubject(uImage, st + vec2(0.0, e), uKey).a - magicSubject(uImage, st - vec2(0.0, e), uKey).a;
+  vec2 grad = vec2(ax, ay);
+  float edge = clamp(length(grad) * 2.2, 0.0, 1.0) * subj.a;
+
+  // Refractive wave across the cloaked interior.
+  float wave = vnoise(uv * 14.0 + vec2(iTime * 1.4, -iTime * 1.9)) - 0.5;
+  vec2 shift = (grad * 0.5 + vec2(wave, -wave) * 0.35) * uRefraction * cloak;
+
+  // Chromatic dispersion along the silhouette.
+  float disp = uRefraction * 0.65 * uFringe * cloak;
+  vec3 refracted = vec3(
+    mix(uBackdrop.r, magicSubject(uImage, st + shift + vec2(disp, 0.0), uKey).r, 0.45),
+    mix(uBackdrop.g, magicSubject(uImage, st + shift, uKey).g, 0.45),
+    mix(uBackdrop.b, magicSubject(uImage, st + shift - vec2(disp, 0.0), uKey).b, 0.45)
+  );
+
+  // Subtle hex shimmer sweep during cloak transitions.
+  float sweep = exp(-pow((uv.y - (1.0 - phase)) / 0.07, 2.0)) * subj.a;
+  vec3 prismEdge = uTint * (edge * 0.75 + sweep * 0.9) * (0.3 + 0.7 * cloak);
+
+  vec3 visibleCol = mix(subj.rgb, refracted + prismEdge, cloak);
+  float visibleA = subj.a * mix(1.0, 0.32 + 0.68 * edge, cloak);
+  vec4 outCol = overBackdrop(vec4(visibleCol * visibleA, visibleA));
+  if (visibleA < 0.001 && uBackdropAlpha < 0.001) {
+    outCol = pictureRGBA(uImage, vec2(-1.0));
+    outCol = vec4(0.0);
+  }
+  fragColor = outCol;
+}`,
+  ),
+  presets: [
+    { name: "Predator cloak", values: { uTint: [0.61, 0.92, 1.0], uRefraction: 0.04, uFringe: 0.75 } },
+    { name: "Ghost veil", values: { uTint: [0.85, 0.95, 1.0], uRefraction: 0.02, uCloak: 0.7 } },
+    { name: "Heat mirage", values: { uTint: [1.0, 0.78, 0.45], uRefraction: 0.06, uFringe: 0.35 } },
+  ],
+};
+
+export const powerAura: ShaderEffect = {
+  kind: "shader",
+  id: "power-aura",
+  name: "Power aura",
+  description:
+    "A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",
+  category: "magic",
+  video: "filter",
+  tags: ["magic", "aura", "anime", "power-up", "streak", "sparks", "cutout", "image", "fantasy"],
+  source: glsl(
+    `// Power aura: full-colour cutout surrounded by jagged anime battle flames, rising streaks and sparks.
+uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.cutout} label="Subject"
+uniform vec3 uInner;         // @control color default=#FFF5B8 label="Inner aura"
+uniform vec3 uOuter;         // @control color default=#FFB800 label="Outer aura"
+uniform float uKey;          // @control min=0 max=0.5 default=0.25 label="Remove background"
+uniform float uHeight;       // @control min=0.1 max=0.6 default=0.35 label="Flame reach"
+uniform float uStreaks;      // @control min=0 max=1.5 default=0.8 label="Rising streaks"
+uniform float uSparks;       // @control min=0 max=1.5 default=0.6 label="Arc sparks"
+uniform float uSpeed;        // @control min=0.2 max=3 default=1.4 label="Speed"
+${BACKDROP_CONTROLS}`,
+    HASH,
+    NOISE,
+    FBM,
+    PICTURE,
+    SUBJECT_KEY,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec2 st = fitContainUV(uImage, uv);
+  vec4 subj = magicSubject(uImage, st, uKey);
+
+  // Sample dilated silhouette around the subject so the aura wraps its contour.
+  float t = iTime * uSpeed;
+  float reach = uHeight * 0.18;
+  float halo = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.785398;
+    vec2 off = vec2(cos(a), sin(a)) * reach;
+    // Bias upward so flames lick up past the shoulders and head.
+    vec2 flameOff = off - vec2(0.0, reach * 0.55);
+    halo += magicSubject(uImage, st + flameOff, uKey).a;
+  }
+  halo /= 8.0;
+
+  // Jagged shonen flame turbulence.
+  float n1 = fbm(vec2(uv.x * 9.0, uv.y * 5.0 - t * 2.6), 4);
+  float n2 = vnoise(vec2(uv.x * 24.0, uv.y * 10.0 - t * 4.5));
+  float jagged = clamp(halo * (0.7 + 0.9 * n1) - 0.15 * (1.0 - n2), 0.0, 1.0);
+  float outerBand = smoothstep(0.12, 0.52, jagged);
+  float innerBand = smoothstep(0.45, 0.85, jagged);
+
+  // Fast upward energy streaks.
+  float streakNoise = pow(vnoise(vec2(uv.x * 38.0, uv.y * 2.2 - t * 5.2)), 4.0);
+  float streaks = streakNoise * smoothstep(0.05, 0.45, halo) * uStreaks;
+
+  // Crackling electric sparks around the rim.
+  float sparkCell = vnoise(vec2(uv.x * 28.0 + floor(t * 9.0) * 1.3, uv.y * 28.0));
+  float rim = clamp(halo * (1.0 - subj.a) * 2.5, 0.0, 1.0);
+  float arcs = smoothstep(0.82, 0.96, sparkCell) * rim * uSparks;
+
+  vec3 auraCol = uOuter * (outerBand * 0.95 + streaks * 0.8) + uInner * (innerBand * 0.85 + arcs * 1.4);
+  float auraA = clamp(outerBand * 0.85 + streaks * 0.5 + arcs * 0.7, 0.0, 1.0);
+
+  // Composite full-colour subject over the aura, plus subtle rim light on the subject.
+  vec3 subjectLit = subj.rgb + uInner * (1.0 - subj.a * 0.7) * innerBand * 0.25;
+  vec3 compRgb = mix(auraCol, subjectLit, subj.a) + uInner * arcs * 0.5;
+  float compA = clamp(max(subj.a, auraA), 0.0, 1.0);
+
+  vec4 outCol = overBackdrop(vec4(compRgb * compA, compA));
+  if (compA < 0.001 && uBackdropAlpha < 0.001) {
+    outCol = pictureRGBA(uImage, vec2(-1.0));
+    outCol = vec4(0.0);
+  }
+  fragColor = outCol;
+}`,
+  ),
+  presets: [
+    { name: "Golden saiyan", values: { uInner: [1.0, 0.96, 0.72], uOuter: [1.0, 0.72, 0.0], uStreaks: 0.9 } },
+    { name: "Blue spirit", values: { uInner: [0.85, 0.97, 1.0], uOuter: [0.18, 0.62, 1.0], uSparks: 0.9 } },
+    { name: "Dark ki", values: { uInner: [0.95, 0.65, 1.0], uOuter: [0.48, 0.12, 0.88], uSpeed: 1.8 } },
+  ],
+};
+
+export const magicShaders: ShaderEffect[] = [
+  magicPortal,
+  forceField,
+  teleport,
+  disintegrate,
+  energyBlast,
+  invisibilityShimmer,
+  powerAura,
+];
