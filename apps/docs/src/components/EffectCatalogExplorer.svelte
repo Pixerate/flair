@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { EFFECT_CATEGORY_GROUPS, EFFECT_META, effectTags, findEffectMeta, normaliseTag, type EffectCategory, type EffectMeta } from "@pixerate/flair/catalog/lazy";
   import recentEffects from "../data/recent-effects.generated.json";
   import EffectPreviewCard from "./EffectPreviewCard.svelte";
@@ -82,7 +82,7 @@
     tags = [tag];
     kind = "all";
     pickGroup("All");
-    document.getElementById("effects")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("effects")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
 
   /** The list's own hash: `#effects?tag=glass,hover`, so a tag search can be shared. */
@@ -135,9 +135,8 @@
     const effectId = location.hash.match(/^#effect\/([a-z0-9-]+)/)?.[1];
     const found = effectId && EFFECT_META.find((e) => e.id === effectId);
     if (found) {
+      // The dialog opens over the page where it is: scrolling the page behind it would only move what it hides.
       selected = found;
-      await tick();
-      document.getElementById("effects")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
@@ -165,7 +164,7 @@
   });
 
   const chip = (on: boolean) =>
-    `shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] transition ${
+    `pressable shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] ${
       on ? "border-transparent bg-[var(--flair-ink)] text-[var(--flair-page)]" : "border-[var(--flair-line)] text-muted hover:border-[var(--flair-line-strong)] hover:text-ink"
     }`;
 </script>
@@ -198,7 +197,7 @@
         <button
           on:click={() => (kind = value)}
           aria-pressed={kind === value}
-          class="rounded-[10px] px-3 py-1.5 text-xs transition {kind === value ? 'bg-[var(--flair-glass-hover)] text-ink shadow-sm' : 'text-muted hover:text-ink'}"
+          class="pressable rounded-[10px] px-3 py-1.5 text-xs {kind === value ? 'bg-[var(--flair-glass-hover)] text-ink shadow-sm' : 'text-muted hover:text-ink'}"
         >
           {label}
         </button>
@@ -249,13 +248,13 @@
       {#each shown as effect (effect.id)}
         <button
           id={`explorer-${effect.id}`}
-          class="group text-left"
+          class="pressable-card group text-left"
           title={effect.description}
           on:click={() => open(effect)}
-          on:pointerenter={() => (hoveredId = effect.id)}
-          on:pointerleave={() => (hoveredId = null)}
+          on:pointerenter={(e) => { if (e.pointerType !== "touch") hoveredId = effect.id; }}
+          on:pointerleave={(e) => { if (e.pointerType !== "touch") hoveredId = null; }}
         >
-          <div class="relative aspect-video overflow-hidden rounded-2xl ring-1 ring-[var(--flair-line)] transition duration-300 group-hover:-translate-y-0.5 group-hover:shadow-xl group-hover:shadow-black/20 group-hover:ring-[var(--flair-line-strong)] group-focus-visible:ring-2 group-focus-visible:ring-violet-400">
+          <div class="explorer-card relative aspect-video overflow-hidden rounded-2xl border border-[var(--flair-line)] group-focus-visible:ring-2 group-focus-visible:ring-violet-400">
             <EffectPreviewCard effectMeta={effect} hovered={hoveredId === effect.id} />
             {#if isNew.has(effect.id)}
               <span class="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0c0c14] shadow-sm backdrop-blur-md">New</span>
@@ -275,7 +274,7 @@
   <div bind:this={sentinel} aria-hidden="true" class="h-px"></div>
   {#if limit < results.length}
     <div class="mt-10 text-center">
-      <button class="glass rounded-full px-5 py-2 text-sm text-muted hover:text-ink" on:click={() => (limit += PAGE * 2)}>
+      <button class="pressable glass rounded-full px-5 py-2 text-sm text-muted hover:text-ink" on:click={() => (limit += PAGE * 2)}>
         Show more <span class="opacity-50">· {results.length - limit} left</span>
       </button>
     </div>

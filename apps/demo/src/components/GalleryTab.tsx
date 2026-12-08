@@ -49,24 +49,47 @@ function CameraThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { 
   const [failed, setFailed] = useState(false);
   const hoveredRef = useRef(hovered);
   hoveredRef.current = hovered;
+  const sync = useRef<() => void>(() => {});
   useEffect(() => {
     const values = effectDefaults(effect);
     const at = (ms: number) => ({ uImage: SAMPLE_IMAGES.landscape, ...cameraPreviewValues(effect, values, ms, 16 / 9) });
     const handle = sharedThumbnailPool().register(canvas.current!, CAMERA_PREVIEW_SOURCE, at(0), (ok) => setFailed(!ok));
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
     const start = performance.now();
+    let visible = false;
     let raf = 0;
     const step = (now: number) => {
-      raf = requestAnimationFrame(step);
-      // With reduced motion, only a hovered card plays.
-      if (prefersReducedMotion() && !hoveredRef.current) return;
       handle.update(CAMERA_PREVIEW_SOURCE, at(now - start));
+      raf = requestAnimationFrame(step);
     };
-    raf = requestAnimationFrame(step);
+    // Frames are asked for only near the viewport and, with reduced motion, only while hovered.
+    sync.current = () => {
+      const run = visible && (!media.matches || hoveredRef.current);
+      if (run && !raf) raf = requestAnimationFrame(step);
+      else if (!run && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        sync.current();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(canvas.current!);
+    const onChange = () => sync.current();
+    media.addEventListener("change", onChange);
     return () => {
+      sync.current = () => {};
       cancelAnimationFrame(raf);
+      media.removeEventListener("change", onChange);
+      observer.disconnect();
       handle.dispose();
     };
   }, [effect]);
+  useEffect(() => sync.current(), [hovered]);
   return (
     <>
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
@@ -109,6 +132,9 @@ function TreatmentThumb({ effect, hovered }: { effect: Extract<EffectDefinition,
 
 const prefersReducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** A strong ease-out: quick to answer, gentle to land. */
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+
 /**
  * A pointer drawn over an interactive thumbnail while it plays its own demo:
  * it glides in to hover, presses down to press, and pings to click.
@@ -118,7 +144,7 @@ function DemoCursor({ cursor, ring }: { cursor: React.RefObject<HTMLDivElement |
     <div
       ref={cursor}
       aria-hidden
-      className="pointer-events-none absolute left-1/2 top-1/2 opacity-0 transition-[opacity,transform] duration-300 ease-out"
+      className="pointer-events-none absolute left-1/2 top-1/2 opacity-0 transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)]"
       style={{ transform: "translate(28px, 28px)" }}
     >
       <span ref={ring} className="absolute -left-3 -top-3 h-6 w-6 rounded-full border-2 border-violet-500 opacity-0" />
@@ -137,43 +163,88 @@ function VectorThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { 
   const hoveredRef = useRef(hovered);
   /** When the demo starts over (after a real hover, say). */
   const restartAt = useRef(0);
+  /** Lets the demo cursor up after a click; cleared when a real hover takes over. */
+  const releaseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Plays or pauses a still picture with the hover, when motion is reduced. */
+  const stillHover = useRef<((on: boolean) => void) | undefined>(undefined);
   const trigger = effect.trigger;
   useEffect(() => {
     const motion = renderVectorEffect(effect, effectDefaults(effect));
+    // With reduced motion, one that plays by itself rests where it ends and plays only while hovered.
+    const still = !trigger && prefersReducedMotion();
     // Clicking a card opens it, so the player listens to nothing: the card's hover and the demo below drive it.
     // Cards scrolled out of view stop drawing: a gallery of always-playing pictures swamps scrolling.
-    const p = new SvgPlayer(host.current!, motion, { hold: effect.hold, trigger, triggerTarget: document.createElement("div"), pauseWhenHidden: true });
+    const p = new SvgPlayer(host.current!, motion, {
+      hold: effect.hold,
+      trigger,
+      triggerTarget: document.createElement("div"),
+      pauseWhenHidden: true,
+      autoplay: !still,
+    });
     player.current = p;
+    if (still) {
+      if (hoveredRef.current) p.play();
+      else p.settle();
+      stillHover.current = (on) => (on ? p.play() : p.pause());
+      return () => {
+        stillHover.current = undefined;
+        p.dispose();
+      };
+    }
     if (!trigger || prefersReducedMotion()) return () => p.dispose();
+
+    let visible = false;
+    let onVisible = () => {};
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        onVisible();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(host.current!);
+
     if (trigger === "scroll") {
-      // A scroll effect's demo: as if the page scrolled it down and back up, every 5 s.
+      // A scroll effect's demo: as if the page scrolled it down and back up, every 5 s, while near the viewport.
       let raf = 0;
       const start = performance.now();
       const step = (now: number) => {
-        raf = requestAnimationFrame(step);
         const u = ((now - start) / 5000) % 1;
         p.setProgress(0.5 - 0.5 * Math.cos(u * 2 * Math.PI));
+        raf = requestAnimationFrame(step);
       };
-      raf = requestAnimationFrame(step);
+      onVisible = () => {
+        if (visible && !raf) raf = requestAnimationFrame(step);
+        else if (!visible && raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      };
       return () => {
         cancelAnimationFrame(raf);
+        observer.disconnect();
         p.dispose();
       };
     }
 
-    let visible = false;
-    const observer = new IntersectionObserver(([entry]) => (visible = Boolean(entry?.isIntersecting)));
-    observer.observe(host.current!);
-
     // While nobody hovers the card, it acts out its own interaction, the way interactive shaders play an idle demo:
     // the cursor glides in, hovers / holds / clicks, waits for the picture to play out, then lets go and leaves.
-    const showCursor = (state: "out" | "in" | "down") => {
+    // Gliding in or out takes 240 ms; pressing down and letting go, 120 ms.
+    const showCursor = (state: "out" | "in" | "down", release = false) => {
       const el = cursor.current;
       if (!el) return;
+      el.style.transitionDuration = release || state === "down" ? "120ms" : "240ms";
       el.style.opacity = state === "out" ? "0" : "1";
-      el.style.transform = state === "out" ? "translate(28px, 28px)" : state === "down" ? "translate(0, 0) scale(0.85)" : "translate(0, 0)";
+      el.style.transform = state === "out" ? "translate(28px, 28px)" : state === "down" ? "translate(0, 0) scale(0.92)" : "translate(0, 0)";
     };
-    const ping = () => ring.current?.animate([{ transform: "scale(0.3)", opacity: 0.9 }, { transform: "scale(1.6)", opacity: 0 }], { duration: 450, easing: "ease-out" });
+    const ping = () =>
+      ring.current?.animate(
+        [
+          { transform: "scale(0.85)", opacity: 0.85 },
+          { transform: "scale(1.5)", opacity: 0 },
+        ],
+        { duration: 280, easing: EASE_OUT },
+      );
     let phase = 0;
     let waitUntil = performance.now() + 600;
     const timer = setInterval(() => {
@@ -190,7 +261,11 @@ function VectorThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { 
         if (phase === 0) showCursor("in");
         else {
           showCursor("down");
-          setTimeout(() => showCursor("in"), 120);
+          clearTimeout(releaseTimer.current);
+          releaseTimer.current = setTimeout(() => {
+            releaseTimer.current = undefined;
+            if (!hoveredRef.current) showCursor("in", true);
+          }, 120);
           ping();
           p.advance();
         }
@@ -210,7 +285,7 @@ function VectorThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { 
           waitUntil = now + 900;
           break;
         case 2:
-          showCursor(trigger === "press" ? "in" : "out");
+          showCursor(trigger === "press" ? "in" : "out", trigger === "press");
           p.setActive(false);
           waitUntil = now + 300;
           break;
@@ -223,16 +298,25 @@ function VectorThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { 
     }, 100);
     return () => {
       clearInterval(timer);
+      clearTimeout(releaseTimer.current);
+      releaseTimer.current = undefined;
       observer.disconnect();
       p.dispose();
     };
   }, [effect, trigger]);
   useEffect(() => {
     hoveredRef.current = hovered;
-    // A real hover takes over from the demo: the demo cursor steps aside for the real one.
-    if (hovered && cursor.current) cursor.current.style.opacity = "0";
-    else restartAt.current = performance.now() + 1200;
+    // A real hover takes over from the demo: the demo cursor steps briskly aside for the real one.
+    if (hovered) {
+      clearTimeout(releaseTimer.current);
+      releaseTimer.current = undefined;
+      if (cursor.current) {
+        cursor.current.style.transitionDuration = "100ms";
+        cursor.current.style.opacity = "0";
+      }
+    } else restartAt.current = performance.now() + 1200;
     if (trigger === "hover" || trigger === "press") player.current?.setActive(hovered);
+    stillHover.current?.(hovered);
   }, [trigger, hovered]);
   return (
     <>
@@ -249,9 +333,14 @@ function EffectCard({ effect, onOpen }: { effect: EffectDefinition; onOpen: () =
   return (
     <button
       onClick={onOpen}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      className="group text-left rounded-xl border border-slate-800 bg-slate-900 overflow-hidden hover:border-violet-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 transition"
+      // A touch has no hover: a tap opens the card rather than starting its hover-only demo.
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") setHovered(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "touch") setHovered(false);
+      }}
+      className="card-press group text-left rounded-xl border border-slate-800 bg-slate-900 overflow-hidden hover:border-violet-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
     >
       <div className={`relative aspect-video ${effect.kind === "text-treatment" ? "bg-white" : effect.kind === "vector" && !showsOverPicture(effect) ? "bg-slate-100" : "bg-black"}`}>
         {showsOverPicture(effect) && <img src={SAMPLE_IMAGES.city} alt="" className="absolute inset-0 h-full w-full object-cover" />}
@@ -290,7 +379,7 @@ export function GalleryTab({ onOpen }: { onOpen: (id: string) => void }) {
   const categories = EFFECT_CATEGORY_GROUPS.find((g) => g.name === group)?.categories ?? [];
   const count = (query: { group?: string; category?: EffectCategory }) => findEffects({ text, ...query }).length;
   const chip = (on: boolean) =>
-    `rounded-full px-3 py-1 text-sm border transition ${on ? "border-violet-500 bg-violet-500/15 text-violet-100" : "border-slate-700 text-slate-400 hover:text-slate-100"}`;
+    `btn-press rounded-full px-3 py-1 text-sm border ${on ? "border-violet-500 bg-violet-500/15 text-violet-100" : "border-slate-700 text-slate-400 hover:text-slate-100"}`;
 
   return (
     <div className="space-y-5">

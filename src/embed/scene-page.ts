@@ -48,7 +48,7 @@ async function main() {
     drawing = false;
     const shot = shotIndexAt(plan, time);
     badge.textContent = `Shot ${shot + 1} / ${plan.shots.length}`;
-    progress.style.width = `${(time / end) * 100}%`;
+    progress.style.transform = `scaleX(${Math.min(1, Math.max(0, time / end))})`;
   };
 
   const tick = async () => {

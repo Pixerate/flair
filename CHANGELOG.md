@@ -1,5 +1,37 @@
 # @pixerate/flair
 
+## 0.148.0
+
+### Minor Changes
+
+- d5f433b: The Swift package can play vector effects. A new library, `FlairVectorEffects`, has `FlairVectorEffectView(FlairVectorEffect("item-unlock"))` for SwiftUI and `FlairVectorEngine` for drawing frames yourself. It runs Flair's own vector engine in JavaScriptCore and draws each frame with the Pixerate editors' Swift vector renderer, so 167 of the 203 vector effects that play on their own work now; those that need filters or luminance masks are refused until the editor's renderer draws them.
+
+  `item-unlock` takes a picture of your own: set its new `picture` control to a `data:image/` URL and it springs out of the tile in place of the icon.
+
+## 0.147.1
+
+### Patch Changes
+
+- 5032da5: Swift: `FlairEffectView` now shows transparent effects correctly over light backgrounds. Shaders write straight alpha, but a layer reads its drawable as premultiplied, so glows such as `pulsing-halo`, `level-up-aura` and `loot-beam` burned out to solid white over anything pale. The view now premultiplies what it draws, as the web renderer does. `FlairRenderer.render(anyEffect:)` and `renderBytes(anyEffect:)` take `premultiplied:` for the same purpose. An opaque effect floated with `uBackgroundAlpha` below 1, such as `aura`, now counts as transparent, so the view no longer shows it as an opaque box.
+
+## 0.147.0
+
+### Minor Changes
+
+- 88fdbbc: A new `game` category (browsed under Interface) of fifteen effects for video game progression moments. Eleven animated SVGs: `xp-bar` (also a `progress` UI component, with a level-up rollover), `level-up-banner`, `rank-up-badge`, `achievement-unlocked`, `item-unlock`, `loot-chest`, `reward-card`, `combo-counter`, `streak-flame`, `stage-stars` and `quest-complete`. Each plays from its "before" and rests on its "after", with its numbers and words as controls. Four transparent shader overlays: `level-up-aura`, `coin-shower`, `loot-beam` and `xp-orbs`, also in the Swift package. The loot effects share one `rarity` scale (0 common to 3 legendary); `GAME_RARITIES` and `GAME_RANKS` are exported from `@pixerate/flair/catalog`.
+
+## 0.146.2
+
+### Patch Changes
+
+- d93de6a: The SVG sanitiser (`parseSvg`, `svgFrameMarkup` and the standalone scene page) now drops SMIL `<animate>`, `<set>`, `<animateTransform>` and `<animateMotion>` elements that target `href`, `xlink:href`, `src` or an `on*` handler, which could otherwise rewrite a safe link to a `javascript:` URL while the picture plays. Harmless SMIL animations are kept.
+
+## 0.146.1
+
+### Patch Changes
+
+- a0b9bd0: The standalone scene page (`standaloneSceneHtml`, `flair scene html`) moves its timeline progress with a `scaleX` transform instead of resizing it every frame, gives its buttons a small press scale (none under `prefers-reduced-motion`), and keeps their hover style to pointers that hover, so a tap does not leave it stuck on a touch screen.
+
 ## 0.146.0
 
 ### Minor Changes
