@@ -756,22 +756,23 @@ function outlinePoints(spec: NonNullable<TreatmentLayer["outline"]>, lines: read
   return pts;
 }
 
-/** Deterministic scrambled text for `ghostStyle: "scramble"`. */
+/** Deterministic scrambled text for `ghostStyle: "scramble"`, by code point (as Swift's, so both draw the same glyphs and no surrogate is split). */
 function scrambleText(text: string, p: number, count: number, rate: number): string {
-  const nChars = Math.min(text.length, Math.max(1, Math.round(count)));
+  const chars = Array.from(text);
+  const nChars = Math.min(chars.length, Math.max(1, Math.round(count)));
   const tick = Math.floor(p * Math.max(1, rate));
-  const keep = text.slice(0, text.length - nChars);
-  let tail = "";
-  for (let i = text.length - nChars; i < text.length; i++) {
-    const ch = text[i]!;
-    if (/\s/.test(ch)) {
-      tail += ch;
+  const keepCount = chars.length - nChars;
+  let out = chars.slice(0, keepCount).join("");
+  for (let i = keepCount; i < chars.length; i++) {
+    const ch = chars[i]!;
+    if (/^\s$/u.test(ch)) {
+      out += ch;
     } else {
       const idx = Math.floor(treatmentHash(tick * 97 + i * 13) * SCRAMBLE_GLYPHS.length);
-      tail += SCRAMBLE_GLYPHS[idx] ?? "#";
+      out += SCRAMBLE_GLYPHS[idx] ?? "#";
     }
   }
-  return keep + tail;
+  return out;
 }
 
 /**
@@ -1042,8 +1043,19 @@ function planLayers(
         [container.x + container.width, container.y + container.height],
         [container.x, container.y + container.height],
       ];
-      const holes = lines.map((l) => {
-        const bx = lineBox(l, layer);
+      // Even-odd fills an overlap of two holes again, so where padded line boxes overlap, they meet halfway.
+      const boxes = lines.map((l) => lineBox(l, layer));
+      for (let i = 0; i + 1 < boxes.length; i++) {
+        const a = boxes[i]!;
+        const b = boxes[i + 1]!;
+        const bottom = a.y + a.height;
+        if (b.y < bottom && b.y >= a.y && a.x < b.x + b.width && b.x < a.x + a.width) {
+          const mid = (bottom + b.y) / 2;
+          boxes[i] = { ...a, height: mid - a.y };
+          boxes[i + 1] = { ...b, y: mid, height: b.y + b.height - mid };
+        }
+      }
+      const holes = boxes.map((bx) => {
         return {
           points: [
             [bx.x, bx.y],
@@ -1227,6 +1239,24 @@ export function textTreatmentDuration(
 const track = (keys: readonly (readonly [number, number | string])[], e?: TreatmentEase): TreatmentTrack => ({ keys, ...(e !== undefined && { ease: e }) });
 
 /** Fades out over the last part of a stage. */
+/** Layer types that draw light marks in the agent's colour: on a dark page they screen over the text's background. */
+const DARK_SCREENED = new Set<TreatmentLayer["type"]>(["fill", "band", "ribbon", "halo", "dots"]);
+
+/**
+ * A treatment's stages with a `darkTheme` variant of each of its marks: on a dark page
+ * (`darkTheme: true`) light marks screen instead of laying flat colour, and a dim darkens
+ * with black. Layers that already choose a blend or have an `if`/`unless` are left as they are.
+ */
+function withDarkTheme(stages: TextTreatmentEffect["stages"]): TextTreatmentEffect["stages"] {
+  const theme = (layer: TreatmentLayer): TreatmentLayer[] => {
+    if (layer.if !== undefined || layer.unless !== undefined || layer.blend !== undefined) return [layer];
+    const dark: Partial<TreatmentLayer> | undefined = layer.type === "dim" ? { color: "#000000" } : DARK_SCREENED.has(layer.type) ? { blend: "screen" } : undefined;
+    if (!dark) return [layer];
+    return [{ ...layer, unless: "{{darkTheme}}" }, { ...layer, ...dark, if: "{{darkTheme}}" }];
+  };
+  return Object.fromEntries(Object.entries(stages).map(([name, stage]) => [name, { ...stage, layers: stage.layers.flatMap(theme) }])) as unknown as TextTreatmentEffect["stages"];
+}
+
 const holdThenFade = (from = 0.6) => track([[0, 1], [from, 1], [1, 0]], "ease-in");
 
 /** A caret that blinks: on, then off for the second half of each pass. */
@@ -1759,7 +1789,7 @@ export const scribbleFix: TextTreatmentEffect = {
     numberControl("strokeWidth", 0.14, 0.05, 0.35, "Stroke width", 0.01),
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: caretStage(),
     thinking: thinkingStage(),
     checking: {
@@ -1788,7 +1818,7 @@ export const scribbleFix: TextTreatmentEffect = {
         { type: "ribbon", anchor: "range", points: HAND_UNDERLINE, width: "{{strokeWidth}}", taper: 0.4, endTaper: 0.15, alpha: 0.9, reveal: track([[0, 0], [0.35, 1]], "ease-out"), opacity: holdThenFade(0.55) },
       ],
     },
-  },
+  }),
   presets: [
     { name: "Ink red", values: { color: [239 / 255, 68 / 255, 68 / 255] } },
     { name: "Pencil", values: { color: [100 / 255, 116 / 255, 139 / 255], passes: 8 } },
@@ -1813,7 +1843,7 @@ export const handCircle: TextTreatmentEffect = {
     { name: "bracket", type: "bool", default: false, label: "Margin bracket" },
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: caretStage(),
     thinking: thinkingStage(),
     checking: {
@@ -1837,7 +1867,7 @@ export const handCircle: TextTreatmentEffect = {
       duration: "{{landMs}}",
       layers: [{ type: "fill", alpha: 0.16, radius: 3, opacity: holdThenFade() }],
     },
-  },
+  }),
   presets: [
     { name: "Amber marker", values: { color: [245 / 255, 158 / 255, 11 / 255] } },
     { name: "Bracket", values: { bracket: true, color: [14 / 255, 165 / 255, 233 / 255] } },
@@ -1862,7 +1892,7 @@ export const beamOutline: TextTreatmentEffect = {
     numberControl("glow", 0.22, 0, 0.6, "Glow", 0.02),
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: caretStage({ glow: 4 }),
     thinking: thinkingStage({ glow: 4 }),
     checking: {
@@ -1897,7 +1927,7 @@ export const beamOutline: TextTreatmentEffect = {
       duration: "{{landMs}}",
       layers: [{ type: "fill", padX: 3, padY: 1, radius: 4, alpha: 0.16, opacity: holdThenFade() }],
     },
-  },
+  }),
   presets: [
     { name: "Sky beam", values: { color: [56 / 255, 189 / 255, 248 / 255] } },
     { name: "Violet", values: { color: [168 / 255, 85 / 255, 247 / 255] } },
@@ -1922,7 +1952,7 @@ export const thinkingDots: TextTreatmentEffect = {
     { name: "pingHalo", type: "bool", default: true, label: "Ping halo" },
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: caretStage(),
     thinking: {
       duration: 900,
@@ -1952,7 +1982,7 @@ export const thinkingDots: TextTreatmentEffect = {
       duration: "{{landMs}}",
       layers: [{ type: "fill", alpha: 0.16, radius: 3, opacity: holdThenFade() }],
     },
-  },
+  }),
   presets: [
     { name: "Indigo", values: { color: [99 / 255, 102 / 255, 241 / 255] } },
     { name: "Minimal dots", values: { pingHalo: false } },
@@ -1978,7 +2008,7 @@ export const scrambleType: TextTreatmentEffect = {
     numberControl("scrambleCount", 3, 1, 8, "Scramble letters", 1),
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: caretStage(),
     thinking: thinkingStage(),
     checking: {
@@ -2006,7 +2036,7 @@ export const scrambleType: TextTreatmentEffect = {
       duration: "{{landMs}}",
       layers: [{ type: "fill", alpha: 0.18, radius: 2, opacity: holdThenFade() }],
     },
-  },
+  }),
   presets: [
     { name: "Scramble", values: { glitch: false, color: [16 / 255, 185 / 255, 129 / 255] } },
     { name: "Glitch", values: { glitch: true, color: [6 / 255, 182 / 255, 212 / 255] } },
@@ -2030,7 +2060,7 @@ export const karaokeWipe: TextTreatmentEffect = {
     numberControl("wordStagger", 120, 0, 400, "Word stagger (ms)", 10),
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: caretStage(),
     thinking: thinkingStage(),
     checking: {
@@ -2054,7 +2084,7 @@ export const karaokeWipe: TextTreatmentEffect = {
       reduced: { at: 0.5, fade: "out" },
       layers: [{ type: "fill", padX: 2, radius: 3, alpha: 0.24, reveal: track([[0, 0], [0.35, 1]], "ease-out"), opacity: holdThenFade(0.55) }],
     },
-  },
+  }),
   presets: [
     { name: "Pink", values: { color: [236 / 255, 72 / 255, 153 / 255] } },
     { name: "Gold", values: { color: [234 / 255, 179 / 255, 8 / 255] } },
@@ -2079,7 +2109,7 @@ export const focusDim: TextTreatmentEffect = {
     numberControl("feather", 6, 0, 16, "Edge feather (px)", 1),
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: caretStage(),
     thinking: thinkingStage(),
     checking: {
@@ -2103,7 +2133,7 @@ export const focusDim: TextTreatmentEffect = {
       duration: "{{landMs}}",
       layers: [{ type: "fill", alpha: 0.16, radius: 3, opacity: holdThenFade() }],
     },
-  },
+  }),
   presets: [
     { name: "Soft focus", values: { dimAlpha: 0.28, feather: 6 } },
     { name: "Deep spotlight", values: { dimAlpha: 0.48, feather: 10 } },
@@ -2128,7 +2158,7 @@ export const caretGlow: TextTreatmentEffect = {
     numberControl("haloAlpha", 0.45, 0.1, 0.9, "Halo opacity", 0.02),
     { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
   ],
-  stages: {
+  stages: withDarkTheme({
     caret: {
       duration: 1600,
       loop: true,
@@ -2171,7 +2201,7 @@ export const caretGlow: TextTreatmentEffect = {
       duration: "{{landMs}}",
       layers: [{ type: "fill", alpha: 0.16, radius: 3, opacity: holdThenFade() }],
     },
-  },
+  }),
   presets: [
     { name: "Violet", values: { color: [139 / 255, 92 / 255, 246 / 255] } },
     { name: "Warm amber", values: { color: [245 / 255, 158 / 255, 11 / 255] } },

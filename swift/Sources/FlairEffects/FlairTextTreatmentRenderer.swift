@@ -2,8 +2,8 @@ import CoreGraphics
 import CoreText
 import Foundation
 import QuartzCore
-#if os(macOS)
 import CoreImage
+#if os(macOS)
 #endif
 
 /// Draws text treatment plans (`FlairTextTreatments.plan`) with Core Animation layers: plain layers
@@ -27,6 +27,8 @@ public final class FlairTextTreatmentRenderer {
     public let behindLayer = CALayer()
     /// The layers over the text.
     public let aboveLayer = CALayer()
+    /// Core Image, for feathering paths where layers have no filters (off macOS).
+    lazy var ciContext = CIContext()
     /// The screen's scale, for text layers (default 2).
     public var contentsScale: CGFloat = 2
 
@@ -115,7 +117,20 @@ public final class FlairTextTreatmentRenderer {
                 shape.fillRule = .evenOdd
                 shape.fillColor = layer.color.cgColor
                 shape.actions = Self.noActions
+                #if os(macOS)
                 out = shape
+                #else
+                // Layer filters are macOS-only: elsewhere a feathered path is drawn blurred into an image.
+                if let blur = layer.blur, blur > 0, let feathered = Self.featheredPath(path, evenOdd: true, color: layer.color, blur: blur, scale: contentsScale, context: ciContext) {
+                    let image = CALayer()
+                    image.frame = feathered.frame
+                    image.contents = feathered.image
+                    image.contentsScale = contentsScale
+                    out = image
+                } else {
+                    out = shape
+                }
+                #endif
             } else {
                 // One container, so the overlapping pieces composite before its opacity, glow and blend apply.
                 let group = CALayer()
@@ -186,6 +201,31 @@ public final class FlairTextTreatmentRenderer {
         }
         #endif
         return out
+    }
+
+    /// `path` filled in `color` and blurred by `blur` px, as an image (row 0 at the top, y down) and the
+    /// frame it covers: how platforms without layer filters draw a feathered path.
+    public static func featheredPath(_ path: CGPath, evenOdd: Bool, color: FlairRGBA, blur: Double, scale: CGFloat, context: CIContext = CIContext()) -> (image: CGImage, frame: CGRect)? {
+        let box = path.boundingBoxOfPath
+        guard !box.isNull, box.width > 0, box.height > 0, blur > 0 else { return nil }
+        let frame = box.insetBy(dx: -3 * blur, dy: -3 * blur).integral
+        let width = Int((frame.width * scale).rounded(.up)), height = Int((frame.height * scale).rounded(.up))
+        guard width > 0, height > 0, width * height <= 16_000_000,
+              let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        // Flip so the path's y-down points land top-down in the image.
+        ctx.translateBy(x: 0, y: CGFloat(height))
+        ctx.scaleBy(x: scale, y: -scale)
+        ctx.translateBy(x: -frame.minX, y: -frame.minY)
+        ctx.addPath(path)
+        ctx.setFillColor(color.cgColor)
+        ctx.fillPath(using: evenOdd ? .evenOdd : .winding)
+        guard let sharp = ctx.makeImage(), let filter = CIFilter(name: "CIGaussianBlur") else { return nil }
+        let input = CIImage(cgImage: sharp)
+        filter.setValue(input, forKey: kCIInputImageKey)
+        filter.setValue(blur * Double(scale), forKey: kCIInputRadiusKey)
+        guard let output = filter.outputImage, let image = context.createCGImage(output, from: input.extent) else { return nil }
+        return (image, frame)
     }
 
     static func textWidth(_ text: String, font: CTFont) -> Double {

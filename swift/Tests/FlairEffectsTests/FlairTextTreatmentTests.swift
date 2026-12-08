@@ -137,4 +137,25 @@ final class FlairTextTreatmentTests: XCTestCase {
             }
         }
     }
+    /// Off macOS a dim's feather is drawn into an image: solid away from the holes, clear inside them, soft between.
+    func testFeatheredPathImage() throws {
+        let path = CGMutablePath()
+        path.addRect(CGRect(x: 0, y: 0, width: 200, height: 100))
+        path.addRect(CGRect(x: 50, y: 10, width: 100, height: 20))
+        let blur = 6.0
+        let (image, frame) = try XCTUnwrap(FlairTextTreatmentRenderer.featheredPath(path, evenOdd: true, color: FlairRGBA(0, 0, 0, 0.5), blur: blur, scale: 1))
+        XCTAssertEqual(frame, CGRect(x: -18, y: -18, width: 236, height: 136))
+        let w = image.width, h = image.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try XCTUnwrap(CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        // Row 0 of the buffer is the image's top row: y down, as the path's points.
+        func alpha(_ x: Double, _ y: Double) -> Double { Double(pixels[(Int(y - frame.minY) * w + Int(x - frame.minX)) * 4 + 3]) / 255 }
+        XCTAssertEqual(alpha(100, 70), 0.5, accuracy: 0.03)  // dimmed, well away from the hole
+        XCTAssertLessThan(alpha(100, 20), 0.15)               // inside the hole (in its top half: y is not flipped)
+        let edge = alpha(100, 10)
+        XCTAssertGreaterThan(edge, 0.1)
+        XCTAssertLessThan(edge, 0.4)                          // feathered across the hole's edge
+    }
 }

@@ -450,6 +450,34 @@ describe("text treatments for agents", () => {
 });
 
 describe("follow-up treatments and layer capabilities", () => {
+  it("draws the new treatments for dark pages with darkTheme: marks screen, and a dim darkens with black", () => {
+    const target = {
+      lines: [{ x: 10, y: 20, width: 120, height: 18 }],
+      container: { x: 0, y: 0, width: 200, height: 60 },
+      caret: { x: 130, y: 20, height: 18 },
+      text: "word",
+      label: "Agent",
+      background: "#202124",
+    };
+    for (const id of ["scribble-fix", "hand-loop", "beam-outline", "thinking-dots", "scramble-type", "karaoke-wipe", "focus-dim", "caret-glow"]) {
+      const t = getTextTreatment(id)!;
+      let changed = false;
+      for (const stage of TEXT_TREATMENT_STAGES) {
+        const time = textTreatmentDuration(t, stage, target) / 2;
+        const light = textTreatmentPlan(t, { stage, time, target });
+        const dark = textTreatmentPlan(t, { stage, time, target, values: { darkTheme: true } });
+        expect(dark.layers.map((l) => l.source), `${id} ${stage}`).toEqual(light.layers.map((l) => l.source));
+        if (JSON.stringify(dark) !== JSON.stringify(light)) changed = true;
+        for (const l of dark.layers) {
+          if (l.source === "dim") expect(l.color.slice(0, 3)).toEqual([0, 0, 0]);
+          // thinking-dots' ping halo is already conditional (pingHalo), so withDarkTheme leaves it as it is.
+          else if (["fill", "band", "ribbon", "halo", "dots"].includes(l.source) && !(id === "thinking-dots" && l.source === "halo")) expect(l.blend, `${id} ${stage} ${l.source}`).toBe("screen");
+        }
+      }
+      expect(changed, id).toBe(true);
+    }
+  });
+
   const lines = [
     { x: 10, y: 20, width: 120, height: 18 },
     { x: 10, y: 42, width: 80, height: 18 },

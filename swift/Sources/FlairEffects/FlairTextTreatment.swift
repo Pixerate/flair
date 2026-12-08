@@ -622,15 +622,16 @@ public enum FlairTextTreatments {
     }
 
     static func scrambleText(_ text: String, _ p: Double, _ count: Double, _ rate: Double) -> String {
-        let chars = Array(text)
+        // By code point (as the TypeScript's), so both draw the same glyphs.
+        let chars = Array(text.unicodeScalars)
         let nChars = min(chars.count, max(1, Int((count + 0.5).rounded(.down))))
         let tick = Int((p * max(1, rate)).rounded(.down))
         let keepCount = chars.count - nChars
-        var out = String(chars[0..<keepCount])
+        var out = String(String.UnicodeScalarView(chars[0..<keepCount]))
         for i in keepCount..<chars.count {
             let ch = chars[i]
-            if ch.isWhitespace {
-                out.append(ch)
+            if ch.properties.isWhitespace {
+                out.unicodeScalars.append(ch)
             } else {
                 let idx = Int((hash(tick * 97 + i * 13) * Double(scrambleGlyphs.count)).rounded(.down))
                 out.append(idx < scrambleGlyphs.count ? scrambleGlyphs[idx] : "#")
@@ -896,8 +897,21 @@ public enum FlairTextTreatments {
                 guard let container = target.container, container.width > 0, container.height > 0 else { continue }
                 let cx = Double(container.minX), cy = Double(container.minY), cw = Double(container.width), ch = Double(container.height)
                 let outer = FlairTreatmentSegment(points: [CGPoint(x: cx, y: cy), CGPoint(x: cx + cw, y: cy), CGPoint(x: cx + cw, y: cy + ch), CGPoint(x: cx, y: cy + ch)], color: color)
-                let holes = lines.map { line -> FlairTreatmentSegment in
-                    let bx = lineBox(line, layer)
+                // Even-odd fills an overlap of two holes again, so where padded line boxes overlap, they meet halfway.
+                var boxes = lines.map { lineBox($0, layer) }
+                if boxes.count > 1 {
+                    for i in 0..<(boxes.count - 1) {
+                        let a = boxes[i], b = boxes[i + 1]
+                        let bottom = a.y + a.height
+                        if b.y < bottom && b.y >= a.y && a.x < b.x + b.width && b.x < a.x + a.width {
+                            let mid = (bottom + b.y) / 2
+                            boxes[i].height = mid - a.y
+                            boxes[i + 1].height = b.y + b.height - mid
+                            boxes[i + 1].y = mid
+                        }
+                    }
+                }
+                let holes = boxes.map { bx -> FlairTreatmentSegment in
                     return FlairTreatmentSegment(points: [CGPoint(x: bx.x, y: bx.y), CGPoint(x: bx.x + bx.width, y: bx.y), CGPoint(x: bx.x + bx.width, y: bx.y + bx.height), CGPoint(x: bx.x, y: bx.y + bx.height)], color: color)
                 }
                 var l = make(.path, cx, cy, cw, ch, radius: 0, p: p)

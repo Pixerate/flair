@@ -158,6 +158,26 @@ function treatmentFixture(): string {
       }
     }
   }
+  // Tight lines whose padded dim holes overlap, and a typed word that is not ASCII (accents, a combining mark, an emoji with a skin tone).
+  const tight: TextTreatmentTarget = {
+    lines: [
+      { x: 10, y: 10, width: 120, height: 18 },
+      { x: 10, y: 29, width: 90, height: 18 },
+    ],
+    container: { x: 0, y: 0, width: 200, height: 70 },
+    caret: { x: 100, y: 29, height: 18 },
+    text: "cafe\u0301 👍🏽 naïve",
+    label: "Agent",
+    background: "#ffffff",
+  };
+  for (const [id, stage] of [["focus-dim", "checking"], ["scramble-type", "typing"]] as const) {
+    const t = textTreatments.find((e) => e.id === id)!;
+    const d = textTreatmentDuration(t, stage, tight);
+    for (const f of [0.1, 0.35, 0.5, 0.8]) {
+      const time = Math.round(d * f * 1000) / 1000;
+      cases.push({ id, stage, time, reduceMotion: false, target: tight, plan: textTreatmentPlan(t, { stage, time, target: tight }) });
+    }
+  }
   return `{"generatedBy":"pnpm swift:meta (src/integrations/swift-effects.test.ts)","cases":[\n${cases.map((c) => JSON.stringify(c, (_, v) => (typeof v === "number" ? Math.round(v * 1e5) / 1e5 : v))).join(",\n")}\n]}\n`;
 }
 
