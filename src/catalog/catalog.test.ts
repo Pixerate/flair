@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { checkControlValue, parseControls } from "../shader/controls.js";
 import { svgFrame, svgMotionIssues } from "../vector/motion.js";
 import { svgInlineLayout } from "../vector/static.js";
+import { svgAnimatedMarkup } from "../vector/animated.js";
 import { svgDuration } from "../vector/svg.js";
+import { subjectValues } from "../embed/mount.js";
 import type { EffectCategory, ShaderEffect, VectorEffect } from "./types.js";
 import { CREDIT_SLOTS, parseCredits } from "./cinematic.js";
 import { parseTerminalLines, TERMINAL_LINES } from "./crt.js";
@@ -2234,7 +2236,20 @@ describe("scroll effects", () => {
   const scroll = findEffects({ category: "scroll" });
 
   it("has the shaders and the vector effects", () => {
-    expect(scroll.map((e) => e.id)).toEqual(["scroll-reveal", "parallax-layers", "scroll-progress-glow", "scroll-velocity-blur", "scroll-zoom", "scroll-draw", "scroll-counter", "scroll-steps"]);
+    expect(scroll.map((e) => e.id)).toEqual([
+      "scroll-reveal",
+      "parallax-layers",
+      "scroll-progress-glow",
+      "scroll-velocity-blur",
+      "scroll-zoom",
+      "scroll-mask-expand",
+      "scroll-tilt",
+      "scroll-compare",
+      "scroll-draw",
+      "scroll-counter",
+      "scroll-steps",
+      "scroll-text-highlight",
+    ]);
   });
 
   it.each(scroll.map((e) => [e.id, e] as const))("%s follows the scroll and is tagged for it", (_, effect) => {
@@ -2248,7 +2263,12 @@ describe("scroll effects", () => {
   });
 
   it("prefixes every vector id with the effect's name, and scrubs from start to end", () => {
-    for (const [id, prefix] of [["scroll-draw", "scrollDraw"], ["scroll-counter", "scrollCounter"], ["scroll-steps", "scrollSteps"]] as const) {
+    for (const [id, prefix] of [
+      ["scroll-draw", "scrollDraw"],
+      ["scroll-counter", "scrollCounter"],
+      ["scroll-steps", "scrollSteps"],
+      ["scroll-text-highlight", "scrollTextHighlight"],
+    ] as const) {
       const effect = getEffect(id) as VectorEffect;
       const motion = renderVectorEffect(effect, effectDefaults(effect));
       for (const [, name] of motion.svg.matchAll(/\sid="([^"]+)"/g)) expect(name, id).toMatch(new RegExp(`^${prefix}`));
@@ -2262,7 +2282,36 @@ describe("scroll effects", () => {
   });
 
   it("marks the overlays transparent", () => {
-    for (const id of ["scroll-reveal", "scroll-progress-glow"]) expect(getEffect(id)).toMatchObject({ transparent: true });
+    for (const id of ["scroll-reveal", "scroll-progress-glow", "scroll-mask-expand", "scroll-tilt"]) {
+      expect(getEffect(id)).toMatchObject({ transparent: true });
+    }
+  });
+
+  it("scroll-text-highlight supports currentColor, font inherit, inline mode, byLines, and svgAnimatedMarkup", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const colours = effectControls(effect).filter((c) => c.color);
+    const curValues = effectDefaults(effect, { values: Object.fromEntries(colours.map((c) => [c.name, "currentColor"])) });
+    const curMotion = renderVectorEffect(effect, curValues);
+    expect(curMotion.svg).toContain('"currentColor"');
+    expect(curMotion.svg).not.toMatch(/#[0-9a-f]{6}"/i);
+
+    const inlineMotion = renderVectorEffect(effect, { inline: true, font: "inherit", weight: 300 });
+    expect(inlineMotion.svg).toMatch(/^<svg viewBox="[\d.-]+ [\d.-]+ [\d.]+ [\d.]+" overflow="visible"/);
+    expect(inlineMotion.svg).toContain('font-family="inherit"');
+    expect(inlineMotion.svg).toContain('font-weight="300"');
+
+    const byLinesMotion = renderVectorEffect(effect, { byLines: true, text: "First line words here\nSecond line words here", accentStyle: 2 });
+    expect(svgDuration(byLinesMotion)).toBe(1000);
+    expect(svgAnimatedMarkup(byLinesMotion)).toContain("<svg");
+  });
+
+  it("scroll-compare exposes two image slots and binds subjects in order", () => {
+    const effect = getEffect("scroll-compare") as ShaderEffect;
+    const samplers = effectControls(effect).filter((c) => c.type === "sampler2D");
+    expect(samplers.map((p) => p.name)).toEqual(["uImage", "uAfter"]);
+    const values = subjectValues(effect, [{ image: "before.png" }, { image: "after.png" }]);
+    expect(values.values.uImage).toBe("before.png");
+    expect(values.values.uAfter).toBe("after.png");
   });
 });
 

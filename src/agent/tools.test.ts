@@ -649,4 +649,25 @@ describe('montage layers: set_layer_items', () => {
     expect(withTransition.ok).toBe(true);
     if (withTransition.ok) expect(withTransition.issues).toEqual([]);
   });
+
+  it('finds and attaches new scroll effects to a scene shot', async () => {
+    const found = await applySceneTool(scene, 'find_layer_effects', { text: 'scroll', limit: 20 });
+    expect(found.ok).toBe(true);
+    if (found.ok) {
+      const ids = (found.output.effects as { id: string }[]).map((e) => e.id);
+      expect(ids).toEqual(expect.arrayContaining(['scroll-mask-expand', 'scroll-tilt', 'scroll-compare', 'scroll-text-highlight']));
+    }
+
+    const added = await applySceneTool(scene, 'update_shot', {
+      shot: 1,
+      set: {
+        layers: [
+          { effect: 'scroll-tilt', subject: { image: 'hero.png' }, values: { uTilt: 24, uDemo: true } },
+          { effect: 'scroll-text-highlight', subject: { text: 'Hello scrolling world' } },
+        ],
+      },
+    });
+    expect(added.ok).toBe(true);
+    if (added.ok) expect(added.issues).toEqual([]);
+  });
 });

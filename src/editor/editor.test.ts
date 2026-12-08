@@ -730,4 +730,27 @@ describe("tool registry", () => {
     expect(misspelt.isError).toBe(true);
     expect((misspelt.content[0] as { type: "text"; text: string }).text).toContain("magic");
   });
+
+  it("discovers new scroll effects and validates their controls via effect.load and effect.set_controls", async () => {
+    const { createEffectToolRegistry } = await import("./agent.js");
+    const editor = createEffectEditor({ from: "scroll-reveal" });
+    const registry = createEffectToolRegistry(editor);
+
+    const res = await registry.callTool("run_command", { id: "catalog.search", params: { category: "scroll", limit: 50 } });
+    expect(res.isError).toBeFalsy();
+    const parsed = JSON.parse((res.content[0] as { type: "text"; text: string }).text) as { result: { total: number; effects: { id: string }[] } };
+    expect(parsed.result.total).toBe(12);
+    expect(parsed.result.effects.map((e) => e.id)).toEqual(
+      expect.arrayContaining(["scroll-text-highlight", "scroll-mask-expand", "scroll-tilt", "scroll-compare"]),
+    );
+
+    const loadTilt = await registry.callTool("run_command", { id: "effect.load", params: { id: "scroll-tilt" } });
+    expect(loadTilt.isError).toBeFalsy();
+
+    const valid = await registry.callTool("run_command", { id: "values.set", params: { values: { uTilt: 32, uExitTilt: true, uDemo: false } } });
+    expect(valid.isError).toBeFalsy();
+
+    const outOfRange = await registry.callTool("run_command", { id: "values.set", params: { values: { uTilt: 90 } } });
+    expect(outOfRange.isError).toBe(true);
+  });
 });
