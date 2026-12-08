@@ -1,4 +1,4 @@
-// flair-metal-hash: 11d957b3
+// flair-metal-hash: 1098f5e0
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -179,7 +179,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float soft = fast::max(_67.uSoftness, 0.001000000047497451305389404296875);
     float edge = (r * (1.0 + soft)) - soft;
     float shown = smoothstep(edge + soft, edge, field);
-    float rim = (exp(-powr(((field - edge) - (soft * 0.5)) / ((soft * 0.3499999940395355224609375) + 0.00999999977648258209228515625), 2.0)) * (1.0 - step(0.999000012874603271484375, r))) * step(0.001000000047497451305389404296875, r);
+    float rq = ((field - edge) - (soft * 0.5)) / ((soft * 0.3499999940395355224609375) + 0.00999999977648258209228515625);
+    float rim = (exp((-rq) * rq) * (1.0 - step(0.999000012874603271484375, r))) * step(0.001000000047497451305389404296875, r);
     float2 at = ((uv - float2(0.5)) / float2(1.0 + (_67.uZoom * (1.0 - r)))) + float2(0.5);
     float2 param_3 = at;
     float4 pic = pictureRGBA(uImage, uImageSmplr, param_3, _67);
@@ -192,16 +193,16 @@ fragment flair_scroll_reveal_frag_out flair_scroll_reveal_frag(constant FlairUni
 {
     flair_scroll_reveal_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _608;
+    float _611;
     if (_67.flair_flipY > 0.5)
     {
-        _608 = _67.iResolution[1u] - gl_FragCoord.y;
+        _611 = _67.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _608 = gl_FragCoord.y;
+        _611 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _608);
+    float2 flair_coord = float2(gl_FragCoord.x, _611);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _67, uImage, uImageSmplr);

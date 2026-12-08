@@ -669,5 +669,21 @@ describe('montage layers: set_layer_items', () => {
     });
     expect(added.ok).toBe(true);
     if (added.ok) expect(added.issues).toEqual([]);
+
+    const bad = await applySceneTool(scene, 'update_shot', {
+      shot: 1,
+      set: {
+        layers: [
+          { effect: 'scroll-compare', subject: [{ image: 'before.png' }, { image: 'after.png' }], values: { uDirection: 2 } },
+          { effect: 'scroll-text-highlight', subject: { text: 'Hello scrolling world' }, values: { accentStyle: 3 } },
+        ],
+      },
+    });
+    expect(bad.ok).toBe(true);
+    if (bad.ok) {
+      const messages = bad.issues.map((i) => i.message);
+      expect(messages).toContain('"scroll-compare": uDirection takes a number from 0 to 1, not 2.');
+      expect(messages).toContain('"scroll-text-highlight": accentStyle takes a number from 0 to 2, not 3.');
+    }
   });
 });

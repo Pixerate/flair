@@ -2313,6 +2313,60 @@ describe("scroll effects", () => {
     expect(values.values.uImage).toBe("before.png");
     expect(values.values.uAfter).toBe("after.png");
   });
+
+  it("scroll-compare starts on Before and ends on After, Before on the left or top of the divider", () => {
+    const source = (getEffect("scroll-compare") as ShaderEffect).source;
+    const main = source.slice(source.indexOf("void mainImage"));
+    // The shader's own expressions, which this mirrors on the CPU.
+    expect(main).toContain("vec2 dir = uDirection == 0 ? vec2(1.0, 0.0) : vec2(0.0, -1.0);");
+    expect(main).toContain("float splitPos = mix(halfSpan, -halfSpan, r);");
+    expect(main).toContain("float d = dot(p, dir) - splitPos;");
+    expect(main).toContain("float side = smoothstep(-feather, feather, d);");
+    expect(main).toContain("mix(pictureCoverRGBA(uImage, uv), pictureCoverRGBA(uAfter, uv), side)");
+    const aspect = 16 / 9;
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    // How much After shows at p (centred, in canvas heights), 0 Before to 1 After.
+    const after = (p: [number, number], r: number, direction: 0 | 1) => {
+      const dir = direction === 0 ? [1, 0] : [0, -1];
+      const halfSpan = Math.abs(dir[0]) * 0.5 * aspect + Math.abs(dir[1]) * 0.5;
+      const d = p[0] * dir[0] + p[1] * dir[1] - mix(halfSpan, -halfSpan, r);
+      return d > 0 ? 1 : 0;
+    };
+    const inset = 0.49;
+    const corners: [number, number][] = [[-inset * aspect, -inset], [-inset * aspect, inset], [inset * aspect, -inset], [inset * aspect, inset]];
+    for (const direction of [0, 1] as const) {
+      for (const c of corners) {
+        expect(after(c, 0, direction), `start, direction ${direction}`).toBe(0);
+        expect(after(c, 1, direction), `end, direction ${direction}`).toBe(1);
+      }
+    }
+    // Halfway: Before on the left (horizontal) or top (vertical), After on the other side.
+    expect(after([-0.4 * aspect, 0], 0.5, 0)).toBe(0);
+    expect(after([0.4 * aspect, 0], 0.5, 0)).toBe(1);
+    expect(after([0, 0.4], 0.5, 1)).toBe(0);
+    expect(after([0, -0.4], 0.5, 1)).toBe(1);
+  });
+
+  it("scroll-text-highlight matches highlights in any script, ignoring punctuation on both sides", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const marked = (text: string, highlight: string) => {
+      const out = effect.derived!(effectDefaults(effect, { values: { text, highlight, accentStyle: 1 } }));
+      return text.split(/\s+/).map((_, i) => Number(out[`markTo${i}`]) > 0);
+    };
+    expect(marked("Un café, s'il vous plaît.", "Café")).toEqual([false, true, false, false, false]);
+    expect(marked("We ship every week, rain or shine.", "every week,")).toEqual([false, false, true, true, false, false, false]);
+    expect(marked("Ünïcode wörds — «quoted»!", "«ünïcode», QUOTED")).toEqual([true, false, false, true]);
+  });
+
+  it("scroll-text-highlight keeps a currentColor pill faint so the word shows through", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const both = effect.derived!(effectDefaults(effect, { values: { accent: "currentColor", ink: "currentColor", accentStyle: 1 } }));
+    expect(Number(both.markOpacity)).toBeLessThan(0.5);
+    const coloured = effect.derived!(effectDefaults(effect, { values: { accentStyle: 1 } }));
+    expect(coloured.markOpacity).toBe(0.88);
+    const inline = effect.derived!(effectDefaults(effect, { values: { inline: true } }));
+    expect(inline.overhang).toBe("0.16 0.16 0.28 0.16");
+  });
 });
 
 describe("ui effects", () => {

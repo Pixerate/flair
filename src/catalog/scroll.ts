@@ -91,16 +91,16 @@ const HIGHLIGHT_INDICES = Array.from({ length: HIGHLIGHT_SLOTS }, (_, i) => i);
 const paint = (v: unknown) => (isCurrentColor(v) ? "currentColor" : Array.isArray(v) ? rgbToHex(v as number[]) : "#000000");
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
+/** A word as highlights match it: lower case, without leading or trailing punctuation (any script). */
+const normalizeWord = (w: string) => w.normalize("NFC").toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+
 function matchHighlightedWords(words: string[], rawHighlight: string): boolean[] {
   const flagged = words.map(() => false);
-  const phrases = rawHighlight
-    .split(",")
-    .map((p) => p.trim().toLowerCase())
-    .filter(Boolean);
+  const phrases = rawHighlight.split(",").filter((p) => p.trim());
   if (!phrases.length) return flagged;
-  const normalized = words.map((w) => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, ""));
+  const normalized = words.map(normalizeWord);
   for (const phrase of phrases) {
-    const parts = phrase.split(/\s+/).filter(Boolean);
+    const parts = phrase.split(/\s+/).map(normalizeWord).filter(Boolean);
     if (!parts.length) continue;
     for (let i = 0; i <= normalized.length - parts.length; i++) {
       if (parts.every((p, k) => normalized[i + k] === p)) {
@@ -144,9 +144,9 @@ export const scrollTextHighlight: VectorEffect = {
   trigger: "scroll",
   tags: ["interactive", "scroll", "text", "reading", "highlight", "editorial", "storytelling", "landing-page"],
   motion: {
-    svg: `<svg viewBox="{{viewBox}}" overflow="{{overflow}}" data-overhang="{{overhang}}" font-family="{{font: text default='${SANS}' label='Font'}}"><!-- {{text: text default='Built for stories that unfold as you scroll through every word.' label='Text'}} {{highlight: text default='unfold,every word' label='Highlight words'}} {{byLines: bool default=false label='Step by line'}} {{accentStyle: int min=0 max=2 default=1 label='Highlight style (none, pill, colour)'}} {{ink: color default=#0F172A label='Active ink'}} {{muted: color default=#64748B label='Muted ink'}} {{mutedOpacity: float min=0.05 max=1 default=0.4 step=0.05 label='Muted opacity'}} {{accent: color default=#FDE047 label='Accent'}} {{align: int min=0 max=1 default=0 label='Align (left, centre)'}} {{weight: int min=300 max=900 default=700 step=100 label='Weight'}} {{inline: bool default=false label='Inline'}} -->${HIGHLIGHT_INDICES.map(
+    svg: `<svg viewBox="{{viewBox}}" overflow="{{overflow}}" data-overhang="{{overhang}}" font-family="{{font: text default='${SANS}' label='Font'}}"><!-- {{text: text default='Built for stories that unfold as you scroll through every word.' label='Text (up to 28 words)'}} {{highlight: text default='unfold,every word' label='Highlight words'}} {{byLines: bool default=false label='Step by line'}} {{accentStyle: int min=0 max=2 default=1 label='Highlight style (none, pill, colour)'}} {{ink: color default=#0F172A label='Active ink'}} {{muted: color default=#64748B label='Muted ink'}} {{mutedOpacity: float min=0.05 max=1 default=0.4 step=0.05 label='Muted opacity'}} {{accent: color default=#FDE047 label='Accent'}} {{align: int min=0 max=1 default=0 label='Align (left, centre)'}} {{weight: int min=300 max=900 default=700 step=100 label='Weight'}} {{inline: bool default=false label='Inline'}} -->${HIGHLIGHT_INDICES.map(
       (i) =>
-        `<rect id="scrollTextHighlightMark${i}" display="{{show${i}}}" x="{{markX${i}}}" y="{{markY${i}}}" width="0" height="{{markH${i}}}" rx="{{markRx${i}}}" fill="{{accent}}" opacity="0.88"/><text id="scrollTextHighlightDim${i}" display="{{show${i}}}" x="{{x${i}}}" y="{{y${i}}}" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{muted}}" opacity="{{dimFrom${i}}}">{{word${i}}}</text><text id="scrollTextHighlightLit${i}" display="{{show${i}}}" x="{{x${i}}}" y="{{y${i}}}" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{litFill${i}}}" opacity="0">{{word${i}}}</text>`,
+        `<rect id="scrollTextHighlightMark${i}" display="{{show${i}}}" x="{{markX${i}}}" y="{{markY${i}}}" width="0" height="{{markH${i}}}" rx="{{markRx${i}}}" fill="{{accent}}" opacity="{{markOpacity}}"/><text id="scrollTextHighlightDim${i}" display="{{show${i}}}" x="{{x${i}}}" y="{{y${i}}}" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{muted}}" opacity="{{dimFrom${i}}}">{{word${i}}}</text><text id="scrollTextHighlightLit${i}" display="{{show${i}}}" x="{{x${i}}}" y="{{y${i}}}" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{litFill${i}}}" opacity="0">{{word${i}}}</text>`,
     ).join("")}</svg>`,
     animate: HIGHLIGHT_INDICES.flatMap((i): SvgAnimation[] => [
       { id: `scrollTextHighlightMark${i}`, attrs: { width: [0, n(`markTo${i}`)] }, delay: n(`delay${i}`), ms: n(`ms${i}`), ease: "out" },
@@ -192,7 +192,7 @@ export const scrollTextHighlight: VectorEffect = {
       const totalW = Math.max(20, r1(cursor - spaceW - 20));
       out.viewBox = `20 ${r1(baseline - cap)} ${totalW} ${r1(cap)}`;
       out.overflow = "visible";
-      out.overhang = "0.08 0.08 0.28 0.08";
+      out.overhang = "0.16 0.16 0.28 0.16";
     } else {
       const layout = layoutHighlightLines(words, 352);
       fontSize = layout.fontSize;
@@ -220,6 +220,8 @@ export const scrollTextHighlight: VectorEffect = {
     }
 
     out.fontSize = fontSize;
+    // A currentColor pill behind currentColor words would hide them: keep it faint.
+    out.markOpacity = accentStyle === 1 && isCurrentColor(v.accent) && isCurrentColor(v.ink) ? 0.22 : 0.88;
     const steps = byLines ? lineCount : words.length;
     const stepMs = steps <= 1 ? 1000 : Math.min(360, Math.max(100, Math.round(1200 / steps)));
     const padX = fontSize * 0.14;

@@ -76,7 +76,8 @@ ${DEMO}`,
   float soft = max(uSoftness, 1e-3);
   float edge = r * (1.0 + soft) - soft;
   float shown = smoothstep(edge + soft, edge, field);
-  float rim = exp(-pow((field - edge - soft * 0.5) / (soft * 0.35 + 0.01), 2.0)) * (1.0 - step(0.999, r)) * step(0.001, r);
+  float rq = (field - edge - soft * 0.5) / (soft * 0.35 + 0.01);
+  float rim = exp(-rq * rq) * (1.0 - step(0.999, r)) * step(0.001, r);
   // The picture settles from a slight zoom as it is revealed.
   vec2 at = (uv - 0.5) / (1.0 + uZoom * (1.0 - r)) + 0.5;
   vec4 pic = pictureRGBA(uImage, at);
@@ -389,7 +390,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 sp = (fragCoord / iResolution.xy - 0.5) * vec2(aspect, 1.0) * 2.0;
   vec4 s = scroll();
   float rIn = smoothstep(uStart, max(uEnd, uStart + 1e-3), s.x);
-  float rOut = uExitTilt ? smoothstep(max(uEnd, 0.55), 0.98, s.x) : 0.0;
+  float rOut = uExitTilt ? smoothstep(min(max(uEnd, 0.55), 0.97), 0.98, s.x) : 0.0;
   float k = (1.0 - rIn) - rOut;
 
   float ax = radians(uTilt) * k;
@@ -401,7 +402,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 vAxis = vec3(sy * sx, cx, cy * sx);
   vec3 nAxis = vec3(sy * cx, -sx, cy * cx);
 
-  float D = mix(4.2, 1.6, clamp(uPerspective, 0.1, 1.0));
+  // Further back on wide canvases, so a yawed card's far corners stay in front of the camera.
+  float D = mix(4.2, 1.6, clamp(uPerspective, 0.1, 1.0)) * max(aspect, 1.0);
   vec3 ro = vec3(0.0, 0.0, D);
   vec3 rd = normalize(vec3(sp.x, sp.y, -D));
   float denom = dot(rd, nAxis);
@@ -423,7 +425,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
   vec4 pic = pictureCoverRGBA(uImage, clamp(cardUV, 0.0, 1.0));
   float sheenPos = (cardUV.x * 0.7 + cardUV.y * 0.3) - (0.5 - k * 0.45);
-  float sheen = exp(-pow(sheenPos / 0.14, 2.0)) * uSheen * 0.4 * (0.25 + 0.75 * abs(k));
+  float q = sheenPos / 0.14;
+  float sheen = exp(-q * q) * uSheen * 0.4 * (0.25 + 0.75 * abs(k));
   float rim = exp(-abs(sd) / max(aa * 2.0, 0.01)) * 0.18 * abs(k);
   vec3 cardCol = clamp(pic.rgb + vec3(sheen + rim), 0.0, 1.0);
 
@@ -479,7 +482,8 @@ ${DEMO}`,
 
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / max(iResolution.y, 1.0);
   float halfSpan = abs(dir.x) * 0.5 * aspect + abs(dir.y) * 0.5;
-  float splitPos = mix(-halfSpan, halfSpan, r);
+  // Before fills the canvas at the start; the divider sweeps back as the scroll goes on, After showing behind it.
+  float splitPos = mix(halfSpan, -halfSpan, r);
   float d = dot(p, dir) - splitPos;
 
   float px = 1.0 / max(iResolution.y, 1.0);

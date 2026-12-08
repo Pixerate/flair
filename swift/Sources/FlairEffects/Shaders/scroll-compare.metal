@@ -1,4 +1,4 @@
-// flair-metal-hash: baf55336
+// flair-metal-hash: a1a01dc7
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -202,7 +202,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float2 perp = float2(-dir.y, dir.x);
     float2 p = (fragCoord - (float2(_69.iResolution[0], _69.iResolution[1]) * 0.5)) / float2(fast::max(_69.iResolution[1u], 1.0));
     float halfSpan = ((abs(dir.x) * 0.5) * aspect) + (abs(dir.y) * 0.5);
-    float splitPos = mix(-halfSpan, halfSpan, r);
+    float splitPos = mix(halfSpan, -halfSpan, r);
     float d = dot(p, dir) - splitPos;
     float px = 1.0 / fast::max(_69.iResolution[1u], 1.0);
     float feather = fast::max(_69.uSoftness * 0.5, px);

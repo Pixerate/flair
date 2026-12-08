@@ -1,4 +1,4 @@
-// flair-metal-hash: 71b05e03
+// flair-metal-hash: b6870a91
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -217,7 +217,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float _518;
     if (_84.uExitTilt != 0u)
     {
-        _518 = smoothstep(fast::max(_84.uEnd, 0.550000011920928955078125), 0.980000019073486328125, s.x);
+        _518 = smoothstep(fast::min(fast::max(_84.uEnd, 0.550000011920928955078125), 0.9700000286102294921875), 0.980000019073486328125, s.x);
     }
     else
     {
@@ -234,20 +234,20 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float3 uAxis = float3(cy, 0.0, -sy);
     float3 vAxis = float3(sy * sx, cx, cy * sx);
     float3 nAxis = float3(sy * cx, -sx, cy * cx);
-    float D = mix(4.19999980926513671875, 1.60000002384185791015625, fast::clamp(_84.uPerspective, 0.100000001490116119384765625, 1.0));
+    float D = mix(4.19999980926513671875, 1.60000002384185791015625, fast::clamp(_84.uPerspective, 0.100000001490116119384765625, 1.0)) * fast::max(aspect, 1.0);
     float3 ro = float3(0.0, 0.0, D);
     float3 rd = fast::normalize(float3(sp.x, sp.y, -D));
     float denom = dot(rd, nAxis);
-    float _612;
+    float _617;
     if (abs(denom) > 9.9999997473787516355514526367188e-05)
     {
-        _612 = (-dot(ro, nAxis)) / denom;
+        _617 = (-dot(ro, nAxis)) / denom;
     }
     else
     {
-        _612 = -1.0;
+        _617 = -1.0;
     }
-    float t = _612;
+    float t = _617;
     float3 hit = ro + (rd * t);
     float2 halfExt = float2(aspect, 1.0) * _84.uScale;
     float2 local = float2(dot(hit, uAxis), dot(hit, vAxis));
@@ -258,16 +258,16 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float param_2 = rad;
     float sd = tiltBoxSDF(param, param_1, param_2);
     float aa = fast::max(fwidth(sd), 0.0030000000260770320892333984375);
-    float _678;
+    float _683;
     if (t > 0.0)
     {
-        _678 = 1.0 - smoothstep((-0.5) * aa, 0.5 * aa, sd);
+        _683 = 1.0 - smoothstep((-0.5) * aa, 0.5 * aa, sd);
     }
     else
     {
-        _678 = 0.0;
+        _683 = 0.0;
     }
-    float cardMask = _678;
+    float cardMask = _683;
     float2 shadOff = float2(0.0599999986588954925537109375 * sy, (-0.07999999821186065673828125) - (0.0500000007450580596923828125 * abs(sx)));
     float2 param_3 = sp - shadOff;
     float2 param_4 = halfExt * 0.9700000286102294921875;
@@ -277,7 +277,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float2 param_6 = fast::clamp(cardUV, float2(0.0), float2(1.0));
     float4 pic = pictureCoverRGBA(uImage, uImageSmplr, param_6, _84);
     float sheenPos = ((cardUV.x * 0.699999988079071044921875) + (cardUV.y * 0.300000011920928955078125)) - (0.5 - (k * 0.449999988079071044921875));
-    float sheen = ((exp(-powr(sheenPos / 0.14000000059604644775390625, 2.0)) * _84.uSheen) * 0.4000000059604644775390625) * (0.25 + (0.75 * abs(k)));
+    float q = sheenPos / 0.14000000059604644775390625;
+    float sheen = ((exp((-q) * q) * _84.uSheen) * 0.4000000059604644775390625) * (0.25 + (0.75 * abs(k)));
     float rim = (exp((-abs(sd)) / fast::max(aa * 2.0, 0.00999999977648258209228515625)) * 0.180000007152557373046875) * abs(k);
     float3 cardCol = fast::clamp(pic.xyz + float3(sheen + rim), float3(0.0), float3(1.0));
     float4 acc = float4(0.0);
@@ -297,16 +298,16 @@ fragment flair_scroll_tilt_frag_out flair_scroll_tilt_frag(constant FlairUniform
 {
     flair_scroll_tilt_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _829;
+    float _836;
     if (_84.flair_flipY > 0.5)
     {
-        _829 = _84.iResolution[1u] - gl_FragCoord.y;
+        _836 = _84.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _829 = gl_FragCoord.y;
+        _836 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _829);
+    float2 flair_coord = float2(gl_FragCoord.x, _836);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _84, uImage, uImageSmplr);
