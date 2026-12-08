@@ -409,6 +409,7 @@ public enum FlairCatalog {
         AnyFlairEffect(Metaballs3d()),
         AnyFlairEffect(TorusKnot()),
         AnyFlairEffect(CoverFlow()),
+        AnyFlairEffect(TransitionCubeSpin()),
         AnyFlairEffect(RainStreaks()),
         AnyFlairEffect(Thunderstorm()),
         AnyFlairEffect(Rainbow()),

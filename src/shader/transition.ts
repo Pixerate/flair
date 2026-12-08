@@ -2,7 +2,7 @@
  * Procedural WebGL Fragment Shader Transitions & CPU Compositing.
  * Inspired by professional NLE/After Effects/EffectCraft transitions:
  * Linear Wipe, Radial Iris, Block Dissolve, Grid Wipe, Glass Wipe,
- * Twister, Light Leak, and Cross Zoom.
+ * Twister, Light Leak, Cross Zoom, and 3D Cube/Flip/Door/Swing.
  */
 
 export type TransitionType =
@@ -13,7 +13,8 @@ export type TransitionType =
   | 'glassWipe'
   | 'twister'
   | 'lightLeak'
-  | 'crossZoom';
+  | 'crossZoom'
+  | 'cube3d';
 
 export const ALL_TRANSITION_TYPES: readonly TransitionType[] = [
   'linearWipe',
@@ -24,6 +25,7 @@ export const ALL_TRANSITION_TYPES: readonly TransitionType[] = [
   'twister',
   'lightLeak',
   'crossZoom',
+  'cube3d',
 ];
 
 export interface LinearWipeOptions {
@@ -88,6 +90,19 @@ export interface CrossZoomOptions {
   center?: [number, number];
 }
 
+export interface Cube3dOptions {
+  /** 3D transition style. Default: 'cube' */
+  mode?: 'cube' | 'flip' | 'door' | 'swing';
+  /** Turn direction. Default: 'left' */
+  direction?: 'left' | 'right' | 'up' | 'down';
+  /** Perspective strength [0..1]. Default: 0.55 */
+  perspective?: number;
+  /** Midpoint pullback [0..0.6]. Default: 0.25 */
+  zoomOut?: number;
+  /** Shading strength on angled faces [0..1]. Default: 0.5 */
+  shadow?: number;
+}
+
 export type TransitionOptions =
   | LinearWipeOptions
   | RadialIrisOptions
@@ -96,7 +111,8 @@ export type TransitionOptions =
   | GlassWipeOptions
   | TwisterOptions
   | LightLeakOptions
-  | CrossZoomOptions;
+  | CrossZoomOptions
+  | Cube3dOptions;
 
 export interface TransitionSample {
   /** Weight of scene B in [0..1] (0 = fully A, 1 = fully B). */
@@ -107,6 +123,10 @@ export interface TransitionSample {
   uvB: [number, number];
   /** Additive color light bloom [r, g, b]. */
   additive: [number, number, number];
+  /** Optional face shading multiplier [0..1] (defaults to 1). */
+  shade?: number;
+  /** Optional geometric quad coverage [0..1] (defaults to 1). */
+  coverage?: number;
 }
 
 function clamp01(v: number): number {
@@ -333,6 +353,162 @@ export function sampleTransition(
       const weight = smoothstep(0.4, 0.6, p);
       return { weight, uvA, uvB, additive: [0, 0, 0] };
     }
+
+    case 'cube3d': {
+      const opts = (options as Cube3dOptions) || {};
+      const mode = opts.mode ?? 'cube';
+      const dir = opts.direction ?? 'left';
+      const perspective = clamp01(opts.perspective ?? 0.55);
+      const zoomOut = Math.max(0, Math.min(0.6, opts.zoomOut ?? 0.25));
+      const shadow = clamp01(opts.shadow ?? 0.5);
+
+      if (p <= 0) return { weight: 0, uvA: [u, v], uvB: [u, v], additive: [0, 0, 0], shade: 1, coverage: 1 };
+      if (p >= 1) return { weight: 1, uvA: [u, v], uvB: [u, v], additive: [0, 0, 0], shade: 1, coverage: 1 };
+
+      const D = 8.0 - (8.0 - 1.4) * perspective;
+      const zOff = zoomOut * Math.sin(Math.PI * p) * D;
+      const vertical = dir === 'up' || dir === 'down';
+      const s = dir === 'left' || dir === 'up' ? 1 : -1;
+
+      const rx = (vertical ? v : u) - 0.5;
+      const ry = (vertical ? u : v) - 0.5;
+      const rd: [number, number, number] = [rx, ry, D];
+
+      type Hit = { t: number; uq: number; vq: number; shade: number };
+      const hitQuad = (
+        cx: number, cy: number, cz: number,
+        ux: number, uy: number, uz: number,
+        vx: number, vy: number, vz: number,
+        nx: number, ny: number, nz: number,
+        hw: number, hh: number,
+        twoSided: boolean
+      ): Hit | null => {
+        const denom = rd[0] * nx + rd[1] * ny + rd[2] * nz;
+        if (Math.abs(denom) < 1e-6) return null;
+        if (!twoSided && denom > 0) return null;
+        const t = ((cx - 0) * nx + (cy - 0) * ny + (cz - (-D)) * nz) / denom;
+        if (t <= 0) return null;
+        const px = t * rd[0] - cx;
+        const py = t * rd[1] - cy;
+        const pz = -D + t * rd[2] - cz;
+        const lx = (px * ux + py * uy + pz * uz) / hw;
+        const ly = (px * vx + py * vy + pz * vz) / hh;
+        if (Math.abs(lx) > 1 || Math.abs(ly) > 1) return null;
+        const facing = Math.abs(nz);
+        const sh = 1 - shadow * (1 - facing) * 0.65;
+        return { t, uq: lx * 0.5 + 0.5, vq: ly * 0.5 + 0.5, shade: sh };
+      };
+
+      const toUv = (uq: number, vq: number): [number, number] =>
+        vertical ? [clamp01(vq), clamp01(uq)] : [clamp01(uq), clamp01(vq)];
+
+      if (mode === 'cube') {
+        const a = p * Math.PI * 0.5 * s;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const pivotZ = 0.5 + zOff;
+        // Face A: initial offset (0, 0, -0.5), U=(1,0,0), N=(0,0,-1)
+        const hA = hitQuad(
+          -0.5 * sa, 0, pivotZ - 0.5 * ca,
+          ca, 0, -sa,
+          0, 1, 0,
+          -sa, 0, -ca,
+          0.5, 0.5,
+          false
+        );
+        // Face B: initial offset (0.5*s, 0, 0), U=(0,0,s), N=(s,0,0)
+        const hB = hitQuad(
+          0.5 * s * ca, 0, pivotZ - 0.5 * s * sa,
+          s * sa, 0, s * ca,
+          0, 1, 0,
+          s * ca, 0, -s * sa,
+          0.5, 0.5,
+          false
+        );
+        if (hA && (!hB || hA.t <= hB.t)) {
+          return { weight: 0, uvA: toUv(hA.uq, hA.vq), uvB: [u, v], additive: [0, 0, 0], shade: hA.shade, coverage: 1 };
+        }
+        if (hB) {
+          return { weight: 1, uvA: [u, v], uvB: toUv(hB.uq, hB.vq), additive: [0, 0, 0], shade: hB.shade, coverage: 1 };
+        }
+        return { weight: 0, uvA: [u, v], uvB: [u, v], additive: [0, 0, 0], shade: 1, coverage: 0 };
+      }
+
+      if (mode === 'flip') {
+        const a = p * Math.PI * s;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const nx = -sa;
+        const nz = -ca;
+        const denom = rd[0] * nx + rd[2] * nz;
+        const h = hitQuad(0, 0, zOff, ca, 0, -sa, 0, 1, 0, nx, 0, nz, 0.5, 0.5, true);
+        if (!h) {
+          return { weight: 0, uvA: [u, v], uvB: [u, v], additive: [0, 0, 0], shade: 1, coverage: 0 };
+        }
+        if (denom <= 0) {
+          return { weight: 0, uvA: toUv(h.uq, h.vq), uvB: [u, v], additive: [0, 0, 0], shade: h.shade, coverage: 1 };
+        }
+        return { weight: 1, uvA: [u, v], uvB: toUv(1 - h.uq, h.vq), additive: [0, 0, 0], shade: h.shade, coverage: 1 };
+      }
+
+      if (mode === 'door') {
+        const a = p * Math.PI * 0.5;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        // Left door hinged at (-0.5, 0, zOff), swings toward -Z
+        const hL = hitQuad(
+          -0.5 + 0.25 * ca, 0, zOff - 0.25 * sa,
+          ca, 0, -sa,
+          0, 1, 0,
+          -sa, 0, -ca,
+          0.25, 0.5,
+          true
+        );
+        // Right door hinged at (+0.5, 0, zOff), swings toward -Z
+        const hR = hitQuad(
+          0.5 - 0.25 * ca, 0, zOff - 0.25 * sa,
+          ca, 0, sa,
+          0, 1, 0,
+          sa, 0, -ca,
+          0.25, 0.5,
+          true
+        );
+        const hA = hL && (!hR || hL.t <= hR.t) ? { h: hL, isLeft: true } : hR ? { h: hR, isLeft: false } : null;
+        if (hA) {
+          const uq = hA.isLeft ? hA.h.uq * 0.5 : 0.5 + hA.h.uq * 0.5;
+          return { weight: 0, uvA: toUv(uq, hA.h.vq), uvB: [u, v], additive: [0, 0, 0], shade: hA.h.shade, coverage: 1 };
+        }
+        const hB = hitQuad(0, 0, zOff, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 0.5, false);
+        if (hB) {
+          const seamShadow = 1 - shadow * 0.35 * Math.sin(Math.PI * p) * Math.exp(-Math.abs(hB.uq - 0.5) * 8);
+          return { weight: 1, uvA: [u, v], uvB: toUv(hB.uq, hB.vq), additive: [0, 0, 0], shade: seamShadow, coverage: 1 };
+        }
+        return { weight: 1, uvA: [u, v], uvB: [u, v], additive: [0, 0, 0], shade: 1, coverage: 0 };
+      }
+
+      // mode === 'swing': B swings in from 90° at edge -0.5*s to 0° flat over A
+      const a = (1 - p) * Math.PI * 0.5;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const hinge = -0.5 * s;
+      const hB = hitQuad(
+        hinge + 0.5 * s * ca, 0, zOff - 0.5 * sa,
+        ca, 0, -s * sa,
+        0, 1, 0,
+        -s * sa, 0, -ca,
+        0.5, 0.5,
+        true
+      );
+      if (hB) {
+        return { weight: 1, uvA: [u, v], uvB: toUv(hB.uq, hB.vq), additive: [0, 0, 0], shade: hB.shade, coverage: 1 };
+      }
+      const hA = hitQuad(0, 0, zOff, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 0.5, false);
+      if (hA) {
+        const castShadow = 1 - shadow * 0.4 * Math.sin(Math.PI * p) * Math.exp(-Math.max(0, (hA.uq - 0.5) * s + 0.5) * 4);
+        return { weight: 0, uvA: toUv(hA.uq, hA.vq), uvB: [u, v], additive: [0, 0, 0], shade: castShadow, coverage: 1 };
+      }
+      return { weight: 0, uvA: [u, v], uvB: [u, v], additive: [0, 0, 0], shade: 1, coverage: 0 };
+    }
   }
 }
 
@@ -346,11 +522,13 @@ export function blendTransitionPixel(
 ): [number, number, number, number] {
   const w = sample.weight;
   const invW = 1 - w;
+  const shade = sample.shade ?? 1;
+  const cov = sample.coverage ?? 1;
 
-  const r = clamp01(colA[0] * invW + colB[0] * w + sample.additive[0]);
-  const g = clamp01(colA[1] * invW + colB[1] * w + sample.additive[1]);
-  const b = clamp01(colA[2] * invW + colB[2] * w + sample.additive[2]);
-  const a = clamp01(colA[3] * invW + colB[3] * w);
+  const r = clamp01((colA[0] * invW + colB[0] * w) * shade * cov + sample.additive[0]);
+  const g = clamp01((colA[1] * invW + colB[1] * w) * shade * cov + sample.additive[1]);
+  const b = clamp01((colA[2] * invW + colB[2] * w) * shade * cov + sample.additive[2]);
+  const a = clamp01((colA[3] * invW + colB[3] * w) * cov);
 
   return [r, g, b, a];
 }
@@ -496,6 +674,48 @@ vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
   vec4 a = texture(texA, uvA);
   vec4 b = texture(texB, uvB);
   return mix(a, b, w);
+}
+`.trim();
+
+    case 'cube3d':
+      return `
+// Flair Transition: 3D Cube Spin
+vec4 flair_cubeHit(vec3 ro, vec3 rd, vec3 c, vec3 u, vec3 v, vec3 n) {
+  float denom = dot(rd, n);
+  if (denom >= -1e-6) return vec4(-1.0);
+  float t = dot(c - ro, n) / denom;
+  if (t <= 0.0) return vec4(-1.0);
+  vec3 d = ro + t * rd - c;
+  float lx = dot(d, u) * 2.0;
+  float ly = dot(d, v) * 2.0;
+  if (abs(lx) > 1.0 || abs(ly) > 1.0) return vec4(-1.0);
+  float shade = 1.0 - 0.5 * (1.0 - abs(n.z)) * 0.65;
+  return vec4(lx * 0.5 + 0.5, ly * 0.5 + 0.5, shade, t);
+}
+
+vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
+  float p = clamp(progress, 0.0, 1.0);
+  if (p <= 0.0) return texture(texA, uv);
+  if (p >= 1.0) return texture(texB, uv);
+  float D = mix(8.0, 1.4, 0.55);
+  float zOff = 0.25 * sin(3.14159265 * p) * D;
+  vec3 ro = vec3(0.0, 0.0, -D);
+  vec3 rd = vec3(uv - 0.5, D);
+  float a = p * 1.57079633;
+  float ca = cos(a);
+  float sa = sin(a);
+  float pz = 0.5 + zOff;
+  vec4 hA = flair_cubeHit(ro, rd, vec3(-0.5 * sa, 0.0, pz - 0.5 * ca), vec3(ca, 0.0, -sa), vec3(0.0, 1.0, 0.0), vec3(-sa, 0.0, -ca));
+  vec4 hB = flair_cubeHit(ro, rd, vec3(0.5 * ca, 0.0, pz - 0.5 * sa), vec3(sa, 0.0, ca), vec3(0.0, 1.0, 0.0), vec3(ca, 0.0, -sa));
+  if (hA.w > 0.0 && (hB.w < 0.0 || hA.w <= hB.w)) {
+    vec4 c = texture(texA, clamp(hA.xy, 0.0, 1.0));
+    return vec4(c.rgb * hA.z, c.a);
+  }
+  if (hB.w > 0.0) {
+    vec4 c = texture(texB, clamp(hB.xy, 0.0, 1.0));
+    return vec4(c.rgb * hB.z, c.a);
+  }
+  return vec4(0.04, 0.05, 0.09, 1.0);
 }
 `.trim();
   }

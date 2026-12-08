@@ -8,7 +8,7 @@ import {
 
 describe('Procedural Shader Transitions', () => {
   it('covers all transition types with GLSL generators', () => {
-    expect(ALL_TRANSITION_TYPES.length).toBe(8);
+    expect(ALL_TRANSITION_TYPES.length).toBe(9);
     for (const type of ALL_TRANSITION_TYPES) {
       const glsl = getTransitionGLSL(type);
       expect(glsl).toContain('vec4 flair_transition');
@@ -123,5 +123,32 @@ describe('Procedural Shader Transitions', () => {
     const midRes = blendTransitionPixel(colA, colB, sampleMid);
     expect(midRes[0]).toBeCloseTo(0.6, 2); // 0.5 * 1 + 0.1 additive
     expect(midRes[2]).toBeCloseTo(0.6, 2); // 0.5 * 1 + 0.1 additive
+  });
+
+  it('cube3d supports cube, flip, door, and swing modes across all directions', () => {
+    for (const mode of ['cube', 'flip', 'door', 'swing'] as const) {
+      for (const direction of ['left', 'right', 'up', 'down'] as const) {
+        const start = sampleTransition('cube3d', [0.25, 0.75], 0, { mode, direction });
+        expect(start.weight).toBe(0);
+        expect(start.uvA).toEqual([0.25, 0.75]);
+        expect(start.shade).toBe(1);
+        expect(start.coverage).toBe(1);
+
+        const end = sampleTransition('cube3d', [0.25, 0.75], 1, { mode, direction });
+        expect(end.weight).toBe(1);
+        expect(end.uvB).toEqual([0.25, 0.75]);
+        expect(end.shade).toBe(1);
+        expect(end.coverage).toBe(1);
+
+        // Mid-transition at center hits a face with perspective displacement or shading
+        const midP = mode === 'flip' ? 0.4 : 0.5;
+        const mid = sampleTransition('cube3d', [0.5, 0.5], midP, { mode, direction, perspective: 0.6, zoomOut: 0.25 });
+        expect(mid.coverage).toBe(1);
+      }
+    }
+
+    // Corner at mid-transition with zoomOut uncovers stage (coverage = 0)
+    const corner = sampleTransition('cube3d', [0.02, 0.02], 0.5, { mode: 'flip', zoomOut: 0.4, perspective: 0.7 });
+    expect(corner.coverage).toBe(0);
   });
 });

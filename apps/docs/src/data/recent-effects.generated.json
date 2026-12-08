@@ -1,5 +1,189 @@
 [
   {
+    "id": "transition-cube-spin",
+    "name": "Cube spin",
+    "kind": "shader",
+    "category": "transition",
+    "description": "Two pictures turning in 3D perspective: a spinning cube, a flipping card, opening barn doors or a swinging door, with face shading and a glossy floor reflection. Loops back and forth; or turn Animate off and set Progress.",
+    "tags": [
+      "transition",
+      "3d",
+      "cube",
+      "flip",
+      "door",
+      "swing",
+      "perspective",
+      "reflection",
+      "image",
+      "slideshow"
+    ],
+    "controls": [
+      {
+        "n": "uFrom",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "From image",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTo",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "To image",
+        "line": 3,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 4
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uMode",
+        "t": "int",
+        "d": 0,
+        "l": "Mode (0 cube, 1 flip, 2 barn doors, 3 swing)",
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDirection",
+        "t": "int",
+        "d": 0,
+        "l": "Direction (0 left, 1 right, 2 up, 3 down)",
+        "max": 3,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uPerspective",
+        "t": "float",
+        "d": 0.55,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uZoomOut",
+        "t": "float",
+        "d": 0.25,
+        "l": "Midpoint zoom-out",
+        "max": 0.6,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uReflection",
+        "t": "float",
+        "d": 0.35,
+        "l": "Floor reflection",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uShadow",
+        "t": "float",
+        "d": 0.5,
+        "l": "Shading & shadow",
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uStage",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            14,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 14
+      }
+    ],
+    "presets": [
+      "Cube left",
+      "Card flip",
+      "Barn doors",
+      "Swing in",
+      "Flat & fast"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uFrom",
+          "label": "From image",
+          "wants": "picture"
+        },
+        {
+          "name": "uTo",
+          "label": "To image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "transition",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "transition",
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/three-d",
+    "addedAt": "2026-12-08T09:27:55.299Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "quest-complete",
     "name": "Quest complete",
     "kind": "vector",
@@ -3129,324 +3313,5 @@
     "addedAt": "2026-11-23T14:24:30Z",
     "commitHash": "9a1b2873502844d315ce0f018e3d045a60fe3797",
     "order": 734
-  },
-  {
-    "id": "orbit-gallery",
-    "name": "Orbit gallery",
-    "kind": "shader",
-    "category": "montage",
-    "description": "Pictures as cards on a ring in 3D (or a rising helix) that turns a step at a time to bring each to the front, the rest curving away behind it over a faint floor reflection.",
-    "tags": [
-      "montage",
-      "carousel",
-      "ring",
-      "3d",
-      "gallery",
-      "cover-flow",
-      "helix",
-      "items"
-    ],
-    "controls": [
-      {
-        "n": "uItem0",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "Item 1",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem1",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Item 2",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem2",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Item 3",
-        "line": 4,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem3",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait2"
-        },
-        "l": "Item 4",
-        "line": 5,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem4",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Item 5",
-        "line": 6,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem5",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "Item 6",
-        "line": 7,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 6,
-        "l": "Items shown",
-        "min": 1,
-        "max": 6,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uCard",
-        "t": "float",
-        "d": 0.42,
-        "l": "Card size",
-        "min": 0.2,
-        "max": 0.8,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uAspect",
-        "t": "float",
-        "d": 1.33,
-        "l": "Card shape (width / height)",
-        "min": 0.5,
-        "max": 2,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSpread",
-        "t": "float",
-        "d": 1.25,
-        "l": "Ring size",
-        "min": 0.7,
-        "max": 1.8,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uTilt",
-        "t": "float",
-        "d": 0.22,
-        "l": "View from above",
-        "min": -0.4,
-        "max": 0.5,
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uHelix",
-        "t": "float",
-        "d": 0,
-        "l": "Helix rise",
-        "max": 0.5,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "uHold",
-        "t": "float",
-        "d": 2.5,
-        "l": "Seconds per item",
-        "min": 0.8,
-        "max": 10,
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uFade",
-        "t": "float",
-        "d": 0.55,
-        "l": "Fade the back",
-        "b": 3,
-        "line": 15
-      },
-      {
-        "n": "uReflect",
-        "t": "float",
-        "d": 0.25,
-        "l": "Floor reflection",
-        "b": 3,
-        "line": 16
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.03,
-        "l": "Corner radius",
-        "max": 0.1,
-        "b": 3,
-        "line": 17
-      },
-      {
-        "n": "uBack",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            31,
-            41,
-            55
-          ]
-        },
-        "l": "Card backs (tint)",
-        "c": 1,
-        "line": 18
-      },
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            238,
-            242,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 19
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 0,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 20
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 21
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 22
-      }
-    ],
-    "presets": [
-      "Ring",
-      "Helix",
-      "Portrait cards",
-      "Stage"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg",
-        "items"
-      ],
-      "images": [
-        {
-          "name": "uItem0",
-          "label": "Item 1",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem1",
-          "label": "Item 2",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem2",
-          "label": "Item 3",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem3",
-          "label": "Item 4",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem4",
-          "label": "Item 5",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem5",
-          "label": "Item 6",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "stills",
-      "interactions": [],
-      "transparent": true,
-      "items": {
-        "min": 1,
-        "max": 24,
-        "slots": [
-          "uItem0",
-          "uItem1",
-          "uItem2",
-          "uItem3",
-          "uItem4",
-          "uItem5"
-        ],
-        "cycle": "swap",
-        "count": "uCount"
-      }
-    },
-    "swiftReady": true,
-    "video": "stills",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/montage-gallery",
-    "addedAt": "2026-11-23T14:24:30Z",
-    "commitHash": "9a1b2873502844d315ce0f018e3d045a60fe3797",
-    "order": 733
   }
 ]

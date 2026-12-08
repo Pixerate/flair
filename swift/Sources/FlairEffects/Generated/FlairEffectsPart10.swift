@@ -6,6 +6,129 @@ import simd
 
 
 
+/// **VHS tracking** (`vhs-tracking`, category: `horror`).
+/// A picture on a cursed tape: the image warping as the tape stretches, a band of tracking noise rolling up through it, head-switching tear along the bottom, colour bleeding to the right and a camcorder's REC and clock burned in.
+public struct VhsTracking: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "vhs-tracking"
+    public static let effectName = "VHS tracking"
+    public static let category = "horror"
+    public static let effectDescription = "A picture on a cursed tape: the image warping as the tape stretches, a band of tracking noise rolling up through it, head-switching tear along the bottom, colour bleeding to the right and a camcorder's REC and clock burned in."
+    public static let tags: [String] = ["horror", "analog-horror", "vhs", "tape", "found-footage", "camcorder", "glitch", "retro", "image"]
+    public static let phase: Int = 2
+    public static let functionName = "flair_vhs_tracking_frag"
+    public static let uniformByteLength: Int = 1056
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
+        FlairControlDescriptor(name: "uWarp", property: "warp", type: .float, label: "Tape warp", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uTracking", property: "tracking", type: .float, label: "Tracking band", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uHeadSwitch", property: "headSwitch", type: .float, label: "Head-switch tear", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBleed", property: "bleed", type: .float, label: "Colour bleed", min: 0.0, max: 0.03, step: 0.00015),
+        FlairControlDescriptor(name: "uNoise", property: "noise", type: .float, label: "Noise", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uOsd", property: "osd", type: .bool, label: "Camcorder display", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uOsdColor", property: "osdColor", type: .vec3, label: "Display colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uClock", property: "clock", type: .float, label: "Clock starts at (hour)", min: 0.0, max: 24.0, step: 0.12),
+        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let samplerBindings: [FlairSamplerBinding] = [
+        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .linear, wrap: .clamp),
+    ]
+    public static let presets: [String: VhsTracking] = {
+        var map: [String: VhsTracking] = [:]
+        do { var p = VhsTracking(); p.warp = 1.0; p.tracking = 1.0; p.headSwitch = 1.0; p.bleed = 0.02; p.noise = 0.9; map["Worn tape"] = p }
+        do { var p = VhsTracking(); p.warp = 0.2; p.tracking = 0.2; p.headSwitch = 0.4; p.bleed = 0.004; p.noise = 0.2; map["Clean deck"] = p }
+        do { var p = VhsTracking(); p.clock = 0.0; map["Midnight"] = p }
+        do { var p = VhsTracking(); p.osd = false; map["No display"] = p }
+        return map
+    }()
+
+    /// Image (`uImage`).
+    public var image: FlairTextureInput = .sample(.city)
+    /// Tape warp (`uWarp`).
+    public var warp: Float = 0.5
+    /// Tracking band (`uTracking`).
+    public var tracking: Float = 0.6
+    /// Head-switch tear (`uHeadSwitch`).
+    public var headSwitch: Float = 0.7
+    /// Colour bleed (`uBleed`).
+    public var bleed: Float = 0.007
+    /// Noise (`uNoise`).
+    public var noise: Float = 0.5
+    /// Camcorder display (`uOsd`).
+    public var osd: Bool = true
+    /// Display colour (`uOsdColor`).
+    public var osdColor: SIMD3<Float> = flairVec3(0.972549, 0.980392, 0.988235)
+    /// Clock starts at (hour) (`uClock`).
+    public var clock: Float = 3.0
+    /// Backdrop (`uBackdrop`).
+    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
+    /// Backdrop opacity (`uBackdropAlpha`).
+    public var backdropAlpha: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(warp, min: 0.0, max: 1.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(tracking, min: 0.0, max: 1.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(headSwitch, min: 0.0, max: 1.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(bleed, min: 0.0, max: 0.03), to: buffer, at: 1004)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(noise, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeBool(osd, to: buffer, at: 1012)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(osdColor, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(clock, min: 0.0, max: 24.0), to: buffer, at: 1036)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1052)
+    }
+
+    public func textureInput(for binding: Int) -> FlairTextureInput {
+        switch binding {
+        case 1: return self.image
+        default: return .none
+        }
+    }
+
+    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
+        switch binding {
+        case 1: self.image = input
+        default: break
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.image = bag.decodeTexture("uImage", "image", default: .sample(.city), fit: .contain, margin: 0.1)
+        self.warp = bag.decodeFloat("uWarp", "warp", default: 0.5, min: 0.0, max: 1.0)
+        self.tracking = bag.decodeFloat("uTracking", "tracking", default: 0.6, min: 0.0, max: 1.0)
+        self.headSwitch = bag.decodeFloat("uHeadSwitch", "headSwitch", default: 0.7, min: 0.0, max: 1.0)
+        self.bleed = bag.decodeFloat("uBleed", "bleed", default: 0.007, min: 0.0, max: 0.03)
+        self.noise = bag.decodeFloat("uNoise", "noise", default: 0.5, min: 0.0, max: 1.0)
+        self.osd = bag.decodeBool("uOsd", "osd", default: true)
+        self.osdColor = bag.decodeVec3("uOsdColor", "osdColor", default: flairVec3(0.972549, 0.980392, 0.988235), isColor: true)
+        self.clock = bag.decodeFloat("uClock", "clock", default: 3.0, min: 0.0, max: 24.0)
+        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
+        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeTexture(self.image, for: "uImage")
+        bag.encodeFloat(self.warp, for: "uWarp")
+        bag.encodeFloat(self.tracking, for: "uTracking")
+        bag.encodeFloat(self.headSwitch, for: "uHeadSwitch")
+        bag.encodeFloat(self.bleed, for: "uBleed")
+        bag.encodeFloat(self.noise, for: "uNoise")
+        bag.encodeBool(self.osd, for: "uOsd")
+        bag.encodeVec3(self.osdColor, for: "uOsdColor")
+        bag.encodeFloat(self.clock, for: "uClock")
+        bag.encodeVec3(self.backdrop, for: "uBackdrop")
+        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
+        try bag.encode(to: encoder)
+    }
+}
+
 /// **Night vision camcorder** (`night-vision-cam`, category: `horror`).
 /// A picture through a camcorder's night-vision mode: amplified green phosphor with heavy grain in the shadows, blooming highlights and a dark tube vignette, where pairs of eyes catch the infrared light and shine back out of the dark now and then.
 public struct NightVisionCam: FlairEffect, Codable, Sendable, Equatable {

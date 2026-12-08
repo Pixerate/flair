@@ -2924,6 +2924,26 @@ describe("glass and mirror effects", () => {
     expect(effectControls(effect).filter((c) => c.type === "sampler2D").map((c) => c.name)).toEqual(["uFrom", "uTo"]);
   });
 
+  it("transition-cube-spin provides 3D perspective modes, controls, and presets", () => {
+    const effect = getEffect("transition-cube-spin")!;
+    expect(effect).toMatchObject({ category: "transition", video: "transition", loop: 4 });
+    const controls = effectControls(effect);
+    expect(controls.filter((c) => c.type === "sampler2D").map((c) => c.name)).toEqual(["uFrom", "uTo"]);
+    expect(controls.find((c) => c.name === "uMode")).toMatchObject({ type: "int", min: 0, max: 3, default: 0 });
+    expect(controls.find((c) => c.name === "uDirection")).toMatchObject({ type: "int", min: 0, max: 3, default: 0 });
+    expect(controls.find((c) => c.name === "uPerspective")).toMatchObject({ type: "float", min: 0, max: 1, default: 0.55 });
+    expect(effect.presets?.map((p) => p.name)).toEqual([
+      "Cube left",
+      "Card flip",
+      "Barn doors",
+      "Swing in",
+      "Flat & fast",
+    ]);
+    expect(effectDefaults(effect, { preset: "Card flip" }).uMode).toBe(1);
+    expect(effectDefaults(effect, { preset: "Barn doors" }).uMode).toBe(2);
+    expect(effectDefaults(effect, { preset: "Swing in" }).uMode).toBe(3);
+  });
+
   it("ribbed and shower glass can split light, off by default so their look is unchanged", () => {
     for (const id of ["ribbed-glass", "shower-glass"]) {
       const effect = getEffect(id)!;
