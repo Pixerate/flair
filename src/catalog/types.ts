@@ -10,6 +10,7 @@ import {
 import type { Stage, View } from "../scene/camera.js";
 import type { SvgAnimation, SvgMotion } from "../vector/motion.js";
 import type { SvgTrigger } from "../vector/svg.js";
+import { uiValues } from "./ui-hints.js";
 
 /** What an effect is for, used to group the catalog. */
 export type EffectCategory =
@@ -795,13 +796,15 @@ export function isCurrentColor(value: unknown): value is string {
  * value fills stay put.
  */
 export function renderVectorEffect(
-  effect: Pick<VectorEffect, "motion" | "controls" | "derived" | "items" | "itemDerived">,
+  effect: Pick<VectorEffect, "motion" | "controls" | "derived" | "items" | "itemDerived"> & Partial<Pick<VectorEffect, "id" | "kind" | "trigger" | "hold" | "presets">>,
   values: Record<string, ControlValue> = {},
+  options?: { data?: Readonly<Record<string, unknown>> },
 ): SvgMotion {
+  const resolved = options?.data && effect.id && effect.kind === "vector" ? { ...values, ...uiValues(effect as VectorEffect, options.data).values } : values;
   const filled: Record<string, ControlValue> = {};
   const placeholders = new Map<string, string | number | boolean>();
   for (const control of vectorEffectControls(effect)) {
-    const given = values[control.name];
+    const given = resolved[control.name];
     if (control.color && isCurrentColor(given)) {
       filled[control.name] = CURRENT_COLOR;
       placeholders.set(control.name, CURRENT_COLOR);

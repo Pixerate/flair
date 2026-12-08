@@ -130,7 +130,7 @@ export const stepProgress: VectorEffect = {
   kind: "vector",
   id: "step-progress",
   name: "Step progress",
-  description: "A four-step stepper filling in turn: each step turns solid with a check and the line to the next one fills.",
+  description: "A stepper of up to four steps (one per label) filling in turn: each step turns solid with a check and the line to the next one fills.",
   category: "loader",
   tags: ["loader", "stepper", "progress", "checkout", "onboarding", "ui"],
   hold: 300,
@@ -139,41 +139,60 @@ export const stepProgress: VectorEffect = {
     { name: "Onboarding", values: { labels: "Account · Profile · Team · Launch", accent: [0.93, 0.28, 0.6] } },
   ],
   derived: (v) => {
+    // One step per "·"-separated label, up to four; the steps there are sit centred, and the rest are hidden.
     const labels = String(v.labels).split("·").map((s) => s.trim());
-    return Object.fromEntries(STEPS.map((_, i) => [`l${i}`, labels[i] ?? ""]));
+    const count = Math.min(STEPS.length, Math.max(1, labels.length));
+    const current = Math.min(count, Math.max(0, Math.round(Number(v.current ?? count))));
+    const paint = (c: unknown) => (isCurrentColor(c) ? CURRENT_COLOR : rgbToHex((Array.isArray(c) ? c : [0, 0, 0]) as number[]));
+    const card = paint(v.card);
+    const accent = paint(v.accent);
+    const track = paint(v.track);
+    const out: Record<string, string | number> = { stepShift: ((STEPS.length - count) * (STEPS[1]! - STEPS[0]!)) / 2 };
+    for (let i = 0; i < STEPS.length; i++) {
+      out[`stepShow${i}`] = i < count ? "inline" : "none";
+      if (i < STEPS.length - 1) out[`trackShow${i}`] = i < count - 1 ? "inline" : "none";
+      const done = i < current;
+      out[`l${i}`] = labels[i] ?? "";
+      out[`cFill${i}`] = done ? accent : card;
+      out[`cStroke${i}`] = done ? accent : track;
+      out[`numEnd${i}`] = done ? 0 : 1;
+      out[`chkEnd${i}`] = done ? 1 : 0;
+      if (i < STEPS.length - 1) out[`lineShow${i}`] = i < current - 1 ? "inline" : "none";
+    }
+    return out;
   },
   motion: ((): SvgMotion => {
     const check = (x: number) => `M${x - 6} ${STEP_Y + 0.5} L${x - 2} ${STEP_Y + 4.5} L${x + 6} ${STEP_Y - 4}`;
     const lines = STEPS.slice(0, -1)
       .map((x, i) => {
         const d = `M${x + STEP_R + 3} ${STEP_Y} L${STEPS[i + 1]! - STEP_R - 3} ${STEP_Y}`;
-        return `<path d="${d}" stroke="{{track}}" stroke-width="3" stroke-linecap="round"/><path id="stepProgressLine${i}" d="${d}" stroke="{{accent}}" stroke-width="3" stroke-linecap="round"/>`;
+        return `<path d="${d}" stroke="{{track}}" stroke-width="3" stroke-linecap="round" display="{{trackShow${i}}}"/><path id="stepProgressLine${i}" d="${d}" stroke="{{accent}}" stroke-width="3" stroke-linecap="round" display="{{lineShow${i}}}"/>`;
       })
       .join("");
     const steps = STEPS.map(
       (x, i) =>
-        `<circle id="stepProgressCircle${i}" cx="${x}" cy="${STEP_Y}" r="${STEP_R}" fill="{{card}}" stroke="{{track}}" stroke-width="2.5"/><text id="stepProgressNumber${i}" x="${x}" y="${STEP_Y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="{{ink}}">${i + 1}</text><path id="stepProgressCheck${i}" d="${check(x)}" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0"/><text x="${x}" y="${STEP_Y + 38}" text-anchor="middle" font-size="11" font-weight="500" fill="{{ink}}" fill-opacity="0.7">{{l${i}}}</text>`,
+        `<g display="{{stepShow${i}}}"><circle id="stepProgressCircle${i}" cx="${x}" cy="${STEP_Y}" r="${STEP_R}" fill="{{card}}" stroke="{{track}}" stroke-width="2.5"/><text id="stepProgressNumber${i}" x="${x}" y="${STEP_Y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="{{ink}}">${i + 1}</text><path id="stepProgressCheck${i}" d="${check(x)}" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0"/><text x="${x}" y="${STEP_Y + 38}" text-anchor="middle" font-size="11" font-weight="500" fill="{{ink}}" fill-opacity="0.7">{{l${i}}}</text></g>`,
     ).join("");
     const done = STEPS.flatMap((_, i): SvgAnimation[] => {
       const at = STEP_AT(i);
       return [
-        { id: `stepProgressCircle${i}`, attrs: { fill: ["{{card}}", "{{accent}}"], stroke: ["{{track}}", "{{accent}}"] }, delay: at, ms: 220 },
-        { id: `stepProgressNumber${i}`, attrs: { opacity: [1, 0] }, delay: at, ms: 150 },
-        { id: `stepProgressCheck${i}`, attrs: { opacity: [0, 1] }, delay: at + 120, ms: 40 },
+        { id: `stepProgressCircle${i}`, attrs: { fill: ["{{card}}", `{{cFill${i}}}`], stroke: ["{{track}}", `{{cStroke${i}}}`] }, delay: at, ms: 220 },
+        { id: `stepProgressNumber${i}`, attrs: { opacity: [1, n(`numEnd${i}`)] }, delay: at, ms: 150 },
+        { id: `stepProgressCheck${i}`, attrs: { opacity: [0, n(`chkEnd${i}`)] }, delay: at + 120, ms: 40 },
         { id: `stepProgressCheck${i}`, draw: true, delay: at + 120, ms: 260, ease: "out" },
         ...(i < STEPS.length - 1 ? [{ id: `stepProgressLine${i}`, draw: true, delay: at + 260, ms: 450, ease: "in-out" as const }] : []),
       ];
     });
     // Back to the start together, so the loop begins where it ends.
     const reset = STEPS.flatMap((_, i): SvgAnimation[] => [
-      { id: `stepProgressCircle${i}`, attrs: { fill: ["{{accent}}", "{{card}}"], stroke: ["{{accent}}", "{{track}}"] }, delay: STEP_RESET, ms: 350 },
-      { id: `stepProgressNumber${i}`, attrs: { opacity: [0, 1] }, delay: STEP_RESET, ms: 350 },
-      { id: `stepProgressCheck${i}`, attrs: { opacity: [1, 0] }, delay: STEP_RESET, ms: 200 },
+      { id: `stepProgressCircle${i}`, attrs: { fill: [`{{cFill${i}}}`, "{{card}}"], stroke: [`{{cStroke${i}}}`, "{{track}}"] }, delay: STEP_RESET, ms: 350 },
+      { id: `stepProgressNumber${i}`, attrs: { opacity: [n(`numEnd${i}`), 1] }, delay: STEP_RESET, ms: 350 },
+      { id: `stepProgressCheck${i}`, attrs: { opacity: [n(`chkEnd${i}`), 0] }, delay: STEP_RESET, ms: 200 },
       { id: `stepProgressCheck${i}`, draw: [0, 0] as const, delay: STEP_RESET + 200, ms: 0 },
       ...(i < STEPS.length - 1 ? [{ id: `stepProgressLine${i}`, draw: [1, 0] as const, delay: STEP_RESET, ms: 350, ease: "in-out" as const }] : []),
     ]);
     return {
-      svg: `<svg viewBox="0 0 300 96" font-family="${SANS}"><!-- {{accent: color default=#6366F1 label='Done'}} {{track: color default=#D1D5DB label='To do'}} {{card: color default=#FFFFFF label='Fill'}} {{ink: color default=#111827 label='Text'}} {{labels: text default='Cart · Details · Payment · Done' label='Steps'}} --><g fill="none">${lines}</g>${steps}</svg>`,
+      svg: `<svg viewBox="0 0 300 96" font-family="${SANS}"><!-- {{accent: color default=#6366F1 label='Done'}} {{track: color default=#D1D5DB label='To do'}} {{card: color default=#FFFFFF label='Fill'}} {{ink: color default=#111827 label='Text'}} {{labels: text default='Cart · Details · Payment · Done' label='Steps'}} {{current: int min=0 max=4 default=4 label='Completed steps'}} --><g transform="translate({{stepShift}} 0)"><g fill="none">${lines}</g>${steps}</g></svg>`,
       animate: [...done, ...reset],
     };
   })(),

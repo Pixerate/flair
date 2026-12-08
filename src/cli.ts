@@ -338,14 +338,15 @@ program
   .option('--tag <tags>', 'Only effects with every one of these tags (comma-separated or repeated; `flair tags` lists them)', collect, [])
   .option('--transparent', 'Only overlays: effects that draw over what is under them (they take a --backdrop in render)')
   .option('--swift', 'Only effects available in the FlairEffects Swift/Metal package')
+  .option('--ui [type]', 'Only effects offered as UI components, or implementing a specific component type')
   .option('--json', 'Output JSON (id, name, kind, category, description, tags, inputs, presets, swiftReady)', false)
   .action(async (options) => {
     try {
-      const { findEffects, effectInputs } = await import('./catalog/index.js');
+      const { findEffects, effectInputs, effectUi } = await import('./catalog/index.js');
       const { effectQueryFromFlags, describeEffect } = await import('./export/effect.js');
       const effects = findEffects(effectQueryFromFlags(options));
       if (options.json) {
-        console.log(JSON.stringify(effects.map((e) => ({ id: e.id, name: e.name, kind: e.kind, category: e.category, description: e.description, tags: e.tags, inputs: effectInputs(e), presets: e.presets?.map((p) => p.name) ?? [], ...(e.kind === 'shader' ? { swiftReady: true } : {}) })), null, 2));
+        console.log(JSON.stringify(effects.map((e) => ({ id: e.id, name: e.name, kind: e.kind, category: e.category, description: e.description, tags: e.tags, inputs: effectInputs(e), presets: e.presets?.map((p) => p.name) ?? [], ...(e.kind === 'shader' ? { swiftReady: true } : {}), ...(effectUi(e) ? { ui: effectUi(e)!.ui } : {}) })), null, 2));
         return;
       }
       if (!effects.length) {
