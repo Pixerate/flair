@@ -34,11 +34,14 @@ public struct FlairVectorEffect: Sendable, Hashable {
     public var preset: String?
     /// Control values by name, laid over the preset. Colours are `#rrggbb` text.
     public var values: [String: FlairVectorValue]
+    /// Optional typed component data as JSON, laid over `values` for UI-hinted effects.
+    public var dataJson: String?
 
-    public init(_ id: String, preset: String? = nil, values: [String: FlairVectorValue] = [:]) {
+    public init(_ id: String, preset: String? = nil, values: [String: FlairVectorValue] = [:], dataJson: String? = nil) {
         self.id = id
         self.preset = preset
         self.values = values
+        self.dataJson = dataJson
     }
 }
 
@@ -94,7 +97,7 @@ public final class FlairVectorEngine {
     public func play(_ effect: FlairVectorEffect) throws -> FlairVectorPlayback {
         guard let api else { throw FlairVectorError(description: "Flair's vector engine did not load.") }
         let values = try JSONSerialization.data(withJSONObject: effect.values.mapValues(\.json))
-        guard let text = api.invokeMethod("open", withArguments: [effect.id, String(decoding: values, as: UTF8.self), effect.preset ?? ""])?.toString(),
+        guard let text = api.invokeMethod("open", withArguments: [effect.id, String(decoding: values, as: UTF8.self), effect.preset ?? "", effect.dataJson ?? ""])?.toString(),
               let reply = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]
         else { throw FlairVectorError(description: "Flair's vector engine gave no answer for \"\(effect.id)\".") }
         if let message = reply["error"] as? String { throw FlairVectorError(description: message) }

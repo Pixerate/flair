@@ -212,6 +212,8 @@ export interface VectorEffectProps extends Omit<SvgPlayerViewProps, "motion" | "
   values?: Record<string, ControlValue>;
   /** A preset's name to start from. */
   preset?: string;
+  /** Typed component data (for UI-hinted vector effects); fills bound controls over `values`. */
+  data?: Readonly<Record<string, unknown>>;
   /** The host element's own `id`. */
   elementId?: string;
 }
@@ -219,13 +221,13 @@ export interface VectorEffectProps extends Omit<SvgPlayerViewProps, "motion" | "
 /** `VectorEffect` over a catalog: `lookUp` finds an effect by id (`refusal` is added when it finds none). */
 export function createVectorEffect(lookUp: (id: string) => EffectDefinition | undefined, refusal: string) {
   return function VectorEffect(props: VectorEffectProps) {
-  const { id, values, preset, elementId, ...rest } = props;
+  const { id, values, preset, data, elementId, ...rest } = props;
   const effect = typeof id === "string" ? lookUp(id) : id;
   if (!effect || effect.kind !== "vector")
     throw new Error(`"${typeof id === "string" ? id : effect?.id}" is not a vector effect${typeof id === "string" && !effect ? refusal : ""}; pick one from findEffects({ kind: "vector" })`);
-  const valuesKey = JSON.stringify(values ?? {});
+  const valuesKey = JSON.stringify([values ?? {}, data ?? null]);
   const motion = useMemo(
-    () => renderVectorEffect(effect, effectDefaults(effect, { preset, values })),
+    () => renderVectorEffect(effect, effectDefaults(effect, { preset, values }), data ? { data } : undefined),
     // Values by content, so an inline object literal does not restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [effect, preset, valuesKey],

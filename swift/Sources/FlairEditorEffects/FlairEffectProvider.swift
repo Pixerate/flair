@@ -79,6 +79,7 @@ public final class FlairEffectProvider: AuthoringEffectProvider {
             "supportsTemplates": false,
             // Effects that make good paint say how (`paint` on their descriptions); the rest are not meant as paint.
             "paintHints": true,
+            "uiHints": true,
             "maxSize": .number(Double(maxSize)),
         ]
     }

@@ -3,7 +3,7 @@
  * into `swift/Sources/FlairVectorEffects/Resources/flair-vector.js`): the catalog's vector
  * effects, their controls, and each one's picture at a moment as SVG markup, with no DOM.
  */
-import { effectControls, effectDefaults, EFFECTS, renderVectorEffect, type ControlValue, type VectorEffect } from "../src/catalog/index.js";
+import { effectControls, effectDefaults, EFFECTS, renderVectorEffect, uiDescription, type ControlValue, type VectorEffect } from "../src/catalog/index.js";
 import type { SvgMotion } from "../src/vector/motion.js";
 import { transformMatrix } from "../src/vector/animated.js";
 import { getAttr, parseViewBox, serialize, setAttr, svgFrameTree, svgViewBox, type SvgNode } from "../src/vector/static.js";
@@ -106,19 +106,31 @@ function frameLayers(motion: SvgMotion, ms: number): ({ svg: string } | { image:
 const api = {
   /** The ids of the vector effects it can play: those that play on their own (no pointer trigger, no item list). */
   ids: (): string => JSON.stringify([...vectors.keys()]),
-  /** An effect's name, description, controls, presets and hold, as JSON; "null" when unknown. */
+  /** An effect's name, description, controls, presets, hold and UI hint (when offered as UI), as JSON; "null" when unknown. */
   describe(id: string): string {
     const e = vectors.get(id);
     if (!e) return "null";
-    return JSON.stringify({ id: e.id, name: e.name, description: e.description, category: e.category, hold: e.hold ?? 600, controls: effectControls(e), presets: e.presets ?? [] });
+    const controls = effectControls(e);
+    const ui = uiDescription(e, controls);
+    return JSON.stringify({
+      id: e.id,
+      name: e.name,
+      description: e.description,
+      category: e.category,
+      hold: e.hold ?? 600,
+      controls,
+      presets: e.presets ?? [],
+      ...(ui ? { ui: ui.ui, uiBindings: ui.bindings } : {}),
+    });
   },
-  /** Opens an effect with `values` over a preset's over its defaults; JSON of its handle, duration in ms and view box, or of an `error`. */
-  open(id: string, valuesJson: string, preset: string): string {
+  /** Opens an effect with `values` over a preset's over its defaults, and optional typed `data` JSON; JSON of its handle, duration in ms and view box, or of an `error`. */
+  open(id: string, valuesJson: string, preset: string, dataJson = ""): string {
     const e = vectors.get(id);
     if (!e) return JSON.stringify({ error: `No vector effect "${id}".` });
     try {
       const values = effectDefaults(e, { preset: preset || undefined, values: JSON.parse(valuesJson || "{}") as Record<string, ControlValue> });
-      const motion = renderVectorEffect(e, values);
+      const data = dataJson ? (JSON.parse(dataJson) as Record<string, unknown>) : undefined;
+      const motion = renderVectorEffect(e, values, data ? { data } : undefined);
       const box = svgViewBox(motion.svg) ?? parseViewBox("0 0 100 100")!;
       const handle = next++;
       open.set(handle, motion);

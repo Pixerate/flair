@@ -20,10 +20,14 @@ export { normaliseTag, TAG_FORMAT, type EffectQuery, type EffectTag } from "./qu
 export { EFFECT_CATEGORIES, EFFECT_CATEGORY_GROUPS, VIDEO_USES, type EffectCategory, type EffectDefinition, type ShaderEffect, type VectorEffect, type VideoUse } from "./types.js";
 export { PAINT_HINTS, PAINT_MAPS, PAINT_REPEATS, paintHint, type EffectPaintHint, type PaintMap, type PaintRepeat } from "./paint.js";
 export {
+  boundControlsOf,
   effectUi,
+  propControlsOf,
   UI_COLOR_ROLES,
   UI_HINTS,
   uiContentHash,
+  uiComponentTypes,
+  uiFilterIssue,
   uiHint,
   uiFallback,
   uiValues,
@@ -35,11 +39,18 @@ export {
   type UiComponentContract,
   type UiComponentGroup,
   type UiDescriptor,
+  type UiEncoding,
   type UiEvent,
   type UiFallback,
   type UiInput,
+  type UiJoinPropBinding,
+  type UiParallelPropBinding,
   type UiPlatformTarget,
+  type UiProgressBinding,
+  type UiPropBinding,
   type UiSizing,
+  type UiSlotPropBinding,
+  type UiStateBinding,
   type UiStateField,
 } from "./ui-hints.js";
 export { EFFECT_INPUTS, EFFECT_INTERACTIONS, type EffectInput, type EffectInputs, type EffectInteraction } from "./inputs.js";

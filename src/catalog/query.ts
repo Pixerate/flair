@@ -32,6 +32,8 @@ export interface EffectQuery {
   output?: "image" | "video" | "vector" | "animation";
   /** Effects available in the `FlairEffects` Swift/Metal package (`true`), or not (`false`). */
   swiftReady?: boolean;
+  /** Effects offered as UI components (`true`), not UI (`false`), or implementing a specific component type (`"switch"`, `"gauge"`, …). */
+  ui?: boolean | string;
 }
 
 /** What a query looks at in an effect. */
@@ -45,6 +47,7 @@ export interface QueryTarget {
   video?: VideoUse;
   role?: CameraRole;
   swiftReady?: boolean;
+  ui?: { implements: string };
 }
 
 /** How tags are written: lower case, words joined by hyphens (`motion-blur`, `8-bit`). */
@@ -114,6 +117,13 @@ export function matchesQuery(target: QueryTarget, inputsOf: () => EffectInputs, 
   if (query.swiftReady !== undefined) {
     const ready = e.swiftReady !== undefined ? Boolean(e.swiftReady) : e.kind === "shader";
     if (ready !== query.swiftReady) return false;
+  }
+  if (query.ui !== undefined) {
+    if (typeof query.ui === "string") {
+      if (e.ui?.implements !== query.ui) return false;
+    } else if (Boolean(e.ui) !== query.ui) {
+      return false;
+    }
   }
   if (query.singlePicture !== undefined && singlePicture(inputsOf()) !== query.singlePicture) return false;
   if (query.accepts || query.interaction || query.transparent !== undefined) {
