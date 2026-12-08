@@ -730,4 +730,60 @@ describe("tool registry", () => {
     expect(misspelt.isError).toBe(true);
     expect((misspelt.content[0] as { type: "text"; text: string }).text).toContain("magic");
   });
+
+  it("discovers, configures, and validates split-flap through the agent tool provider", async () => {
+    const editor = createEffectEditor({ from: "aurora" });
+    const provider = createEffectToolProvider(editor);
+    const run = async (id: string, params?: Record<string, unknown>) => {
+      const res = await callTool(provider, "run_command", params === undefined ? { id } : { id, params });
+      const text = (res.content[0] as { type: "text"; text: string }).text;
+      let body: { ok?: boolean; result?: unknown; message?: string } | undefined;
+      try {
+        body = JSON.parse(text) as { ok?: boolean; result?: unknown; message?: string };
+      } catch {
+        // schema/param validation errors return plain text
+      }
+      return { res, text, body };
+    };
+
+    const byTag = await run("catalog.search", { tags: ["departure-board"] });
+    expect(byTag.body?.ok).toBe(true);
+    expect((byTag.body?.result as { effects: { id: string }[] }).effects.map((e) => e.id)).toContain("split-flap");
+
+    const loaded = await run("effect.load", { id: "split-flap" });
+    expect(loaded.body?.ok).toBe(true);
+
+    const preset = await run("preset.apply", { name: "Station" });
+    expect(preset.body?.ok).toBe(true);
+
+    const schema = await run("values.schema");
+    expect(schema.body?.ok).toBe(true);
+    expect((schema.body?.result as { properties: Record<string, unknown> }).properties).toHaveProperty("columns");
+
+    expect(
+      (await run("values.set", { values: { text: "FLIGHT 402", text2: "ON TIME", columns: 10, charset: 1, order: 2, speed: 18 } })).body?.ok,
+    ).toBe(true);
+
+    for (const [name, value, expected] of [
+      ["columns", 2, /4 to 24/],
+      ["columns", 40, /4 to 24/],
+      ["columns", "twelve", /number/i],
+      ["charset", -1, /0 to 2/],
+      ["charset", 5, /0 to 2/],
+      ["charset", "letters", /number/i],
+      ["order", 9, /0 to 2/],
+    ] as const) {
+      const bad = await run("values.set", { values: { [name]: value } });
+      expect(bad.res.isError).toBe(true);
+      expect(bad.text).toMatch(expected);
+    }
+
+    // State was left at the last valid values after refusals.
+    const described = await run("effect.describe");
+    expect((described.body?.result as { values: Record<string, unknown> }).values).toMatchObject({
+      columns: 10,
+      charset: 1,
+      order: 2,
+    });
+  });
 });

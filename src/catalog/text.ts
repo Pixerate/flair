@@ -1437,6 +1437,310 @@ export const carvedPumpkinText: VectorEffect = {
   })(),
 };
 
+/** Split-flap board's fixed SVG cell budget and per-cell flip budget across a loop. */
+const FLAP_MAX_CELLS = 48;
+const FLAP_MAX_ROWS = 4;
+const FLAP_BUDGET = 12;
+const FLAP_HOLD_BETWEEN = 1100;
+const FLAP_CHARSETS = [
+  " ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:!?",
+  " 0123456789:.-",
+] as const;
+
+const normalizeFlapChar = (ch: string) => (ch >= "a" && ch <= "z" ? ch.toUpperCase() : ch);
+
+function wrapFlapMessage(msg: string, cols: number, maxRows: number): string[][] {
+  const lines: string[][] = [];
+  for (const para of msg.split(/\r?\n/)) {
+    if (!para.length) {
+      lines.push([]);
+      continue;
+    }
+    const words = para.split(" ");
+    let current: string[] = [];
+    for (const word of words) {
+      const chars = lettersOf(word).map(normalizeFlapChar);
+      if (!current.length && chars.length <= cols) {
+        current = chars;
+      } else if (current.length && current.length + 1 + chars.length <= cols) {
+        current.push(" ", ...chars);
+      } else {
+        if (current.length) lines.push(current);
+        if (chars.length <= cols) {
+          current = chars;
+        } else {
+          for (let i = 0; i < chars.length; i += cols) {
+            const chunk = chars.slice(i, i + cols);
+            if (chunk.length === cols || i + cols < chars.length) lines.push(chunk);
+            else current = chunk;
+          }
+          if (chars.length % cols === 0) current = [];
+        }
+      }
+    }
+    if (current.length) lines.push(current);
+  }
+  return (lines.length ? lines : [[]]).slice(0, maxRows);
+}
+
+function layoutFlapGrid(lines: string[][], cols: number, rows: number, centerShort: boolean): string[] {
+  const grid = Array.from({ length: rows * cols }, () => " ");
+  const startRow = Math.max(0, Math.floor((rows - lines.length) / 2));
+  for (let r = 0; r < Math.min(rows, lines.length); r++) {
+    const line = lines[r]!;
+    const padLeft = centerShort ? Math.max(0, Math.floor((cols - line.length) / 2)) : 0;
+    for (let c = 0; c < Math.min(cols - padLeft, line.length); c++) {
+      grid[(startRow + r) * cols + padLeft + c] = line[c]!;
+    }
+  }
+  return grid;
+}
+
+function flapSequence(from: string, to: string, charset: string, cap: number): string[] {
+  if (from === to) return [];
+  if (cap <= 1) return [to];
+  const iFrom = charset.indexOf(from);
+  const iTo = charset.indexOf(to);
+  const seq: string[] = [];
+  if (iFrom >= 0 && iTo >= 0) {
+    const dist = (iTo - iFrom + charset.length) % charset.length || charset.length;
+    const count = Math.min(cap, dist);
+    for (let s = 1; s < count; s++) {
+      seq.push(charset[(iFrom + Math.round((s * dist) / count)) % charset.length]!);
+    }
+  } else {
+    const count = Math.min(cap, 4);
+    const start = iFrom >= 0 ? iFrom : 1;
+    for (let s = 1; s < count; s++) {
+      seq.push(charset[(start + s * 3) % charset.length]!);
+    }
+  }
+  seq.push(to);
+  return seq.filter((ch, idx) => idx === 0 || ch !== seq[idx - 1]);
+}
+
+export const splitFlap: VectorEffect = {
+  kind: "vector",
+  id: "split-flap",
+  name: "Split-flap display",
+  description:
+    "A mechanical departure-board grid of hinged cards that rattle through the alphabet and flip into a message, or cycle between several.",
+  category: "text",
+  tags: ["text", "title", "split-flap", "departure-board", "airport", "flip", "retro", "broadcast", "hero"],
+  hold: 1400,
+  presets: [
+    { name: "Airport", values: { background: [0.04, 0.05, 0.06], cell: [0.09, 0.11, 0.13], ink: [0.96, 0.95, 0.87], hinge: [0.02, 0.02, 0.03] } },
+    { name: "Station", values: { background: [0.07, 0.07, 0.08], cell: [0.13, 0.14, 0.16], ink: [1, 0.72, 0.18], hinge: [0.03, 0.03, 0.04] } },
+    { name: "Light board", values: { background: [0.92, 0.93, 0.95], cell: [1, 1, 1], ink: [0.09, 0.11, 0.15], hinge: [0.82, 0.84, 0.88] } },
+  ],
+  derived: (v) => {
+    const inline = Boolean(v.inline);
+    const msg1 = String(v.text ?? "");
+    const msg2 = String(v.text2 ?? "");
+    const msg3 = String(v.text3 ?? "");
+    const extraMsgs = [msg2, msg3].filter((m) => m.length > 0);
+    const allMsgs = [msg1, ...extraMsgs];
+
+    const charsetIdx = Math.max(0, Math.min(FLAP_CHARSETS.length - 1, Math.round(Number(v.charset) || 0)));
+    const charset = FLAP_CHARSETS[charsetIdx]!;
+    const order = Math.max(0, Math.min(2, Math.round(Number(v.order) || 0)));
+    const speed = Math.max(4, Math.min(30, Number(v.speed) || 14));
+    const flipMs = Math.max(30, Math.round(1000 / speed));
+    const halfMs = Math.round(flipMs / 2);
+
+    let cols: number;
+    let rows: number;
+    let wrapped: string[][][];
+    if (inline) {
+      const longest = Math.max(1, ...allMsgs.map((m) => lettersOf(m).length));
+      cols = Math.min(FLAP_MAX_CELLS, longest);
+      rows = 1;
+      wrapped = allMsgs.map((m) => [lettersOf(m).slice(0, cols).map(normalizeFlapChar)]);
+    } else {
+      cols = Math.max(4, Math.min(24, Math.round(Number(v.columns) || 12)));
+      const maxRows = Math.min(FLAP_MAX_ROWS, Math.floor(FLAP_MAX_CELLS / cols));
+      wrapped = allMsgs.map((m) => wrapFlapMessage(m, cols, maxRows));
+      rows = Math.min(maxRows, Math.max(1, ...wrapped.map((lines) => lines.length)));
+    }
+
+    const activeCells = rows * cols;
+    const gapXR = 0.14;
+    const gapYR = 0.2;
+    const aspect = 0.74;
+    const cellH = inline
+      ? 72
+      : Math.min(84, 172 / (rows + (rows - 1) * gapYR), 368 / ((cols + (cols - 1) * gapXR) * aspect));
+    const cellW = cellH * aspect;
+    const gapX = cellW * gapXR;
+    const gapY = cellH * gapYR;
+    const totalW = cols * cellW + (cols - 1) * gapX;
+    const totalH = rows * cellH + (rows - 1) * gapY;
+    const stepX = cellW + gapX;
+    const stepY = cellH + gapY;
+    const startX = (inline ? totalW / 2 : 200) - totalW / 2 + cellW / 2;
+    const startY = 100 - totalH / 2 + cellH / 2;
+
+    const fontSize = cellH * 0.68;
+    const baseY = fontSize * 0.35;
+    const left = startX - cellW / 2;
+    const firstRowBase = startY + baseY;
+
+    const out: Record<string, string | number> = {
+      ...frame(v, left, totalW, firstRowBase, fontSize, [0.25, 0.08, 0.32, 0.08]),
+      cellW: r1(cellW),
+      cellH: r1(cellH),
+      halfW: r1(cellW / 2),
+      negHalfW: r1(-cellW / 2),
+      halfH: r1(cellH / 2),
+      negHalfH: r1(-cellH / 2),
+      cellRx: r1(Math.max(1.5, cellW * 0.08)),
+      strokeW: r1(Math.max(0.6, cellW * 0.025)),
+      hingeW: r1(Math.max(0.8, cellH * 0.032)),
+      notchW: r1(Math.max(1.2, cellW * 0.075)),
+      notchH: r1(Math.max(2.4, cellH * 0.1)),
+      negNotchH: r1(-Math.max(1.2, cellH * 0.05)),
+      notchL: r1(-cellW / 2),
+      notchR: r1(cellW / 2 - Math.max(1.2, cellW * 0.075)),
+      fontSize: r1(fontSize),
+      baseY: r1(baseY),
+    };
+
+    const grids = wrapped.map((lines) => layoutFlapGrid(lines, cols, rows, !inline));
+    const singleMode = extraMsgs.length === 0;
+    const startGrid = singleMode ? Array.from({ length: activeCells }, () => " ") : grids[0]!;
+    const targetGrids = singleMode ? [grids[0]!] : [...grids.slice(1), grids[0]!];
+    const capPerTransition = Math.max(1, Math.floor(FLAP_BUDGET / targetGrids.length));
+
+    const maxStagger = Math.min(480, Math.max(0, activeCells - 1) * 32);
+    const centerR = (rows - 1) / 2;
+    const centerC = (cols - 1) / 2;
+    const maxDist = Math.hypot(centerR, centerC) || 1;
+    const staggers = Array.from({ length: activeCells }, (_, i) => {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      if (order === 1) {
+        const rand = ((i * 2654435761) >>> 0) / 4294967296;
+        return Math.round(rand * maxStagger);
+      }
+      if (order === 2) {
+        return Math.round((Math.hypot(r - centerR, c - centerC) / maxDist) * maxStagger);
+      }
+      return activeCells > 1 ? Math.round((i / (activeCells - 1)) * maxStagger) : 0;
+    });
+
+    // Compute flip schedules per cell across all transitions.
+    const cellFlips: { t: number; from: string; to: string }[][] = Array.from({ length: activeCells }, () => []);
+    let phaseStart = 0;
+    let prevGrid = startGrid;
+    for (let tr = 0; tr < targetGrids.length; tr++) {
+      const nextGrid = targetGrids[tr]!;
+      let phaseEnd = phaseStart;
+      for (let i = 0; i < activeCells; i++) {
+        const seq = flapSequence(prevGrid[i]!, nextGrid[i]!, charset, capPerTransition);
+        let t = phaseStart + staggers[i]!;
+        let cur = prevGrid[i]!;
+        for (const ch of seq) {
+          cellFlips[i]!.push({ t, from: cur, to: ch });
+          cur = ch;
+          t += flipMs;
+        }
+        if (t > phaseEnd) phaseEnd = t;
+      }
+      phaseStart = phaseEnd + FLAP_HOLD_BETWEEN;
+      prevGrid = nextGrid;
+    }
+
+    for (let i = 0; i < FLAP_MAX_CELLS; i++) {
+      if (i >= activeCells) {
+        out[`show${i}`] = "none";
+        out[`cx${i}`] = 0;
+        out[`cy${i}`] = 0;
+        out[`init${i}`] = " ";
+        for (let k = 0; k < FLAP_BUDGET; k++) {
+          out[`ft${i}_${k}`] = 0;
+          out[`fth${i}_${k}`] = 0;
+          out[`fm${i}_${k}`] = 0;
+          out[`fmb${i}_${k}`] = 0;
+          out[`ff${i}_${k}`] = " ";
+          out[`fto${i}_${k}`] = " ";
+          out[`ts${i}_${k}`] = "scale(1 1)";
+          out[`te${i}_${k}`] = "scale(1 1)";
+          out[`bs${i}_${k}`] = "scale(1 0)";
+          out[`be${i}_${k}`] = "scale(1 0)";
+          out[`se${i}_${k}`] = 0;
+        }
+        continue;
+      }
+
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      out[`show${i}`] = "inline";
+      out[`cx${i}`] = r1(startX + c * stepX);
+      out[`cy${i}`] = r1(startY + r * stepY);
+      const initChar = startGrid[i]!;
+      out[`init${i}`] = initChar;
+
+      const flips = cellFlips[i]!;
+      const settledChar = flips.length ? flips[flips.length - 1]!.to : initChar;
+      const cellEnd = flips.length ? flips[flips.length - 1]!.t + flipMs : 0;
+
+      for (let k = 0; k < FLAP_BUDGET; k++) {
+        const f = flips[k];
+        if (f) {
+          out[`ft${i}_${k}`] = f.t;
+          out[`fth${i}_${k}`] = f.t + halfMs;
+          out[`fm${i}_${k}`] = halfMs;
+          out[`fmb${i}_${k}`] = flipMs - halfMs;
+          out[`ff${i}_${k}`] = f.from;
+          out[`fto${i}_${k}`] = f.to;
+          out[`ts${i}_${k}`] = "scale(1 1)";
+          out[`te${i}_${k}`] = "scale(1 0)";
+          out[`bs${i}_${k}`] = "scale(1 0)";
+          out[`be${i}_${k}`] = "scale(1 1)";
+          out[`se${i}_${k}`] = 0.42;
+        } else {
+          out[`ft${i}_${k}`] = cellEnd;
+          out[`fth${i}_${k}`] = cellEnd;
+          out[`fm${i}_${k}`] = 0;
+          out[`fmb${i}_${k}`] = 0;
+          out[`ff${i}_${k}`] = settledChar;
+          out[`fto${i}_${k}`] = settledChar;
+          out[`ts${i}_${k}`] = "scale(1 1)";
+          out[`te${i}_${k}`] = "scale(1 1)";
+          out[`bs${i}_${k}`] = "scale(1 0)";
+          out[`be${i}_${k}`] = "scale(1 0)";
+          out[`se${i}_${k}`] = 0;
+        }
+      }
+    }
+
+    return out;
+  },
+  motion: {
+    svg: `<svg viewBox="{{viewBox}}" overflow="{{overflow}}" data-overhang="{{overhang}}"><!-- {{text: text default='NOW BOARDING' label='Text'}} {{text2: text default='' label='Message 2'}} {{text3: text default='' label='Message 3'}} {{columns: int min=4 max=24 default=12 step=1 label='Columns'}} {{charset: int min=0 max=2 default=0 step=1 label='Charset (letters, letters+digits, digits)'}} {{order: int min=0 max=2 default=0 step=1 label='Order (left-to-right, random, centre-out)'}} {{speed: float min=4 max=30 default=14 step=1 label='Flips per second'}} {{background: color default=#0B0D10 label='Background'}} {{cell: color default=#181B20 label='Cell'}} {{ink: color default=#F6F1DE label='Text colour'}} {{hinge: color default=#050608 label='Hinge'}} ${typeface(SANS, 800)} --><defs><clipPath id="flapTop"><rect x="{{negHalfW}}" y="{{negHalfH}}" width="{{cellW}}" height="{{halfH}}" rx="{{cellRx}}"/></clipPath><clipPath id="flapBot"><rect x="{{negHalfW}}" y="0" width="{{cellW}}" height="{{halfH}}" rx="{{cellRx}}"/></clipPath></defs><rect width="400" height="200" fill="{{background}}" opacity="{{backdrop}}"/>${Array.from(
+      { length: FLAP_MAX_CELLS },
+      (_, i) =>
+        `<g display="{{show${i}}}" transform="translate({{cx${i}}} {{cy${i}}})"><rect x="{{negHalfW}}" y="{{negHalfH}}" width="{{cellW}}" height="{{cellH}}" rx="{{cellRx}}" fill="{{cell}}" stroke="{{hinge}}" stroke-width="{{strokeW}}"/><text id="nt${i}" x="0" y="{{baseY}}" text-anchor="middle" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{ink}}" clip-path="url(#flapTop)">{{init${i}}}</text><text id="cb${i}" x="0" y="{{baseY}}" text-anchor="middle" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{ink}}" clip-path="url(#flapBot)">{{init${i}}}</text><g id="top${i}" transform="scale(1 1)" clip-path="url(#flapTop)"><rect x="{{negHalfW}}" y="{{negHalfH}}" width="{{cellW}}" height="{{halfH}}" rx="{{cellRx}}" fill="{{cell}}"/><text id="ct${i}" x="0" y="{{baseY}}" text-anchor="middle" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{ink}}">{{init${i}}}</text><rect id="sh${i}" x="{{negHalfW}}" y="{{negHalfH}}" width="{{cellW}}" height="{{halfH}}" rx="{{cellRx}}" fill="{{hinge}}" opacity="0"/></g><g id="bot${i}" transform="scale(1 0)" clip-path="url(#flapBot)"><rect x="{{negHalfW}}" y="0" width="{{cellW}}" height="{{halfH}}" rx="{{cellRx}}" fill="{{cell}}"/><text id="nb${i}" x="0" y="{{baseY}}" text-anchor="middle" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{ink}}">{{init${i}}}</text></g><line x1="{{negHalfW}}" y1="0" x2="{{halfW}}" y2="0" stroke="{{hinge}}" stroke-width="{{hingeW}}"/><rect x="{{notchL}}" y="{{negNotchH}}" width="{{notchW}}" height="{{notchH}}" rx="0.6" fill="{{hinge}}"/><rect x="{{notchR}}" y="{{negNotchH}}" width="{{notchW}}" height="{{notchH}}" rx="0.6" fill="{{hinge}}"/></g>`,
+    ).join("")}</svg>`,
+    animate: Array.from({ length: FLAP_MAX_CELLS }, (_, i): SvgAnimation[] => [
+      { id: `nt${i}`, write: `{{init${i}}}`, delay: 0, ms: 0 },
+      { id: `ct${i}`, write: `{{init${i}}}`, delay: 0, ms: 0 },
+      { id: `cb${i}`, write: `{{init${i}}}`, delay: 0, ms: 0 },
+      { id: `nb${i}`, write: `{{init${i}}}`, delay: 0, ms: 0 },
+      ...Array.from({ length: FLAP_BUDGET }, (_, k): SvgAnimation[] => [
+        { id: `nt${i}`, write: `{{fto${i}_${k}}}`, delay: n(`ft${i}_${k}`), ms: 0 },
+        { id: `ct${i}`, write: `{{ff${i}_${k}}}`, delay: n(`ft${i}_${k}`), ms: 0 },
+        { id: `cb${i}`, write: `{{ff${i}_${k}}}`, delay: n(`ft${i}_${k}`), ms: 0 },
+        { id: `nb${i}`, write: `{{fto${i}_${k}}}`, delay: n(`fth${i}_${k}`), ms: 0 },
+        { id: `top${i}`, attrs: { transform: [`{{ts${i}_${k}}}`, `{{te${i}_${k}}}`] }, delay: n(`ft${i}_${k}`), ms: n(`fm${i}_${k}`), ease: [0.45, 0, 1, 1] },
+        { id: `sh${i}`, attrs: { opacity: [0, n(`se${i}_${k}`)] }, delay: n(`ft${i}_${k}`), ms: n(`fm${i}_${k}`), ease: [0.45, 0, 1, 1] },
+        { id: `bot${i}`, attrs: { transform: [`{{bs${i}_${k}}}`, `{{be${i}_${k}}}`] }, delay: n(`fth${i}_${k}`), ms: n(`fmb${i}_${k}`), ease: "out" },
+      ]).flat(),
+    ]).flat(),
+  },
+};
+
 export const textEffects: VectorEffect[] = [
   typewriter,
   scrambleText,
@@ -1462,4 +1766,5 @@ export const textEffects: VectorEffect[] = [
   scratchedText,
   ransomNote,
   carvedPumpkinText,
+  splitFlap,
 ];

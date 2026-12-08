@@ -440,6 +440,64 @@ describe("catalog", () => {
     expect(ys(renderVectorEffect(effect, { text: "short one" }).svg).size).toBe(1);
   });
 
+  it("split-flap starts blank for a single message, flips top then bottom flaps, and settles on text", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const motion = renderVectorEffect(effect, { text: "HI", columns: 4, charset: 0, order: 0, speed: 10 });
+    expect(svgMotionIssues(motion)).toEqual([]);
+
+    // 1 row of 4 columns: short text "HI" is centred in columns 1 and 2 (" HI ").
+    const at0 = svgFrame(motion.animate!, [], 0);
+    expect([0, 1, 2, 3].map((i) => at0.get(`ct${i}`)!.text)).toEqual([" ", " ", " ", " "]);
+    expect([0, 1, 2, 3].map((i) => at0.get(`cb${i}`)!.text)).toEqual([" ", " ", " ", " "]);
+    expect(at0.get("top1")!.attrs.transform).toBe("scale(1 1)");
+    expect(at0.get("bot1")!.attrs.transform).toBe("scale(1 0)");
+
+    // Mid-way through a flip on cell 1: top flap scales down with shade, then bottom flap unfolds.
+    const firstFlip = motion.animate!.find((a) => a.id === "top1" && a.attrs?.transform?.[1] === "scale(1 0)")!;
+    const tStart = firstFlip.delay ?? 0;
+    const midTop = svgFrame(motion.animate!, [], tStart + (firstFlip.ms ?? 0) / 2);
+    expect(midTop.get("top1")!.attrs.transform).not.toBe("scale(1 1)");
+    expect(Number(midTop.get("sh1")!.attrs.opacity)).toBeGreaterThan(0);
+
+    const end = svgDuration(motion);
+    const atEnd = svgFrame(motion.animate!, [], end);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`nt${i}`)!.text)).toEqual([" ", "H", "I", " "]);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`nb${i}`)!.text)).toEqual([" ", "H", "I", " "]);
+  });
+
+  it("split-flap cycles through multiple messages seamlessly, wraps rows, and caps flips per cell", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const cycle = renderVectorEffect(effect, { text: "A1", text2: "B2", text3: "C3", columns: 4, charset: 1, order: 2 });
+    expect(svgMotionIssues(cycle)).toEqual([]);
+
+    const atStart = svgFrame(cycle.animate!, [], 0);
+    const atEnd = svgFrame(cycle.animate!, [], svgDuration(cycle));
+    expect([0, 1, 2, 3].map((i) => atStart.get(`ct${i}`)!.text)).toEqual([" ", "A", "1", " "]);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`nt${i}`)!.text)).toEqual([" ", "A", "1", " "]);
+
+    // Visits text2 ("B2") and text3 ("C3") in the middle of the loop.
+    const textsAt = (ms: number) => [0, 1, 2, 3].map((i) => svgFrame(cycle.animate!, [], ms).get(`nt${i}`)!.text).join("");
+    const samples = Array.from({ length: 40 }, (_, k) => textsAt((svgDuration(cycle) * k) / 40));
+    expect(samples).toContain(" B2 ");
+    expect(samples).toContain(" C3 ");
+
+    // Multi-row wrapping, digits charset + out-of-charset fallback, and flip budget cap.
+    const wrapped = renderVectorEffect(effect, {
+      text: "GATE 12B TOKYO 🎉",
+      columns: 8,
+      charset: 2,
+      order: 1,
+      speed: 20,
+    });
+    expect(svgMotionIssues(wrapped)).toEqual([]);
+    const endWrapped = svgFrame(wrapped.animate!, [], svgDuration(wrapped));
+    const settled = Array.from({ length: 16 }, (_, i) => endWrapped.get(`nt${i}`)!.text).join("");
+    expect(settled).toContain("GATE 12B");
+    expect(settled).toContain("TOKYO 🎉");
+    // Total top-flap animations per cell never exceed the 12-flip budget.
+    expect(wrapped.animate!.filter((a) => a.id === "top0")).toHaveLength(12);
+  });
+
   it("gives the image morphs two pictures and a progress control", () => {
     for (const id of ["feature-morph", "silhouette-morph", "transition-liquid-morph", "transition-displacement", "transition-luma", "transition-particle-swap", "transition-ink-bleed", "transition-whip-pan"]) {
       const effect = getEffect(id)!;
