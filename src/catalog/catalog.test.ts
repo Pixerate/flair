@@ -447,22 +447,30 @@ describe("catalog", () => {
 
     // 1 row of 4 columns: short text "HI" is centred in columns 1 and 2 (" HI ").
     const at0 = svgFrame(motion.animate!, [], 0);
-    expect([0, 1, 2, 3].map((i) => at0.get(`ct${i}`)!.text)).toEqual([" ", " ", " ", " "]);
-    expect([0, 1, 2, 3].map((i) => at0.get(`cb${i}`)!.text)).toEqual([" ", " ", " ", " "]);
-    expect(at0.get("top1")!.attrs.transform).toBe("scale(1 1)");
-    expect(at0.get("bot1")!.attrs.transform).toBe("scale(1 0)");
+    expect([0, 1, 2, 3].map((i) => at0.get(`splitFlapFace${i}`)!.text)).toEqual([" ", " ", " ", " "]);
+    expect([0, 1, 2, 3].map((i) => at0.get(`splitFlapCur${i}`)!.text)).toEqual([" ", " ", " ", " "]);
+    expect(at0.get("splitFlapTop1")!.attrs.transform).toBe("scale(1 1)");
+    expect(at0.get("splitFlapBot1")!.attrs.transform).toBe("scale(1 0)");
 
     // Mid-way through a flip on cell 1: top flap scales down with shade, then bottom flap unfolds.
-    const firstFlip = motion.animate!.find((a) => a.id === "top1" && a.attrs?.transform?.[1] === "scale(1 0)")!;
+    const firstFlip = motion.animate!.find((a) => a.id === "splitFlapTop1" && a.attrs?.transform?.[1] === "scale(1 0)")!;
     const tStart = firstFlip.delay ?? 0;
     const midTop = svgFrame(motion.animate!, [], tStart + (firstFlip.ms ?? 0) / 2);
-    expect(midTop.get("top1")!.attrs.transform).not.toBe("scale(1 1)");
-    expect(Number(midTop.get("sh1")!.attrs.opacity)).toBeGreaterThan(0);
+    expect(midTop.get("splitFlapTop1")!.attrs.transform).not.toBe("scale(1 1)");
+    expect(Number(midTop.get("splitFlapShade1")!.attrs.opacity)).toBeGreaterThan(0);
+    // The falling flap still shows the old card while the next one shows above the hinge.
+    expect(midTop.get("splitFlapFace1")!.text).toBe(" ");
+    expect(midTop.get("splitFlapNext1")!.text).not.toBe(" ");
+    const midBot = svgFrame(motion.animate!, [], tStart + (firstFlip.ms ?? 0) * 1.5);
+    expect(midBot.get("splitFlapFace1")!.text).toBe(midTop.get("splitFlapNext1")!.text);
+    expect(midBot.get("splitFlapCur1")!.text).toBe(" ");
 
     const end = svgDuration(motion);
     const atEnd = svgFrame(motion.animate!, [], end);
-    expect([0, 1, 2, 3].map((i) => atEnd.get(`nt${i}`)!.text)).toEqual([" ", "H", "I", " "]);
-    expect([0, 1, 2, 3].map((i) => atEnd.get(`nb${i}`)!.text)).toEqual([" ", "H", "I", " "]);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`splitFlapNext${i}`)!.text)).toEqual([" ", "H", "I", " "]);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`splitFlapFace${i}`)!.text)).toEqual([" ", "H", "I", " "]);
+    // Below the hinge the settled card shows: on the bottom flap if it is down, else printed on the card.
+    expect([0, 1, 2, 3].map((i) => (atEnd.get(`splitFlapBot${i}`)!.attrs.transform === "scale(1 1)" ? atEnd.get(`splitFlapFace${i}`) : atEnd.get(`splitFlapCur${i}`))!.text)).toEqual([" ", "H", "I", " "]);
   });
 
   it("split-flap cycles through multiple messages seamlessly, wraps rows, and caps flips per cell", () => {
@@ -472,30 +480,94 @@ describe("catalog", () => {
 
     const atStart = svgFrame(cycle.animate!, [], 0);
     const atEnd = svgFrame(cycle.animate!, [], svgDuration(cycle));
-    expect([0, 1, 2, 3].map((i) => atStart.get(`ct${i}`)!.text)).toEqual([" ", "A", "1", " "]);
-    expect([0, 1, 2, 3].map((i) => atEnd.get(`nt${i}`)!.text)).toEqual([" ", "A", "1", " "]);
+    expect([0, 1, 2, 3].map((i) => atStart.get(`splitFlapFace${i}`)!.text)).toEqual([" ", "A", "1", " "]);
+    expect([0, 1, 2, 3].map((i) => atEnd.get(`splitFlapNext${i}`)!.text)).toEqual([" ", "A", "1", " "]);
 
     // Visits text2 ("B2") and text3 ("C3") in the middle of the loop.
-    const textsAt = (ms: number) => [0, 1, 2, 3].map((i) => svgFrame(cycle.animate!, [], ms).get(`nt${i}`)!.text).join("");
+    const textsAt = (ms: number) => [0, 1, 2, 3].map((i) => svgFrame(cycle.animate!, [], ms).get(`splitFlapNext${i}`)!.text).join("");
     const samples = Array.from({ length: 40 }, (_, k) => textsAt((svgDuration(cycle) * k) / 40));
     expect(samples).toContain(" B2 ");
     expect(samples).toContain(" C3 ");
 
-    // Multi-row wrapping, digits charset + out-of-charset fallback, and flip budget cap.
-    const wrapped = renderVectorEffect(effect, {
-      text: "GATE 12B TOKYO 🎉",
-      columns: 8,
-      charset: 2,
-      order: 1,
-      speed: 20,
-    });
+    // Multi-row wrapping, digits charset + out-of-charset fallback.
+    const wrapped = renderVectorEffect(effect, { text: "GATE 12B TOKYO 🎉", columns: 8, charset: 2, order: 1, speed: 20 });
     expect(svgMotionIssues(wrapped)).toEqual([]);
     const endWrapped = svgFrame(wrapped.animate!, [], svgDuration(wrapped));
-    const settled = Array.from({ length: 16 }, (_, i) => endWrapped.get(`nt${i}`)!.text).join("");
+    const settled = Array.from({ length: 16 }, (_, i) => endWrapped.get(`splitFlapNext${i}`)!.text).join("");
     expect(settled).toContain("GATE 12B");
     expect(settled).toContain("TOKYO 🎉");
-    // Total top-flap animations per cell never exceed the 12-flip budget.
-    expect(wrapped.animate!.filter((a) => a.id === "top0")).toHaveLength(12);
+
+    // Three messages far apart on the drum (A, Z, M): every card's scheduled flips stay within the budget.
+    const far = renderVectorEffect(effect, { text: "AAAA", text2: "ZZZZ", text3: "MMMM", columns: 4, charset: 0 });
+    for (let i = 0; i < 4; i++) {
+      const flips = far.animate!.filter((a) => a.id === `splitFlapTop${i}` && a.attrs?.transform?.[1] === "scale(1 0)" && (a.ms ?? 0) > 0);
+      expect(flips.length).toBeGreaterThan(3);
+      expect(flips.length).toBeLessThanOrEqual(12);
+    }
+    const farEnd = svgFrame(far.animate!, [], svgDuration(far));
+    expect([0, 1, 2, 3].map((i) => farEnd.get(`splitFlapNext${i}`)!.text).join("")).toBe("AAAA");
+  });
+
+  it("split-flap gives each grapheme one card and keeps cases it cannot upper-case in one card", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const settledCards = (text: string, inline = false) => {
+      const motion = renderVectorEffect(effect, { text, columns: 4, charset: 1, inline });
+      const end = svgFrame(motion.animate!, [], svgDuration(motion));
+      return Array.from({ length: 48 }, (_, i) => end.get(`splitFlapNext${i}`)?.text).filter((t) => t !== undefined && t !== " " && t !== "");
+    };
+    expect(settledCards("👨‍👩‍👧")).toEqual(["👨‍👩‍👧"]);
+    expect(settledCards("é")).toEqual(["É"]);
+    expect(settledCards("🇬🇧")).toEqual(["🇬🇧"]);
+    expect(settledCards("ß")).toEqual(["ß"]);
+    expect(settledCards("é", true)).toEqual(["É"]);
+    // Inline, a line break is a space: one row, both words.
+    expect(settledCards("AB\nCD", true)).toEqual(["A", "B", "C", "D"]);
+    const inline = renderVectorEffect(effect, { text: "AB\nCD", inline: true });
+    expect(svgFrame(inline.animate!, [], svgDuration(inline)).get("splitFlapNext2")!.text).toBe(" ");
+  });
+
+  it("split-flap ends text that does not fit in an ellipsis card", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    const cardsAt = (values: Record<string, string | number | boolean>, count: number) => {
+      const motion = renderVectorEffect(effect, values);
+      const end = svgFrame(motion.animate!, [], svgDuration(motion));
+      return Array.from({ length: count }, (_, i) => end.get(`splitFlapNext${i}`)!.text);
+    };
+    // 12 columns hold 4 rows: the fifth row's words are cut, and the last card says so.
+    const board = cardsAt({ text: "ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE", columns: 12, charset: 1 }, 48);
+    expect(board.filter((c) => c === ".")).toHaveLength(1);
+    expect(board.join("")).toContain("SEVEN EIGHT.");
+    expect(cardsAt({ text: "ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN ELEVEN TWELVE", columns: 12, charset: 0 }, 48)).toContain("…");
+    // Inline, 48 cards: the 48th is the ellipsis.
+    const inline = cardsAt({ text: "X".repeat(60), inline: true, charset: 0 }, 48);
+    expect(inline.slice(0, 47).every((c) => c === "X")).toBe(true);
+    expect(inline[47]).toBe("…");
+    // Text that fits is not marked.
+    expect(cardsAt({ text: "NOW BOARDING", charset: 1 }, 12).join("")).toBe("NOW BOARDING");
+  });
+
+  it("split-flap's inline overhang covers its cards", () => {
+    const effect = getEffect("split-flap") as VectorEffect;
+    for (const text of ["GATE 4", "W"]) {
+      const motion = renderVectorEffect(effect, { text, inline: true });
+      const svg = motion.svg;
+      const [vx, vy, vw, vh] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(" ").map(Number) as [number, number, number, number];
+      const [top, right, bottom, left] = /data-overhang="([^"]+)"/.exec(svg)![1]!.split(" ").map(Number) as [number, number, number, number];
+      const size = Number(/font-size="([^"]+)"/.exec(svg)![1]);
+      const card = /<rect id="splitFlapCard" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"[^>]*stroke-width="([^"]+)"/.exec(svg)!.slice(1).map(Number) as number[];
+      const [cx0, cy0, cw, ch, sw] = card as [number, number, number, number, number];
+      const cells = [...svg.matchAll(/display="inline" transform="translate\(([-\d.]+) ([-\d.]+)\)"/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      expect(cells.length).toBe(Array.from(text).length);
+      const eps = 0.11; // values are written to 0.1
+      for (const [x, y] of cells) {
+        expect(x + cx0 - sw / 2).toBeGreaterThanOrEqual(vx - left * size - eps);
+        expect(x + cx0 + cw + sw / 2).toBeLessThanOrEqual(vx + vw + right * size + eps);
+        expect(y + cy0 - sw / 2).toBeGreaterThanOrEqual(vy - top * size - eps);
+        expect(y + cy0 + ch + sw / 2).toBeLessThanOrEqual(vy + vh + bottom * size + eps);
+      }
+      expect(top).toBeGreaterThan(0.3);
+      expect(bottom).toBeGreaterThan(0.3);
+    }
   });
 
   it("gives the image morphs two pictures and a progress control", () => {

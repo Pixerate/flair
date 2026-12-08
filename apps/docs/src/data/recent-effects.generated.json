@@ -1,204 +1,5 @@
 [
   {
-    "id": "split-flap",
-    "name": "Split-flap display",
-    "kind": "vector",
-    "category": "text",
-    "description": "A mechanical departure-board grid of hinged cards that rattle through the alphabet and flip into a message, or cycle between several.",
-    "tags": [
-      "text",
-      "title",
-      "split-flap",
-      "departure-board",
-      "airport",
-      "flip",
-      "retro",
-      "broadcast",
-      "hero"
-    ],
-    "controls": [
-      {
-        "n": "text",
-        "t": "text",
-        "d": "NOW BOARDING",
-        "line": 1
-      },
-      {
-        "n": "text2",
-        "t": "text",
-        "d": "",
-        "l": "Message 2",
-        "line": 2
-      },
-      {
-        "n": "text3",
-        "t": "text",
-        "d": "",
-        "l": "Message 3",
-        "line": 3
-      },
-      {
-        "n": "columns",
-        "t": "int",
-        "d": 12,
-        "min": 4,
-        "max": 24,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "charset",
-        "t": "int",
-        "d": 0,
-        "l": "Charset (letters, letters+digits, digits)",
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "order",
-        "t": "int",
-        "d": 0,
-        "l": "Order (left-to-right, random, centre-out)",
-        "max": 2,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "speed",
-        "t": "float",
-        "d": 14,
-        "l": "Flips per second",
-        "min": 4,
-        "max": 30,
-        "s": 1,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            13,
-            16
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "cell",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            24,
-            27,
-            32
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            246,
-            241,
-            222
-          ]
-        },
-        "l": "Text colour",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "hinge",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            5,
-            6,
-            8
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "font",
-        "t": "text",
-        "d": "system-ui, 'Helvetica Neue', Arial, sans-serif",
-        "line": 12
-      },
-      {
-        "n": "weight",
-        "t": "int",
-        "d": 800,
-        "min": 100,
-        "max": 900,
-        "s": 100,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "inline",
-        "t": "bool",
-        "d": false,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Airport",
-      "Station",
-      "Light board"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "text",
-          "label": "Text",
-          "holds": "copy",
-          "default": "NOW BOARDING"
-        },
-        {
-          "name": "text2",
-          "label": "Message 2",
-          "holds": "copy",
-          "default": ""
-        },
-        {
-          "name": "text3",
-          "label": "Message 3",
-          "holds": "copy",
-          "default": ""
-        },
-        {
-          "name": "font",
-          "label": "Font",
-          "holds": "font",
-          "default": "system-ui, 'Helvetica Neue', Arial, sans-serif"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1400,
-    "animated": true,
-    "duration": 2572,
-    "module": "text",
-    "addedAt": "2026-12-08T10:44:23.140Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
     "id": "magic-portal",
     "name": "Magic portal",
     "kind": "shader",
@@ -365,7 +166,7 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:44:23.140Z",
+    "addedAt": "2026-12-08T11:34:59.838Z",
     "commitHash": "",
     "order": 0
   },
@@ -511,7 +312,7 @@
     "video": "interactive",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:44:23.140Z",
+    "addedAt": "2026-12-08T11:34:59.838Z",
     "commitHash": "",
     "order": 0
   },
@@ -674,7 +475,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:44:23.140Z",
+    "addedAt": "2026-12-08T11:34:59.838Z",
     "commitHash": "",
     "order": 0
   },
@@ -837,7 +638,7 @@
     "animated": true,
     "duration": 6000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:44:23.140Z",
+    "addedAt": "2026-12-08T11:34:59.838Z",
     "commitHash": "",
     "order": 0
   },
@@ -974,7 +775,7 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:44:23.140Z",
+    "addedAt": "2026-12-08T11:34:59.838Z",
     "commitHash": "",
     "order": 0
   },
@@ -1133,7 +934,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:44:23.140Z",
+    "addedAt": "2026-12-08T11:34:59.838Z",
     "commitHash": "",
     "order": 0
   },
@@ -1291,7 +1092,207 @@
     "video": "filter",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:44:23.140Z",
+    "addedAt": "2026-12-08T11:34:59.838Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "split-flap",
+    "name": "Split-flap display",
+    "kind": "vector",
+    "category": "text",
+    "description": "A mechanical departure-board grid of hinged cards that rattle through the alphabet and flip into a message, or cycle between several. Up to 4 rows and 48 cards; text that does not fit ends in an ellipsis card.",
+    "tags": [
+      "text",
+      "title",
+      "split-flap",
+      "departure-board",
+      "airport",
+      "flip",
+      "retro",
+      "broadcast",
+      "hero"
+    ],
+    "controls": [
+      {
+        "n": "text",
+        "t": "text",
+        "d": "NOW BOARDING",
+        "line": 1
+      },
+      {
+        "n": "text2",
+        "t": "text",
+        "d": "",
+        "l": "Message 2",
+        "line": 2
+      },
+      {
+        "n": "text3",
+        "t": "text",
+        "d": "",
+        "l": "Message 3",
+        "line": 3
+      },
+      {
+        "n": "columns",
+        "t": "int",
+        "d": 12,
+        "l": "Columns (up to 4 rows and 48 cards; longer text ends in an ellipsis)",
+        "min": 4,
+        "max": 24,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "charset",
+        "t": "int",
+        "d": 1,
+        "l": "Charset (letters, letters+digits, digits)",
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "order",
+        "t": "int",
+        "d": 0,
+        "l": "Order (left-to-right, random, centre-out)",
+        "max": 2,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "speed",
+        "t": "float",
+        "d": 14,
+        "l": "Flips per second",
+        "min": 4,
+        "max": 20,
+        "s": 1,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            13,
+            16
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "cell",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            24,
+            27,
+            32
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            246,
+            241,
+            222
+          ]
+        },
+        "l": "Text colour",
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "hinge",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            5,
+            6,
+            8
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "font",
+        "t": "text",
+        "d": "system-ui, 'Helvetica Neue', Arial, sans-serif",
+        "line": 12
+      },
+      {
+        "n": "weight",
+        "t": "int",
+        "d": 800,
+        "min": 100,
+        "max": 900,
+        "s": 100,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "inline",
+        "t": "bool",
+        "d": false,
+        "line": 14
+      }
+    ],
+    "presets": [
+      "Airport",
+      "Station",
+      "Light board"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "text",
+          "label": "Text",
+          "holds": "copy",
+          "default": "NOW BOARDING"
+        },
+        {
+          "name": "text2",
+          "label": "Message 2",
+          "holds": "copy",
+          "default": ""
+        },
+        {
+          "name": "text3",
+          "label": "Message 3",
+          "holds": "copy",
+          "default": ""
+        },
+        {
+          "name": "font",
+          "label": "Font",
+          "holds": "font",
+          "default": "system-ui, 'Helvetica Neue', Arial, sans-serif"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 1400,
+    "animated": true,
+    "duration": 2288,
+    "module": "text",
+    "addedAt": "2026-12-08T11:34:59.837Z",
     "commitHash": "",
     "order": 0
   },
