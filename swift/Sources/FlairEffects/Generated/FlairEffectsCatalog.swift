@@ -398,6 +398,9 @@ public enum FlairCatalog {
         AnyFlairEffect(ScrollProgressGlow()),
         AnyFlairEffect(ScrollVelocityBlur()),
         AnyFlairEffect(ScrollZoom()),
+        AnyFlairEffect(ScrollMaskExpand()),
+        AnyFlairEffect(ScrollTilt()),
+        AnyFlairEffect(ScrollCompare()),
         AnyFlairEffect(BorderBeam()),
         AnyFlairEffect(GradientBorder()),
         AnyFlairEffect(Meteors()),
@@ -506,6 +509,8 @@ public enum FlairCatalog {
         AnyFlairEffect(TransitionTwister()),
         AnyFlairEffect(TransitionLightLeak()),
         AnyFlairEffect(TransitionCrossZoom()),
+        AnyFlairEffect(TransitionPush()),
+        AnyFlairEffect(TransitionDip()),
     ]
 
     private static let byId: [String: AnyFlairEffect] = {

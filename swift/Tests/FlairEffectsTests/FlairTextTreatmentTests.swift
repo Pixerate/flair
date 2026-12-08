@@ -83,10 +83,15 @@ final class FlairTextTreatmentTests: XCTestCase {
         let lines = (json["lines"]?.array ?? []).map { l in
             CGRect(x: l["x"]!.number!, y: l["y"]!.number!, width: l["width"]!.number!, height: l["height"]!.number!)
         }
+        let words = (json["words"]?.array ?? []).map { w in
+            CGRect(x: w["x"]!.number!, y: w["y"]!.number!, width: w["width"]!.number!, height: w["height"]!.number!)
+        }
+        let container = json["container"].map { CGRect(x: $0["x"]!.number!, y: $0["y"]!.number!, width: $0["width"]!.number!, height: $0["height"]!.number!) }
         let caret = json["caret"].map { FlairTreatmentCaret(x: $0["x"]!.number!, y: $0["y"]!.number!, height: $0["height"]!.number!) }
         return FlairTreatmentTarget(lines: lines, caret: caret, text: json["text"]?.string, label: json["label"]?.string,
                                     color: json["color"]?.string.flatMap { FlairRGBA(hex: $0) },
-                                    background: json["background"]?.string.flatMap { FlairRGBA(hex: $0) })
+                                    background: json["background"]?.string.flatMap { FlairRGBA(hex: $0) },
+                                    words: words, container: container)
     }
 
     static func rgba(_ json: FlairJSON?) -> [Double] { json?.array?.compactMap(\.number) ?? [] }
@@ -106,6 +111,8 @@ final class FlairTextTreatmentTests: XCTestCase {
         assertClose([got.color.r, got.color.g, got.color.b, got.color.a], rgba(w["color"]), where_)
         XCTAssertEqual(got.stroke ?? 0, w["stroke"]?.number ?? 0, accuracy: 1e-9, where_)
         XCTAssertEqual(got.glow ?? 0, w["glow"]?.number ?? 0, accuracy: 1e-9, where_)
+        XCTAssertEqual(got.blur ?? 0, w["blur"]?.number ?? 0, accuracy: 1e-9, where_)
+        XCTAssertEqual(got.evenOdd ?? false, w["evenOdd"] == .bool(true), where_)
         XCTAssertEqual(got.text, w["text"]?.string, where_)
         XCTAssertEqual(got.size ?? 0, w["size"]?.number ?? 0, accuracy: 1e-9, where_)
         XCTAssertEqual(got.padX ?? 0, w["padX"]?.number ?? 0, accuracy: 1e-9, where_)
@@ -120,6 +127,8 @@ final class FlairTextTreatmentTests: XCTestCase {
         let g = w["gradient"]
         XCTAssertEqual(got.gradient == nil, g == nil, where_)
         if let gg = got.gradient, let g {
+            XCTAssertEqual(gg.kind, g["kind"]?.string ?? "linear", where_)
+            XCTAssertEqual(gg.r ?? 0, g["r"]?.number ?? 0, accuracy: 1e-4, where_)
             assertClose([gg.x0, gg.y0, gg.x1, gg.y1], ["x0", "y0", "x1", "y1"].map { g[$0]!.number! }, where_)
             let stops = g["stops"]!.array!
             XCTAssertEqual(gg.stops.count, stops.count, where_)
@@ -127,5 +136,26 @@ final class FlairTextTreatmentTests: XCTestCase {
                 assertClose([s.offset, s.color.r, s.color.g, s.color.b, s.color.a], [ws["offset"]!.number!] + rgba(ws["color"]), where_)
             }
         }
+    }
+    /// Off macOS a dim's feather is drawn into an image: solid away from the holes, clear inside them, soft between.
+    func testFeatheredPathImage() throws {
+        let path = CGMutablePath()
+        path.addRect(CGRect(x: 0, y: 0, width: 200, height: 100))
+        path.addRect(CGRect(x: 50, y: 10, width: 100, height: 20))
+        let blur = 6.0
+        let (image, frame) = try XCTUnwrap(FlairTextTreatmentRenderer.featheredPath(path, evenOdd: true, color: FlairRGBA(0, 0, 0, 0.5), blur: blur, scale: 1))
+        XCTAssertEqual(frame, CGRect(x: -18, y: -18, width: 236, height: 136))
+        let w = image.width, h = image.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try XCTUnwrap(CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        // Row 0 of the buffer is the image's top row: y down, as the path's points.
+        func alpha(_ x: Double, _ y: Double) -> Double { Double(pixels[(Int(y - frame.minY) * w + Int(x - frame.minX)) * 4 + 3]) / 255 }
+        XCTAssertEqual(alpha(100, 70), 0.5, accuracy: 0.03)  // dimmed, well away from the hole
+        XCTAssertLessThan(alpha(100, 20), 0.15)               // inside the hole (in its top half: y is not flipped)
+        let edge = alpha(100, 10)
+        XCTAssertGreaterThan(edge, 0.1)
+        XCTAssertLessThan(edge, 0.4)                          // feathered across the hole's edge
     }
 }

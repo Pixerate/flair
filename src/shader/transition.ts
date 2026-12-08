@@ -2,7 +2,7 @@
  * Procedural WebGL Fragment Shader Transitions & CPU Compositing.
  * Inspired by professional NLE/After Effects/EffectCraft transitions:
  * Linear Wipe, Radial Iris, Block Dissolve, Grid Wipe, Glass Wipe,
- * Twister, Light Leak, and Cross Zoom.
+ * Twister, Light Leak, Cross Zoom, Push, and Dip to Colour.
  */
 
 export type TransitionType =
@@ -13,7 +13,9 @@ export type TransitionType =
   | 'glassWipe'
   | 'twister'
   | 'lightLeak'
-  | 'crossZoom';
+  | 'crossZoom'
+  | 'push'
+  | 'dipToColor';
 
 export const ALL_TRANSITION_TYPES: readonly TransitionType[] = [
   'linearWipe',
@@ -24,6 +26,8 @@ export const ALL_TRANSITION_TYPES: readonly TransitionType[] = [
   'twister',
   'lightLeak',
   'crossZoom',
+  'push',
+  'dipToColor',
 ];
 
 export interface LinearWipeOptions {
@@ -88,6 +92,26 @@ export interface CrossZoomOptions {
   center?: [number, number];
 }
 
+export interface PushOptions {
+  /** Direction the outgoing scene moves toward. Default: 'left' */
+  direction?: 'left' | 'right' | 'up' | 'down';
+  /** Easing from linear (0) to smooth (1). Default: 0.7 */
+  ease?: number;
+  /** Gap width between outgoing and incoming scenes [0..0.1]. Default: 0 */
+  gap?: number;
+  /** Gap colour RGB [0..1]. Default: [0, 0, 0] */
+  gapColor?: [number, number, number];
+}
+
+export interface DipToColorOptions {
+  /** Dip colour RGB [0..1]. Default: [0, 0, 0] */
+  color?: [number, number, number];
+  /** Fraction of the transition spent holding on the solid colour [0..0.8]. Default: 0.12 (the catalog's `transition-dip` default) */
+  hold?: number;
+  /** Shape of the dip curve. Default: 'smooth' */
+  curve?: 'smooth' | 'linear' | 'flash';
+}
+
 export type TransitionOptions =
   | LinearWipeOptions
   | RadialIrisOptions
@@ -96,7 +120,9 @@ export type TransitionOptions =
   | GlassWipeOptions
   | TwisterOptions
   | LightLeakOptions
-  | CrossZoomOptions;
+  | CrossZoomOptions
+  | PushOptions
+  | DipToColorOptions;
 
 export interface TransitionSample {
   /** Weight of scene B in [0..1] (0 = fully A, 1 = fully B). */
@@ -107,6 +133,8 @@ export interface TransitionSample {
   uvB: [number, number];
   /** Additive color light bloom [r, g, b]. */
   additive: [number, number, number];
+  /** Optional solid-colour fill [r, g, b, amount] mixed over the A/B blend. */
+  fill?: [number, number, number, number];
 }
 
 function clamp01(v: number): number {
@@ -129,6 +157,11 @@ function hash2d(x: number, y: number, seed: number): number {
 /**
  * Evaluates the transition at a given UV coordinate and progress [0..1].
  * Returns displaced UVs, B weight, and any additive optical bloom.
+ *
+ * `push` and `dipToColor` take their options here (`PushOptions`, `DipToColorOptions`), but cover
+ * less than the catalog's `transition-push` and `transition-dip` effects: `push` only pushes (no
+ * slide or split modes, no motion blur, and its gap is a fraction of the moving axis rather than
+ * of the shorter side), and `dipToColor` has no flash highlight.
  */
 export function sampleTransition(
   type: TransitionType,
@@ -333,6 +366,92 @@ export function sampleTransition(
       const weight = smoothstep(0.4, 0.6, p);
       return { weight, uvA, uvB, additive: [0, 0, 0] };
     }
+
+    case 'push': {
+      const opts = (options as PushOptions) || {};
+      const dir = opts.direction ?? 'left';
+      const ease = clamp01(opts.ease ?? 0.7);
+      const gap = Math.max(0, Math.min(0.1, opts.gap ?? 0));
+      const gapColor = opts.gapColor ?? [0, 0, 0];
+
+      const s = p * p * (3 - 2 * p);
+      const t = p + (s - p) * ease;
+      const shift = t * (1 + gap);
+
+      let weight = 0;
+      let fillAmount = 0;
+      let uvA: [number, number] = [u, v];
+      let uvB: [number, number] = [u, v];
+
+      if (dir === 'left' || dir === 'down') {
+        const coord = dir === 'left' ? u : v;
+        const seamA = 1 - shift;
+        const seamB = seamA + gap;
+        if (coord < seamA || (t === 0 && coord <= seamA)) {
+          weight = 0;
+        } else if (coord < seamB) {
+          fillAmount = 1;
+        } else {
+          weight = 1;
+        }
+        uvA = dir === 'left' ? [clamp01(u + shift), v] : [u, clamp01(v + shift)];
+        uvB = dir === 'left' ? [clamp01(u - seamB), v] : [u, clamp01(v - seamB)];
+      } else {
+        const coord = dir === 'right' ? u : v;
+        const seamB = shift - gap;
+        const seamA = shift;
+        if (coord < seamB) {
+          weight = 1;
+        } else if (coord < seamA) {
+          fillAmount = 1;
+        } else {
+          weight = 0;
+        }
+        uvA = dir === 'right' ? [clamp01(u - shift), v] : [u, clamp01(v - shift)];
+        uvB = dir === 'right' ? [clamp01(u + (1 - seamB)), v] : [u, clamp01(v + (1 - seamB))];
+      }
+
+      const sample: TransitionSample = { weight, uvA, uvB, additive: [0, 0, 0] };
+      if (fillAmount > 0) sample.fill = [gapColor[0], gapColor[1], gapColor[2], fillAmount];
+      return sample;
+    }
+
+    case 'dipToColor': {
+      const opts = (options as DipToColorOptions) || {};
+      const color = opts.color ?? [0, 0, 0];
+      const hold = Math.max(0, Math.min(0.8, opts.hold ?? 0.12));
+      const curve = opts.curve ?? 'smooth';
+
+      const halfHold = hold * 0.5;
+      const tInEnd = 0.5 - halfHold;
+      const tOutStart = 0.5 + halfHold;
+
+      let amount = 0;
+      if (p <= 0 || p >= 1) {
+        amount = 0;
+      } else if (p >= tInEnd && p <= tOutStart) {
+        amount = 1;
+      } else if (p < tInEnd) {
+        const x = clamp01(p / Math.max(tInEnd, 1e-6));
+        if (curve === 'linear') amount = x;
+        else if (curve === 'flash') amount = 1 - Math.pow(1 - x, 3);
+        else amount = x * x * (3 - 2 * x);
+      } else {
+        const x = clamp01((p - tOutStart) / Math.max(1 - tOutStart, 1e-6));
+        if (curve === 'linear') amount = 1 - x;
+        else if (curve === 'flash') amount = Math.pow(1 - x, 2.5);
+        else amount = 1 - x * x * (3 - 2 * x);
+      }
+
+      const weight = p < 0.5 ? 0 : 1;
+      return {
+        weight,
+        uvA: [u, v],
+        uvB: [u, v],
+        additive: [0, 0, 0],
+        fill: [color[0], color[1], color[2], amount],
+      };
+    }
   }
 }
 
@@ -347,18 +466,38 @@ export function blendTransitionPixel(
   const w = sample.weight;
   const invW = 1 - w;
 
-  const r = clamp01(colA[0] * invW + colB[0] * w + sample.additive[0]);
-  const g = clamp01(colA[1] * invW + colB[1] * w + sample.additive[1]);
-  const b = clamp01(colA[2] * invW + colB[2] * w + sample.additive[2]);
-  const a = clamp01(colA[3] * invW + colB[3] * w);
+  let r = colA[0] * invW + colB[0] * w;
+  let g = colA[1] * invW + colB[1] * w;
+  let b = colA[2] * invW + colB[2] * w;
+  let a = colA[3] * invW + colB[3] * w;
 
-  return [r, g, b, a];
+  if (sample.fill && sample.fill[3] > 0) {
+    const f = clamp01(sample.fill[3]);
+    const invF = 1 - f;
+    r = r * invF + sample.fill[0] * f;
+    g = g * invF + sample.fill[1] * f;
+    b = b * invF + sample.fill[2] * f;
+    a = a * invF + f;
+  }
+
+  return [
+    clamp01(r + sample.additive[0]),
+    clamp01(g + sample.additive[1]),
+    clamp01(b + sample.additive[2]),
+    clamp01(a),
+  ];
 }
 
 /**
  * Returns self-contained WebGL GLSL fragment shader code implementing
  * the selected transition function.
  * Signature: `vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress)`
+ *
+ * The GLSL takes no options, so each transition is fixed at its defaults. In particular `push`
+ * always pushes left with an ease of 0.7 and no gap, and `dipToColor` always dips to black with a
+ * hold of 0.12 on the smooth curve. For direction, slide and split modes, gap lines, motion blur,
+ * other colours or the flash curve, use the catalog's `transition-push` and `transition-dip`
+ * effects (or `sampleTransition` with options on the CPU).
  */
 export function getTransitionGLSL(type: TransitionType): string {
   switch (type) {
@@ -496,6 +635,43 @@ vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
   vec4 a = texture(texA, uvA);
   vec4 b = texture(texB, uvB);
   return mix(a, b, w);
+}
+`.trim();
+
+    case 'push':
+      return `
+// Flair Transition: Push
+vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
+  float p = clamp(progress, 0.0, 1.0);
+  float t = mix(p, smoothstep(0.0, 1.0, p), 0.7);
+  float seam = 1.0 - t;
+  vec2 uvA = clamp(vec2(uv.x + t, uv.y), 0.0, 1.0);
+  vec2 uvB = clamp(vec2(uv.x - seam, uv.y), 0.0, 1.0);
+  float w = uv.x < seam || (t == 0.0 && uv.x <= seam) ? 0.0 : 1.0;
+  return mix(texture(texA, uvA), texture(texB, uvB), w);
+}
+`.trim();
+
+    case 'dipToColor':
+      return `
+// Flair Transition: Dip to Colour
+vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
+  float p = clamp(progress, 0.0, 1.0);
+  float halfHold = 0.06;
+  float tInEnd = 0.5 - halfHold;
+  float tOutStart = 0.5 + halfHold;
+  float amount = 0.0;
+  if (p <= 0.0 || p >= 1.0) {
+    amount = 0.0;
+  } else if (p >= tInEnd && p <= tOutStart) {
+    amount = 1.0;
+  } else if (p < tInEnd) {
+    amount = smoothstep(0.0, tInEnd, p);
+  } else {
+    amount = 1.0 - smoothstep(tOutStart, 1.0, p);
+  }
+  vec4 base = p < 0.5 ? texture(texA, uv) : texture(texB, uv);
+  return mix(base, vec4(0.0, 0.0, 0.0, 1.0), amount);
 }
 `.trim();
   }

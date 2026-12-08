@@ -71,6 +71,8 @@ public indirect enum FlairJSON: Equatable, Sendable {
 public enum FlairTextTreatmentStage: String, CaseIterable, Sendable {
     /// The agent's insertion point, with its name tag (loops until stopped).
     case caret
+    /// A typing indicator at the agent's caret while it works out its next edit (loops until stopped).
+    case thinking
     /// A sweep across the word or line being looked at.
     case checking
     /// The selection appearing over what will be replaced.
@@ -119,27 +121,33 @@ public struct FlairTreatmentTarget: Equatable, Sendable {
     public var color: FlairRGBA?
     /// The colour behind the text, for `"background"` colours (a `cover` is left out without it).
     public var background: FlairRGBA?
+    /// Word rectangles in reading order, for `flow: "words"`.
+    public var words: [CGRect]
+    /// The host container's bounds in its own coordinates, for `dim` layers.
+    public var container: CGRect?
 
     public init(lines: [CGRect] = [], caret: FlairTreatmentCaret? = nil, text: String? = nil, label: String? = nil,
-                color: FlairRGBA? = nil, background: FlairRGBA? = nil) {
+                color: FlairRGBA? = nil, background: FlairRGBA? = nil, words: [CGRect] = [], container: CGRect? = nil) {
         self.lines = lines; self.caret = caret; self.text = text; self.label = label
-        self.color = color; self.background = background
+        self.color = color; self.background = background; self.words = words; self.container = container
     }
 }
 
 // MARK: - The plan
 
-/// A linear gradient in the host's coordinates, padded with its end colours past its ends.
+/// A linear or radial gradient in the host's coordinates, padded with its end colours past its ends.
 public struct FlairTreatmentGradient: Equatable, Sendable {
+    public var kind: String
     public var x0: Double, y0: Double, x1: Double, y1: Double
+    public var r: Double?
     public var stops: [(offset: Double, color: FlairRGBA)]
 
-    public init(x0: Double, y0: Double, x1: Double, y1: Double, stops: [(offset: Double, color: FlairRGBA)]) {
-        self.x0 = x0; self.y0 = y0; self.x1 = x1; self.y1 = y1; self.stops = stops
+    public init(kind: String = "linear", x0: Double, y0: Double, x1: Double, y1: Double, r: Double? = nil, stops: [(offset: Double, color: FlairRGBA)]) {
+        self.kind = kind; self.x0 = x0; self.y0 = y0; self.x1 = x1; self.y1 = y1; self.r = r; self.stops = stops
     }
 
     public static func == (a: Self, b: Self) -> Bool {
-        a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1
+        a.kind == b.kind && a.x0 == b.x0 && a.y0 == b.y0 && a.x1 == b.x1 && a.y1 == b.y1 && a.r == b.r
             && a.stops.count == b.stops.count && zip(a.stops, b.stops).allSatisfy { $0.offset == $1.offset && $0.color == $1.color }
     }
 }
@@ -160,6 +168,8 @@ public struct FlairTreatmentPlanLayer: Equatable, Sendable {
     public var gradient: FlairTreatmentGradient?
     public var stroke: Double?
     public var glow: Double?
+    public var blur: Double?
+    public var evenOdd: Bool?
     /// normal, multiply, screen or plus-lighter.
     public var blend: String
     public var text: String?
@@ -170,11 +180,13 @@ public struct FlairTreatmentPlanLayer: Equatable, Sendable {
     public var segments: [FlairTreatmentSegment]?
 
     public init(kind: Kind, source: String, z: String, x: Double, y: Double, width: Double, height: Double, radius: Double, opacity: Double,
-                color: FlairRGBA, gradient: FlairTreatmentGradient? = nil, stroke: Double? = nil, glow: Double? = nil, blend: String = "normal",
-                text: String? = nil, size: Double? = nil, padX: Double? = nil, textColor: FlairRGBA? = nil, segments: [FlairTreatmentSegment]? = nil) {
+                color: FlairRGBA, gradient: FlairTreatmentGradient? = nil, stroke: Double? = nil, glow: Double? = nil, blur: Double? = nil,
+                evenOdd: Bool? = nil, blend: String = "normal", text: String? = nil, size: Double? = nil, padX: Double? = nil,
+                textColor: FlairRGBA? = nil, segments: [FlairTreatmentSegment]? = nil) {
         self.kind = kind; self.source = source; self.z = z; self.x = x; self.y = y; self.width = width; self.height = height
         self.radius = radius; self.opacity = opacity; self.color = color; self.gradient = gradient; self.stroke = stroke; self.glow = glow
-        self.blend = blend; self.text = text; self.size = size; self.padX = padX; self.textColor = textColor; self.segments = segments
+        self.blur = blur; self.evenOdd = evenOdd; self.blend = blend; self.text = text; self.size = size; self.padX = padX
+        self.textColor = textColor; self.segments = segments
     }
 
     public var frame: CGRect { CGRect(x: x, y: y, width: width, height: height) }
@@ -292,7 +304,7 @@ public enum FlairTextTreatments {
 
     /// How each stage moves under Reduce Motion when the treatment does not say.
     static let defaultReduced: [FlairTextTreatmentStage: (at: Double, fade: String)] = [
-        .caret: (0, "none"), .checking: (0.5, "in-out"), .selecting: (1, "in"), .typing: (1, "none"), .landed: (0, "out"),
+        .caret: (0, "none"), .thinking: (0.5, "none"), .checking: (0.5, "in-out"), .selecting: (1, "in"), .typing: (1, "none"), .landed: (0, "out"),
     ]
 
     /// Whether the system asks for reduced motion.
@@ -350,7 +362,7 @@ public enum FlairTextTreatments {
 
     // MARK: Resolution
 
-    static let agentColoured: Set<String> = ["fill", "band", "caret", "tag", "handles", "ribbon", "sparkles"]
+    static let agentColoured: Set<String> = ["fill", "band", "caret", "tag", "handles", "ribbon", "sparkles", "dots", "halo", "frost"]
 
     /// A control value as the stages read it: colours as `#rrggbb` (rounded as TypeScript's `rgbToHex`).
     static func written(_ control: FlairTreatmentControl, _ value: FlairJSON) -> FlairJSON {
@@ -438,14 +450,15 @@ public enum FlairTextTreatments {
         }
     }
 
-    static func stageLength(_ spec: FlairJSON, _ lines: [CGRect]) -> Double {
+    static func stageLength(_ spec: FlairJSON, _ items: [CGRect]) -> Double {
         let duration = max(0, n(spec["duration"], 0))
         let perPixel = max(0, n(spec["perPixel"], 0))
-        if (spec["flow"]?.string ?? "sequence") == "each", !lines.isEmpty {
+        let flow = spec["flow"]?.string ?? "sequence"
+        if (flow == "each" || flow == "words"), !items.isEmpty {
             let stagger = max(0, n(spec["stagger"], 0))
-            return lines.enumerated().map { Double($0.offset) * stagger + duration + perPixel * Double($0.element.width) }.max()!
+            return items.enumerated().map { Double($0.offset) * stagger + duration + perPixel * Double($0.element.width) }.max()!
         }
-        return duration + perPixel * lines.reduce(0) { $0 + Double($1.width) }
+        return duration + perPixel * items.reduce(0) { $0 + Double($1.width) }
     }
 
     static func lineBox(_ line: CGRect, _ layer: FlairJSON) -> (x: Double, y: Double, width: Double, height: Double) {
@@ -468,9 +481,170 @@ public enum FlairTextTreatments {
         return pairs.map { (offset: $0.0, color: FlairRGBA(color.r, color.g, color.b, color.a * clamp01($0.1))) }
     }
 
+    static let kappa = 0.5522847498
+    static let scrambleGlyphs = Array("!@#$%^&*+=?~<>0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+
+    static func zigzagPoints(_ spec: FlairJSON) -> FlairJSON {
+        let passes = max(1, min(16, Int((n(spec["passes"], 6) + 0.5).rounded(.down))))
+        let jitter = n(spec["jitter"], 0.08)
+        let seed = Int((n(spec["seed"], 0) + 0.5).rounded(.down)) * 100
+        let top = n(spec["top"], 0.18)
+        let height = n(spec["height"], 0.64)
+        var x = 0.0, y = top + height * 0.15
+        var pts: [FlairJSON] = [.array([.number(x), .number(y)])]
+        for i in 0..<passes {
+            let nx = (i % 2 == 0 ? 1.0 : 0.0) + (hash(seed + i * 4 + 1) - 0.5) * jitter * 0.5
+            let ny = top + height * (Double(i + 1) / Double(passes)) + (hash(seed + i * 4) - 0.5) * jitter
+            let c1y = y + (ny - y) / 3 + (hash(seed + i * 4 + 2) - 0.5) * jitter * 1.5
+            let c2y = y + (ny - y) * 2 / 3 + (hash(seed + i * 4 + 3) - 0.5) * jitter * 1.5
+            pts.append(.array([.number(x + (nx - x) / 3), .number(c1y)]))
+            pts.append(.array([.number(x + (nx - x) * 2 / 3), .number(c2y)]))
+            pts.append(.array([.number(nx), .number(ny)]))
+            x = nx; y = ny
+        }
+        return .array(pts)
+    }
+
+    static func loopPoints(_ spec: FlairJSON, _ lines: [CGRect]) -> FlairJSON {
+        guard !lines.isEmpty else { return .array([]) }
+        let padX = n(spec["padX"], 6), padY = n(spec["padY"], 3)
+        let left = lines.map { Double($0.minX) }.min()! - padX
+        let top = lines.map { Double($0.minY) }.min()! - padY
+        let right = lines.map { Double($0.maxX) }.max()! + padX
+        let bottom = lines.map { Double($0.maxY) }.max()! + padY
+        let wobble = n(spec["wobble"], 0.08)
+        let seed = Int((n(spec["seed"], 0) + 0.5).rounded(.down)) * 100
+        let h = Double(lines[0].height)
+        func wob(_ idx: Int, _ scale: Double) -> Double { (hash(seed + idx) - 0.5) * wobble * scale }
+
+        if spec["bracket"] == .bool(true) {
+            let hook = min(8, h * 0.45), midY = (top + bottom) / 2
+            let pts: [(Double, Double)] = [
+                (left + hook, top + wob(0, h)),
+                (left + hook * 0.3, top + wob(1, h)),
+                (left, top + hook * 0.2 + wob(2, h)),
+                (left + wob(3, h * 0.4), top + hook * 0.6),
+                (left + wob(4, h * 0.5), midY - (bottom - top) * 0.15),
+                (left + wob(5, h * 0.5), midY + (bottom - top) * 0.15),
+                (left + wob(6, h * 0.4), bottom - hook * 0.6),
+                (left, bottom - hook * 0.2 + wob(7, h)),
+                (left + hook * 0.3, bottom + wob(8, h)),
+                (left + hook, bottom + wob(9, h)),
+            ]
+            return .array(pts.map { .array([.number($0.0), .number($0.1)]) })
+        }
+
+        let cx = (left + right) / 2, cy = (top + bottom) / 2
+        let rx = max(1, (right - left) / 2), ry = max(1, (bottom - top) / 2)
+        let scale = min(rx, ry)
+        var base: [(Double, Double)] = [
+            (cx, top), (cx + rx * kappa, top), (right, cy - ry * kappa), (right, cy),
+            (right, cy + ry * kappa), (cx + rx * kappa, bottom), (cx, bottom),
+            (cx - rx * kappa, bottom), (left, cy + ry * kappa), (left, cy),
+            (left, cy - ry * kappa), (cx - rx * kappa, top), (cx, top),
+        ]
+        let turns = n(spec["turns"], 1.08)
+        if turns > 1 {
+            let extra = min(0.4, turns - 1)
+            let ex = cx + rx * min(1, extra * 3.5), ey = top + ry * extra * 0.5
+            base.append((cx + rx * kappa * extra * 2, top))
+            base.append((ex - rx * 0.1, ey - ry * 0.05))
+            base.append((ex, ey))
+        }
+        return .array(base.enumerated().map { i, pt in
+            .array([.number(pt.0 + wob(i * 2, scale)), .number(pt.1 + wob(i * 2 + 1, scale))])
+        })
+    }
+
+    static func outlinePoints(_ spec: FlairJSON, _ lines: [CGRect]) -> FlairJSON {
+        guard !lines.isEmpty else { return .array([]) }
+        let padX = n(spec["padX"], 4), padY = n(spec["padY"], 2)
+        let radius = max(0, n(spec["radius"], 5))
+        let boxes = lines.map { (x: Double($0.minX) - padX, y: Double($0.minY) - padY, w: Double($0.width) + 2 * padX, h: Double($0.height) + 2 * padY) }
+        var verts: [(Double, Double)] = [(boxes[0].x, boxes[0].y), (boxes[0].x + boxes[0].w, boxes[0].y)]
+        if boxes.count > 1 {
+            for i in 0..<(boxes.count - 1) {
+                let a = boxes[i], b = boxes[i + 1]
+                let ar = a.x + a.w, br = b.x + b.w
+                if abs(ar - br) > 0.5 {
+                    let midY = (a.y + a.h + b.y) / 2
+                    verts.append((ar, midY)); verts.append((br, midY))
+                }
+            }
+        }
+        let last = boxes[boxes.count - 1]
+        verts.append((last.x + last.w, last.y + last.h)); verts.append((last.x, last.y + last.h))
+        if boxes.count > 1 {
+            for i in stride(from: boxes.count - 1, to: 0, by: -1) {
+                let a = boxes[i], b = boxes[i - 1]
+                if abs(a.x - b.x) > 0.5 {
+                    let midY = (b.y + b.h + a.y) / 2
+                    verts.append((a.x, midY)); verts.append((b.x, midY))
+                }
+            }
+        }
+        var clean: [(Double, Double)] = []
+        for v in verts {
+            if let prev = clean.last {
+                if hypot(v.0 - prev.0, v.1 - prev.1) <= 0.5 { continue }
+            }
+            clean.append(v)
+        }
+        if clean.count > 1, hypot(clean[0].0 - clean[clean.count - 1].0, clean[0].1 - clean[clean.count - 1].1) <= 0.5 {
+            clean.removeLast()
+        }
+        guard clean.count >= 3 else { return .array([]) }
+        let nVerts = clean.count
+        let corners = (0..<nVerts).map { i -> (inPt: (Double, Double), curr: (Double, Double), outPt: (Double, Double), r: Double) in
+            let prev = clean[(i - 1 + nVerts) % nVerts], curr = clean[i], next = clean[(i + 1) % nVerts]
+            let d1 = hypot(curr.0 - prev.0, curr.1 - prev.1), d2 = hypot(next.0 - curr.0, next.1 - curr.1)
+            let r = min(radius, d1 / 2, d2 / 2)
+            let inPt = d1 > 0 ? (curr.0 - ((curr.0 - prev.0) / d1) * r, curr.1 - ((curr.1 - prev.1) / d1) * r) : curr
+            let outPt = d2 > 0 ? (curr.0 + ((next.0 - curr.0) / d2) * r, curr.1 + ((next.1 - curr.1) / d2) * r) : curr
+            return (inPt, curr, outPt, r)
+        }
+        var pts: [(Double, Double)] = [corners[0].inPt]
+        for i in 0..<nVerts {
+            let c = corners[i], next = corners[(i + 1) % nVerts]
+            if c.r > 0.01 {
+                pts.append((c.inPt.0 + (c.curr.0 - c.inPt.0) * kappa, c.inPt.1 + (c.curr.1 - c.inPt.1) * kappa))
+                pts.append((c.outPt.0 + (c.curr.0 - c.outPt.0) * kappa, c.outPt.1 + (c.curr.1 - c.outPt.1) * kappa))
+                pts.append(c.outPt)
+            }
+            if hypot(next.inPt.0 - c.outPt.0, next.inPt.1 - c.outPt.1) > 0.01 {
+                let dx = next.inPt.0 - c.outPt.0, dy = next.inPt.1 - c.outPt.1
+                pts.append((c.outPt.0 + dx / 3, c.outPt.1 + dy / 3))
+                pts.append((c.outPt.0 + dx * 2 / 3, c.outPt.1 + dy * 2 / 3))
+                pts.append(next.inPt)
+            }
+        }
+        return .array(pts.map { .array([.number($0.0), .number($0.1)]) })
+    }
+
+    static func scrambleText(_ text: String, _ p: Double, _ count: Double, _ rate: Double) -> String {
+        // By code point (as the TypeScript's), so both draw the same glyphs.
+        let chars = Array(text.unicodeScalars)
+        let nChars = min(chars.count, max(1, Int((count + 0.5).rounded(.down))))
+        let tick = Int((p * max(1, rate)).rounded(.down))
+        let keepCount = chars.count - nChars
+        var out = String(String.UnicodeScalarView(chars[0..<keepCount]))
+        for i in keepCount..<chars.count {
+            let ch = chars[i]
+            if ch.properties.isWhitespace {
+                out.unicodeScalars.append(ch)
+            } else {
+                let idx = Int((hash(tick * 97 + i * 13) * Double(scrambleGlyphs.count)).rounded(.down))
+                out.append(idx < scrambleGlyphs.count ? scrambleGlyphs[idx] : "#")
+            }
+        }
+        return out
+    }
+
     static func planLayers(_ spec: FlairJSON, _ target: FlairTreatmentTarget, progress: (Int) -> Double, fade: Double, sequence: Bool) -> [FlairTreatmentPlanLayer] {
         var out: [FlairTreatmentPlanLayer] = []
         let lines = target.lines.filter { $0.width > 0 && $0.height > 0 }
+        let words = target.words.filter { $0.width > 0 && $0.height > 0 }
+        let items = (spec["flow"]?.string == "words" && !words.isEmpty) ? words : lines
         for layer in spec["layers"]?.array ?? [] {
             guard let type = layer["type"]?.string else { continue }
             if let cond = layer["if"], cond != .bool(true) { continue }
@@ -479,20 +653,22 @@ public enum FlairTextTreatments {
             guard let colour = colourOf(layer["color"] ?? defaultColour, target) else { continue }
             let alpha = clamp01(n(layer["alpha"], 1))
             let color = FlairRGBA(colour.r, colour.g, colour.b, colour.a * alpha)
-            let z = layer["z"]?.string ?? ((type == "fill" || type == "band") ? "behind" : "above")
+            let z = layer["z"]?.string ?? ((type == "fill" || type == "band" || type == "halo") ? "behind" : "above")
             let blend = layer["blend"]?.string ?? "normal"
             let glow = n(layer["glow"], 0)
+            let blur = n(layer["blur"], 0)
             func make(_ kind: FlairTreatmentPlanLayer.Kind, _ x: Double, _ y: Double, _ w: Double, _ h: Double, radius: Double, p: Double) -> FlairTreatmentPlanLayer {
                 FlairTreatmentPlanLayer(kind: kind, source: type, z: z, x: x, y: y, width: w, height: h, radius: radius,
                                         opacity: clamp01(valueAt(layer["opacity"], p, 1)) * fade, color: color, gradient: nil,
-                                        stroke: nil, glow: glow > 0 ? glow : nil, blend: blend, text: nil, size: nil, padX: nil, textColor: nil, segments: nil)
+                                        stroke: nil, glow: glow > 0 ? glow : nil, blur: blur > 0 ? blur : nil, evenOdd: nil,
+                                        blend: blend, text: nil, size: nil, padX: nil, textColor: nil, segments: nil)
             }
             func push(_ l: FlairTreatmentPlanLayer) {
                 if l.opacity > 0 && l.color.a > 0 { out.append(l) }
             }
 
             if type == "fill" || type == "band" || type == "cover" {
-                let boxes = lines.map { lineBox($0, layer) }
+                let boxes = items.map { lineBox($0, layer) }
                 var offsets: [Double] = []
                 var span = 0.0
                 for b in boxes {
@@ -540,27 +716,46 @@ public enum FlairTextTreatments {
             }
 
             let p = progress(-1)
-            if type == "ribbon" || type == "sparkles" {
-                guard let frame = curveFrame(layer, target, lines) else { continue }
-                let samples = sampleCurve(layer["points"], frame)
+            if type == "ribbon" || type == "sparkles" || type == "frost" {
+                var pts = layer["points"]
+                let frame: (x: Double, y: Double, ux: Double, uy: Double)
+                let h: Double
+                if let outline = layer["outline"] {
+                    guard !lines.isEmpty else { continue }
+                    pts = outlinePoints(outline, lines)
+                    frame = (0, 0, 1, 1)
+                    h = Double(lines[0].height)
+                } else if let loop = layer["loop"] {
+                    guard !lines.isEmpty else { continue }
+                    pts = loopPoints(loop, lines)
+                    frame = (0, 0, 1, 1)
+                    h = Double(lines[0].height)
+                } else {
+                    if let zigzag = layer["zigzag"] { pts = zigzagPoints(zigzag) }
+                    guard let cf = curveFrame(layer, target, lines) else { continue }
+                    frame = cf
+                    h = cf.uy
+                }
+                let samples = sampleCurve(pts, frame)
                 let total = samples.last?.s ?? 0
                 if total <= 0 { continue }
                 let reveal = clamp01(valueAt(layer["reveal"], p, 1))
                 let erase = clamp01(valueAt(layer["erase"], p, 0))
-                if reveal - erase <= 0.001 { continue }
-                let h = frame.uy
-                let glowPx = layer["anchor"]?.string == "range" ? n(layer["glow"], 0) * h : n(layer["glow"], 0)
+                if type != "frost" && reveal - erase <= 0.001 { continue }
+                let isRangeLike = layer["anchor"]?.string == "range" || layer["outline"] != nil || layer["loop"] != nil
+                let glowPx = isRangeLike ? n(layer["glow"], 0) * h : n(layer["glow"], 0)
                 if type == "ribbon" {
                     let from = erase * total, to = reveal * total
                     let part = [pointAt(samples, from)] + samples.filter { $0.s > from && $0.s < to } + [pointAt(samples, to)]
                     let head = max(0, n(layer["width"], 0.3)) * h
                     let taper = clamp01(n(layer["taper"], 0.1))
+                    let windowColors = layer["windowColors"] == .bool(true)
                     let edges = part.enumerated().map { i, q -> (l: CGPoint, r: CGPoint, s: Double) in
                         let a = part[max(0, i - 1)], b = part[min(part.count - 1, i + 1)]
                         var len = hypot(b.x - a.x, b.y - a.y)
                         if len == 0 { len = 1 }
                         let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len
-                        let u = q.s / total
+                        let u = windowColors ? (q.s - from) / max(1e-6, to - from) : q.s / total
                         let endTaper = n(layer["endTaper"], 0)
                         let lift = endTaper > 0 ? 0.15 + 0.85 * smooth01((1 - u) / endTaper) : 1
                         let half = head * (taper + (1 - taper) * u) * lift / 2
@@ -572,11 +767,12 @@ public enum FlairTextTreatments {
                         for i in 0..<(edges.count - 1) {
                             let j = min(i + 2, edges.count - 1)
                             let mid = (edges[i].s + edges[i + 1].s) / 2 / total
+                            let stopU = windowColors ? (mid * total - from) / max(1e-6, to - from) : mid
                             let pz = isBehind(layer["behind"], mid) ? "behind" : z
                             if groups.last?.z != pz { groups.append((pz, [], [], [])) }
                             let corners = [edges[i].l, edges[j].l, edges[j].r, edges[i].r]
                             groups[groups.count - 1].segments.append(FlairTreatmentSegment(points: corners,
-                                                                                           color: stopColour(layer["colorStops"], mid, FlairRGBA(color.r, color.g, color.b, 1), target)))
+                                                                                           color: stopColour(layer["colorStops"], stopU, FlairRGBA(color.r, color.g, color.b, 1), target)))
                             groups[groups.count - 1].xs += corners.map { Double($0.x) }
                             groups[groups.count - 1].ys += corners.map { Double($0.y) }
                         }
@@ -589,6 +785,37 @@ public enum FlairTextTreatments {
                         l.opacity *= color.a
                         l.color = FlairRGBA(color.r, color.g, color.b, 1)
                         l.segments = group.segments
+                        push(l)
+                    }
+                } else if type == "frost" {
+                    let count = max(0, min(200, Int((n(layer["count"], 36) + 0.5).rounded(.down))))
+                    let spread = n(layer["spread"], 0.18) * h
+                    let drift = n(layer["drift"], 0.25) * h
+                    let size = max(0, n(layer["size"], 0.08)) * h
+                    let seed = Int((n(layer["seed"], 0) + 0.5).rounded(.down)) * 1000
+                    let life = 0.35
+                    for i in 0..<count {
+                        let k = seed + i * 7
+                        let u = hash(k)
+                        let shedAt = u * 0.65 + hash(k + 1) * 0.25
+                        if erase < shedAt { continue }
+                        let age = (erase - shedAt) / life
+                        if age <= 0 || age >= 1 { continue }
+                        let q = pointAt(samples, u * total)
+                        let a = pointAt(samples, max(0, u * total - 1)), b = pointAt(samples, min(total, u * total + 1))
+                        var len = hypot(b.x - a.x, b.y - a.y)
+                        if len == 0 { len = 1 }
+                        let off = (hash(k + 2) - 0.5) * 2 * spread * (1 + age * 1.4)
+                        let d = size * (0.4 + 0.6 * hash(k + 3)) * (1 - 0.55 * age)
+                        let cx = q.x - ((b.y - a.y) / len) * off
+                        let cy = q.y + ((b.x - a.x) / len) * off + drift * age * (0.5 + hash(k + 4))
+                        let ice = 0.55 * hash(k + 5)
+                        let frostCol = FlairRGBA(color.r + (1 - color.r) * ice, color.g + (1 - color.g) * ice, color.b + (1 - color.b) * ice, color.a)
+                        var l = make(.rect, cx - d / 2, cy - d / 2, d, d, radius: d / 2, p: p)
+                        l.color = frostCol
+                        l.opacity *= (1 - age)
+                        l.glow = glowPx > 0 ? glowPx : nil
+                        if isBehind(layer["behind"], u) { l.z = "behind" }
                         push(l)
                     }
                 } else {
@@ -620,13 +847,39 @@ public enum FlairTextTreatments {
                 }
                 continue
             }
-            if type == "caret" || type == "tag" {
+            if type == "caret" || type == "tag" || type == "dots" || type == "halo" {
                 guard let caret = target.caret, caret.height > 0 else { continue }
                 if type == "caret" {
                     let width = max(0, n(layer["width"], 2))
                     let height = n(layer["height"], 1) * caret.height
                     let y = caret.y + n(layer["top"], 0) * caret.height
                     push(make(.rect, caret.x - width / 2, y, width, height, radius: radiusFor(n(layer["radius"], 0), width, height), p: p))
+                } else if type == "dots" {
+                    let count = max(1, min(8, Int((n(layer["count"], 3) + 0.5).rounded(.down))))
+                    let size = max(1, n(layer["size"], 0.22) * caret.height)
+                    let spacing = n(layer["spacing"], 0.36) * caret.height
+                    let stagger = n(layer["stagger"], 0.2)
+                    let gap = n(layer["gap"], 4)
+                    let hopHeight = n(layer["height"], 0.28) * caret.height
+                    let baseY = caret.y + caret.height * n(layer["top"], 0.62) - size / 2
+                    let startX = caret.x + gap
+                    for i in 0..<count {
+                        let raw = (p - Double(i) * stagger).truncatingRemainder(dividingBy: 1)
+                        let phase = raw < 0 ? raw + 1 : raw
+                        let hop = phase < 0.5 ? 4 * (phase * 2) * (1 - phase * 2) : 0
+                        let cx = startX + Double(i) * spacing
+                        let cy = baseY - hop * hopHeight
+                        var l = make(.rect, cx, cy, size, size, radius: size / 2, p: p)
+                        l.opacity *= (0.45 + 0.55 * hop)
+                        push(l)
+                    }
+                } else if type == "halo" {
+                    let r = max(1, n(layer["size"], 1.4) * caret.height)
+                    let cx = caret.x, cy = caret.y + caret.height / 2
+                    var l = make(.rect, cx - r, cy - r, r * 2, r * 2, radius: r, p: p)
+                    l.gradient = FlairTreatmentGradient(kind: "radial", x0: cx, y0: cy, x1: cx + r, y1: cy + r, r: r,
+                                                        stops: stops(layer["stops"], color, fallback: [(0, 1), (0.45, 0.4), (1, 0)])!)
+                    push(l)
                 } else {
                     guard let label = target.label, !label.isEmpty else { continue }
                     let size = max(1, n(layer["size"], 11))
@@ -640,10 +893,52 @@ public enum FlairTextTreatments {
                 }
                 continue
             }
+            if type == "dim" {
+                guard let container = target.container, container.width > 0, container.height > 0 else { continue }
+                let cx = Double(container.minX), cy = Double(container.minY), cw = Double(container.width), ch = Double(container.height)
+                let outer = FlairTreatmentSegment(points: [CGPoint(x: cx, y: cy), CGPoint(x: cx + cw, y: cy), CGPoint(x: cx + cw, y: cy + ch), CGPoint(x: cx, y: cy + ch)], color: color)
+                // Even-odd fills an overlap of two holes again, so where padded line boxes overlap, they meet halfway.
+                var boxes = lines.map { lineBox($0, layer) }
+                if boxes.count > 1 {
+                    for i in 0..<(boxes.count - 1) {
+                        let a = boxes[i], b = boxes[i + 1]
+                        let bottom = a.y + a.height
+                        if b.y < bottom && b.y >= a.y && a.x < b.x + b.width && b.x < a.x + a.width {
+                            let mid = (bottom + b.y) / 2
+                            boxes[i].height = mid - a.y
+                            boxes[i + 1].height = b.y + b.height - mid
+                            boxes[i + 1].y = mid
+                        }
+                    }
+                }
+                let holes = boxes.map { bx -> FlairTreatmentSegment in
+                    return FlairTreatmentSegment(points: [CGPoint(x: bx.x, y: bx.y), CGPoint(x: bx.x + bx.width, y: bx.y), CGPoint(x: bx.x + bx.width, y: bx.y + bx.height), CGPoint(x: bx.x, y: bx.y + bx.height)], color: color)
+                }
+                var l = make(.path, cx, cy, cw, ch, radius: 0, p: p)
+                l.evenOdd = true
+                l.segments = [outer] + holes
+                push(l)
+                continue
+            }
             if type == "ghost" {
                 guard let first = lines.first, let text = target.text, !text.isEmpty else { continue }
+                let style = layer["ghostStyle"]?.string ?? "plain"
+                if style == "glitch" {
+                    let off = n(layer["glitchOffset"], 2)
+                    let tick = Int((p * 12).rounded(.down))
+                    if hash(tick * 31) > 0.3 {
+                        let dx = off * (0.5 + hash(tick * 31 + 1))
+                        let dy = off * 0.4 * (hash(tick * 31 + 2) - 0.5)
+                        var r = make(.text, Double(first.minX) - dx, Double(first.minY) + dy, Double(first.width), Double(first.height), radius: 0, p: p)
+                        r.color = FlairRGBA(1, 0.2, 0.35, color.a * 0.75); r.text = text
+                        push(r)
+                        var c = make(.text, Double(first.minX) + dx, Double(first.minY) - dy, Double(first.width), Double(first.height), radius: 0, p: p)
+                        c.color = FlairRGBA(0.1, 0.85, 1, color.a * 0.75); c.text = text
+                        push(c)
+                    }
+                }
                 var l = make(.text, Double(first.minX), Double(first.minY), Double(first.width), Double(first.height), radius: 0, p: p)
-                l.text = text
+                l.text = style == "scramble" ? scrambleText(text, p, n(layer["scrambleCount"], 3), n(layer["scrambleRate"], 8)) : text
                 push(l)
                 continue
             }
@@ -774,7 +1069,9 @@ public enum FlairTextTreatments {
                                     reduceMotion: Bool = false) -> FlairTextTreatmentPlan {
         let spec = stages[stage.rawValue] ?? .object([:])
         let lines = target.lines.filter { $0.width > 0 && $0.height > 0 }
-        let length = stageLength(spec, lines)
+        let words = target.words.filter { $0.width > 0 && $0.height > 0 }
+        let items = (spec["flow"]?.string == "words" && !words.isEmpty) ? words : lines
+        let length = stageLength(spec, items)
         let sequence = (spec["flow"]?.string ?? "sequence") == "sequence"
         let loops = spec["loop"] == .bool(true)
         if reduceMotion {
@@ -794,7 +1091,7 @@ public enum FlairTextTreatments {
         let stagger = max(0, n(spec["stagger"], 0))
         let progress = { (i: Int) -> Double in
             if i < 0 || sequence { return global }
-            let d = duration + perPixel * Double(lines[i].width)
+            let d = duration + perPixel * Double(items[i].width)
             return d <= 0 ? (t >= Double(i) * stagger ? 1 : 0) : clamp01((t - Double(i) * stagger) / d)
         }
         return FlairTextTreatmentPlan(stage: stage, time: time, duration: length, done: !loops && time >= length, reduced: false,
