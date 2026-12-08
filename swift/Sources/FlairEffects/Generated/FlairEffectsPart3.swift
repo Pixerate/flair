@@ -4342,7 +4342,7 @@ public struct SpriteMorph: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Sprite morph"
     public static let category = "morph"
     public static let effectDescription = "Morphs many independent sprites or words from an atlas between two layouts with staggered timing, flight arcs, and 3D Y-axis turns."
-    public static let tags: [String] = ["morph", "sprites", "words", "text", "reflow", "instanced", "3d", "flip", "atlas"]
+    public static let tags: [String] = ["morph", "sprite", "words", "text", "reflow", "instanced", "3d", "flip", "atlas"]
     public static let phase: Int = 2
     public static let functionName = "flair_sprite_morph_frag"
     public static let vertexFunctionName: String? = "flair_sprite_morph_vert"

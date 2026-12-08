@@ -24,6 +24,32 @@ import {
   swiftTypeName,
   wrapMetalSource,
 } from "./metal.js";
+import * as SWIFT_TEMPLATES from "./metal-swift-templates.js";
+
+/** The Swift files `exportMetalPackage` writes from templates, where they are checked in. */
+const SWIFT_TEMPLATE_FILES: Record<keyof typeof SWIFT_TEMPLATES, string> = {
+  PACKAGE_SWIFT_TEMPLATE: "Package.swift",
+  VERTEX_METAL_TEMPLATE: "Sources/FlairEffects/Shaders/_FlairVertex.metal",
+  FLAIR_TYPES_SWIFT: "Sources/FlairEffects/FlairTypes.swift",
+  FLAIR_EFFECT_SWIFT: "Sources/FlairEffects/FlairEffect.swift",
+  FLAIR_RUNTIME_EFFECT_SWIFT: "Sources/FlairEffects/FlairRuntimeEffect.swift",
+  FLAIR_PATH_AND_TEXT_SWIFT: "Sources/FlairEffects/FlairPathAndText.swift",
+  FLAIR_INPUTS_SWIFT: "Sources/FlairEffects/FlairInputs.swift",
+  FLAIR_RENDERER_SWIFT: "Sources/FlairEffects/FlairRenderer.swift",
+  FLAIR_PIPELINE_SWIFT: "Sources/FlairEffects/FlairPipeline.swift",
+  FLAIR_EFFECT_VIEW_SWIFT: "Sources/FlairEffects/FlairEffectView.swift",
+  FLAIR_TESTS_SWIFT: "Tests/FlairEffectsTests/FlairEffectsTests.swift",
+};
+
+describe("the Swift package's templates", () => {
+  // `flair export metal` writes these files from the templates, so an edit made only to the
+  // checked-in file is undone by the next export (two Swift tests were lost that way).
+  it.each(Object.entries(SWIFT_TEMPLATE_FILES))("%s is what swift/%s holds", (name, file) => {
+    const path = resolve("swift", file);
+    expect(existsSync(path), `swift/${file} is missing`).toBe(true);
+    expect(readFileSync(path, "utf8") === SWIFT_TEMPLATES[name as keyof typeof SWIFT_TEMPLATES], `swift/${file} and ${name} in src/export/metal-swift-templates.ts differ: make the same change in both`).toBe(true);
+  });
+});
 
 describe("GLSL → Metal pipeline & Swift package generator", () => {
   it("maps effect IDs and uniform names to Metal and Swift identifiers", () => {

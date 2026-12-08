@@ -107,7 +107,7 @@ export const cauldron: ShaderEffect = {
   description:
     "A black iron cauldron with a glowing green brew swirling and bubbling at its brim, bubbles swelling and popping, its light catching the rim as green steam curls up out of it.",
   category: "horror",
-  tags: ["horror", "occult", "cauldron", "witch", "brew", "potion", "bubble", "steam", "halloween", "background"],
+  tags: ["horror", "occult", "magic", "cauldron", "witch", "brew", "potion", "bubble", "steam", "halloween", "background"],
   source: glsl(
     `// Cauldron: the pot is an ellipse below its rim, the rim an elliptical ring, the brew the ellipse inside it.
 // Bubbles sit in a grid on the brew's surface, each swelling over its own period and popping; steam is noise
