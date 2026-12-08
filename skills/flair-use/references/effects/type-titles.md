@@ -35,6 +35,7 @@ Categories: text, treatment, morph, broadcast, annotation, sticker. Each line: `
 - `scratched-text` (vector) Words gouged into a dark surface in a few frantic passes, each scratch a little off the last, the pale gouges filling in behind them, then fading as if they had never been there. Takes text. Words go in `text`. Presets: Painted door, Plaster. Tags: text, title, horror, scratch, carved, etched, message, creepy.
 - `ransom-note` (vector) A message spelled out in letters cut from magazines, each on its own scrap of paper in its own face, size and tilt, slapped down one after another, then torn away. Takes text. Words go in `text`. Presets: Newsprint, Tabloid. Tags: text, title, horror, ransom, cut-out, collage, magazine, punk, message.
 - `carved-pumpkin-text` (vector) Letters carved through the ribbed orange skin of a pumpkin, a candle inside lighting them up from within, flickering, its glow spilling round the cuts, until it gutters out. Takes text. Words go in `text`. Presets: Ghostly, Rotten. Tags: text, title, horror, halloween, pumpkin, jack-o-lantern, carved, glow, candle.
+- `split-flap` (vector) A mechanical departure-board grid of hinged cards that rattle through the alphabet and flip into a message, or cycle between several. Up to 4 rows and 48 cards; text that does not fit ends in an ellipsis card. Takes text. Words go in `text`, `text2`, `text3`. Presets: Airport, Station, Light board. Tags: text, title, split-flap, departure-board, airport, flip, retro, broadcast, hero.
 
 ## treatment
 
