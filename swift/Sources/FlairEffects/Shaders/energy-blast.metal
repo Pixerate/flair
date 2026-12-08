@@ -1,4 +1,4 @@
-// flair-metal-hash: c69d751d
+// flair-metal-hash: 21b30484
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -82,29 +82,20 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float aspect = _81.iResolution[0u] / fast::max(_81.iResolution[1u], 1.0);
     float2 p = (uv - float2(0.5)) * float2(aspect, 1.0);
     float2 aim = float2(cos(radians(_81.uAngle)), sin(radians(_81.uAngle)));
+    float life = fast::max(_81.uLife, _81.uCharge + 0.25);
     float3 light = float3(0.0);
     for (int i = 0; i < 4; i++)
     {
         int param = i;
         bool param_1 = _81.uDemo != 0u;
-        float param_2 = fast::max(_81.uLife * 1.14999997615814208984375, 1.2000000476837158203125);
+        float param_2 = fast::max(life * 1.14999997615814208984375, 1.2000000476837158203125);
         float4 clk = blastClick(param, param_1, param_2, _81);
         if (clk.w < 0.5)
         {
             continue;
         }
         float age = _81.iTime - clk.z;
-        bool _196 = age < 0.0;
-        bool _204;
-        if (!_196)
-        {
-            _204 = age > _81.uLife;
-        }
-        else
-        {
-            _204 = _196;
-        }
-        if (_204)
+        if ((age < 0.0) || (age > life))
         {
             continue;
         }
@@ -114,7 +105,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float perp = dot(q, float2(-aim.y, aim.x));
         float d = length(q);
         float chargeT = fast::clamp(age / fast::max(_81.uCharge, 0.0500000007450580596923828125), 0.0, 1.0);
-        float postFade = 1.0 - smoothstep(_81.uCharge, _81.uLife, age);
+        float postFade = 1.0 - smoothstep(_81.uCharge, life, age);
         float orbR = mix(0.014999999664723873138427734375, _81.uWidth * 0.75, chargeT) * (1.0 - (0.4000000059604644775390625 * smoothstep(_81.uCharge, _81.uCharge + 0.1500000059604644775390625, age)));
         float orb = exp(((-d) * d) / fast::max(orbR * orbR, 9.9999997473787516355514526367188e-06)) * postFade;
         float ang = precise::atan2(q.y, q.x);
@@ -122,7 +113,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float sparks = (exp((-abs(d - ((1.0 - chargeT) * 0.25))) * 28.0) * powr(gather, 3.0)) * (1.0 - smoothstep(_81.uCharge, _81.uCharge + 0.100000001490116119384765625, age));
         float fireAge = fast::max(0.0, age - _81.uCharge);
         float fired = step(_81.uCharge, age);
-        float fireFade = exp(((-fireAge) * 2.400000095367431640625) / fast::max(_81.uLife - _81.uCharge, 0.20000000298023223876953125));
+        float fireFade = exp(((-fireAge) * 2.400000095367431640625) / fast::max(life - _81.uCharge, 0.20000000298023223876953125));
         float beamLen = fireAge * 3.7999999523162841796875;
         float inBeam = smoothstep(-0.0199999995529651641845703125, 0.039999999105930328369140625, along) * smoothstep(beamLen + 0.07999999821186065673828125, beamLen - 0.039999999105930328369140625, along);
         float wobble = ((0.01200000010430812835693359375 * sin((along * 16.0) - (_81.iTime * 22.0))) * _81.uWidth) / 0.07999999821186065673828125;

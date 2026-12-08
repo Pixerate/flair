@@ -6,8 +6,7 @@ import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
 /**
  * Shared cutout/subject sampling helper for magic effects that key out a solid
  * corner background when `uKey > 0` while preserving existing alpha (such as
- * `SAMPLE_IMAGES.cutout` or transparent SVGs). Defined before `mainImage` so
- * `PICTURE_EFFECTS` lint/test rules are satisfied.
+ * `SAMPLE_IMAGES.cutout` or transparent SVGs).
  */
 const SUBJECT_KEY = `
 vec4 magicSubject(sampler2D tex, vec2 uv, float keyTol) {
@@ -68,7 +67,9 @@ ${BACKDROP_CONTROLS}`,
   float open = uAnimate ? smoothstep(0.08, 0.92, 0.5 - 0.5 * cos(iTime * 6.28318 / 4.0)) : uProgress;
   float r = length(p);
   float ang = atan(p.y, p.x);
-  float R = mix(0.02, uRadius, open);
+  // Open to uRadius, then grow past the corners so progress 1 shows only uTo.
+  float cover = smoothstep(0.7, 1.0, open);
+  float R = mix(mix(0.02, uRadius, smoothstep(0.0, 0.7, open)), 0.5 * length(vec2(aspect, 1.0)) + 0.1, cover);
 
   // Subtle spatial warp near the portal rim.
   float rimDist = abs(r - R);
@@ -103,9 +104,9 @@ ${BACKDROP_CONTROLS}`,
     sparks += band * streak * step(0.35, h);
   }
 
-  float energy = (ring * (0.85 + 0.5 * ringNoise) + innerGlow) * smoothstep(0.0, 0.12, open)
-               + sparks * uSparks * smoothstep(0.05, 0.25, open);
-  vec3 ringCol = uColor * energy + uCore * pow(ring, 2.2) * 1.1;
+  float energy = ((ring * (0.85 + 0.5 * ringNoise) + innerGlow) * smoothstep(0.0, 0.12, open)
+               + sparks * uSparks * smoothstep(0.05, 0.25, open)) * (1.0 - cover);
+  vec3 ringCol = uColor * energy + uCore * pow(ring, 2.2) * 1.1 * (1.0 - cover);
 
   vec3 col = base.rgb + ringCol;
   float a = max(base.a, clamp(energy, 0.0, 1.0));
@@ -309,9 +310,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
   vec3 light = beamCol + uCore * (front * 1.1 + motes * 0.9) + uColor * motes * 0.6;
   vec3 subjCol = mix(subj.rgb, uCore, clamp(front * 0.8 + dissolve * 0.35, 0.0, 1.0));
-  vec3 col = uBackground + subjCol * visible + light;
-  float alpha = clamp(max(visible, max(light.r, max(light.g, light.b))), 0.0, 1.0);
-  fragColor = vec4(clamp(col, 0.0, 1.0), alpha);
+  vec3 col = mix(uBackground, subjCol, visible) + light;
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`,
   ),
   presets: [
@@ -391,12 +391,7 @@ ${BACKDROP_CONTROLS}`,
   float solidA = subj.a * solid;
   vec3 compRgb = mix(dustAcc.rgb, solidCol, solidA);
   float compA = clamp(solidA + dustAcc.a * (1.0 - solidA), 0.0, 1.0);
-  // Keep reference to pictureRGBA for uniform backdrop handling.
   vec4 outCol = overBackdrop(vec4(compRgb * compA, compA));
-  if (compA < 0.001 && uBackdropAlpha < 0.001) {
-    outCol = pictureRGBA(uImage, vec2(-1.0));
-    outCol = vec4(0.0);
-  }
   fragColor = outCol;
 }`,
   ),
@@ -443,12 +438,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
   vec2 aim = vec2(cos(radians(uAngle)), sin(radians(uAngle)));
 
+  // The beam fires after the charge, so it needs some life left once charged.
+  float life = max(uLife, uCharge + 0.25);
   vec3 light = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec4 clk = blastClick(i, uDemo, max(uLife * 1.15, 1.2));
+    vec4 clk = blastClick(i, uDemo, max(life * 1.15, 1.2));
     if (clk.w < 0.5) continue;
     float age = iTime - clk.z;
-    if (age < 0.0 || age > uLife) continue;
+    if (age < 0.0 || age > life) continue;
 
     vec2 origin = (clk.xy / iResolution.xy - 0.5) * vec2(aspect, 1.0);
     vec2 q = p - origin;
@@ -458,7 +455,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     // Phase 1: Charge orb & converging sparks.
     float chargeT = clamp(age / max(uCharge, 0.05), 0.0, 1.0);
-    float postFade = 1.0 - smoothstep(uCharge, uLife, age);
+    float postFade = 1.0 - smoothstep(uCharge, life, age);
     float orbR = mix(0.015, uWidth * 0.75, chargeT) * (1.0 - 0.4 * smoothstep(uCharge, uCharge + 0.15, age));
     float orb = exp(-d * d / max(orbR * orbR, 1e-5)) * postFade;
 
@@ -469,7 +466,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // Phase 2: Beam & shockwave ring after charge completes.
     float fireAge = max(0.0, age - uCharge);
     float fired = step(uCharge, age);
-    float fireFade = exp(-fireAge * 2.4 / max(uLife - uCharge, 0.2));
+    float fireFade = exp(-fireAge * 2.4 / max(life - uCharge, 0.2));
     float beamLen = fireAge * 3.8;
     float inBeam = smoothstep(-0.02, 0.04, along) * smoothstep(beamLen + 0.08, beamLen - 0.04, along);
     float wobble = 0.012 * sin(along * 16.0 - iTime * 22.0) * uWidth / 0.08;
@@ -558,10 +555,6 @@ ${BACKDROP_CONTROLS}`,
   vec3 visibleCol = mix(subj.rgb, refracted + prismEdge, cloak);
   float visibleA = subj.a * mix(1.0, 0.32 + 0.68 * edge, cloak);
   vec4 outCol = overBackdrop(vec4(visibleCol * visibleA, visibleA));
-  if (visibleA < 0.001 && uBackdropAlpha < 0.001) {
-    outCol = pictureRGBA(uImage, vec2(-1.0));
-    outCol = vec4(0.0);
-  }
   fragColor = outCol;
 }`,
   ),
@@ -640,10 +633,6 @@ ${BACKDROP_CONTROLS}`,
   float compA = clamp(max(subj.a, auraA), 0.0, 1.0);
 
   vec4 outCol = overBackdrop(vec4(compRgb * compA, compA));
-  if (compA < 0.001 && uBackdropAlpha < 0.001) {
-    outCol = pictureRGBA(uImage, vec2(-1.0));
-    outCol = vec4(0.0);
-  }
   fragColor = outCol;
 }`,
   ),

@@ -10493,7 +10493,9 @@ ${w}`,h,S,V,k,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float open = uAnimate ? smoothstep(0.08, 0.92, 0.5 - 0.5 * cos(iTime * 6.28318 / 4.0)) : uProgress;
   float r = length(p);
   float ang = atan(p.y, p.x);
-  float R = mix(0.02, uRadius, open);
+  // Open to uRadius, then grow past the corners so progress 1 shows only uTo.
+  float cover = smoothstep(0.7, 1.0, open);
+  float R = mix(mix(0.02, uRadius, smoothstep(0.0, 0.7, open)), 0.5 * length(vec2(aspect, 1.0)) + 0.1, cover);
 
   // Subtle spatial warp near the portal rim.
   float rimDist = abs(r - R);
@@ -10528,9 +10530,9 @@ ${w}`,h,S,V,k,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     sparks += band * streak * step(0.35, h);
   }
 
-  float energy = (ring * (0.85 + 0.5 * ringNoise) + innerGlow) * smoothstep(0.0, 0.12, open)
-               + sparks * uSparks * smoothstep(0.05, 0.25, open);
-  vec3 ringCol = uColor * energy + uCore * pow(ring, 2.2) * 1.1;
+  float energy = ((ring * (0.85 + 0.5 * ringNoise) + innerGlow) * smoothstep(0.0, 0.12, open)
+               + sparks * uSparks * smoothstep(0.05, 0.25, open)) * (1.0 - cover);
+  vec3 ringCol = uColor * energy + uCore * pow(ring, 2.2) * 1.1 * (1.0 - cover);
 
   vec3 col = base.rgb + ringCol;
   float a = max(base.a, clamp(energy, 0.0, 1.0));
@@ -10689,9 +10691,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
   vec3 light = beamCol + uCore * (front * 1.1 + motes * 0.9) + uColor * motes * 0.6;
   vec3 subjCol = mix(subj.rgb, uCore, clamp(front * 0.8 + dissolve * 0.35, 0.0, 1.0));
-  vec3 col = uBackground + subjCol * visible + light;
-  float alpha = clamp(max(visible, max(light.r, max(light.g, light.b))), 0.0, 1.0);
-  fragColor = vec4(clamp(col, 0.0, 1.0), alpha);
+  vec3 col = mix(uBackground, subjCol, visible) + light;
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`),presets:[{name:"Starship beam",values:{uColor:[.31,.89,1],uCore:[.9,.98,1],uWidth:.34}},{name:"Arcane warp",values:{uColor:[.75,.38,1],uCore:[.98,.88,1],uWidth:.38}},{name:"Transparent",values:{uBackgroundAlpha:0}}]},qF={kind:"shader",id:"disintegrate",name:"Disintegrate",description:"A subject or picture crumbles along an erosion front into wind-blown dust grains and glowing embers, then reforms.",category:"magic",video:"filter",loop:6,tags:["magic","disintegrate","dust","ash","grain","particles","cutout","image","fantasy"],source:f(`// Disintegrate: an image/cutout/video flakes into drifting dust grains on the wind and reforms.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.cutout} label="Subject"
 uniform vec3 uEmber;         // @control color default=#FF8A3D label="Ember edge"
@@ -10746,12 +10747,7 @@ ${w}`,h,S,k,Yf,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float solidA = subj.a * solid;
   vec3 compRgb = mix(dustAcc.rgb, solidCol, solidA);
   float compA = clamp(solidA + dustAcc.a * (1.0 - solidA), 0.0, 1.0);
-  // Keep reference to pictureRGBA for uniform backdrop handling.
   vec4 outCol = overBackdrop(vec4(compRgb * compA, compA));
-  if (compA < 0.001 && uBackdropAlpha < 0.001) {
-    outCol = pictureRGBA(uImage, vec2(-1.0));
-    outCol = vec4(0.0);
-  }
   fragColor = outCol;
 }`),presets:[{name:"Snap ash",values:{uEmber:[1,.54,.24],uDirection:22,uScatter:.55}},{name:"Golden dust",values:{uEmber:[1,.85,.3],uDirection:65,uScatter:.7}},{name:"Arcane shards",values:{uEmber:[.42,.78,1],uDirection:-35,uDensity:85}}]},HF={kind:"shader",id:"energy-blast",name:"Energy blast",description:"A charged orb gathers converging sparks and fires a crackling spell beam with an expanding shockwave on every click.",category:"magic",transparent:!0,tags:["magic","spell","beam","orbs","shockwave","interactive","click","overlay","fantasy","anime"],source:f(`// Energy blast: charge orb builds and fires a spell beam with a shockwave on each click.
 uniform vec3 uColor;         // @control color default=#4DC9FF label="Energy colour"
@@ -10774,12 +10770,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
   vec2 aim = vec2(cos(radians(uAngle)), sin(radians(uAngle)));
 
+  // The beam fires after the charge, so it needs some life left once charged.
+  float life = max(uLife, uCharge + 0.25);
   vec3 light = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec4 clk = blastClick(i, uDemo, max(uLife * 1.15, 1.2));
+    vec4 clk = blastClick(i, uDemo, max(life * 1.15, 1.2));
     if (clk.w < 0.5) continue;
     float age = iTime - clk.z;
-    if (age < 0.0 || age > uLife) continue;
+    if (age < 0.0 || age > life) continue;
 
     vec2 origin = (clk.xy / iResolution.xy - 0.5) * vec2(aspect, 1.0);
     vec2 q = p - origin;
@@ -10789,7 +10787,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     // Phase 1: Charge orb & converging sparks.
     float chargeT = clamp(age / max(uCharge, 0.05), 0.0, 1.0);
-    float postFade = 1.0 - smoothstep(uCharge, uLife, age);
+    float postFade = 1.0 - smoothstep(uCharge, life, age);
     float orbR = mix(0.015, uWidth * 0.75, chargeT) * (1.0 - 0.4 * smoothstep(uCharge, uCharge + 0.15, age));
     float orb = exp(-d * d / max(orbR * orbR, 1e-5)) * postFade;
 
@@ -10800,7 +10798,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // Phase 2: Beam & shockwave ring after charge completes.
     float fireAge = max(0.0, age - uCharge);
     float fired = step(uCharge, age);
-    float fireFade = exp(-fireAge * 2.4 / max(uLife - uCharge, 0.2));
+    float fireFade = exp(-fireAge * 2.4 / max(life - uCharge, 0.2));
     float beamLen = fireAge * 3.8;
     float inBeam = smoothstep(-0.02, 0.04, along) * smoothstep(beamLen + 0.08, beamLen - 0.04, along);
     float wobble = 0.012 * sin(along * 16.0 - iTime * 22.0) * uWidth / 0.08;
@@ -10863,10 +10861,6 @@ ${w}`,h,S,k,Yf,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 visibleCol = mix(subj.rgb, refracted + prismEdge, cloak);
   float visibleA = subj.a * mix(1.0, 0.32 + 0.68 * edge, cloak);
   vec4 outCol = overBackdrop(vec4(visibleCol * visibleA, visibleA));
-  if (visibleA < 0.001 && uBackdropAlpha < 0.001) {
-    outCol = pictureRGBA(uImage, vec2(-1.0));
-    outCol = vec4(0.0);
-  }
   fragColor = outCol;
 }`),presets:[{name:"Predator cloak",values:{uTint:[.61,.92,1],uRefraction:.04,uFringe:.75}},{name:"Ghost veil",values:{uTint:[.85,.95,1],uRefraction:.02,uCloak:.7}},{name:"Heat mirage",values:{uTint:[1,.78,.45],uRefraction:.06,uFringe:.35}}]},NF={kind:"shader",id:"power-aura",name:"Power aura",description:"A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",category:"magic",video:"filter",tags:["magic","aura","anime","power-up","streak","sparks","cutout","image","fantasy"],source:f(`// Power aura: full-colour cutout surrounded by jagged anime battle flames, rising streaks and sparks.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.cutout} label="Subject"
@@ -10920,10 +10914,6 @@ ${w}`,h,S,R,k,Yf,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float compA = clamp(max(subj.a, auraA), 0.0, 1.0);
 
   vec4 outCol = overBackdrop(vec4(compRgb * compA, compA));
-  if (compA < 0.001 && uBackdropAlpha < 0.001) {
-    outCol = pictureRGBA(uImage, vec2(-1.0));
-    outCol = vec4(0.0);
-  }
   fragColor = outCol;
 }`),presets:[{name:"Golden saiyan",values:{uInner:[1,.96,.72],uOuter:[1,.72,0],uStreaks:.9}},{name:"Blue spirit",values:{uInner:[.85,.97,1],uOuter:[.18,.62,1],uSparks:.9}},{name:"Dark ki",values:{uInner:[.95,.65,1],uOuter:[.48,.12,.88],uSpeed:1.8}}]},Yv=[DF,GF,OF,qF,HF,WF,NF];var Hl=`
 vec2 coverOf(sampler2D tex) {
@@ -20139,7 +20129,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float r = length((uv - 0.5) * vec2(aspect, 1.0));
   col *= 1.0 - uVignette * 0.85 * smoothstep(0.2, 0.95, r);
   fragColor = vec4(clamp(col, 0.0, 1.0), pic.a);
-}`),presets:[{name:"Downpour",values:{uRain:1,uAngle:20}},{name:"Dry tears",values:{uRain:0}},{name:"Sepia sorrow",values:{uTint:[.66,.58,.48]}},{name:"Still",values:{uPush:0}}]},eB={kind:"shader",id:"game-over-banner",name:"Game over banner",description:"A picture that slows to stuttering frames and drains to grey, then a dark band fades in across it with big serif words on it, growing a little as it holds, before it starts over.",category:"meme",video:"stills",tags:["meme","ending","image","game-over","banner","serif","slow-motion","desaturate","game"],source:f(`// Game over banner: stuttering slow motion, a drain to grey, then serif words fading in on a dark band.
+}`),presets:[{name:"Downpour",values:{uRain:1,uAngle:20}},{name:"Dry tears",values:{uRain:0}},{name:"Sepia sorrow",values:{uTint:[.66,.58,.48]}},{name:"Still",values:{uPush:0}}]},e7={kind:"shader",id:"game-over-banner",name:"Game over banner",description:"A picture that slows to stuttering frames and drains to grey, then a dark band fades in across it with big serif words on it, growing a little as it holds, before it starts over.",category:"meme",video:"stills",tags:["meme","ending","image","game-over","banner","serif","slow-motion","desaturate","game"],source:f(`// Game over banner: stuttering slow motion, a drain to grey, then serif words fading in on a dark band.
 uniform sampler2D uImage;  // @control filter=linear wrap=clamp default=${g.portrait} label="Image"
 uniform sampler2D uText;   // @control filter=mipmap wrap=clamp default=${U("GAME OVER",{font:qb,weight:400})} label="Text"
 uniform vec3 uInk;         // @control color default=#C0201A label="Words"
@@ -20189,7 +20179,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(clamp(col, 0.0, 1.0), max(pic.a, max(band * 0.85, shown)));
-}`),presets:[{name:"You lose",values:{uText:U("YOU LOSE",{font:qb,weight:400})}},{name:"Gold on black",values:{uInk:[.9,.74,.35]}},{name:"Sudden",values:{uPlay:.6,uStutter:4,uFade:.6}},{name:"Long goodbye",values:{uFade:3,uHold:6}}]},jb=[VR,_R,UR,XR,YR,ZR,KR,QR,JR,eB];var Ji=`
+}`),presets:[{name:"You lose",values:{uText:U("YOU LOSE",{font:qb,weight:400})}},{name:"Gold on black",values:{uInk:[.9,.74,.35]}},{name:"Sudden",values:{uPlay:.6,uStutter:4,uFade:.6}},{name:"Long goodbye",values:{uFade:3,uHold:6}}]},jb=[VR,_R,UR,XR,YR,ZR,KR,QR,JR,e7];var Ji=`
 float hash13(vec3 p3) {
   p3 = fract(p3 * 0.1031);
   p3 += dot(p3, p3.zyx + 31.32);
@@ -20215,13 +20205,13 @@ float fbm3(vec3 p, int octaves) {
     amp *= 0.5;
   }
   return sum;
-}`.trim(),tB=`
+}`.trim(),t7=`
 vec4 over(vec4 acc, vec3 c, float a) {
   return vec4(acc.rgb * (1.0 - a) + c * a, acc.a * (1.0 - a) + a);
 }
 vec4 unpremultiply(vec4 acc) {
   return vec4(acc.rgb / max(acc.a, 1e-4), acc.a);
-}`.trim(),oB={kind:"shader",id:"volumetric-clouds",name:"Volumetric clouds",description:"A ray-marched layer of soft, self-shadowed clouds drifting overhead, rimmed with a silver lining toward the sun.",category:"atmosphere",tags:["atmosphere","clouds","sky","background","3d","weather"],source:f(`// Volumetric clouds: a cloud slab ray-marched with fbm density and a short march toward the sun.
+}`.trim(),o7={kind:"shader",id:"volumetric-clouds",name:"Volumetric clouds",description:"A ray-marched layer of soft, self-shadowed clouds drifting overhead, rimmed with a silver lining toward the sun.",category:"atmosphere",tags:["atmosphere","clouds","sky","background","3d","weather"],source:f(`// Volumetric clouds: a cloud slab ray-marched with fbm density and a short march toward the sun.
 uniform vec3 uSkyTop;       // @control color default=#3A78C9 label="Sky (top)"
 uniform vec3 uSkyHorizon;   // @control color default=#B8D8F2 label="Sky (horizon)"
 uniform vec3 uCloudColor;   // @control color default=#FFFFFF label="Cloud colour"
@@ -20353,12 +20343,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col = mix(sky * (1.0 - trans), col, haze);
   }
   fragColor = vec4(sky * trans + col, 1.0);
-}`),presets:[{name:"Midday",values:{uSunHeight:1.2,uCoverage:.45,uDensity:.9}},{name:"Sunset",values:{uSkyTop:[.24,.27,.52],uSkyHorizon:[1,.62,.38],uCloudColor:[1,.78,.6],uShadowColor:[.36,.25,.38],uSunColor:[1,.55,.25],uSunAzimuth:0,uSunHeight:.08,uCoverage:.5}},{name:"Storm",values:{uSkyTop:[.22,.25,.3],uSkyHorizon:[.45,.48,.52],uCloudColor:[.62,.65,.7],uShadowColor:[.12,.13,.17],uSunColor:[.75,.8,.9],uCoverage:.85,uDensity:2.2,uSpeed:1.8}}]},aB={kind:"shader",id:"fog-banks",name:"Fog banks",description:"Horizontal banks of fog drifting at different depths and speeds, thickest near the ground, to lay over any scene.",category:"atmosphere",tags:["atmosphere","fog","overlay","moody","weather"],transparent:!0,source:f(`// Fog banks: layered bands of fbm fog sliding sideways, near ones lower, faster and denser.
+}`),presets:[{name:"Midday",values:{uSunHeight:1.2,uCoverage:.45,uDensity:.9}},{name:"Sunset",values:{uSkyTop:[.24,.27,.52],uSkyHorizon:[1,.62,.38],uCloudColor:[1,.78,.6],uShadowColor:[.36,.25,.38],uSunColor:[1,.55,.25],uSunAzimuth:0,uSunHeight:.08,uCoverage:.5}},{name:"Storm",values:{uSkyTop:[.22,.25,.3],uSkyHorizon:[.45,.48,.52],uCloudColor:[.62,.65,.7],uShadowColor:[.12,.13,.17],uSunColor:[.75,.8,.9],uCoverage:.85,uDensity:2.2,uSpeed:1.8}}]},a7={kind:"shader",id:"fog-banks",name:"Fog banks",description:"Horizontal banks of fog drifting at different depths and speeds, thickest near the ground, to lay over any scene.",category:"atmosphere",tags:["atmosphere","fog","overlay","moody","weather"],transparent:!0,source:f(`// Fog banks: layered bands of fbm fog sliding sideways, near ones lower, faster and denser.
 uniform vec3 uColor;      // @control color default=#DCE3EA label="Colour"
 uniform float uDensity;   // @control min=0 max=1.5 default=0.8 label="Density"
 uniform float uHeight;    // @control min=0.1 max=1 default=0.55 label="Height"
 uniform float uSpeed;     // @control min=0 max=3 default=1 label="Speed"
-uniform int uLayers;      // @control min=1 max=6 default=4 label="Layers"`,h,S,R,tB,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+uniform int uLayers;      // @control min=1 max=6 default=4 label="Layers"`,h,S,R,t7,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = fragCoord / iResolution.y;
   float y = fragCoord.y / iResolution.y;
   vec4 acc = vec4(0.0);
@@ -20381,7 +20371,7 @@ uniform int uLayers;      // @control min=1 max=6 default=4 label="Layers"`,h,S,
     acc = over(acc, c, a);
   }
   fragColor = unpremultiply(acc);
-}`),presets:[{name:"Valley morning",values:{uColor:[.96,.93,.88],uDensity:.7,uHeight:.45,uSpeed:.6}},{name:"Moor",values:{uColor:[.66,.72,.75],uDensity:1.2,uHeight:.8,uSpeed:1.4,uLayers:6}}]},rB={kind:"shader",id:"rising-steam",name:"Rising steam",description:"Wisps of steam curling up from a cup or vent, thinning and fading as they rise.",category:"atmosphere",tags:["atmosphere","steam","overlay","coffee","warm"],transparent:!0,source:f(`// Rising steam: stretched noise wisps advected upward from a source, swaying and dissolving.
+}`),presets:[{name:"Valley morning",values:{uColor:[.96,.93,.88],uDensity:.7,uHeight:.45,uSpeed:.6}},{name:"Moor",values:{uColor:[.66,.72,.75],uDensity:1.2,uHeight:.8,uSpeed:1.4,uLayers:6}}]},r7={kind:"shader",id:"rising-steam",name:"Rising steam",description:"Wisps of steam curling up from a cup or vent, thinning and fading as they rise.",category:"atmosphere",tags:["atmosphere","steam","overlay","coffee","warm"],transparent:!0,source:f(`// Rising steam: stretched noise wisps advected upward from a source, swaying and dissolving.
 uniform vec2 uSource;      // @control min=-1 max=1 default=0,-0.6 label="Source"
 uniform vec3 uColor;       // @control color default=#FFFFFF label="Colour"
 uniform float uWidth;      // @control min=0.02 max=0.6 default=0.12 label="Width"
@@ -20413,7 +20403,7 @@ uniform float uOpacity;    // @control min=0 max=1 default=0.7 label="Opacity"`,
   a *= smoothstep(-0.05, 0.12, h) * (1.0 - smoothstep(0.35, 1.05, h));
   a *= mix(1.0, 0.55, hc);
   fragColor = vec4(uColor, clamp(a * uOpacity * 1.4, 0.0, 1.0));
-}`),presets:[{name:"Coffee cup",values:{uSource:[0,-.5],uWidth:.08,uHeight:.6,uSpeed:.7,uTurbulence:1,uOpacity:.55}},{name:"Vent",values:{uSource:[0,-1],uWidth:.3,uHeight:1.3,uSpeed:1.4,uTurbulence:.6,uOpacity:.8}},{name:"Kettle burst",values:{uSource:[-.4,-.3],uWidth:.05,uHeight:1.1,uSpeed:2.6,uTurbulence:1.8,uOpacity:.95}}]},lB={kind:"shader",id:"mist-over-image",name:"Mist over image",description:"Slow mist drifting over a picture, thickest low down and in the distance, with light softly scattering through it.",category:"atmosphere",video:"filter",tags:["atmosphere","mist","image","fog","moody","photo"],source:f(`// Mist over image: drifting fbm haze over a picture, weighted to the ground and the horizon, with a soft bloom.
+}`),presets:[{name:"Coffee cup",values:{uSource:[0,-.5],uWidth:.08,uHeight:.6,uSpeed:.7,uTurbulence:1,uOpacity:.55}},{name:"Vent",values:{uSource:[0,-1],uWidth:.3,uHeight:1.3,uSpeed:1.4,uTurbulence:.6,uOpacity:.8}},{name:"Kettle burst",values:{uSource:[-.4,-.3],uWidth:.05,uHeight:1.1,uSpeed:2.6,uTurbulence:1.8,uOpacity:.95}}]},l7={kind:"shader",id:"mist-over-image",name:"Mist over image",description:"Slow mist drifting over a picture, thickest low down and in the distance, with light softly scattering through it.",category:"atmosphere",video:"filter",tags:["atmosphere","mist","image","fog","moody","photo"],source:f(`// Mist over image: drifting fbm haze over a picture, weighted to the ground and the horizon, with a soft bloom.
 uniform sampler2D uImage;   // @control filter=linear wrap=mirror default=${g.landscape} label="Image"
 uniform vec3 uMistColor;    // @control color default=#E4EAF0 label="Mist colour"
 uniform float uDensity;     // @control min=0 max=1 default=0.6 label="Density"
@@ -20451,7 +20441,7 @@ ${w}`,k,h,S,R,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = mix(pic.rgb, haze, mist);
   col += glow * uScatter * 0.5 * (1.0 - mist);
   fragColor = vec4(col, pic.a);
-}`),presets:[{name:"Dawn",values:{uMistColor:[1,.9,.8],uDensity:.7,uScatter:1.1,uGround:.7}},{name:"Cold valley",values:{uMistColor:[.78,.84,.9],uDensity:.85,uHorizon:.5,uScatter:.3,uSpeed:.6}}]},iB={kind:"shader",id:"sky-timelapse",name:"Sky timelapse",description:"A timelapse sky: layers of clouds racing over at different speeds as the light turns from day to golden hour and back.",category:"atmosphere",tags:["atmosphere","clouds","sky","background","time-lapse"],source:f(`// Sky timelapse: parallax cloud layers on perspective planes, under a sky cycling through the day.
+}`),presets:[{name:"Dawn",values:{uMistColor:[1,.9,.8],uDensity:.7,uScatter:1.1,uGround:.7}},{name:"Cold valley",values:{uMistColor:[.78,.84,.9],uDensity:.85,uHorizon:.5,uScatter:.3,uSpeed:.6}}]},i7={kind:"shader",id:"sky-timelapse",name:"Sky timelapse",description:"A timelapse sky: layers of clouds racing over at different speeds as the light turns from day to golden hour and back.",category:"atmosphere",tags:["atmosphere","clouds","sky","background","time-lapse"],source:f(`// Sky timelapse: parallax cloud layers on perspective planes, under a sky cycling through the day.
 uniform vec3 uDayTop;       // @control color default=#2F6FD0 label="Day sky (top)"
 uniform vec3 uDayHorizon;   // @control color default=#A9D3F5 label="Day sky (horizon)"
 uniform vec3 uGoldTop;      // @control color default=#3E3A7A label="Golden sky (top)"
@@ -20504,7 +20494,7 @@ uniform int uLayers;        // @control min=1 max=4 default=3 label="Layers"`,h,
     col = mix(col, mix(cc, horizon, exp(-y * 8.0) * 0.6), a);
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Fair weather",values:{uSpeed:1.2,uCoverage:.35,uCycle:.05}},{name:"Racing clouds",values:{uSpeed:3.5,uCoverage:.65,uCycle:.15,uLayers:4}}]},nB={kind:"shader",id:"smoke-curl",name:"Smoke curl",description:"A thin thread of incense or cigarette smoke rising smooth and straight, then breaking into curls and turbulence.",category:"atmosphere",tags:["atmosphere","smoke","incense","overlay","elegant","moody"],transparent:!0,source:f(`// Smoke curl: a laminar filament whose path and strands are warped more the higher it rises.
+}`),presets:[{name:"Fair weather",values:{uSpeed:1.2,uCoverage:.35,uCycle:.05}},{name:"Racing clouds",values:{uSpeed:3.5,uCoverage:.65,uCycle:.15,uLayers:4}}]},n7={kind:"shader",id:"smoke-curl",name:"Smoke curl",description:"A thin thread of incense or cigarette smoke rising smooth and straight, then breaking into curls and turbulence.",category:"atmosphere",tags:["atmosphere","smoke","incense","overlay","elegant","moody"],transparent:!0,source:f(`// Smoke curl: a laminar filament whose path and strands are warped more the higher it rises.
 uniform vec2 uSource;      // @control min=-1 max=1 default=0,-0.85 label="Source"
 uniform vec3 uColor;       // @control color default=#D9DEE6 label="Colour"
 uniform float uHeight;     // @control min=0.3 max=1.6 default=1.1 label="Height"
@@ -20550,7 +20540,7 @@ uniform float uOpacity;    // @control min=0 max=1 default=0.85 label="Opacity"`
   a *= gaps;
   a *= smoothstep(-0.02, 0.01, h) * (1.0 - smoothstep(0.6, 1.1, h));
   fragColor = vec4(uColor, clamp(a * uOpacity, 0.0, 1.0));
-}`),presets:[{name:"Incense",values:{uColor:[.86,.88,.92],uBreakup:.45,uTurbulence:.8,uSpeed:.7,uThickness:.8}},{name:"Draughty room",values:{uBreakup:.15,uTurbulence:1.8,uSpeed:1.4,uThickness:1.3}}]},sB={kind:"shader",id:"dry-ice-fog",name:"Dry ice fog",description:"Dense, low stage fog rolling along the floor and spilling over the edge in a slow, tumbling curtain.",category:"atmosphere",tags:["atmosphere","fog","overlay","stage","spooky","concert"],transparent:!0,source:f(`// Dry ice fog: rolling fbm fog hugging a floor, pouring over its edge and pooling below.
+}`),presets:[{name:"Incense",values:{uColor:[.86,.88,.92],uBreakup:.45,uTurbulence:.8,uSpeed:.7,uThickness:.8}},{name:"Draughty room",values:{uBreakup:.15,uTurbulence:1.8,uSpeed:1.4,uThickness:1.3}}]},s7={kind:"shader",id:"dry-ice-fog",name:"Dry ice fog",description:"Dense, low stage fog rolling along the floor and spilling over the edge in a slow, tumbling curtain.",category:"atmosphere",tags:["atmosphere","fog","overlay","stage","spooky","concert"],transparent:!0,source:f(`// Dry ice fog: rolling fbm fog hugging a floor, pouring over its edge and pooling below.
 uniform vec3 uColor;       // @control color default=#EEF2F7 label="Colour"
 uniform float uFloor;      // @control min=0 max=0.8 default=0.38 label="Floor height"
 uniform float uEdge;       // @control min=0 max=1.2 default=0.68 label="Edge position"
@@ -20598,12 +20588,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // Denser billows catch more light; thin edges fall slightly into shadow.
   vec3 c = uColor * mix(0.8, 1.05, smoothstep(0.3, 0.75, n));
   fragColor = vec4(c, a);
-}`),presets:[{name:"Concert stage",values:{uFloor:.25,uEdge:1.2,uDepth:.2,uDensity:1.2,uSpeed:.8}},{name:"Haunted ledge",values:{uColor:[.72,.9,.82],uFloor:.5,uEdge:.55,uDepth:.1,uTurbulence:1.6}}]},Vb=[oB,aB,rB,lB,iB,nB,sB];var Ub=`
+}`),presets:[{name:"Concert stage",values:{uFloor:.25,uEdge:1.2,uDepth:.2,uDensity:1.2,uSpeed:.8}},{name:"Haunted ledge",values:{uColor:[.72,.9,.82],uFloor:.5,uEdge:.55,uDepth:.1,uTurbulence:1.6}}]},Vb=[o7,a7,r7,l7,i7,n7,s7];var Ub=`
 vec4 glow(vec3 c) {
   c = 1.0 - exp(-max(c, 0.0));
   float a = max(c.r, max(c.g, c.b));
   return vec4(c / max(a, 1e-4), a);
-}`.trim(),cB=`
+}`.trim(),c7=`
 vec3 gKeyColour;
 float gKeyTolerance;
 
@@ -20646,8 +20636,8 @@ float coverage(vec2 p, float radius) {
     sum += shapeAt(p + r * vec2(cos(a), sin(a)), radius * 0.4);
   }
   return sum / 16.0;
-}`.trim();function uB(e){let t=Array.from({length:e},(o,a)=>{let r=Math.sqrt((a+.5)/e),l=a*2.39996;return`vec2(${(r*Math.cos(l)).toFixed(5)}, ${(r*Math.sin(l)).toFixed(5)})`});return`const vec2 GOLDEN${e}[${e}] = vec2[${e}](${t.join(", ")});`}function _b(e,t,o){return`
-${uB(t)}
+}`.trim();function u7(e){let t=Array.from({length:e},(o,a)=>{let r=Math.sqrt((a+.5)/e),l=a*2.39996;return`vec2(${(r*Math.cos(l)).toFixed(5)}, ${(r*Math.sin(l)).toFixed(5)})`});return`const vec2 GOLDEN${e}[${e}] = vec2[${e}](${t.join(", ")});`}function _b(e,t,o){return`
+${u7(t)}
 float ${e}(vec2 p, float radius) {
   float sum = 0.0;
   if (gMaskPlace.w < 0.5) {
@@ -20657,7 +20647,7 @@ float ${e}(vec2 p, float radius) {
     for (int i = 0; i < ${t}; i++) sum += shapeLod(p + radius * GOLDEN${t}[i], lod);
   }
   return sum / ${t}.0;
-}`.trim()}var dB=10,en=`
+}`.trim()}var d7=10,en=`
 vec3 gKeyColour;
 float gKeyTolerance;
 // Picture units per frame unit (xy), texels per frame unit (z), 1 with a picture (w).
@@ -20702,7 +20692,7 @@ float shapeAt(vec2 p, float blur) {
 
 ${_b("coverage",16,.4)}
 
-${_b("coverageLite",dB,.5)}`.trim(),fB={kind:"shader",id:"aura",name:"Aura",description:"A silhouette wreathed in an energetic aura, flame-like wisps of light rising off its outline and pulsing.",category:"glow",video:"stills",tags:["glow","aura","magic","energy","flames","silhouette","anime","power-up"],source:f(`// Aura: a blurred silhouette, lifted and torn by rising fbm, read as tongues of light round the outline.
+${_b("coverageLite",d7,.5)}`.trim(),f7={kind:"shader",id:"aura",name:"Aura",description:"A silhouette wreathed in an energetic aura, flame-like wisps of light rising off its outline and pulsing.",category:"glow",video:"stills",tags:["glow","aura","magic","energy","flames","silhouette","anime","power-up"],source:f(`// Aura: a blurred silhouette, lifted and torn by rising fbm, read as tongues of light round the outline.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${g.portrait} label="Silhouette"
 uniform float uKey;          // @control min=0 max=0.5 default=0.12 label="Key out the corner colour (0 off)"
 uniform float uSize;         // @control min=0.2 max=1 default=1 label="Size"
@@ -20749,7 +20739,7 @@ uniform float uIntensity;    // @control min=0 max=3 default=1.1 label="Intensit
     col = mix(col, uBackground * 0.6 + uColor * 0.15, body);
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Super saiyan",values:{uColor:[1,.79,.24],uCore:[1,.97,.84],uHeight:.22,uSpeed:1.6,uPulse:.6,uIntensity:1.8}},{name:"Spirit",values:{uColor:[.25,.85,1],uCore:[.85,1,1],uBackground:[.02,.05,.09],uHeight:.1,uSpeed:.6,uPulse:.3}},{name:"Dark",values:{uColor:[.55,.2,.95],uCore:[.95,.75,1],uBackground:[.02,.01,.04],uHeight:.18,uSpread:.07,uIntensity:1.6}}]},mB={kind:"shader",id:"bloom",name:"Bloom",description:"A picture whose bright areas bleed soft light into their surroundings, with an optional anamorphic lens streak at any angle.",category:"glow",video:"filter",tags:["glow","bloom","image","lens","light","filter","anamorphic"],source:f(`// Bloom: the brightest parts of the image, blurred at two scales (and streaked sideways), added back as light.
+}`),presets:[{name:"Super saiyan",values:{uColor:[1,.79,.24],uCore:[1,.97,.84],uHeight:.22,uSpeed:1.6,uPulse:.6,uIntensity:1.8}},{name:"Spirit",values:{uColor:[.25,.85,1],uCore:[.85,1,1],uBackground:[.02,.05,.09],uHeight:.1,uSpeed:.6,uPulse:.3}},{name:"Dark",values:{uColor:[.55,.2,.95],uCore:[.95,.75,1],uBackground:[.02,.01,.04],uHeight:.18,uSpread:.07,uIntensity:1.6}}]},m7={kind:"shader",id:"bloom",name:"Bloom",description:"A picture whose bright areas bleed soft light into their surroundings, with an optional anamorphic lens streak at any angle.",category:"glow",video:"filter",tags:["glow","bloom","image","lens","light","filter","anamorphic"],source:f(`// Bloom: the brightest parts of the image, blurred at two scales (and streaked sideways), added back as light.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.landscape} label="Image"
 uniform float uThreshold;    // @control min=0 max=1 default=0.6 label="Threshold"
 uniform float uKnee;         // @control min=0.01 max=0.5 default=0.2 label="Softness"
@@ -20816,7 +20806,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float alpha = max(pic.a, glowA);
   vec3 col = (pic.rgb * pic.a + light) / max(alpha, 1e-4);
   fragColor = vec4(col, alpha);
-}`),presets:[{name:"Dreamy",values:{uThreshold:.45,uRadius:.12,uIntensity:1.8,uTint:[1,.9,.95]}},{name:"Anamorphic night",values:{uImage:g.city,uStreak:1.2,uThreshold:.6,uIntensity:3}},{name:"Subtle",values:{uThreshold:.75,uRadius:.04,uIntensity:1.2}},{name:"Diagonal streak",values:{uImage:g.city,uStreak:1.4,uStreakAngle:35,uStreakLength:.45,uStreakColor:[.18,.83,1],uThreshold:.6,uIntensity:1.5}}]},hB={kind:"shader",id:"pulsing-halo",name:"Pulsing halo",description:"Soft halo rings behind a centre spot, breathing slowly in and out with a gentle shimmer running round them.",category:"glow",tags:["glow","halo","ring","breathe","overlay","pulse","ui"],transparent:!0,loop:4,source:f(`// Pulsing halo: soft rings round the centre that grow and brighten with each breath, shimmering round.
+}`),presets:[{name:"Dreamy",values:{uThreshold:.45,uRadius:.12,uIntensity:1.8,uTint:[1,.9,.95]}},{name:"Anamorphic night",values:{uImage:g.city,uStreak:1.2,uThreshold:.6,uIntensity:3}},{name:"Subtle",values:{uThreshold:.75,uRadius:.04,uIntensity:1.2}},{name:"Diagonal streak",values:{uImage:g.city,uStreak:1.4,uStreakAngle:35,uStreakLength:.45,uStreakColor:[.18,.83,1],uThreshold:.6,uIntensity:1.5}}]},h7={kind:"shader",id:"pulsing-halo",name:"Pulsing halo",description:"Soft halo rings behind a centre spot, breathing slowly in and out with a gentle shimmer running round them.",category:"glow",tags:["glow","halo","ring","breathe","overlay","pulse","ui"],transparent:!0,loop:4,source:f(`// Pulsing halo: soft rings round the centre that grow and brighten with each breath, shimmering round.
 uniform vec3 uColor;         // @control color default=#7DD3FC label="Outer colour"
 uniform vec3 uInner;         // @control color default=#E0F2FE label="Inner colour"
 uniform float uRadius;       // @control min=0.05 max=0.45 default=0.2 label="Radius"
@@ -20852,7 +20842,7 @@ uniform float uIntensity;    // @control min=0 max=3 default=1.2 label="Intensit
   light += uInner * 0.18 * exp(-pow(d / (uRadius * scale), 2.0) * 1.5);
   light *= uIntensity * (0.7 + 0.45 * b);
   fragColor = glow(light);
-}`),presets:[{name:"Calm",values:{uRings:1,uWidth:.04,uPeriod:6,uShimmer:.2}},{name:"Golden",values:{uColor:[1,.66,.2],uInner:[1,.93,.7],uRings:3,uShimmer:.8}},{name:"Notify",values:{uColor:[.98,.3,.45],uInner:[1,.8,.85],uRadius:.12,uBreath:.35,uPeriod:1.5,uRings:3}}]},pB={kind:"shader",id:"neon-outline",name:"Neon outline",description:"Any shape or word traced in a crisp neon line with a wide soft glow, its colour flowing along the outline and flickering now and then.",category:"glow",video:"none",tags:["glow","neon","outline","text","logo","overlay","sign"],transparent:!0,source:f(`// Neon outline: the mask's edge as a bright tube, a soft halo either side, coloured along the outline.
+}`),presets:[{name:"Calm",values:{uRings:1,uWidth:.04,uPeriod:6,uShimmer:.2}},{name:"Golden",values:{uColor:[1,.66,.2],uInner:[1,.93,.7],uRings:3,uShimmer:.8}},{name:"Notify",values:{uColor:[.98,.3,.45],uInner:[1,.8,.85],uRadius:.12,uBreath:.35,uPeriod:1.5,uRings:3}}]},p7={kind:"shader",id:"neon-outline",name:"Neon outline",description:"Any shape or word traced in a crisp neon line with a wide soft glow, its colour flowing along the outline and flickering now and then.",category:"glow",video:"none",tags:["glow","neon","outline","text","logo","overlay","sign"],transparent:!0,source:f(`// Neon outline: the mask's edge as a bright tube, a soft halo either side, coloured along the outline.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${U("GLOW")} label="Shape"
 uniform float uSize;         // @control min=0.2 max=1 default=0.85 label="Size"
 uniform vec3 uColorA;        // @control color default=#FF3DD8 label="Colour"
@@ -20863,7 +20853,7 @@ uniform float uLine;         // @control min=0.5 max=8 default=2 label="Line wid
 uniform float uGlow;         // @control min=0.01 max=0.2 default=0.05 label="Glow size"
 uniform float uIntensity;    // @control min=0 max=3 default=1.3 label="Intensity"
 uniform float uFlicker;      // @control min=0 max=1 default=0.3 label="Flicker"
-uniform float uFill;         // @control min=0 max=1 default=0 label="Fill"`,h,cB,Ub,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+uniform float uFill;         // @control min=0 max=1 default=0 label="Fill"`,h,c7,Ub,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   setKey(0.0);
   float px = 1.0 / iResolution.y;
   vec2 p = (fragCoord - 0.5 * iResolution.xy) * px;
@@ -20888,7 +20878,7 @@ uniform float uFill;         // @control min=0 max=1 default=0 label="Fill"`,h,c
   vec3 light = tint * (tube * 1.6 + halo) + mix(tint, vec3(1.0), 0.7) * core * 0.9;
   light += tint * inside * uFill * 0.6;
   fragColor = glow(light * uIntensity * flick);
-}`),presets:[{name:"Bar sign",values:{uColorA:[1,.24,.4],uGradient:0,uFlicker:.8,uLine:3}},{name:"Heart",values:{uMask:g.heart,uSize:.7,uColorA:[1,.3,.55],uColorB:[1,.65,.3],uFlicker:0}},{name:"Filled",values:{uFill:.35,uGlow:.09,uColorA:[.5,1,.4],uColorB:[.2,.8,1]}}]},gB={kind:"shader",id:"backlight-glow",name:"Backlight glow",description:"A dark silhouette with a light behind it: radiant rays stream past its edges and glow spills round its rim.",category:"glow",video:"none",tags:["glow","backlight","silhouette","rays","eclipse","rim","logo"],source:f(`// Backlight glow: a light behind a mask, marched toward for shafts the shape blocks, with spill and a rim.
+}`),presets:[{name:"Bar sign",values:{uColorA:[1,.24,.4],uGradient:0,uFlicker:.8,uLine:3}},{name:"Heart",values:{uMask:g.heart,uSize:.7,uColorA:[1,.3,.55],uColorB:[1,.65,.3],uFlicker:0}},{name:"Filled",values:{uFill:.35,uGlow:.09,uColorA:[.5,1,.4],uColorB:[.2,.8,1]}}]},g7={kind:"shader",id:"backlight-glow",name:"Backlight glow",description:"A dark silhouette with a light behind it: radiant rays stream past its edges and glow spills round its rim.",category:"glow",video:"none",tags:["glow","backlight","silhouette","rays","eclipse","rim","logo"],source:f(`// Backlight glow: a light behind a mask, marched toward for shafts the shape blocks, with spill and a rim.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${g.logo} label="Silhouette"
 uniform float uKey;          // @control min=0 max=0.5 default=0 label="Key out the corner colour (0 off)"
 uniform float uSize;         // @control min=0.2 max=1 default=0.6 label="Size"
@@ -20942,7 +20932,7 @@ uniform float uIntensity;    // @control min=0 max=3 default=1.3 label="Intensit
   vec3 obj = uObject + uLight * edge * uRim * (0.4 + 0.6 * facing) * glowAt * 1.5 * uIntensity;
   col = mix(col, obj, body);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Eclipse",values:{uLight:[1,.95,.85],uGlowSize:.22,uRays:.9,uRim:.8}},{name:"Hero portrait",values:{uMask:g.portrait,uKey:.12,uSize:1,uLightY:.12,uLight:[.6,.8,1]}},{name:"Sunset",values:{uLight:[1,.45,.2],uBackground:[.12,.04,.1],uLightY:-.08,uGlowSize:.5}}]},vB={kind:"shader",id:"rim-light",name:"Rim light",description:"A picture given a coloured studio kicker light along the edges that face a chosen direction.",category:"glow",video:"filter",tags:["glow","rim","light","image","portrait","studio","filter"],source:f(`// Rim light: luminance edges, kept where they face the light, glowing in its colour over the dimmed picture.
+}`),presets:[{name:"Eclipse",values:{uLight:[1,.95,.85],uGlowSize:.22,uRays:.9,uRim:.8}},{name:"Hero portrait",values:{uMask:g.portrait,uKey:.12,uSize:1,uLightY:.12,uLight:[.6,.8,1]}},{name:"Sunset",values:{uLight:[1,.45,.2],uBackground:[.12,.04,.1],uLightY:-.08,uGlowSize:.5}}]},v7={kind:"shader",id:"rim-light",name:"Rim light",description:"A picture given a coloured studio kicker light along the edges that face a chosen direction.",category:"glow",video:"filter",tags:["glow","rim","light","image","portrait","studio","filter"],source:f(`// Rim light: luminance edges, kept where they face the light, glowing in its colour over the dimmed picture.
 uniform sampler2D uImage;    // @control filter=linear wrap=clamp default=${g.portrait} label="Image"
 uniform vec3 uColor;         // @control color default=#4FD1FF label="Light colour"
 uniform float uAngle;        // @control min=0 max=360 default=35 label="Light from (\xB0)"
@@ -20997,7 +20987,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 light = uColor * (crisp + 0.45 * soft) * uIntensity + vec3(1.0) * crisp * crisp * 0.12 * uIntensity;
   vec3 col = pic.rgb * (1.0 - uDim) + light * (1.0 - 0.5 * pic.rgb);
   fragColor = vec4(col, pic.a);
-}`),presets:[{name:"Kicker",values:{uColor:[1,.86,.66],uAngle:160,uDim:.2}},{name:"Cyberpunk",values:{uColor:[1,.2,.7],uAngle:20,uDim:.55,uIntensity:2.5,uWidth:3.5}},{name:"Top light",values:{uColor:[.85,.95,1],uAngle:90,uFocus:.7}}]},Xb=[fB,mB,hB,pB,gB,vB];var Yb=`
+}`),presets:[{name:"Kicker",values:{uColor:[1,.86,.66],uAngle:160,uDim:.2}},{name:"Cyberpunk",values:{uColor:[1,.2,.7],uAngle:20,uDim:.55,uIntensity:2.5,uWidth:3.5}},{name:"Top light",values:{uColor:[.85,.95,1],uAngle:90,uFocus:.7}}]},Xb=[f7,m7,h7,p7,g7,v7];var Yb=`
 vec4 shapeAt(vec2 p, float spacing) {
   vec2 size = vec2(textureSize(uMask, 0));
   if (size.x <= 1.0) {
@@ -21026,7 +21016,7 @@ float box(vec2 p, vec2 b, float r) {
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
   return mix(b, a, h) - k * h * (1.0 - h);
-}`.trim(),bB={kind:"shader",id:"long-shadow",name:"Long shadow",description:"The flat-design long shadow: a word or icon casting a long diagonal band across a flat colour, fading along its length and slowly swinging round.",category:"shadow",video:"none",tags:["shadow","long-shadow","flat","text","logo","icon","mask"],source:f(`// Long shadow: the shape's mask marched back along a direction, so it casts a long band that fades as it goes.
+}`.trim(),b7={kind:"shader",id:"long-shadow",name:"Long shadow",description:"The flat-design long shadow: a word or icon casting a long diagonal band across a flat colour, fading along its length and slowly swinging round.",category:"shadow",video:"none",tags:["shadow","long-shadow","flat","text","logo","icon","mask"],source:f(`// Long shadow: the shape's mask marched back along a direction, so it casts a long band that fades as it goes.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${U("LONG")} label="Shape (its alpha)"
 uniform float uSize;         // @control min=0.2 max=1 default=0.8 label="Shape size"
 uniform float uAngle;        // @control min=0 max=360 default=315 label="Direction (\xB0)"
@@ -21060,7 +21050,7 @@ uniform bool uImageColours;  // @control default=false label="Use the shape's ow
   vec4 c = shapeAt(p, 1.0 / iResolution.y);
   vec3 ink = uImageColours ? c.rgb / max(c.a, 1e-4) : uColour;
   fragColor = vec4(mix(col, ink, c.a), 1.0);
-}`),presets:[{name:"Flat",values:{uFade:0,uLength:1.5,uSwing:0,uBackground:[.16,.71,.65],uShadow:[.11,.55,.5]}},{name:"Icon",values:{uMask:g.heart,uImageColours:!0,uSize:.5,uBackground:[.99,.82,.32],uShadow:[.86,.62,.14]}},{name:"Spinning",values:{uSwing:0,uSpin:20,uFade:1,uBackground:[.2,.22,.32],uShadow:[.1,.11,.18]}}]},xB={kind:"shader",id:"drop-shadow-lift",name:"Drop shadow lift",description:"A logo or icon resting on a soft drop shadow that lifts off the page when hovered, its shadow growing larger, softer and further below as it scales up.",category:"shadow",video:"none",tags:["shadow","drop-shadow","hover","interactive","elevation","logo","icon","mask"],source:f(`// Drop shadow lift: a shape on a blurred copy of its own mask, which spreads and drops as the shape lifts (on hover).
+}`),presets:[{name:"Flat",values:{uFade:0,uLength:1.5,uSwing:0,uBackground:[.16,.71,.65],uShadow:[.11,.55,.5]}},{name:"Icon",values:{uMask:g.heart,uImageColours:!0,uSize:.5,uBackground:[.99,.82,.32],uShadow:[.86,.62,.14]}},{name:"Spinning",values:{uSwing:0,uSpin:20,uFade:1,uBackground:[.2,.22,.32],uShadow:[.1,.11,.18]}}]},x7={kind:"shader",id:"drop-shadow-lift",name:"Drop shadow lift",description:"A logo or icon resting on a soft drop shadow that lifts off the page when hovered, its shadow growing larger, softer and further below as it scales up.",category:"shadow",video:"none",tags:["shadow","drop-shadow","hover","interactive","elevation","logo","icon","mask"],source:f(`// Drop shadow lift: a shape on a blurred copy of its own mask, which spreads and drops as the shape lifts (on hover).
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${g.logo} label="Object (its alpha)"
 uniform float uSize;         // @control min=0.2 max=1 default=0.55 label="Object size"
 uniform bool uImageColours;  // @control default=true label="Use the object's own colours"
@@ -21100,7 +21090,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec4 c = shapeAt((p - rise) / k, px / k);
   vec3 ink = uImageColours ? c.rgb / max(c.a, 1e-4) : uColour;
   fragColor = vec4(mix(col, ink, c.a), 1.0);
-}`),presets:[{name:"Heart",values:{uMask:g.heart,uBackground:[1,.94,.95],uShadow:[.45,.05,.15],uOpacity:.4}},{name:"Dramatic",values:{uOpacity:.7,uLiftBlur:.12,uLiftDrop:.12,uLiftScale:.1,uBackground:[.85,.87,.9]}}]},yB={kind:"shader",id:"light-sweep-shadows",name:"Light sweep shadows",description:"A coloured light drifting across a floor of shapes (or following the pointer), each casting a real soft shadow that swings round as the light moves.",category:"shadow",tags:["shadow","light","soft-shadows","sdf","lamp","interactive","hover"],source:f(`// Light sweep shadows: soft 2D shadows marched from each point toward a moving light through the shapes' distance field.
+}`),presets:[{name:"Heart",values:{uMask:g.heart,uBackground:[1,.94,.95],uShadow:[.45,.05,.15],uOpacity:.4}},{name:"Dramatic",values:{uOpacity:.7,uLiftBlur:.12,uLiftDrop:.12,uLiftScale:.1,uBackground:[.85,.87,.9]}}]},y7={kind:"shader",id:"light-sweep-shadows",name:"Light sweep shadows",description:"A coloured light drifting across a floor of shapes (or following the pointer), each casting a real soft shadow that swings round as the light moves.",category:"shadow",tags:["shadow","light","soft-shadows","sdf","lamp","interactive","hover"],source:f(`// Light sweep shadows: soft 2D shadows marched from each point toward a moving light through the shapes' distance field.
 uniform vec3 uLight;         // @control color default=#FFC46E label="Light colour"
 uniform float uIntensity;    // @control min=0 max=4 default=1.8 label="Light strength"
 uniform float uReach;        // @control min=0.1 max=2 default=0.45 label="Light reach"
@@ -21168,7 +21158,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // The bulb itself.
   col += uLight * (exp(-r * r / 0.00025) * 2.0 + exp(-r * r / 0.004) * 0.25);
   fragColor = vec4(1.0 - exp(-col * 1.3), 1.0);
-}`),presets:[{name:"Candle",values:{uLight:[1,.6,.25],uReach:.3,uSoftness:.12,uSpeed:.3,uFloor:[.22,.17,.14]}},{name:"Neon",values:{uLight:[.3,.85,1],uIntensity:2.5,uSoftness:.02,uFloor:[.1,.1,.18],uShapes:[.9,.3,.7]}}]},wB={kind:"shader",id:"contact-shadow",name:"Contact shadow",description:"An object floating up and down above the floor, its contact shadow tightening and darkening as it nears the ground and spreading and fading as it rises.",category:"shadow",tags:["shadow","contact-shadow","float","ground","product","3d"],source:f(`// Contact shadow: an object bobbing over a floor; a tight dark core and a wide soft shadow, both spreading and fading with height.
+}`),presets:[{name:"Candle",values:{uLight:[1,.6,.25],uReach:.3,uSoftness:.12,uSpeed:.3,uFloor:[.22,.17,.14]}},{name:"Neon",values:{uLight:[.3,.85,1],uIntensity:2.5,uSoftness:.02,uFloor:[.1,.1,.18],uShapes:[.9,.3,.7]}}]},w7={kind:"shader",id:"contact-shadow",name:"Contact shadow",description:"An object floating up and down above the floor, its contact shadow tightening and darkening as it nears the ground and spreading and fading as it rises.",category:"shadow",tags:["shadow","contact-shadow","float","ground","product","3d"],source:f(`// Contact shadow: an object bobbing over a floor; a tight dark core and a wide soft shadow, both spreading and fading with height.
 uniform int uShape;          // @control min=0 max=2 default=0 label="Object (0 ball, 1 cube, 2 pill)"
 uniform vec3 uObject;        // @control color default=#FF7A59 label="Object"
 uniform vec3 uBackground;    // @control color default=#F3EEE6 label="Wall"
@@ -21222,7 +21212,7 @@ uniform float uSpread;       // @control min=0 max=3 default=1.4 label="Spread w
   obj *= 1.0 - 0.35 * exp(-h * 14.0) * smoothstep(-0.2, -1.0, u.y);
   col = mix(obj, col, smoothstep(-px, px, d));
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Cube",values:{uShape:1,uObject:[.38,.4,.95],uBackground:[.93,.94,.97],uGround:[.85,.87,.92],uShadow:[.1,.12,.25]}},{name:"Pill on dark",values:{uShape:2,uObject:[.98,.84,.3],uBackground:[.13,.14,.17],uGround:[.18,.19,.23],uShadow:[0,0,0],uDarkness:.9}}]},kB={kind:"shader",id:"window-shadows",name:"Window shadows",description:"Warm sunlight through a window falling across a wall or a picture, dappled by the shadows of slowly tilting blinds or rustling leaves.",category:"shadow",video:"filter",tags:["shadow","light","dappled","window","blinds","leaves","sunlight","warm","image"],source:f(`// Window shadows: a patch of sunlight from a window, striped by blinds or broken up by leaves, laid over a wall or picture.
+}`),presets:[{name:"Cube",values:{uShape:1,uObject:[.38,.4,.95],uBackground:[.93,.94,.97],uGround:[.85,.87,.92],uShadow:[.1,.12,.25]}},{name:"Pill on dark",values:{uShape:2,uObject:[.98,.84,.3],uBackground:[.13,.14,.17],uGround:[.18,.19,.23],uShadow:[0,0,0],uDarkness:.9}}]},k7={kind:"shader",id:"window-shadows",name:"Window shadows",description:"Warm sunlight through a window falling across a wall or a picture, dappled by the shadows of slowly tilting blinds or rustling leaves.",category:"shadow",video:"filter",tags:["shadow","light","dappled","window","blinds","leaves","sunlight","warm","image"],source:f(`// Window shadows: a patch of sunlight from a window, striped by blinds or broken up by leaves, laid over a wall or picture.
 uniform sampler2D uImage;    // @control filter=linear wrap=clamp default=${g.portrait} label="Image"
 uniform bool uPlainWall;     // @control default=false label="Plain wall (no image)"
 uniform vec3 uWall;          // @control color default=#E8DCCB label="Wall"
@@ -21281,7 +21271,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = base.rgb * light;
   col = col / (1.0 + max(col - 1.0, 0.0));
   fragColor = vec4(col, base.a);
-}`),presets:[{name:"Blinds",values:{uPattern:0,uPlainWall:!0,uAngle:-30,uSoftness:.2,uLight:[1,.82,.6]}},{name:"Plain wall",values:{uPlainWall:!0}},{name:"Golden hour",values:{uPlainWall:!0,uLight:[1,.6,.3],uIntensity:1.4,uShade:.7,uSoftness:.6,uWall:[.93,.85,.78]}}]},SB={kind:"shader",id:"shadow-puppets",name:"Shadow puppets",description:"Hand shadow puppets on a lamp-lit wall: a flapping bird, a barking dog or a twitching rabbit, softening as the hand moves away from the wall.",category:"shadow",tags:["shadow","puppet","hands","silhouette","bird","dog","rabbit","warm","playful"],source:f(`// Shadow puppets: hand shapes built from soft-unioned capsules, cast on a warmly lit wall; the further the hand from the wall, the bigger and softer.
+}`),presets:[{name:"Blinds",values:{uPattern:0,uPlainWall:!0,uAngle:-30,uSoftness:.2,uLight:[1,.82,.6]}},{name:"Plain wall",values:{uPlainWall:!0}},{name:"Golden hour",values:{uPlainWall:!0,uLight:[1,.6,.3],uIntensity:1.4,uShade:.7,uSoftness:.6,uWall:[.93,.85,.78]}}]},S7={kind:"shader",id:"shadow-puppets",name:"Shadow puppets",description:"Hand shadow puppets on a lamp-lit wall: a flapping bird, a barking dog or a twitching rabbit, softening as the hand moves away from the wall.",category:"shadow",tags:["shadow","puppet","hands","silhouette","bird","dog","rabbit","warm","playful"],source:f(`// Shadow puppets: hand shapes built from soft-unioned capsules, cast on a warmly lit wall; the further the hand from the wall, the bigger and softer.
 uniform int uPuppet;         // @control min=0 max=2 default=0 label="Puppet (0 bird, 1 dog, 2 rabbit)"
 uniform vec3 uWall;          // @control color default=#F2DDB8 label="Wall"
 uniform vec3 uLight;         // @control color default=#FFB75E label="Lamp colour"
@@ -21357,7 +21347,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float cover = 1.0 - smoothstep(-soft, soft, d);
   vec3 col = mix(wall, uShadow * (0.6 + 0.4 * spot), cover * 0.92);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Dog",values:{uPuppet:1}},{name:"Rabbit by candle",values:{uPuppet:2,uLight:[1,.55,.25],uWall:[.95,.8,.62],uSoftness:.06}},{name:"Moonlit bird",values:{uPuppet:0,uLight:[.7,.8,1],uWall:[.78,.82,.9],uShadow:[.05,.07,.13]}}]},Zb=[bB,xB,yB,wB,kB,SB];var nm=`
+}`),presets:[{name:"Dog",values:{uPuppet:1}},{name:"Rabbit by candle",values:{uPuppet:2,uLight:[1,.55,.25],uWall:[.95,.8,.62],uSoftness:.06}},{name:"Moonlit bird",values:{uPuppet:0,uLight:[.7,.8,1],uWall:[.78,.82,.9],uShadow:[.05,.07,.13]}}]},Zb=[b7,x7,y7,w7,k7,S7];var nm=`
 vec3 reliefLight() {
   float a = radians(uLight);
   float e = radians(uElevation);
@@ -21476,7 +21466,7 @@ uniform float uScatter;      // @control min=0 max=1 default=0.5 label="Ragged e
 uniform float uHeight;       // @control min=0 max=0.08 default=0.022 label="Tile height"
 uniform float uVariation;    // @control min=0 max=1 default=0.8 label="Rise and fall"
 uniform float uGap;          // @control min=0 max=0.12 default=0.02 label="Gap between tiles"
-uniform float uSpeed;        // @control min=0 max=3 default=1 label="Wave speed"`.trim(),CB={kind:"shader",id:"relief-hex-tiles",name:"Hexagon relief",description:"White hexagon tiles raised from a white wall at different heights, gathering toward one side with a few strays, lit from the side so only their soft shadows draw them, rising and settling in a slow wave.",category:"relief",loop:8,tags:["relief","hexagon","honeycomb","tiles","3d","white","minimal","paper","shadow","background","extruded"],source:f(`// Hexagon relief: extruded hexagon tiles on a flat wall, seen slightly from one side and lit with soft shadows.
+uniform float uSpeed;        // @control min=0 max=3 default=1 label="Wave speed"`.trim(),C7={kind:"shader",id:"relief-hex-tiles",name:"Hexagon relief",description:"White hexagon tiles raised from a white wall at different heights, gathering toward one side with a few strays, lit from the side so only their soft shadows draw them, rising and settling in a slow wave.",category:"relief",loop:8,tags:["relief","hexagon","honeycomb","tiles","3d","white","minimal","paper","shadow","background","extruded"],source:f(`// Hexagon relief: extruded hexagon tiles on a flat wall, seen slightly from one side and lit with soft shadows.
 ${Jb(.55,315)}
 uniform vec3 uSurface;       // @control color default=#F2F2F2 label="Surface"
 uniform vec3 uShade;         // @control color default=#B4B7BD label="Shade"
@@ -21493,7 +21483,7 @@ ${sm(40,38,.35,.4)}`,h,S,Kb,Qb,nm,`void mainImage(out vec4 fragColor, in vec2 fr
   // Light falls off a touch away from where it comes from.
   col *= 0.95 + 0.06 * dot(p, normalize(L.xy + 1e-4));
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Full wall",values:{uCoverage:1,uScatter:.2,uVariation:.8,uCells:12}},{name:"Scattered",values:{uCoverage:.3,uScatter:1,uHeight:.03,uAngle:270}},{name:"Top down",values:{uTilt:0,uElevation:30,uSoftness:.15}},{name:"Graphite",values:{uSurface:[.33,.34,.37],uShade:[.1,.1,.12],uLight:120}},{name:"Blush",values:{uSurface:[.98,.9,.88],uShade:[.78,.62,.62]}}]},AB={kind:"shader",id:"relief-hex-ink",name:"Ink-splashed hexagons",description:"Raised hexagon tiles on a cracked plaster wall, those deep in the cluster black and marbled with cracks, the rest white, with ink spattered and smudged across the wall around them.",category:"relief",loop:8,tags:["relief","hexagon","honeycomb","tiles","grunge","ink","splatter","cracked","black-and-white","3d","background"],source:f(`// Ink-splashed hexagons: hexagon tiles turning from white to cracked black ink, ink spattered over a cracked wall.
+}`),presets:[{name:"Full wall",values:{uCoverage:1,uScatter:.2,uVariation:.8,uCells:12}},{name:"Scattered",values:{uCoverage:.3,uScatter:1,uHeight:.03,uAngle:270}},{name:"Top down",values:{uTilt:0,uElevation:30,uSoftness:.15}},{name:"Graphite",values:{uSurface:[.33,.34,.37],uShade:[.1,.1,.12],uLight:120}},{name:"Blush",values:{uSurface:[.98,.9,.88],uShade:[.78,.62,.62]}}]},A7={kind:"shader",id:"relief-hex-ink",name:"Ink-splashed hexagons",description:"Raised hexagon tiles on a cracked plaster wall, those deep in the cluster black and marbled with cracks, the rest white, with ink spattered and smudged across the wall around them.",category:"relief",loop:8,tags:["relief","hexagon","honeycomb","tiles","grunge","ink","splatter","cracked","black-and-white","3d","background"],source:f(`// Ink-splashed hexagons: hexagon tiles turning from white to cracked black ink, ink spattered over a cracked wall.
 ${Jb(.5,0)}
 uniform vec3 uSurface;       // @control color default=#ECEBE8 label="Wall and white tiles"
 uniform vec3 uShade;         // @control color default=#8D8D8F label="Shade"
@@ -21587,7 +21577,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = reliefShade(N, L, lit, base, base * uShade);
   col *= 0.94 + 0.08 * dot(p, normalize(L.xy + 1e-4));
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Clean",values:{uSplatter:0,uCracks:.2,uInkTiles:.5}},{name:"All ink",values:{uInkTiles:1,uCoverage:.85,uSplatter:.9,uCracks:.8}},{name:"Rust",values:{uInk:[.36,.13,.07],uSurface:[.93,.89,.82],uShade:[.6,.5,.42]}},{name:"Blueprint",values:{uInk:[.06,.16,.38],uSurface:[.9,.93,.97],uShade:[.55,.6,.7],uCracks:.3}}]},FB={kind:"shader",id:"relief-paper-text",name:"Paper relief text",description:"A word shaped out of a white sheet, its letters cut into the paper or raised from it (or cut in at one end and rising at the other), drawn only by light and the soft shadows of their walls.",category:"relief",video:"none",tags:["relief","text","title","emboss","deboss","letterpress","paper","white","minimal","typography","3d","mask"],source:f(`// Paper relief text: a mask raised from or cut into a sheet, its depth eased from one end to the other.
+}`),presets:[{name:"Clean",values:{uSplatter:0,uCracks:.2,uInkTiles:.5}},{name:"All ink",values:{uInkTiles:1,uCoverage:.85,uSplatter:.9,uCracks:.8}},{name:"Rust",values:{uInk:[.36,.13,.07],uSurface:[.93,.89,.82],uShade:[.6,.5,.42]}},{name:"Blueprint",values:{uInk:[.06,.16,.38],uSurface:[.9,.93,.97],uShade:[.55,.6,.7],uCracks:.3}}]},F7={kind:"shader",id:"relief-paper-text",name:"Paper relief text",description:"A word shaped out of a white sheet, its letters cut into the paper or raised from it (or cut in at one end and rising at the other), drawn only by light and the soft shadows of their walls.",category:"relief",video:"none",tags:["relief","text","title","emboss","deboss","letterpress","paper","white","minimal","typography","3d","mask"],source:f(`// Paper relief text: a mask raised from or cut into a sheet, its depth eased from one end to the other.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${U("RELIEF")} label="Shape (its alpha)"
 uniform float uSize;         // @control min=0.2 max=1 default=0.85 label="Shape size"
 uniform float uDepthStart;   // @control min=-1 max=1 default=0.7 label="Depth at the start (\u2212 cut in)"
@@ -21642,7 +21632,7 @@ float heightAt(vec2 p) {
   vec3 col = reliefShade(N, L, lit, surface, uShade * mix(vec3(1.0), uFace / max(uSurface, vec3(1e-3)), face));
   col *= 0.95 + 0.06 * dot(p, normalize(L.xy + 1e-4));
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Cut in",values:{uDepthStart:-.8,uDepthEnd:-.8,uBevel:.05}},{name:"Cut in to raised",values:{uMask:U("DESIGN"),uDepthStart:-.9,uDepthEnd:1,uLight:150}},{name:"Letterpress",values:{uMask:U("Letterpress",{font:"Georgia, 'Times New Roman', serif",weight:700}),uDepthStart:-.35,uDepthEnd:-.35,uBevel:.35,uTilt:0,uFace:[.72,.16,.2]}},{name:"Logo",values:{uMask:g.logo,uSize:.6,uBevel:.6,uBreathe:.6}},{name:"Charcoal",values:{uSurface:[.2,.21,.23],uFace:[.2,.21,.23],uShade:[.06,.06,.07],uElevation:30}}]},$B={kind:"shader",id:"relief-paper-waves",name:"Paper-cut waves",description:"Sheets of white paper cut into waves and stacked, each casting a soft shadow on the one beneath, the stack undulating gently.",category:"relief",loop:10,tags:["relief","paper","paper-cut","papercraft","wave","layers","white","minimal","shadow","background","3d"],source:f(`// Paper-cut waves: stacked sheets cut into waves, lit so each casts a soft shadow on the one below.
+}`),presets:[{name:"Cut in",values:{uDepthStart:-.8,uDepthEnd:-.8,uBevel:.05}},{name:"Cut in to raised",values:{uMask:U("DESIGN"),uDepthStart:-.9,uDepthEnd:1,uLight:150}},{name:"Letterpress",values:{uMask:U("Letterpress",{font:"Georgia, 'Times New Roman', serif",weight:700}),uDepthStart:-.35,uDepthEnd:-.35,uBevel:.35,uTilt:0,uFace:[.72,.16,.2]}},{name:"Logo",values:{uMask:g.logo,uSize:.6,uBevel:.6,uBreathe:.6}},{name:"Charcoal",values:{uSurface:[.2,.21,.23],uFace:[.2,.21,.23],uShade:[.06,.06,.07],uElevation:30}}]},$7={kind:"shader",id:"relief-paper-waves",name:"Paper-cut waves",description:"Sheets of white paper cut into waves and stacked, each casting a soft shadow on the one beneath, the stack undulating gently.",category:"relief",loop:10,tags:["relief","paper","paper-cut","papercraft","wave","layers","white","minimal","shadow","background","3d"],source:f(`// Paper-cut waves: stacked sheets cut into waves, lit so each casts a soft shadow on the one below.
 uniform int uLayers;         // @control min=2 max=8 default=5 label="Sheets"
 uniform float uAngle;        // @control min=-90 max=90 default=-25 label="Angle (\xB0)"
 uniform float uWaves;        // @control min=0.5 max=6 default=2.2 label="Waves across"
@@ -21717,7 +21707,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   col *= 0.97 + 0.03 * behind;
   col = mix(col, uShade * mix(uTint, uSurface, depth) / max(uSurface, vec3(1e-3)), shade);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Sunset",values:{uSurface:[1,.85,.62],uTint:[.87,.36,.42],uShade:[.45,.18,.28],uLayers:7}},{name:"Ocean",values:{uSurface:[.82,.93,.97],uTint:[.1,.36,.55],uShade:[.05,.18,.32],uAngle:0,uWaves:3}},{name:"Gentle",values:{uAmplitude:.03,uWaves:1.2,uSpacing:.18,uLayers:4,uSoftness:1}},{name:"Diagonal",values:{uAngle:-50,uOffset:-.2,uLayers:6,uShadow:.08}}]},TB={kind:"shader",id:"relief-emboss",name:"Embossed picture",description:"A picture or video pressed into a sheet of paper: its light parts raised and its dark parts sunk (or the other way), lit from one side, keeping as much of its colour as you like.",category:"relief",video:"filter",tags:["relief","emboss","deboss","paper","image","video","filter","white","letterpress","plaster"],source:f(`// Embossed picture: the picture's lightness as the height of a paper sheet, shaded by a side light.
+}`),presets:[{name:"Sunset",values:{uSurface:[1,.85,.62],uTint:[.87,.36,.42],uShade:[.45,.18,.28],uLayers:7}},{name:"Ocean",values:{uSurface:[.82,.93,.97],uTint:[.1,.36,.55],uShade:[.05,.18,.32],uAngle:0,uWaves:3}},{name:"Gentle",values:{uAmplitude:.03,uWaves:1.2,uSpacing:.18,uLayers:4,uSoftness:1}},{name:"Diagonal",values:{uAngle:-50,uOffset:-.2,uLayers:6,uShadow:.08}}]},T7={kind:"shader",id:"relief-emboss",name:"Embossed picture",description:"A picture or video pressed into a sheet of paper: its light parts raised and its dark parts sunk (or the other way), lit from one side, keeping as much of its colour as you like.",category:"relief",video:"filter",tags:["relief","emboss","deboss","paper","image","video","filter","white","letterpress","plaster"],source:f(`// Embossed picture: the picture's lightness as the height of a paper sheet, shaded by a side light.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.portrait} label="Picture"
 uniform float uDepth;        // @control min=-1 max=1 default=0.6 label="Depth (\u2212 sinks the light parts)"
 uniform float uSmoothing;    // @control min=0 max=1 default=0.3 label="Smoothing"
@@ -21753,13 +21743,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = mix(uShade * paper / max(uSurface, vec3(1e-3)), paper, clamp(k, 0.0, 1.0));
   col += paper * 0.2 * clamp(k - 1.0, 0.0, 1.0) + grain;
   fragColor = vec4(col, pic.a);
-}`),presets:[{name:"Debossed",values:{uDepth:-.7}},{name:"Plaster",values:{uSurface:[.93,.9,.85],uShade:[.55,.5,.45],uSmoothing:.6,uGrain:.8}},{name:"Tinted",values:{uColour:.55,uDepth:.8,uSmoothing:.15}},{name:"Landscape",values:{uImage:g.landscape,uDepth:.9,uLight:60}}]},ex=[CB,AB,FB,$B,TB];var tx=`
+}`),presets:[{name:"Debossed",values:{uDepth:-.7}},{name:"Plaster",values:{uSurface:[.93,.9,.85],uShade:[.55,.5,.45],uSmoothing:.6,uGrain:.8}},{name:"Tinted",values:{uColour:.55,uDepth:.8,uSmoothing:.15}},{name:"Landscape",values:{uImage:g.landscape,uDepth:.9,uLight:60}}]},ex=[C7,A7,F7,$7,T7];var tx=`
 vec2 centreAt(vec2 centre, bool follow) {
   vec2 drift = vec2(0.03 * sin(iTime * 0.37), 0.025 * cos(iTime * 0.29));
   vec2 idle = (centre + drift) * iResolution.xy;
   float h = follow ? clamp(iPointer.z, 0.0, 1.0) : 0.0;
   return mix(idle, iPointer.xy, h);
-}`.trim(),RB={kind:"shader",id:"twirl",name:"Twirl",description:"A picture twisted into a swirl that winds and unwinds around the pointer or a centre, strongest in the middle.",category:"distortion",video:"interactive",tags:["distortion","swirl","image","interactive","hover"],source:f(`// Twirl: the picture swirled around a centre, the twist falling off with radius.
+}`.trim(),R7={kind:"shader",id:"twirl",name:"Twirl",description:"A picture twisted into a swirl that winds and unwinds around the pointer or a centre, strongest in the middle.",category:"distortion",video:"interactive",tags:["distortion","swirl","image","interactive","hover"],source:f(`// Twirl: the picture swirled around a centre, the twist falling off with radius.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.landscape} label="Image"
 uniform float uTwist;      // @control min=-12 max=12 default=5 label="Twist (radians)"
 uniform float uRadius;     // @control min=0.05 max=1.2 default=0.45 label="Radius"
@@ -21775,7 +21765,7 @@ ${w}`,V,k,tx,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float swing = cos(iTime * uSpeed);
   d = rot(uTwist * swing * f * f) * d;
   fragColor = pictureRGBA(uImage, (c + d) / iResolution.xy);
-}`),presets:[{name:"Whirlpool",values:{uTwist:10,uRadius:.8,uSpeed:.3}},{name:"Flick",values:{uTwist:-3,uRadius:.25,uSpeed:2}}]},BB={kind:"shader",id:"pinch-bulge",name:"Pinch & bulge",description:"A picture swelling out like a bubble or sucked in to a point around the pointer or a centre.",category:"distortion",video:"interactive",tags:["distortion","bulge","pinch","image","interactive","hover"],source:f(`// Pinch & bulge: the picture bulged out (positive) or pinched in (negative) inside a radius.
+}`),presets:[{name:"Whirlpool",values:{uTwist:10,uRadius:.8,uSpeed:.3}},{name:"Flick",values:{uTwist:-3,uRadius:.25,uSpeed:2}}]},B7={kind:"shader",id:"pinch-bulge",name:"Pinch & bulge",description:"A picture swelling out like a bubble or sucked in to a point around the pointer or a centre.",category:"distortion",video:"interactive",tags:["distortion","bulge","pinch","image","interactive","hover"],source:f(`// Pinch & bulge: the picture bulged out (positive) or pinched in (negative) inside a radius.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.portrait} label="Image"
 uniform float uStrength;   // @control min=-1 max=1 default=0.7 label="Pinch \u2190 \u2192 Bulge"
 uniform float uRadius;     // @control min=0.05 max=1 default=0.4 label="Radius"
@@ -21798,7 +21788,7 @@ ${w}`,k,tx,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
   vec4 pic = pictureRGBA(uImage, (c + d) / iResolution.xy);
   fragColor = vec4(pic.rgb * shade, pic.a);
-}`),presets:[{name:"Bubble",values:{uStrength:1,uRadius:.3,uAnimate:!1}},{name:"Black hole",values:{uStrength:-1,uRadius:.6,uAnimate:!1}}]},EB={kind:"shader",id:"fisheye",name:"Fisheye",description:"A picture seen through a fisheye lens, bulging in the middle and curving to the corners, over the whole frame or in a round lens.",category:"distortion",video:"filter",tags:["distortion","lens","fisheye","barrel","image"],source:f(`// Fisheye: an equidistant fisheye projection of a flat picture, framed or in a circle.
+}`),presets:[{name:"Bubble",values:{uStrength:1,uRadius:.3,uAnimate:!1}},{name:"Black hole",values:{uStrength:-1,uRadius:.6,uAnimate:!1}}]},E7={kind:"shader",id:"fisheye",name:"Fisheye",description:"A picture seen through a fisheye lens, bulging in the middle and curving to the corners, over the whole frame or in a round lens.",category:"distortion",video:"filter",tags:["distortion","lens","fisheye","barrel","image"],source:f(`// Fisheye: an equidistant fisheye projection of a flat picture, framed or in a circle.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.city} label="Image"
 uniform float uStrength;   // @control min=0 max=1 default=0.75 label="Strength (field of view)"
 uniform float uZoom;       // @control min=0.5 max=2 default=1 label="Zoom"
@@ -21829,7 +21819,7 @@ ${w}`,k,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col.rgb *= 1.0 - uVignette * smoothstep(0.98, 1.0, r);
   }
   fragColor = col;
-}`),presets:[{name:"Doorway peephole",values:{uLens:!0,uStrength:1,uRadius:.48,uVignette:.6}},{name:"Action cam",values:{uStrength:.45,uZoom:1.1,uVignette:.15}}]},MB={kind:"shader",id:"mirror-tiles",name:"Mirror tiles",description:"A picture folded into mirrored kaleidoscope tiles, square or hexagonal, slowly turning and drifting.",category:"distortion",video:"filter",tags:["distortion","kaleidoscope","mirror","tiles","image"],source:f(`// Mirror tiles: each tile folds the picture about its centre into mirrored wedges.
+}`),presets:[{name:"Doorway peephole",values:{uLens:!0,uStrength:1,uRadius:.48,uVignette:.6}},{name:"Action cam",values:{uStrength:.45,uZoom:1.1,uVignette:.15}}]},M7={kind:"shader",id:"mirror-tiles",name:"Mirror tiles",description:"A picture folded into mirrored kaleidoscope tiles, square or hexagonal, slowly turning and drifting.",category:"distortion",video:"filter",tags:["distortion","kaleidoscope","mirror","tiles","image"],source:f(`// Mirror tiles: each tile folds the picture about its centre into mirrored wedges.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.landscape} label="Image"
 uniform int uFold;         // @control min=2 max=8 step=2 default=6 label="Mirror fold"
 uniform bool uHex;         // @control default=false label="Hexagonal tiles"
@@ -21855,7 +21845,7 @@ ${w}`,k,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   q = length(q) * vec2(cos(a), sin(a));
   vec2 pan = uDrift * 0.15 * vec2(sin(iTime * 0.21), cos(iTime * 0.17));
   fragColor = pictureRGBA(uImage, 0.5 + pan + q * uZoom);
-}`),presets:[{name:"Hex jewel",values:{uHex:!0,uFold:6,uTiles:2.5,uZoom:.5}},{name:"Four-way",values:{uFold:4,uTiles:2,uSpin:0,uDrift:.4}}]},zB={kind:"shader",id:"wave-warp",name:"Wave warp",description:"A picture rippling in sine waves sideways, up and down or both, like a flag or a reflection on water, with lit crests.",category:"distortion",video:"filter",tags:["distortion","wave","flag","water","image"],source:f(`// Wave warp: rows and/or columns of the picture shifted along travelling sine waves.
+}`),presets:[{name:"Hex jewel",values:{uHex:!0,uFold:6,uTiles:2.5,uZoom:.5}},{name:"Four-way",values:{uFold:4,uTiles:2,uSpin:0,uDrift:.4}}]},z7={kind:"shader",id:"wave-warp",name:"Wave warp",description:"A picture rippling in sine waves sideways, up and down or both, like a flag or a reflection on water, with lit crests.",category:"distortion",video:"filter",tags:["distortion","wave","flag","water","image"],source:f(`// Wave warp: rows and/or columns of the picture shifted along travelling sine waves.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.landscape} label="Image"
 uniform bool uRows;        // @control default=true label="Shift rows sideways"
 uniform bool uColumns;     // @control default=false label="Shift columns up and down"
@@ -21878,7 +21868,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec4 pic = pictureRGBA(uImage, uv + offset);
   float k = uShade * 0.18 * light * clamp(uAmplitude * 40.0, 0.0, 1.0);
   fragColor = vec4(pic.rgb * (1.0 + k) + max(k, 0.0) * 0.4, pic.a);
-}`),presets:[{name:"Flag",values:{uRows:!1,uColumns:!0,uAmplitude:.03,uFrequency:2,uSpeed:3,uShade:.8}},{name:"Reflection",values:{uRows:!0,uColumns:!1,uAmplitude:.006,uFrequency:32,uSpeed:3,uShade:.2}},{name:"Jelly",values:{uRows:!0,uColumns:!0,uAmplitude:.015,uFrequency:3,uSpeed:1.5}}]},LB={kind:"shader",id:"ribbed-glass",name:"Ribbed glass",description:"A picture seen through fluted glass: strips of refracted image with bright and dark rib edges, clear or frosted.",category:"distortion",video:"filter",tags:["distortion","glass","fluted","reeded","frosted","image"],source:f(`// Ribbed glass: each rib is a little cylinder lens that flips and squeezes the picture behind it.
+}`),presets:[{name:"Flag",values:{uRows:!1,uColumns:!0,uAmplitude:.03,uFrequency:2,uSpeed:3,uShade:.8}},{name:"Reflection",values:{uRows:!0,uColumns:!1,uAmplitude:.006,uFrequency:32,uSpeed:3,uShade:.2}},{name:"Jelly",values:{uRows:!0,uColumns:!0,uAmplitude:.015,uFrequency:3,uSpeed:1.5}}]},L7={kind:"shader",id:"ribbed-glass",name:"Ribbed glass",description:"A picture seen through fluted glass: strips of refracted image with bright and dark rib edges, clear or frosted.",category:"distortion",video:"filter",tags:["distortion","glass","fluted","reeded","frosted","image"],source:f(`// Ribbed glass: each rib is a little cylinder lens that flips and squeezes the picture behind it.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.city} label="Image"
 uniform float uWidth;      // @control min=4 max=120 default=28 label="Rib width (px)"
 uniform float uAngle;      // @control min=-90 max=90 default=0 label="Rib angle (\xB0)"
@@ -21918,7 +21908,7 @@ ${w}`,h,bt,k,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float lo = smoothstep(0.38, 0.5, abs(f));
   col = col * (1.0 - 0.25 * lo * uHighlight) + hi * uHighlight * 0.35;
   fragColor = vec4(col, pic.a);
-}`),presets:[{name:"Reeded",values:{uWidth:14,uRefraction:.7,uFrost:0}},{name:"Wide flutes",values:{uWidth:70,uRefraction:.4,uHighlight:.6}},{name:"Frosted diagonal",values:{uAngle:30,uFrost:.8,uWidth:36}},{name:"Prismatic",values:{uWidth:40,uRefraction:.6,uDispersion:.8,uFrost:0}}]},PB={kind:"shader",id:"shower-glass",name:"Shower glass",description:"A picture blurred and bent behind textured shower-door glass, pebbled or streaked with rain, catching small highlights.",category:"distortion",video:"filter",tags:["distortion","glass","privacy","rain","pebble","image"],source:f(`// Shower glass: a bumpy height field refracts and blurs the picture, lit from the top left.
+}`),presets:[{name:"Reeded",values:{uWidth:14,uRefraction:.7,uFrost:0}},{name:"Wide flutes",values:{uWidth:70,uRefraction:.4,uHighlight:.6}},{name:"Frosted diagonal",values:{uAngle:30,uFrost:.8,uWidth:36}},{name:"Prismatic",values:{uWidth:40,uRefraction:.6,uDispersion:.8,uFrost:0}}]},P7={kind:"shader",id:"shower-glass",name:"Shower glass",description:"A picture blurred and bent behind textured shower-door glass, pebbled or streaked with rain, catching small highlights.",category:"distortion",video:"filter",tags:["distortion","glass","privacy","rain","pebble","image"],source:f(`// Shower glass: a bumpy height field refracts and blurs the picture, lit from the top left.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.portrait2} label="Image"
 uniform bool uRain;        // @control default=false label="Rain pattern (else pebbled)"
 uniform float uScale;      // @control min=4 max=60 default=16 label="Bumps down"
@@ -21978,7 +21968,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float rim = clamp(dot(n.xy, vec2(-0.6, 0.6)) * 2.0, -1.0, 1.0);
   vec3 col = pic.rgb * (1.0 - uDim) * (1.0 + 0.12 * rim * uHighlight) + spec * uHighlight * 0.8;
   fragColor = vec4(col, pic.a);
-}`),presets:[{name:"Rain door",values:{uRain:!0,uScale:10,uFlow:.3,uBlur:.3}},{name:"Privacy",values:{uScale:28,uRefraction:.8,uBlur:.9,uDim:.25}},{name:"Prismatic",values:{uScale:14,uRefraction:.6,uBlur:.25,uDispersion:.8}}]},IB={kind:"shader",id:"datamosh",name:"Datamosh",description:"A picture breaking down like a corrupted video stream in bursts: macroblocks smear along a false motion field, stick in the wrong place and bleed colour.",category:"distortion",video:"filter",tags:["distortion","datamosh","glitch","compression","image"],source:f(`// Datamosh: block motion vectors applied to a stale frame, stuck blocks and smeared chroma, in bursts.
+}`),presets:[{name:"Rain door",values:{uRain:!0,uScale:10,uFlow:.3,uBlur:.3}},{name:"Privacy",values:{uScale:28,uRefraction:.8,uBlur:.9,uDim:.25}},{name:"Prismatic",values:{uScale:14,uRefraction:.6,uBlur:.25,uDispersion:.8}}]},I7={kind:"shader",id:"datamosh",name:"Datamosh",description:"A picture breaking down like a corrupted video stream in bursts: macroblocks smear along a false motion field, stick in the wrong place and bleed colour.",category:"distortion",video:"filter",tags:["distortion","datamosh","glitch","compression","image"],source:f(`// Datamosh: block motion vectors applied to a stale frame, stuck blocks and smeared chroma, in bursts.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.portrait} label="Image"
 uniform float uBlock;      // @control min=8 max=64 default=24 step=1 label="Macroblock (px)"
 uniform float uAmount;     // @control min=0 max=1 default=0.6 label="Amount"
@@ -22021,7 +22011,7 @@ ${w}`,h,S,k,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 edge = abs(fract(fragCoord / uBlock) - 0.5);
   col *= 1.0 - 0.06 * on * step(0.47, max(edge.x, edge.y));
   fragColor = vec4(clamp(col, 0.0, 1.0), pic.a);
-}`),presets:[{name:"Melted stream",values:{uAmount:1,uSmear:.3,uRate:.4,uBleed:1}},{name:"Hiccup",values:{uAmount:.4,uSmear:.05,uRate:2.5,uBlock:16}}]},DB={kind:"shader",id:"polar-warp",name:"Polar warp",description:"A picture wrapped into a circle, as a tiny planet or a tunnel, or a circle unrolled into a strip, slowly turning.",category:"distortion",video:"filter",tags:["distortion","polar","tiny-planet","tunnel","image"],source:f(`// Polar warp: rectangular \u2192 polar (the picture's bottom edge at the centre), or polar \u2192 rectangular.
+}`),presets:[{name:"Melted stream",values:{uAmount:1,uSmear:.3,uRate:.4,uBleed:1}},{name:"Hiccup",values:{uAmount:.4,uSmear:.05,uRate:2.5,uBlock:16}}]},D7={kind:"shader",id:"polar-warp",name:"Polar warp",description:"A picture wrapped into a circle, as a tiny planet or a tunnel, or a circle unrolled into a strip, slowly turning.",category:"distortion",video:"filter",tags:["distortion","polar","tiny-planet","tunnel","image"],source:f(`// Polar warp: rectangular \u2192 polar (the picture's bottom edge at the centre), or polar \u2192 rectangular.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.landscape} label="Image"
 uniform bool uUnwrap;      // @control default=false label="Unwrap (polar \u2192 rectangular)"
 uniform bool uInsideOut;   // @control default=false label="Inside out (tunnel)"
@@ -22046,7 +22036,7 @@ ${w}`,k,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     st = vec2(u, v);
   }
   fragColor = pictureRGBA(uImage, st);
-}`),presets:[{name:"Tiny planet",values:{uUnwrap:!1,uInsideOut:!1,uZoom:1.1,uSpin:.03}},{name:"Tunnel",values:{uUnwrap:!1,uInsideOut:!0,uZoom:.9,uSpin:-.05,uTwist:.8}},{name:"Unrolled",values:{uUnwrap:!0,uZoom:1,uSpin:.02}}]},GB={kind:"shader",id:"texture-displace",name:"Texture displace",description:"A picture pushed around by a second, scrolling texture, by its red and green or by its light and shade.",category:"distortion",video:"filter",tags:["distortion","displacement","map","image"],source:f(`// Texture displace: each pixel moved by a displacement map (or its brightness slope) that scrolls.
+}`),presets:[{name:"Tiny planet",values:{uUnwrap:!1,uInsideOut:!1,uZoom:1.1,uSpin:.03}},{name:"Tunnel",values:{uUnwrap:!1,uInsideOut:!0,uZoom:.9,uSpin:-.05,uTwist:.8}},{name:"Unrolled",values:{uUnwrap:!0,uZoom:1,uSpin:.02}}]},G7={kind:"shader",id:"texture-displace",name:"Texture displace",description:"A picture pushed around by a second, scrolling texture, by its red and green or by its light and shade.",category:"distortion",video:"filter",tags:["distortion","displacement","map","image"],source:f(`// Texture displace: each pixel moved by a displacement map (or its brightness slope) that scrolls.
 uniform sampler2D uImage;  // @control filter=linear wrap=mirror default=${g.city} label="Image"
 uniform sampler2D uMap;    // @control filter=linear wrap=mirror default=${g.landscape} label="Displacement map"
 uniform float uStrength;   // @control min=0 max=0.2 default=0.06 label="Strength"
@@ -22072,7 +22062,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     offset = (mapAt(m).rg - 0.5) * 2.0 * uStrength;
   }
   fragColor = pictureRGBA(uImage, uv + offset);
-}`),presets:[{name:"Embossed",values:{uSlope:!0,uStrength:.08,uScale:1,uScroll:[0,0]}},{name:"Drifting channels",values:{uSlope:!1,uStrength:.03,uScale:2,uScroll:[.05,-.04]}}]},OB={kind:"shader",id:"corner-pin",name:"Corner pin",description:"A picture pinned by its four corners anywhere in the frame, in true perspective, for screen replacements, signs and mock-ups.",category:"distortion",video:"filter",tags:["distortion","corner-pin","perspective","homography","mockup","screen-replacement","image"],source:f(`// Corner pin: the projective map (homography) taking the picture's unit square to the four pinned corners,
+}`),presets:[{name:"Embossed",values:{uSlope:!0,uStrength:.08,uScale:1,uScroll:[0,0]}},{name:"Drifting channels",values:{uSlope:!1,uStrength:.03,uScale:2,uScroll:[.05,-.04]}}]},O7={kind:"shader",id:"corner-pin",name:"Corner pin",description:"A picture pinned by its four corners anywhere in the frame, in true perspective, for screen replacements, signs and mock-ups.",category:"distortion",video:"filter",tags:["distortion","corner-pin","perspective","homography","mockup","screen-replacement","image"],source:f(`// Corner pin: the projective map (homography) taking the picture's unit square to the four pinned corners,
 // inverted, so each pixel finds where in the picture it shows; outside the quad is the backdrop.
 uniform sampler2D uImage;     // @control filter=mipmap wrap=clamp default=${g.city} label="Image"
 uniform vec2 uTopLeft;        // @control min=-0.5 max=1.5 default=0.12,0.84 label="Top left"
@@ -22105,7 +22095,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec4 pic = pictureRGBA(uImage, clamp(st, 0.0, 1.0));
   float alpha = mix(back.a, pic.a, cover);
   fragColor = vec4(mix(back.rgb * back.a, pic.rgb * pic.a, cover) / max(alpha, 1e-4), alpha);
-}`),presets:[{name:"Billboard",values:{uTopLeft:[.1,.9],uTopRight:[.7,.8],uBottomLeft:[.1,.25],uBottomRight:[.7,.4],uBackdrop:[.08,.09,.12]}},{name:"Floor",values:{uTopLeft:[.3,.6],uTopRight:[.7,.6],uBottomLeft:[0,.05],uBottomRight:[1,.05]}},{name:"Flat",values:{uTopLeft:[0,1],uTopRight:[1,1],uBottomLeft:[0,0],uBottomRight:[1,0]}}]},ox=[RB,BB,EB,MB,zB,LB,PB,IB,DB,GB,OB];var tn=`
+}`),presets:[{name:"Billboard",values:{uTopLeft:[.1,.9],uTopRight:[.7,.8],uBottomLeft:[.1,.25],uBottomRight:[.7,.4],uBackdrop:[.08,.09,.12]}},{name:"Floor",values:{uTopLeft:[.3,.6],uTopRight:[.7,.6],uBottomLeft:[0,.05],uBottomRight:[1,.05]}},{name:"Flat",values:{uTopLeft:[0,1],uTopRight:[1,1],uBottomLeft:[0,0],uBottomRight:[1,0]}}]},ox=[R7,B7,E7,M7,z7,L7,P7,I7,D7,G7,O7];var tn=`
 float heightAt(vec2 uv, float lod) {
   vec3 c = textureSize(uImage, 0).x > 1 ? textureLod(uImage, uv, lod).rgb : testCard(fract(uv));
   return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -22154,7 +22144,7 @@ vec2 shade(vec3 n, vec3 l, float shininess) {
 // Light above 1 rolls off instead of clipping.
 vec3 rolloff(vec3 c) {
   return c / (1.0 + max(c - 1.0, 0.0));
-}`.trim(),qB={kind:"shader",id:"relight",name:"Relight",description:"A picture relit by a directional light you can swing round and raise, its surfaces read from brightness so they catch the light or fall into shade.",category:"lighting",video:"filter",tags:["lighting","relight","image","normal-map","directional","shading","filter"],source:f(`// Relight: normals from a Sobel height map of the picture's brightness, shaded by one directional light.
+}`.trim(),q7={kind:"shader",id:"relight",name:"Relight",description:"A picture relit by a directional light you can swing round and raise, its surfaces read from brightness so they catch the light or fall into shade.",category:"lighting",video:"filter",tags:["lighting","relight","image","normal-map","directional","shading","filter"],source:f(`// Relight: normals from a Sobel height map of the picture's brightness, shaded by one directional light.
 uniform sampler2D uImage;     // @control filter=mipmap wrap=clamp default=${g.portrait} label="Image"
 uniform float uAzimuth;       // @control min=0 max=360 default=150 label="Light from (\xB0)"
 uniform float uElevation;     // @control min=5 max=90 default=35 label="Light height (\xB0)"
@@ -22179,7 +22169,7 @@ ${w}`,k,tn,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 lit = uAmbientColor * uAmbient + uLight * uIntensity * s.x * wash;
   vec3 col = pic.rgb * lit + uLight * s.y * uSpecular * wash;
   fragColor = vec4(rolloff(col), pic.a);
-}`),presets:[{name:"Morning side light",values:{uAzimuth:175,uElevation:16,uLight:[1,.78,.52],uIntensity:1.8,uAmbientColor:[.5,.62,.9],uAmbient:.35,uFalloff:.6}},{name:"Top light",values:{uAzimuth:90,uElevation:72,uLight:[1,.98,.94],uIntensity:1.2,uAmbient:.25,uFalloff:.5,uSpecular:.35}},{name:"Dramatic",values:{uAzimuth:20,uElevation:10,uLight:[1,.9,.8],uIntensity:2.6,uAmbient:.05,uStrength:7,uSpecular:.5,uFalloff:.8}}]},HB={kind:"shader",id:"point-light",name:"Point light",description:"A torch moving over a darkened picture, following the pointer while it hovers and drifting on its own otherwise, lighting the surfaces that face it.",category:"lighting",video:"interactive",tags:["lighting","torch","flashlight","image","interactive","hover","normal-map","dark"],source:f(`// Point light: a light just above the picture, at the pointer while hovered and drifting otherwise, shading normals from brightness.
+}`),presets:[{name:"Morning side light",values:{uAzimuth:175,uElevation:16,uLight:[1,.78,.52],uIntensity:1.8,uAmbientColor:[.5,.62,.9],uAmbient:.35,uFalloff:.6}},{name:"Top light",values:{uAzimuth:90,uElevation:72,uLight:[1,.98,.94],uIntensity:1.2,uAmbient:.25,uFalloff:.5,uSpecular:.35}},{name:"Dramatic",values:{uAzimuth:20,uElevation:10,uLight:[1,.9,.8],uIntensity:2.6,uAmbient:.05,uStrength:7,uSpecular:.5,uFalloff:.8}}]},H7={kind:"shader",id:"point-light",name:"Point light",description:"A torch moving over a darkened picture, following the pointer while it hovers and drifting on its own otherwise, lighting the surfaces that face it.",category:"lighting",video:"interactive",tags:["lighting","torch","flashlight","image","interactive","hover","normal-map","dark"],source:f(`// Point light: a light just above the picture, at the pointer while hovered and drifting otherwise, shading normals from brightness.
 uniform sampler2D uImage;     // @control filter=mipmap wrap=clamp default=${g.landscape} label="Image"
 uniform vec3 uColor;          // @control color default=#FFDDA8 label="Light colour"
 uniform float uIntensity;     // @control min=0 max=4 default=1.8 label="Intensity"
@@ -22209,7 +22199,7 @@ ${w}`,k,tn,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 light = uColor * uIntensity * att;
   vec3 col = pic.rgb * (vec3(uAmbient) * vec3(0.7, 0.8, 1.0) + light * s.x) + light * s.y * uSpecular;
   fragColor = vec4(rolloff(col), pic.a);
-}`),presets:[{name:"Torch",values:{uColor:[1,.93,.8],uRadius:.35,uAmbient:.01,uIntensity:2.4}},{name:"Lantern",values:{uColor:[1,.66,.3],uRadius:.8,uHeight:.2,uAmbient:.08,uSpecular:.2}},{name:"Inspection lamp",values:{uImage:g.portrait,uColor:[.85,.93,1],uHeight:.04,uStrength:8,uSpecular:.8,uAmbient:.1}}]},WB={kind:"shader",id:"studio-lighting",name:"Studio lighting",description:"Three-point lighting on a subject: a warm key from one side, a cool fill from the other and a bright rim tracing its silhouette, against a darkened studio backdrop.",category:"lighting",video:"filter",tags:["lighting","studio","portrait","three-point","key-light","rim","image","filter"],source:f(`// Studio lighting: key and fill shade normals from brightness; a rim lights the subject's edge (alpha, or the corner colour keyed out) on the side away from the key.
+}`),presets:[{name:"Torch",values:{uColor:[1,.93,.8],uRadius:.35,uAmbient:.01,uIntensity:2.4}},{name:"Lantern",values:{uColor:[1,.66,.3],uRadius:.8,uHeight:.2,uAmbient:.08,uSpecular:.2}},{name:"Inspection lamp",values:{uImage:g.portrait,uColor:[.85,.93,1],uHeight:.04,uStrength:8,uSpecular:.8,uAmbient:.1}}]},W7={kind:"shader",id:"studio-lighting",name:"Studio lighting",description:"Three-point lighting on a subject: a warm key from one side, a cool fill from the other and a bright rim tracing its silhouette, against a darkened studio backdrop.",category:"lighting",video:"filter",tags:["lighting","studio","portrait","three-point","key-light","rim","image","filter"],source:f(`// Studio lighting: key and fill shade normals from brightness; a rim lights the subject's edge (alpha, or the corner colour keyed out) on the side away from the key.
 uniform sampler2D uImage;     // @control filter=mipmap wrap=clamp default=${g.portrait} label="Subject"
 uniform float uKeyAngle;      // @control min=0 max=360 default=155 label="Key from (\xB0)"
 uniform vec3 uKeyColor;       // @control color default=#FFD2A0 label="Key colour"
@@ -22279,7 +22269,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   col = mix(col, studio, back);
   // Where the picture is clear the backdrop's opacity holds, so a cut-out stays clear on a clear backdrop.
   fragColor = vec4(rolloff(col), pic.a);
-}`),presets:[{name:"Classic portrait",values:{uKeyColor:[1,.9,.78],uFillColor:[.75,.82,1],uFill:.6,uRim:1.2}},{name:"Noir",values:{uKeyColor:[1,1,1],uKey:1.8,uFill:.08,uRimColor:[1,1,1],uRim:2.6,uStudio:[.04,.04,.05],uStudioMix:1}},{name:"Music video",values:{uKeyColor:[1,.35,.65],uFillColor:[.2,.55,1],uFill:1.2,uRimColor:[.5,1,.9],uRim:2.6,uStudio:[.08,.04,.14]}}]},NB={kind:"shader",id:"time-of-day",name:"Time of day",description:"A picture regraded and relit through the day, from cool dawn through white noon and golden hour to blue hour and a night where its brightest spots glow like lit windows.",category:"lighting",video:"filter",loop:24,tags:["lighting","time-of-day","golden-hour","blue-hour","night","sun","grade","image","filter"],source:f(`// Time of day: a sun on a 24-hour arc shades normals from brightness, a sky colour tints and darkens the picture, and its bright spots light up at night.
+}`),presets:[{name:"Classic portrait",values:{uKeyColor:[1,.9,.78],uFillColor:[.75,.82,1],uFill:.6,uRim:1.2}},{name:"Noir",values:{uKeyColor:[1,1,1],uKey:1.8,uFill:.08,uRimColor:[1,1,1],uRim:2.6,uStudio:[.04,.04,.05],uStudioMix:1}},{name:"Music video",values:{uKeyColor:[1,.35,.65],uFillColor:[.2,.55,1],uFill:1.2,uRimColor:[.5,1,.9],uRim:2.6,uStudio:[.08,.04,.14]}}]},N7={kind:"shader",id:"time-of-day",name:"Time of day",description:"A picture regraded and relit through the day, from cool dawn through white noon and golden hour to blue hour and a night where its brightest spots glow like lit windows.",category:"lighting",video:"filter",loop:24,tags:["lighting","time-of-day","golden-hour","blue-hour","night","sun","grade","image","filter"],source:f(`// Time of day: a sun on a 24-hour arc shades normals from brightness, a sky colour tints and darkens the picture, and its bright spots light up at night.
 uniform sampler2D uImage;     // @control filter=mipmap wrap=clamp default=${g.landscape} label="Image"
 uniform float uHour;          // @control min=0 max=24 default=6 label="Hour"
 uniform float uSpeed;         // @control min=0 max=4 default=1 label="Hours per second (0 holds)"
@@ -22335,7 +22325,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float halo = glowAt(uv, 3.0) * 0.6 + glowAt(uv, 5.0) * 0.5;
   col += uLampColor * on * (lamp * (0.6 + 0.6 * lum) + halo * 0.5);
   fragColor = vec4(rolloff(col), pic.a);
-}`),presets:[{name:"Golden hour",values:{uHour:17.4,uSpeed:0}},{name:"Blue hour",values:{uHour:19.3,uSpeed:0}},{name:"Night city",values:{uImage:g.city,uHour:22,uSpeed:0,uThreshold:.5,uNightLights:1.4}}]},jB={kind:"shader",id:"gobo-projection",name:"Gobo projection",description:"A theatre light throwing a patterned gobo onto a picture (window panes, foliage, stars, venetian slats or your own text), softly focused and slowly drifting.",category:"lighting",video:"filter",tags:["lighting","gobo","projection","stage","theatre","pattern","text","image","filter"],source:f(`// Gobo projection: a soft beam broken up by a pattern (or the gobo image's alpha), drifting, multiplied into the picture.
+}`),presets:[{name:"Golden hour",values:{uHour:17.4,uSpeed:0}},{name:"Blue hour",values:{uHour:19.3,uSpeed:0}},{name:"Night city",values:{uImage:g.city,uHour:22,uSpeed:0,uThreshold:.5,uNightLights:1.4}}]},j7={kind:"shader",id:"gobo-projection",name:"Gobo projection",description:"A theatre light throwing a patterned gobo onto a picture (window panes, foliage, stars, venetian slats or your own text), softly focused and slowly drifting.",category:"lighting",video:"filter",tags:["lighting","gobo","projection","stage","theatre","pattern","text","image","filter"],source:f(`// Gobo projection: a soft beam broken up by a pattern (or the gobo image's alpha), drifting, multiplied into the picture.
 uniform sampler2D uImage;     // @control filter=linear wrap=clamp default=${g.portrait} label="Image"
 uniform int uPattern;         // @control min=0 max=4 default=1 label="Gobo (0 window, 1 foliage, 2 stars, 3 slats, 4 gobo image)"
 uniform sampler2D uGobo;      // @control filter=mipmap wrap=clamp default=${U("LIGHTS")} label="Gobo image (alpha lets light through)"
@@ -22411,7 +22401,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 light = mix(vec3(uAmbient) * vec3(0.92, 0.95, 1.0), uColor * uIntensity, lit * beam);
   vec3 col = pic.rgb * light;
   fragColor = vec4(col / (1.0 + max(col - 1.0, 0.0)), pic.a);
-}`),presets:[{name:"Window",values:{uPattern:0,uAngle:-8,uSoftness:.2,uColor:[1,.86,.66]}},{name:"Starry stage",values:{uPattern:2,uColor:[.7,.8,1],uAmbient:.15,uIntensity:1.8,uScale:1.2}},{name:"Marquee text",values:{uPattern:4,uGobo:U("OPEN"),uAmbient:.2,uIntensity:1.8,uSoftness:.15,uAngle:0}}]},VB={kind:"shader",id:"neon-spill",name:"Neon spill",description:"Coloured light spilling onto a picture from a flickering two-colour neon tube, lighting the surfaces that face it and falling off with distance.",category:"lighting",video:"filter",tags:["lighting","neon","cyberpunk","night","colour","flicker","image","normal-map","filter"],source:f(`// Neon spill: five point lights along a tube, one colour each half, inverse-square falloff, shading normals from brightness; the tube drawn on top.
+}`),presets:[{name:"Window",values:{uPattern:0,uAngle:-8,uSoftness:.2,uColor:[1,.86,.66]}},{name:"Starry stage",values:{uPattern:2,uColor:[.7,.8,1],uAmbient:.15,uIntensity:1.8,uScale:1.2}},{name:"Marquee text",values:{uPattern:4,uGobo:U("OPEN"),uAmbient:.2,uIntensity:1.8,uSoftness:.15,uAngle:0}}]},V7={kind:"shader",id:"neon-spill",name:"Neon spill",description:"Coloured light spilling onto a picture from a flickering two-colour neon tube, lighting the surfaces that face it and falling off with distance.",category:"lighting",video:"filter",tags:["lighting","neon","cyberpunk","night","colour","flicker","image","normal-map","filter"],source:f(`// Neon spill: five point lights along a tube, one colour each half, inverse-square falloff, shading normals from brightness; the tube drawn on top.
 uniform sampler2D uImage;     // @control filter=mipmap wrap=clamp default=${g.portrait} label="Image"
 uniform vec2 uSource;         // @control min=-1 max=1 default=-0.7,0.1 label="Neon position"
 uniform float uTubeAngle;     // @control min=-90 max=90 default=80 label="Tube angle (\xB0)"
@@ -22462,7 +22452,7 @@ ${w}`,k,h,tn,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col = mix(col, mix(tint, vec3(1.0), 0.7), core * on) + tint * halo * on * uIntensity * 0.5;
   }
   fragColor = vec4(rolloff(col), pic.a);
-}`),presets:[{name:"Cyberpunk",values:{uColorA:[1,.15,.6],uColorB:[.2,.5,1],uAmbient:.1,uIntensity:2}},{name:"Diner sign",values:{uSource:[0,.85],uTubeAngle:0,uLength:.9,uColorA:[1,.3,.2],uColorB:[1,.75,.3],uFlicker:.6}},{name:"Steady",values:{uFlicker:0,uShowTube:!1,uColorA:[.6,.2,1],uColorB:[.1,1,.7]}}]},_B={kind:"shader",id:"candlelight",name:"Candlelight",description:"A picture lit only by a warm candle low in the frame, its flicker shifting the light and the deep shadows, with a soft warm bloom.",category:"lighting",video:"filter",tags:["lighting","candle","fire","warm","flicker","cosy","dark","image","normal-map","filter"],source:f(`// Candlelight: a flickering point light low in the frame shading normals from brightness, a small flame and a warm bloom.
+}`),presets:[{name:"Cyberpunk",values:{uColorA:[1,.15,.6],uColorB:[.2,.5,1],uAmbient:.1,uIntensity:2}},{name:"Diner sign",values:{uSource:[0,.85],uTubeAngle:0,uLength:.9,uColorA:[1,.3,.2],uColorB:[1,.75,.3],uFlicker:.6}},{name:"Steady",values:{uFlicker:0,uShowTube:!1,uColorA:[.6,.2,1],uColorB:[.1,1,.7]}}]},_7={kind:"shader",id:"candlelight",name:"Candlelight",description:"A picture lit only by a warm candle low in the frame, its flicker shifting the light and the deep shadows, with a soft warm bloom.",category:"lighting",video:"filter",tags:["lighting","candle","fire","warm","flicker","cosy","dark","image","normal-map","filter"],source:f(`// Candlelight: a flickering point light low in the frame shading normals from brightness, a small flame and a warm bloom.
 uniform sampler2D uImage;     // @control filter=mipmap wrap=clamp default=${g.portrait} label="Image"
 uniform vec2 uSource;         // @control min=-1 max=1 default=-0.45,-0.8 label="Candle position"
 uniform vec3 uColor;          // @control color default=#FF9A3D label="Flame colour"
@@ -22510,7 +22500,7 @@ ${w}`,k,h,S,tn,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col = mix(col, mix(uColor * 1.4, vec3(1.0, 0.95, 0.8), core), flame * power);
   }
   fragColor = vec4(rolloff(col), pic.a);
-}`),presets:[{name:"Single candle",values:{uReach:.6,uBloom:.7,uAmbient:0}},{name:"Fireside",values:{uSource:[-.85,-.9],uColor:[1,.55,.2],uReach:1.6,uIntensity:2.4,uFlicker:.9,uShowFlame:!1}}]},UB={kind:"shader",id:"pool-caustics",name:"Pool caustics",description:"Rippling caustic light reflected from a pool playing across a picture, as on a wall beside the water, in a cool blue-white.",category:"lighting",video:"filter",tags:["lighting","caustics","water","pool","summer","reflection","image","filter"],source:f(`// Pool caustics: two drifting Voronoi edge networks (F2 - F1), warped and stretched, multiplied into the picture as blue-white light.
+}`),presets:[{name:"Single candle",values:{uReach:.6,uBloom:.7,uAmbient:0}},{name:"Fireside",values:{uSource:[-.85,-.9],uColor:[1,.55,.2],uReach:1.6,uIntensity:2.4,uFlicker:.9,uShowFlame:!1}}]},U7={kind:"shader",id:"pool-caustics",name:"Pool caustics",description:"Rippling caustic light reflected from a pool playing across a picture, as on a wall beside the water, in a cool blue-white.",category:"lighting",video:"filter",tags:["lighting","caustics","water","pool","summer","reflection","image","filter"],source:f(`// Pool caustics: two drifting Voronoi edge networks (F2 - F1), warped and stretched, multiplied into the picture as blue-white light.
 uniform sampler2D uImage;     // @control filter=linear wrap=clamp default=${g.portrait} label="Image"
 uniform vec3 uTint;           // @control color default=#D4F1FF label="Light tint"
 uniform vec3 uShade;          // @control color default=#2E6A96 label="Shade tint"
@@ -22554,7 +22544,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 ambient = uAmbient * mix(vec3(1.0), uShade * 1.7, 0.6);
   vec3 col = pic.rgb * (ambient + uTint * web * uIntensity) + uTint * web * uIntensity * 0.06;
   fragColor = vec4(col / (1.0 + max(col - 1.0, 0.0)), pic.a);
-}`),presets:[{name:"Midday pool",values:{uIntensity:1.6,uAmbient:.75,uSharpness:.8}},{name:"Night pool",values:{uTint:[.45,.85,1],uShade:[.05,.15,.35],uAmbient:.25,uIntensity:1.8,uSpeed:.4}}]},XB={kind:"shader",id:"party-lights",name:"Party lights",description:"Club lighting over a picture: coloured spot beams cutting through haze and pools of light sweeping across it, with mirror-ball sparkles and an optional strobe.",category:"lighting",video:"filter",tags:["lighting","party","club","disco","stage","concert","strobe","colour","image","filter"],source:f(`// Party lights: beams from above sweeping light pools across the picture, added as light, plus mirror-ball dots and a strobe.
+}`),presets:[{name:"Midday pool",values:{uIntensity:1.6,uAmbient:.75,uSharpness:.8}},{name:"Night pool",values:{uTint:[.45,.85,1],uShade:[.05,.15,.35],uAmbient:.25,uIntensity:1.8,uSpeed:.4}}]},X7={kind:"shader",id:"party-lights",name:"Party lights",description:"Club lighting over a picture: coloured spot beams cutting through haze and pools of light sweeping across it, with mirror-ball sparkles and an optional strobe.",category:"lighting",video:"filter",tags:["lighting","party","club","disco","stage","concert","strobe","colour","image","filter"],source:f(`// Party lights: beams from above sweeping light pools across the picture, added as light, plus mirror-ball dots and a strobe.
 uniform sampler2D uImage;     // @control filter=linear wrap=clamp default=${g.city} label="Image"
 uniform int uCount;           // @control min=1 max=8 default=5 label="Lights"
 uniform vec3 uColorA;         // @control color default=#FF2D95 label="Colour A"
@@ -22612,7 +22602,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = room + pic.rgb * (light + sparkle) * uIntensity * 1.4 + (light * 0.08 + haze * uBeams * 0.6 + sparkle * 0.4) * uIntensity;
   col += strobe * mix(vec3(0.4), vec3(1.0), pic.rgb);
   fragColor = vec4(col / (1.0 + max(col - 1.0, 0.0)), pic.a);
-}`),presets:[{name:"Disco",values:{uColorA:[1,.25,.55],uColorB:[1,.8,.2],uColorC:[.4,.4,1],uSparkle:.8,uBeams:.3}},{name:"Rave strobe",values:{uStrobe:.7,uSpeed:2,uCount:8,uDarken:.8,uBeams:.9,uColorC:[.6,.2,1]}},{name:"Concert",values:{uImage:g.portrait,uCount:3,uColorA:[.3,.5,1],uColorB:[1,.4,.2],uColorC:[1,1,1],uSparkle:0,uBeams:.9,uDarken:.7}}]},ax=[qB,HB,WB,NB,jB,VB,_B,UB,XB];var Ve=`
+}`),presets:[{name:"Disco",values:{uColorA:[1,.25,.55],uColorB:[1,.8,.2],uColorC:[.4,.4,1],uSparkle:.8,uBeams:.3}},{name:"Rave strobe",values:{uStrobe:.7,uSpeed:2,uCount:8,uDarken:.8,uBeams:.9,uColorC:[.6,.2,1]}},{name:"Concert",values:{uImage:g.portrait,uCount:3,uColorA:[.3,.5,1],uColorB:[1,.4,.2],uColorC:[1,1,1],uSparkle:0,uBeams:.9,uDarken:.7}}]},ax=[q7,H7,W7,N7,j7,V7,_7,U7,X7];var Ve=`
 bool soundDemo() { return uDemo && iBeat == 0.0 && dot(iAudio, iAudio) == 0.0; }
 // The demo: a kick every half second, a hat between, and a gently wandering pink-ish spectrum.
 float demoKick() { return exp(-mod(iTime, 0.5) * 7.0); }
@@ -22640,7 +22630,7 @@ vec4 glow(vec3 c) {
   c = 1.0 - exp(-max(c, 0.0));
   float a = max(c.r, max(c.g, c.b));
   return vec4(c / max(a, 1e-4), a);
-}`.trim(),_e='uniform bool uDemo;         // @control default=true label="Demo when silent"',YB={kind:"shader",id:"spectrum-bars",name:"Spectrum bars",description:"Classic equaliser bars dancing to the music, with peak caps kicked up on each beat and an optional mirrored layout.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","visualizer","beat"],source:f(`// Spectrum bars: the spectrum as bars, low to high, coloured by height, with caps that jump on beats.
+}`.trim(),_e='uniform bool uDemo;         // @control default=true label="Demo when silent"',Y7={kind:"shader",id:"spectrum-bars",name:"Spectrum bars",description:"Classic equaliser bars dancing to the music, with peak caps kicked up on each beat and an optional mirrored layout.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","visualizer","beat"],source:f(`// Spectrum bars: the spectrum as bars, low to high, coloured by height, with caps that jump on beats.
 uniform int uBars;           // @control min=8 max=64 default=32 label="Bars"
 uniform float uGap;          // @control min=0 max=0.8 default=0.3 label="Gap"
 uniform float uGain;         // @control min=0.3 max=2.5 default=1.1 label="Gain"
@@ -22698,7 +22688,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Mirrored neon",values:{uMirror:!0,uBars:48,uGap:.4,uColorLow:[.6,.2,1],uColorHigh:[.2,1,.8]}},{name:"Retro LED",values:{uBars:16,uGap:.15,uRound:0,uColorLow:[.2,1,.3],uColorHigh:[1,.2,.1],uBackground:[0,0,0]}},{name:"Minimal",values:{uBars:64,uGap:.5,uRound:1,uPeaks:!1,uColorLow:[1,1,1],uColorHigh:[1,1,1],uBackground:[.06,.06,.07]}}]},ZB={kind:"shader",id:"circular-spectrum",name:"Circular spectrum",description:"A ring of spectrum bars radiating round a centre picture or colour, which swells on the bass.",category:"audio",video:"filter",tags:["audio","music","spectrum","radial","ring","visualizer","album-art","overlay"],transparent:!0,source:f(`// Circular spectrum: bars radiating from a ring, the spectrum mirrored round it, a picture in the middle.
+}`),presets:[{name:"Mirrored neon",values:{uMirror:!0,uBars:48,uGap:.4,uColorLow:[.6,.2,1],uColorHigh:[.2,1,.8]}},{name:"Retro LED",values:{uBars:16,uGap:.15,uRound:0,uColorLow:[.2,1,.3],uColorHigh:[1,.2,.1],uBackground:[0,0,0]}},{name:"Minimal",values:{uBars:64,uGap:.5,uRound:1,uPeaks:!1,uColorLow:[1,1,1],uColorHigh:[1,1,1],uBackground:[.06,.06,.07]}}]},Z7={kind:"shader",id:"circular-spectrum",name:"Circular spectrum",description:"A ring of spectrum bars radiating round a centre picture or colour, which swells on the bass.",category:"audio",video:"filter",tags:["audio","music","spectrum","radial","ring","visualizer","album-art","overlay"],transparent:!0,source:f(`// Circular spectrum: bars radiating from a ring, the spectrum mirrored round it, a picture in the middle.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.portrait} label="Centre picture"
 uniform bool uShowImage;     // @control default=true label="Show the picture"
 uniform vec3 uCenter;        // @control color default=#1E1B4B label="Centre colour"
@@ -22749,7 +22739,7 @@ ${_e}`,k,Ve,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float rim = clamp(1.0 - abs(r - r0) / (1.5 * px), 0.0, 1.0);
   acc = mix(acc, vec4(mix(tint, vec3(1.0), 0.5), 1.0), rim * 0.8);
   fragColor = acc;
-}`),presets:[{name:"Colour disc",values:{uShowImage:!1,uCenter:[.95,.3,.45],uColorA:[1,.8,.3],uColorB:[1,.3,.5]}},{name:"Bare ring",values:{uShowImage:!1,uCenter:[0,0,0],uBars:140,uLength:.3}},{name:"Dense",values:{uBars:180,uLength:.32,uRadius:.18,uColorA:[.3,1,.7],uColorB:[.2,.5,1]}},{name:"With background",values:{uBackgroundAlpha:1}}]},KB={kind:"shader",id:"waveform-line",name:"Waveform line",description:"A smooth glowing oscilloscope line drawn from the music's spectrum, with fainter echoes trailing it.",category:"audio",tags:["audio","music","waveform","oscilloscope","line","visualizer","overlay"],transparent:!0,source:f(`// Waveform line: a line built from sines whose sizes are the spectrum's bands, glowing, with echoes.
+}`),presets:[{name:"Colour disc",values:{uShowImage:!1,uCenter:[.95,.3,.45],uColorA:[1,.8,.3],uColorB:[1,.3,.5]}},{name:"Bare ring",values:{uShowImage:!1,uCenter:[0,0,0],uBars:140,uLength:.3}},{name:"Dense",values:{uBars:180,uLength:.32,uRadius:.18,uColorA:[.3,1,.7],uColorB:[.2,.5,1]}},{name:"With background",values:{uBackgroundAlpha:1}}]},K7={kind:"shader",id:"waveform-line",name:"Waveform line",description:"A smooth glowing oscilloscope line drawn from the music's spectrum, with fainter echoes trailing it.",category:"audio",tags:["audio","music","waveform","oscilloscope","line","visualizer","overlay"],transparent:!0,source:f(`// Waveform line: a line built from sines whose sizes are the spectrum's bands, glowing, with echoes.
 uniform vec3 uColor;         // @control color default=#5EEAD4 label="Colour"
 uniform vec3 uEcho;          // @control color default=#A78BFA label="Echo colour"
 uniform float uAmplitude;    // @control min=0.05 max=0.5 default=0.22 label="Height"
@@ -22798,7 +22788,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = mix(uBackground, g.rgb, g.a);
   float alpha = max(g.a, uBackgroundAlpha);
   fragColor = vec4(mix(g.rgb, col, uBackgroundAlpha), alpha);
-}`),presets:[{name:"On black",values:{uBackgroundAlpha:1}},{name:"Laser",values:{uColor:[1,.15,.25],uEcho:[1,.6,.2],uThickness:1.5,uGlow:1.8}},{name:"Clean",values:{uEchoes:0,uGlow:.3,uColor:[1,1,1],uThickness:3}}]},QB={kind:"shader",id:"bass-pulse",name:"Bass pulse",description:"A picture or logo thumping to the bass: it swells and glows on every kick, with a colour split on the beat.",category:"audio",video:"filter",tags:["audio","music","bass","pulse","logo","beat","glow","overlay"],transparent:!0,source:f(`// Bass pulse: the picture scaled by the bass, a glow from its edges, a quick colour split on each beat.
+}`),presets:[{name:"On black",values:{uBackgroundAlpha:1}},{name:"Laser",values:{uColor:[1,.15,.25],uEcho:[1,.6,.2],uThickness:1.5,uGlow:1.8}},{name:"Clean",values:{uEchoes:0,uGlow:.3,uColor:[1,1,1],uThickness:3}}]},Q7={kind:"shader",id:"bass-pulse",name:"Bass pulse",description:"A picture or logo thumping to the bass: it swells and glows on every kick, with a colour split on the beat.",category:"audio",video:"filter",tags:["audio","music","bass","pulse","logo","beat","glow","overlay"],transparent:!0,source:f(`// Bass pulse: the picture scaled by the bass, a glow from its edges, a quick colour split on each beat.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.portrait} label="Picture or logo"
 uniform float uSize;         // @control min=0.2 max=1 default=0.55 label="Size"
 uniform float uPulse;        // @control min=0 max=0.5 default=0.14 label="Pulse"
@@ -22862,7 +22852,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float alpha = max(uBackgroundAlpha, clamp(g, 0.0, 1.0));
   col = mix(col, pic * (1.0 + 0.25 * hit), cover);
   fragColor = vec4(col, max(alpha, cover));
-}`),presets:[{name:"Logo",values:{uImage:g.logo,uBackdropAlpha:0,uCorner:0,uSize:.6,uGlowColor:[.5,.5,1]}},{name:"Heart beat",values:{uImage:g.heart,uBackdropAlpha:0,uCorner:0,uPulse:.3,uGlowColor:[1,.3,.4]}},{name:"With background",values:{uBackgroundAlpha:1}}]},JB={kind:"shader",id:"audio-particles",name:"Audio particles",description:"Sparks bursting outward from the centre on every beat, trailing and fading, over a core that breathes with the level.",category:"audio",tags:["audio","music","particles","beat","burst","overlay","visualizer"],transparent:!0,source:f(`// Audio particles: a burst of sparks on each beat, flying out and slowing, plus a core glowing with the level.
+}`),presets:[{name:"Logo",values:{uImage:g.logo,uBackdropAlpha:0,uCorner:0,uSize:.6,uGlowColor:[.5,.5,1]}},{name:"Heart beat",values:{uImage:g.heart,uBackdropAlpha:0,uCorner:0,uPulse:.3,uGlowColor:[1,.3,.4]}},{name:"With background",values:{uBackgroundAlpha:1}}]},J7={kind:"shader",id:"audio-particles",name:"Audio particles",description:"Sparks bursting outward from the centre on every beat, trailing and fading, over a core that breathes with the level.",category:"audio",tags:["audio","music","particles","beat","burst","overlay","visualizer"],transparent:!0,source:f(`// Audio particles: a burst of sparks on each beat, flying out and slowing, plus a core glowing with the level.
 uniform int uCount;          // @control min=8 max=64 default=40 label="Particles"
 uniform float uSpeed;        // @control min=0.2 max=2 default=0.9 label="Burst speed"
 uniform float uSize;         // @control min=0.002 max=0.02 default=0.007 label="Size"
@@ -22910,7 +22900,7 @@ ${_e}`,h,Ve,Pc,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float twinkle = step(0.985, g) * s.w * exp(-length(fract(p * 40.0) - 0.5) * 8.0);
   light += uColorC * twinkle;
   fragColor = glow(light);
-}`),presets:[{name:"Gold",values:{uColorA:[1,.85,.4],uColorB:[1,.6,.2],uColorC:[1,1,.8],uCount:56}},{name:"Ice",values:{uColorA:[.6,.9,1],uColorB:[.3,.6,1],uColorC:[1,1,1],uSpeed:1.3,uLife:1.2}}]},e7={kind:"shader",id:"audio-plasma",name:"Audio plasma",description:"A flowing plasma whose swirl, scale and colours follow the bass, mids and highs, flaring on each beat.",category:"audio",tags:["audio","music","plasma","gradient","psychedelic","background","visualizer"],source:f(`// Audio plasma: layered sines warped by noise; the bass pushes the flow, the mids tilt the palette, the highs add grain.
+}`),presets:[{name:"Gold",values:{uColorA:[1,.85,.4],uColorB:[1,.6,.2],uColorC:[1,1,.8],uCount:56}},{name:"Ice",values:{uColorA:[.6,.9,1],uColorB:[.3,.6,1],uColorC:[1,1,1],uSpeed:1.3,uLife:1.2}}]},eB={kind:"shader",id:"audio-plasma",name:"Audio plasma",description:"A flowing plasma whose swirl, scale and colours follow the bass, mids and highs, flaring on each beat.",category:"audio",tags:["audio","music","plasma","gradient","psychedelic","background","visualizer"],source:f(`// Audio plasma: layered sines warped by noise; the bass pushes the flow, the mids tilt the palette, the highs add grain.
 uniform float uScale;        // @control min=0.5 max=6 default=2.4 label="Scale"
 uniform float uFlow;         // @control min=0 max=2 default=0.5 label="Flow"
 uniform float uReact;        // @control min=0 max=2 default=1 label="Reactivity"
@@ -22937,7 +22927,7 @@ ${_e}`,h,S,nr,Ve,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   col *= 0.75 + 0.35 * s.x + 0.4 * hit;
   col += (hash12(fragCoord + floor(iTime * 30.0)) - 0.5) * 0.06 * s.w;
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-}`),presets:[{name:"Sunset",values:{uPhase:[0,.15,.3],uScale:1.6}},{name:"Acid",values:{uPhase:[.3,.6,.1],uScale:4,uContrast:1.6,uFlow:1}},{name:"Calm",values:{uReact:.4,uFlow:.25,uScale:1.2}}]},t7={kind:"shader",id:"vinyl",name:"Vinyl",description:"A record spinning on a turntable, its label a picture, its grooves catching the light with the music, the tonearm riding the beat.",category:"audio",video:"stills",tags:["audio","music","vinyl","record","turntable","retro","album-art","overlay"],transparent:!0,source:f(`// Vinyl: a spinning record; each groove's sheen follows the spectrum at its radius, the label is a picture.
+}`),presets:[{name:"Sunset",values:{uPhase:[0,.15,.3],uScale:1.6}},{name:"Acid",values:{uPhase:[.3,.6,.1],uScale:4,uContrast:1.6,uFlow:1}},{name:"Calm",values:{uReact:.4,uFlow:.25,uScale:1.2}}]},tB={kind:"shader",id:"vinyl",name:"Vinyl",description:"A record spinning on a turntable, its label a picture, its grooves catching the light with the music, the tonearm riding the beat.",category:"audio",video:"stills",tags:["audio","music","vinyl","record","turntable","retro","album-art","overlay"],transparent:!0,source:f(`// Vinyl: a spinning record; each groove's sheen follows the spectrum at its radius, the label is a picture.
 uniform sampler2D uLabel;    // @control filter=mipmap wrap=clamp default=${g.portrait} label="Label picture"
 uniform float uRpm;          // @control min=0 max=78 default=33.3 label="Speed (rpm)"
 uniform vec3 uRecord;        // @control color default=#101014 label="Record"
@@ -23010,7 +23000,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     alpha = max(alpha, max(shade, max(foot, clamp((0.016 - cart) / px, 0.0, 1.0))));
   }
   fragColor = vec4(col, max(alpha, disc));
-}`),presets:[{name:"Red vinyl",values:{uRecord:[.45,.04,.06],uSheen:[1,.6,.6]}},{name:"45 rpm",values:{uRpm:45,uLabel:g.logo,uBackdrop:[.95,.9,.8]}},{name:"On the platter",values:{uBackgroundAlpha:1}}]},o7={kind:"shader",id:"black-hole-spectrum",name:"Black hole spectrum",description:"A black hole whose accretion disk is the spectrum: bass on the outer rings, treble by the horizon, bent over and under the hole by gravity, its photon ring flashing on each beat.",category:"audio",tags:["audio","music","black-hole","space","spectrum","lensing","3d","visualizer","beat"],source:f(`// Black hole spectrum: rays bent round a black hole light up its accretion disk; each ring of the disk glows with the spectrum at its radius.
+}`),presets:[{name:"Red vinyl",values:{uRecord:[.45,.04,.06],uSheen:[1,.6,.6]}},{name:"45 rpm",values:{uRpm:45,uLabel:g.logo,uBackdrop:[.95,.9,.8]}},{name:"On the platter",values:{uBackgroundAlpha:1}}]},oB={kind:"shader",id:"black-hole-spectrum",name:"Black hole spectrum",description:"A black hole whose accretion disk is the spectrum: bass on the outer rings, treble by the horizon, bent over and under the hole by gravity, its photon ring flashing on each beat.",category:"audio",tags:["audio","music","black-hole","space","spectrum","lensing","3d","visualizer","beat"],source:f(`// Black hole spectrum: rays bent round a black hole light up its accretion disk; each ring of the disk glows with the spectrum at its radius.
 uniform float uTilt;         // @control min=2 max=60 default=9 label="Disk tilt (degrees)"
 uniform float uLens;         // @control min=0 max=1.5 default=1 label="Lensing"
 uniform float uSpin;         // @control min=0 max=2 default=0.8 label="Spin"
@@ -23115,7 +23105,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float ring = exp(-pow((closest - 1.55) / 0.1, 2.0));
   col += uColorHot * ring * (0.2 + 2.0 * hit * uFlash) * (0.5 + s.x);
   fragColor = vec4(1.0 - exp(-col * 1.4), 1.0);
-}`),presets:[{name:"Interstellar",values:{uColorHot:[1,.93,.8],uColorCool:[.95,.55,.2],uDoppler:.35,uTilt:6}},{name:"Blue giant",values:{uColorHot:[.85,.95,1],uColorCool:[.25,.4,1],uSpin:1.4}},{name:"Top down",values:{uTilt:45,uLens:.8}}]},a7={kind:"shader",id:"cymatics",name:"Cymatics",description:"Sand on a vibrating metal plate gathering into Chladni figures: the music picks the pattern, simple for low notes and intricate for high ones, and every beat throws the sand.",category:"audio",tags:["audio","music","cymatics","chladni","sand","pattern","science","visualizer","beat"],source:f(`// Cymatics: sand on a vibrating plate settles on the still lines of a Chladni figure; the spectrum's centre picks the figure, the beat throws the sand.
+}`),presets:[{name:"Interstellar",values:{uColorHot:[1,.93,.8],uColorCool:[.95,.55,.2],uDoppler:.35,uTilt:6}},{name:"Blue giant",values:{uColorHot:[.85,.95,1],uColorCool:[.25,.4,1],uSpin:1.4}},{name:"Top down",values:{uTilt:45,uLens:.8}}]},aB={kind:"shader",id:"cymatics",name:"Cymatics",description:"Sand on a vibrating metal plate gathering into Chladni figures: the music picks the pattern, simple for low notes and intricate for high ones, and every beat throws the sand.",category:"audio",tags:["audio","music","cymatics","chladni","sand","pattern","science","visualizer","beat"],source:f(`// Cymatics: sand on a vibrating plate settles on the still lines of a Chladni figure; the spectrum's centre picks the figure, the beat throws the sand.
 uniform float uComplexity;   // @control min=2 max=10 default=6 label="Complexity"
 uniform float uLine;         // @control min=0.3 max=3 default=1 label="Line width"
 uniform float uGrain;        // @control min=0.002 max=0.012 default=0.006 label="Grain size"
@@ -23200,7 +23190,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float bolt = length(p) - 0.012;
   plate = mix(plate, vec3(0.55) * (0.8 + 0.4 * smoothstep(0.012, -0.012, p.x - p.y)), clamp(0.5 - bolt / px, 0.0, 1.0));
   fragColor = vec4(mix(col, plate, inside), 1.0);
-}`),presets:[{name:"Black sand",values:{uSand:[.08,.08,.09],uPlate:[.85,.83,.78],uBackground:[.93,.92,.9]}},{name:"Brass",values:{uPlate:[.55,.4,.15],uSand:[1,.98,.92],uRound:!0}},{name:"Fine salt",values:{uGrain:.0025,uLine:.7,uComplexity:9}}]},r7={kind:"shader",id:"liquid-chrome",name:"Liquid chrome",description:"A speaker cone of mirror-like liquid metal in a studio: the bass pumps its middle, the spectrum ripples its surface, and each beat splashes drops off it.",category:"audio",tags:["audio","music","chrome","metal","speaker","liquid","reflection","visualizer","beat"],source:f(`// Liquid chrome: a height field (a cone, pumped by the bass, rippled by the spectrum) shaded as a mirror reflecting a studio.
+}`),presets:[{name:"Black sand",values:{uSand:[.08,.08,.09],uPlate:[.85,.83,.78],uBackground:[.93,.92,.9]}},{name:"Brass",values:{uPlate:[.55,.4,.15],uSand:[1,.98,.92],uRound:!0}},{name:"Fine salt",values:{uGrain:.0025,uLine:.7,uComplexity:9}}]},rB={kind:"shader",id:"liquid-chrome",name:"Liquid chrome",description:"A speaker cone of mirror-like liquid metal in a studio: the bass pumps its middle, the spectrum ripples its surface, and each beat splashes drops off it.",category:"audio",tags:["audio","music","chrome","metal","speaker","liquid","reflection","visualizer","beat"],source:f(`// Liquid chrome: a height field (a cone, pumped by the bass, rippled by the spectrum) shaded as a mirror reflecting a studio.
 uniform float uPump;         // @control min=0 max=2 default=1 label="Bass pump"
 uniform float uRipple;       // @control min=0 max=2 default=1 label="Ripples"
 uniform float uSplash;       // @control min=0 max=2 default=1 label="Beat splash"
@@ -23289,7 +23279,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Gold",values:{uTint:[1,.8,.45],uLightA:[1,.55,.2],uLightB:[1,.95,.8]}},{name:"Mercury",values:{uTint:[.8,.82,.85],uLightA:[1,1,1],uLightB:[.6,.7,.9],uRipple:1.6}},{name:"Subwoofer",values:{uPump:2,uRipple:.5,uSplash:1.5}}]},l7={kind:"shader",id:"aurora-curtain",name:"Aurora curtain",description:"Curtains of northern lights over mountains and a still lake: the spectrum lifts the curtain left to right, the bass sways it, the treble shimmers its lower edge and each beat sends a pulse up the folds.",category:"audio",tags:["audio","music","aurora","northern-lights","sky","night","ambient","background","visualizer"],source:f(`// Aurora curtain: three layers of folded, rayed curtain; the curtain's height across the sky is the spectrum, low to high.
+}`),presets:[{name:"Gold",values:{uTint:[1,.8,.45],uLightA:[1,.55,.2],uLightB:[1,.95,.8]}},{name:"Mercury",values:{uTint:[.8,.82,.85],uLightA:[1,1,1],uLightB:[.6,.7,.9],uRipple:1.6}},{name:"Subwoofer",values:{uPump:2,uRipple:.5,uSplash:1.5}}]},lB={kind:"shader",id:"aurora-curtain",name:"Aurora curtain",description:"Curtains of northern lights over mountains and a still lake: the spectrum lifts the curtain left to right, the bass sways it, the treble shimmers its lower edge and each beat sends a pulse up the folds.",category:"audio",tags:["audio","music","aurora","northern-lights","sky","night","ambient","background","visualizer"],source:f(`// Aurora curtain: three layers of folded, rayed curtain; the curtain's height across the sky is the spectrum, low to high.
 uniform float uHeight;       // @control min=0.2 max=1.5 default=0.9 label="Height"
 uniform float uSway;         // @control min=0 max=2 default=1 label="Sway"
 uniform float uReact;        // @control min=0 max=2 default=1 label="Reactivity"
@@ -23363,7 +23353,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col += uColorLow * 0.03 * exp(-depth * 60.0);
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Crimson",values:{uColorLow:[1,.25,.3],uColorHigh:[.5,.1,.6],uFringe:[1,.8,.3]}},{name:"Arctic",values:{uColorLow:[.4,1,.85],uColorHigh:[.3,.5,1],uFringe:[.8,1,1],uSway:.5}},{name:"No lake",values:{uLake:!1,uHeight:1.2}}]},i7={kind:"shader",id:"neon-skyline",name:"Neon skyline",description:"A synthwave city whose towers are the equaliser: a striped sun pulsing with the level, a neon grid racing with the bass, and windows that flicker on every beat.",category:"audio",tags:["audio","music","synthwave","retrowave","80s","city","neon","equalizer","visualizer","beat"],source:f(`// Neon skyline: towers on the horizon, one to a band of the spectrum, in front of a striped sun, over a perspective grid.
+}`),presets:[{name:"Crimson",values:{uColorLow:[1,.25,.3],uColorHigh:[.5,.1,.6],uFringe:[1,.8,.3]}},{name:"Arctic",values:{uColorLow:[.4,1,.85],uColorHigh:[.3,.5,1],uFringe:[.8,1,1],uSway:.5}},{name:"No lake",values:{uLake:!1,uHeight:1.2}}]},iB={kind:"shader",id:"neon-skyline",name:"Neon skyline",description:"A synthwave city whose towers are the equaliser: a striped sun pulsing with the level, a neon grid racing with the bass, and windows that flicker on every beat.",category:"audio",tags:["audio","music","synthwave","retrowave","80s","city","neon","equalizer","visualizer","beat"],source:f(`// Neon skyline: towers on the horizon, one to a band of the spectrum, in front of a striped sun, over a perspective grid.
 uniform int uTowers;         // @control min=8 max=48 default=24 label="Towers"
 uniform float uGain;         // @control min=0.3 max=2.5 default=1.1 label="Gain"
 uniform float uSpeed;        // @control min=0 max=3 default=1 label="Grid speed"
@@ -23455,7 +23445,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col += uSunBottom * 0.25 * exp(-abs(p.x) / 0.08) * exp(-y * 6.0);
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Miami",values:{uSunTop:[1,.85,.3],uSunBottom:[1,.35,.55],uNeon:[.3,1,.9],uGrid:[.3,1,.9],uSky:[.12,.05,.25]}},{name:"Blade",values:{uSunTop:[1,.55,.2],uSunBottom:[.8,.1,.1],uNeon:[1,.4,.2],uGrid:[1,.3,.15],uSky:[.05,.02,.04]}},{name:"Megacity",values:{uTowers:44,uGain:1.5,uSpeed:2}}]},n7={kind:"shader",id:"fractal-pulse",name:"Fractal pulse",description:"A flight down a tunnel bored through an endless 3D fractal: the bass reshapes it, the treble lights its edges and each beat lurches the camera forward.",category:"audio",tags:["audio","music","fractal","3d","tunnel","psychedelic","raymarch","visualizer","beat"],source:f(`// Fractal pulse: a ray-marched Apollonian fractal, repeating forever, with a tunnel bored along z for the camera to fly down.
+}`),presets:[{name:"Miami",values:{uSunTop:[1,.85,.3],uSunBottom:[1,.35,.55],uNeon:[.3,1,.9],uGrid:[.3,1,.9],uSky:[.12,.05,.25]}},{name:"Blade",values:{uSunTop:[1,.55,.2],uSunBottom:[.8,.1,.1],uNeon:[1,.4,.2],uGrid:[1,.3,.15],uSky:[.05,.02,.04]}},{name:"Megacity",values:{uTowers:44,uGain:1.5,uSpeed:2}}]},nB={kind:"shader",id:"fractal-pulse",name:"Fractal pulse",description:"A flight down a tunnel bored through an endless 3D fractal: the bass reshapes it, the treble lights its edges and each beat lurches the camera forward.",category:"audio",tags:["audio","music","fractal","3d","tunnel","psychedelic","raymarch","visualizer","beat"],source:f(`// Fractal pulse: a ray-marched Apollonian fractal, repeating forever, with a tunnel bored along z for the camera to fly down.
 uniform float uSpeed;        // @control min=0 max=2 default=0.5 label="Flight speed"
 uniform float uMorph;        // @control min=0 max=2 default=1 label="Bass morph"
 uniform float uGlow;         // @control min=0 max=2 default=1 label="Edge glow"
@@ -23532,7 +23522,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // The treble lights the edges the rays skimmed.
   col += uGlowColor * glow * uGlow * (0.15 + 1.5 * s.w + 0.5 * hit);
   fragColor = vec4(1.0 - exp(-col * 1.5), 1.0);
-}`),presets:[{name:"Ember",values:{uColorA:[1,.45,.1],uColorB:[.35,.05,.05],uGlowColor:[1,.8,.3]}},{name:"Ice cave",values:{uColorA:[.7,.9,1],uColorB:[.1,.2,.5],uGlowColor:[.6,1,1]}},{name:"Fast",values:{uSpeed:1.4,uLurch:1.6,uSteps:56}}]},s7={kind:"shader",id:"ferrofluid-spikes",name:"Ferrofluid spikes",description:"A puddle of glossy black magnetic fluid standing up in hexagonal spikes: the spectrum sets their height from the middle (bass) out (treble), each beat pulses the magnet and the treble sets the tips swaying.",category:"audio",tags:["audio","music","ferrofluid","magnetic","liquid","spikes","3d","visualizer","beat"],source:f(`// Ferrofluid spikes: a ray-marched pool with a cone on every cell of a hex grid, smoothly joined; spike height is the spectrum by radius.
+}`),presets:[{name:"Ember",values:{uColorA:[1,.45,.1],uColorB:[.35,.05,.05],uGlowColor:[1,.8,.3]}},{name:"Ice cave",values:{uColorA:[.7,.9,1],uColorB:[.1,.2,.5],uGlowColor:[.6,1,1]}},{name:"Fast",values:{uSpeed:1.4,uLurch:1.6,uSteps:56}}]},sB={kind:"shader",id:"ferrofluid-spikes",name:"Ferrofluid spikes",description:"A puddle of glossy black magnetic fluid standing up in hexagonal spikes: the spectrum sets their height from the middle (bass) out (treble), each beat pulses the magnet and the treble sets the tips swaying.",category:"audio",tags:["audio","music","ferrofluid","magnetic","liquid","spikes","3d","visualizer","beat"],source:f(`// Ferrofluid spikes: a ray-marched pool with a cone on every cell of a hex grid, smoothly joined; spike height is the spectrum by radius.
 uniform float uGain;         // @control min=0.3 max=2.5 default=1 label="Spike height"
 uniform float uPulse;        // @control min=0 max=2 default=1 label="Beat pulse"
 uniform float uSway;         // @control min=0 max=2 default=1 label="Treble sway"
@@ -23633,7 +23623,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(1.0 - exp(-col * 1.3), 1.0);
-}`),presets:[{name:"White dish",values:{uDish:[1,1,1],uBackground:[.8,.8,.82],uLightA:[1,1,1],uLightB:[1,1,1]}},{name:"Fine",values:{uSpacing:.08,uGain:1.4}},{name:"Calm",values:{uPulse:.3,uSway:.3,uGain:.7}}]},c7={kind:"shader",id:"saturn-rings",name:"Saturn rings",description:"A ringed planet whose rings are the spectrum, bin by bin, each ringlet's density following its band; the planet shadows the rings, the rings stripe the planet, the treble stirs dark spokes and each beat sends a wave out through them.",category:"audio",tags:["audio","music","saturn","planet","ring","space","spectrum","3d","visualizer","beat"],source:f(`// Saturn rings: a ray-traced oblate planet and ring plane; the rings' density is Saturn's own profile scaled by the spectrum at each radius.
+}`),presets:[{name:"White dish",values:{uDish:[1,1,1],uBackground:[.8,.8,.82],uLightA:[1,1,1],uLightB:[1,1,1]}},{name:"Fine",values:{uSpacing:.08,uGain:1.4}},{name:"Calm",values:{uPulse:.3,uSway:.3,uGain:.7}}]},cB={kind:"shader",id:"saturn-rings",name:"Saturn rings",description:"A ringed planet whose rings are the spectrum, bin by bin, each ringlet's density following its band; the planet shadows the rings, the rings stripe the planet, the treble stirs dark spokes and each beat sends a wave out through them.",category:"audio",tags:["audio","music","saturn","planet","ring","space","spectrum","3d","visualizer","beat"],source:f(`// Saturn rings: a ray-traced oblate planet and ring plane; the rings' density is Saturn's own profile scaled by the spectrum at each radius.
 uniform float uTilt;         // @control min=3 max=40 default=16 label="Ring tilt (degrees)"
 uniform float uSun;          // @control min=-3.14 max=3.14 default=-0.9 label="Sun direction"
 uniform float uReact;        // @control min=0 max=2 default=1 label="Reactivity"
@@ -23743,7 +23733,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(1.0 - exp(-col * 1.6), 1.0);
-}`),presets:[{name:"Edge on",values:{uTilt:4}},{name:"Backlit",values:{uSun:1.9,uTilt:22}},{name:"Ice giant",values:{uPlanet:[.6,.8,.9],uBands:[.35,.55,.75],uRings:[.8,.88,.95]}}]},u7={kind:"shader",id:"solar-prominence",name:"Solar prominence",description:"The edge of the sun up close: a boiling surface, and arches of glowing plasma rising off it, one to a band of the spectrum; on each beat one of them snaps in a flare of light.",category:"audio",tags:["audio","music","sun","solar","plasma","fire","space","visualizer","beat"],source:f(`// Solar prominence: the sun's limb with granulation, a corona, and plasma arches (ellipses on the limb) whose heights are the spectrum.
+}`),presets:[{name:"Edge on",values:{uTilt:4}},{name:"Backlit",values:{uSun:1.9,uTilt:22}},{name:"Ice giant",values:{uPlanet:[.6,.8,.9],uBands:[.35,.55,.75],uRings:[.8,.88,.95]}}]},uB={kind:"shader",id:"solar-prominence",name:"Solar prominence",description:"The edge of the sun up close: a boiling surface, and arches of glowing plasma rising off it, one to a band of the spectrum; on each beat one of them snaps in a flare of light.",category:"audio",tags:["audio","music","sun","solar","plasma","fire","space","visualizer","beat"],source:f(`// Solar prominence: the sun's limb with granulation, a corona, and plasma arches (ellipses on the limb) whose heights are the spectrum.
 uniform int uArches;         // @control min=3 max=12 default=7 label="Arches"
 uniform float uHeight;       // @control min=0.3 max=2 default=1 label="Height"
 uniform float uBoil;         // @control min=0 max=2 default=1 label="Surface boil (treble)"
@@ -23809,7 +23799,7 @@ ${_e}`,h,S,R,Ve,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // The flare's flash, washing out from the arch's foot.
   col += mix(uCorona, vec3(1.0), 0.5) * flare * 0.7 * exp(-length(p - foot) * 6.0);
   fragColor = vec4(1.0 - exp(-col * 1.4), 1.0);
-}`),presets:[{name:"H-alpha",values:{uSurface:[1,.35,.15],uPlasma:[1,.15,.1],uCorona:[1,.5,.35]}},{name:"Blue star",values:{uSurface:[.6,.8,1],uPlasma:[.4,.6,1],uCorona:[.7,.85,1]}},{name:"Tall",values:{uHeight:1.7,uArches:5}}]},d7={kind:"shader",id:"plasma-globe",name:"Plasma globe",description:"A plasma lamp: lightning filaments crackling from the centre to the glass, one to a band of the spectrum, jagged with the treble; on each beat they all leap to one spot on the glass as if a finger touched it.",category:"audio",tags:["audio","music","plasma","lightning","electric","lamp","neon","visualizer","beat"],source:f(`// Plasma globe: filaments as noisy angles out from the centre of a glass sphere; each one's brightness is a band of the spectrum.
+}`),presets:[{name:"H-alpha",values:{uSurface:[1,.35,.15],uPlasma:[1,.15,.1],uCorona:[1,.5,.35]}},{name:"Blue star",values:{uSurface:[.6,.8,1],uPlasma:[.4,.6,1],uCorona:[.7,.85,1]}},{name:"Tall",values:{uHeight:1.7,uArches:5}}]},dB={kind:"shader",id:"plasma-globe",name:"Plasma globe",description:"A plasma lamp: lightning filaments crackling from the centre to the glass, one to a band of the spectrum, jagged with the treble; on each beat they all leap to one spot on the glass as if a finger touched it.",category:"audio",tags:["audio","music","plasma","lightning","electric","lamp","neon","visualizer","beat"],source:f(`// Plasma globe: filaments as noisy angles out from the centre of a glass sphere; each one's brightness is a band of the spectrum.
 uniform int uFilaments;      // @control min=4 max=16 default=9 label="Filaments"
 uniform float uJag;          // @control min=0 max=2 default=1 label="Jaggedness"
 uniform float uTouch;        // @control min=0 max=1 default=1 label="Beat touch"
@@ -23876,7 +23866,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float highlight = exp(-dot(hl, hl) * 2.0) * 0.18 * step(r, R);
   col += light + uGlass * rim + vec3(highlight);
   fragColor = vec4(1.0 - exp(-col * 1.5), 1.0);
-}`),presets:[{name:"Tesla",values:{uFilament:[.4,.6,1],uCore:[.9,.95,1],uGlass:[.6,.7,1]}},{name:"Inferno",values:{uFilament:[1,.35,.1],uCore:[1,.9,.6],uGlass:[1,.6,.4]}},{name:"Wild",values:{uFilaments:14,uJag:1.8}}]},f7={kind:"shader",id:"pulsar",name:"Pulsar",description:"A spinning neutron star wrapped in loops of magnetic field, one to a band of the spectrum, sweeping two lighthouse beams round; each beat whites out the frame as a beam crosses it.",category:"audio",tags:["audio","music","pulsar","neutron-star","space","beam","magnetic","visualizer","beat"],source:f(`// Pulsar: a dipole's field lines (r = L sin\xB2\u03B8 round a tilted, spinning magnetic axis) projected to the screen, and beams along the axis.
+}`),presets:[{name:"Tesla",values:{uFilament:[.4,.6,1],uCore:[.9,.95,1],uGlass:[.6,.7,1]}},{name:"Inferno",values:{uFilament:[1,.35,.1],uCore:[1,.9,.6],uGlass:[1,.6,.4]}},{name:"Wild",values:{uFilaments:14,uJag:1.8}}]},fB={kind:"shader",id:"pulsar",name:"Pulsar",description:"A spinning neutron star wrapped in loops of magnetic field, one to a band of the spectrum, sweeping two lighthouse beams round; each beat whites out the frame as a beam crosses it.",category:"audio",tags:["audio","music","pulsar","neutron-star","space","beam","magnetic","visualizer","beat"],source:f(`// Pulsar: a dipole's field lines (r = L sin\xB2\u03B8 round a tilted, spinning magnetic axis) projected to the screen, and beams along the axis.
 uniform float uSpin;         // @control min=0 max=3 default=0.8 label="Spin"
 uniform float uTilt;         // @control min=0.1 max=1.4 default=0.7 label="Magnetic tilt"
 uniform float uField;        // @control min=0 max=2 default=1 label="Field lines"
@@ -23956,7 +23946,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   light += uStar * (exp(-r / 0.012) * 2.0 + 0.4 * exp(-r / 0.05)) * (0.8 + 0.4 * s.x);
   col += light;
   fragColor = vec4(1.0 - exp(-col * 1.3), 1.0);
-}`),presets:[{name:"Magnetar",values:{uFieldColor:[1,.35,.2],uBeamColor:[1,.85,.6],uField:1.6,uTilt:1.1}},{name:"Millisecond",values:{uSpin:2.6,uBeam:1.4}},{name:"Field only",values:{uBeam:0,uFlash:.3}}]},m7={kind:"shader",id:"nebula-pillars",name:"Nebula pillars",description:"Dark pillars of dust in a glowing nebula, its gases lit by the music: red by the bass, teal by the mids, blue by the treble; on each beat a newborn star in a pillar's head flares and lights its edges.",category:"audio",tags:["audio","music","nebula","space","pillars","gas","background","ambient","visualizer","beat"],source:f(`// Nebula pillars: three warped fractal-noise gases, one per band (bass, mid, treble), behind noisy dust pillars rim-lit by a star.
+}`),presets:[{name:"Magnetar",values:{uFieldColor:[1,.35,.2],uBeamColor:[1,.85,.6],uField:1.6,uTilt:1.1}},{name:"Millisecond",values:{uSpin:2.6,uBeam:1.4}},{name:"Field only",values:{uBeam:0,uFlash:.3}}]},mB={kind:"shader",id:"nebula-pillars",name:"Nebula pillars",description:"Dark pillars of dust in a glowing nebula, its gases lit by the music: red by the bass, teal by the mids, blue by the treble; on each beat a newborn star in a pillar's head flares and lights its edges.",category:"audio",tags:["audio","music","nebula","space","pillars","gas","background","ambient","visualizer","beat"],source:f(`// Nebula pillars: three warped fractal-noise gases, one per band (bass, mid, treble), behind noisy dust pillars rim-lit by a star.
 uniform float uDrift;        // @control min=0 max=1 default=0.3 label="Drift"
 uniform float uReact;        // @control min=0 max=2 default=1 label="Reactivity"
 uniform float uPillars;      // @control min=0 max=1 default=1 label="Pillars"
@@ -24091,7 +24081,7 @@ float reach(vec2 q) {
   if (far > 0.12) return far;
   float near = nearReach(q);
   return mix(near, far, smoothstep(0.04, 0.07, near));
-}`.trim(),h7={kind:"shader",id:"black-hole-silhouette",name:"Black hole silhouette",description:"Any shape or word as a black hole: an accretion disk of the spectrum hugging its outline (treble close in, bass far out), lensed up over the top and under the bottom, a photon ring tracing its edge and the stars bent round it, flashing on each beat.",category:"audio",video:"none",tags:["audio","music","black-hole","space","spectrum","lensing","logo","text","visualizer","beat"],source:f(`// Black hole silhouette: distance from the shape (where blurs of growing radius first find it) lays out an accretion disk
+}`.trim(),hB={kind:"shader",id:"black-hole-silhouette",name:"Black hole silhouette",description:"Any shape or word as a black hole: an accretion disk of the spectrum hugging its outline (treble close in, bass far out), lensed up over the top and under the bottom, a photon ring tracing its edge and the stars bent round it, flashing on each beat.",category:"audio",video:"none",tags:["audio","music","black-hole","space","spectrum","lensing","logo","text","visualizer","beat"],source:f(`// Black hole silhouette: distance from the shape (where blurs of growing radius first find it) lays out an accretion disk
 // round its outline, seen edge-on in front, and again face-on (as lensed light) over the top and underneath.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${U("VOID")} label="Shape"
 uniform float uSize;         // @control min=0.2 max=1 default=0.6 label="Size"
@@ -24166,7 +24156,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   if (q.y > 0.0) direct *= 1.0 - shadow;
   col = col * (1.0 - direct.a) + direct.rgb;
   fragColor = vec4(1.0 - exp(-col * 1.4), 1.0);
-}`),presets:[{name:"Heart",values:{uMask:g.heart,uSize:.32}},{name:"Logo",values:{uMask:g.logo,uSize:.32,uColorHot:[.85,.95,1],uColorCool:[.25,.4,1]}},{name:"Top down",values:{uTilt:35,uReach:.22}}]},p7={kind:"shader",id:"arcane-sigil",name:"Arcane sigil",description:"Any shape or word as a magic portal: arcane light swirling inside it, rings of glowing runes hugging its outline (one to a band of the spectrum, turning alternate ways), a tilted ring of runes orbiting it in front and behind, motes of light spiralling in and wisps curling up; each beat sends a pulse out through the runes.",category:"audio",video:"none",tags:["audio","music","magic","fantasy","runes","portal","arcane","logo","text","visualizer","beat"],source:f(`// Arcane sigil: distance from the shape lays out bands of procedural runes round its outline, face-on, and one more in a
+}`),presets:[{name:"Heart",values:{uMask:g.heart,uSize:.32}},{name:"Logo",values:{uMask:g.logo,uSize:.32,uColorHot:[.85,.95,1],uColorCool:[.25,.4,1]}},{name:"Top down",values:{uTilt:35,uReach:.22}}]},pB={kind:"shader",id:"arcane-sigil",name:"Arcane sigil",description:"Any shape or word as a magic portal: arcane light swirling inside it, rings of glowing runes hugging its outline (one to a band of the spectrum, turning alternate ways), a tilted ring of runes orbiting it in front and behind, motes of light spiralling in and wisps curling up; each beat sends a pulse out through the runes.",category:"audio",video:"none",tags:["audio","music","magic","fantasy","runes","portal","arcane","logo","text","visualizer","beat"],source:f(`// Arcane sigil: distance from the shape lays out bands of procedural runes round its outline, face-on, and one more in a
 // tilted plane orbiting it; the shape itself is a portal of swirling light.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${U("MAGIC")} label="Shape"
 uniform float uSize;         // @control min=0.2 max=1 default=0.6 label="Size"
@@ -24274,7 +24264,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   if (q.y > 0.0) orbit *= 1.0 - inside;
   col += orbit;
   fragColor = vec4(1.0 - exp(-col * 1.3), 1.0);
-}`),presets:[{name:"Fel fire",values:{uRune:[.65,1,.3],uArcane:[.1,.5,.15],uWisp:[.5,1,.4],uNight:[.01,.04,.02]}},{name:"Frost",values:{uRune:[.75,.9,1],uArcane:[.2,.4,1],uWisp:[.85,1,1],uNight:[.01,.02,.06]}},{name:"Heart",values:{uMask:g.heart,uSize:.32}}]},g7={kind:"shader",id:"spell-trace",name:"Spell trace",description:"Any shape or word traced in a hairline of light, as by a wand: a spark sweeps round its outline leaving a fading trail and a few drifting sparkles, a single ring of dots round it shows the spectrum, and each beat sends one soft ring of light out.",category:"audio",video:"none",tags:["audio","music","magic","minimal","outline","sparkle","logo","text","overlay","visualizer","beat"],transparent:!0,source:f(`// Spell trace: the outline (where the distance from the shape is near 0) lit along a trail behind a head sweeping
+}`),presets:[{name:"Fel fire",values:{uRune:[.65,1,.3],uArcane:[.1,.5,.15],uWisp:[.5,1,.4],uNight:[.01,.04,.02]}},{name:"Frost",values:{uRune:[.75,.9,1],uArcane:[.2,.4,1],uWisp:[.85,1,1],uNight:[.01,.02,.06]}},{name:"Heart",values:{uMask:g.heart,uSize:.32}}]},gB={kind:"shader",id:"spell-trace",name:"Spell trace",description:"Any shape or word traced in a hairline of light, as by a wand: a spark sweeps round its outline leaving a fading trail and a few drifting sparkles, a single ring of dots round it shows the spectrum, and each beat sends one soft ring of light out.",category:"audio",video:"none",tags:["audio","music","magic","minimal","outline","sparkle","logo","text","overlay","visualizer","beat"],transparent:!0,source:f(`// Spell trace: the outline (where the distance from the shape is near 0) lit along a trail behind a head sweeping
 // round by angle; dots on one contour further out, one to a spectrum bin; a contour expanding on each beat.
 uniform sampler2D uMask;     // @control filter=mipmap wrap=clamp default=${U("SPELL")} label="Shape"
 uniform float uSize;         // @control min=0.2 max=1 default=0.6 label="Size"
@@ -24337,7 +24327,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   light += uColor * uFlash * hit * exp(-pow((d - max(b, 0.0) * 0.35) / 0.004, 2.0)) * outside * 0.8;
   light += uAccent * uFlash * hit * line * 0.6;
   fragColor = glow(light * 1.2);
-}`),presets:[{name:"Gold leaf",values:{uColor:[1,.85,.55],uAccent:[1,1,.9]}},{name:"Moonlight",values:{uColor:[.75,.8,1],uAccent:[.85,.9,1],uSparkle:1,uTrail:.6}},{name:"Heart",values:{uMask:g.heart,uSize:.4}}]},v7={kind:"shader",id:"ripple-dot",name:"Ripple dot",description:"Just a dot and its waves: a single dot swelling with the bass, thin rings rippling out from it whose brightness at each distance is the spectrum (bass close, treble far), and one brighter ring on each beat.",category:"audio",tags:["audio","music","minimal","dots","ripple","wave","ring","overlay","visualizer","beat"],transparent:!0,source:f(`// Ripple dot: rings travelling out from a dot; their brightness at radius r is the spectrum at r / reach.
+}`),presets:[{name:"Gold leaf",values:{uColor:[1,.85,.55],uAccent:[1,1,.9]}},{name:"Moonlight",values:{uColor:[.75,.8,1],uAccent:[.85,.9,1],uSparkle:1,uTrail:.6}},{name:"Heart",values:{uMask:g.heart,uSize:.4}}]},vB={kind:"shader",id:"ripple-dot",name:"Ripple dot",description:"Just a dot and its waves: a single dot swelling with the bass, thin rings rippling out from it whose brightness at each distance is the spectrum (bass close, treble far), and one brighter ring on each beat.",category:"audio",tags:["audio","music","minimal","dots","ripple","wave","ring","overlay","visualizer","beat"],transparent:!0,source:f(`// Ripple dot: rings travelling out from a dot; their brightness at radius r is the spectrum at r / reach.
 uniform float uDot;          // @control min=0.002 max=0.05 default=0.012 label="Dot size"
 uniform float uSpacing;      // @control min=0.01 max=0.1 default=0.035 label="Wave spacing"
 uniform float uSpeed;        // @control min=0 max=2 default=0.5 label="Wave speed"
@@ -24367,7 +24357,7 @@ ${_e}`,Ve,Pc,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float br = max(b, 0.0) * uReach * 1.2;
   light += uFlash * hit * exp(-pow((r - br) / (uLine * px * 1.5), 2.0)) * 1.2;
   fragColor = glow(uColor * light);
-}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},rx=[YB,ZB,KB,QB,JB,e7,t7,o7,a7,r7,l7,i7,n7,s7,c7,u7,d7,f7,m7,h7,p7,g7,v7];var ws=`
+}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},rx=[Y7,Z7,K7,Q7,J7,eB,tB,oB,aB,rB,lB,iB,nB,sB,cB,uB,dB,fB,mB,hB,pB,gB,vB];var ws=`
 bool scrollDemo() { return uDemo && dot(iScroll, iScroll) == 0.0; }
 vec4 scroll() {
   if (!scrollDemo()) return iScroll;
@@ -24379,7 +24369,7 @@ vec4 scroll() {
   // dx/dt in viewport heights a second (progress 0 to 1 being about two viewport heights): u moves 2.4 per 6 s.
   float v = moving * 6.0 * u * (1.0 - u) * (2.4 / 6.0) * 2.0 * (ph < 0.5 ? 1.0 : -1.0);
   return vec4(x, x, v, moving);
-}`.trim(),ks='uniform bool uDemo;         // @control default=true label="Demo when not scrolled"',b7={kind:"shader",id:"scroll-reveal",name:"Scroll reveal",description:"A picture revealed by a soft wipe, dissolve, iris or blinds as it scrolls into view, settling from a slight zoom.",category:"scroll",video:"filter",transparent:!0,tags:["interactive","scroll","reveal","wipe","dissolve","image","landing-page"],source:f(`// Scroll reveal: the picture's coverage follows how far the canvas has come into view.
+}`.trim(),ks='uniform bool uDemo;         // @control default=true label="Demo when not scrolled"',bB={kind:"shader",id:"scroll-reveal",name:"Scroll reveal",description:"A picture revealed by a soft wipe, dissolve, iris or blinds as it scrolls into view, settling from a slight zoom.",category:"scroll",video:"filter",transparent:!0,tags:["interactive","scroll","reveal","wipe","dissolve","image","landing-page"],source:f(`// Scroll reveal: the picture's coverage follows how far the canvas has come into view.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.landscape} label="Image"
 uniform int uStyle;          // @control min=0 max=3 default=0 label="Style (wipe, dissolve, iris, blinds)"
 uniform float uStart;        // @control min=0 max=1 default=0.1 label="Starts at"
@@ -24409,7 +24399,7 @@ ${ks}`,k,h,S,ws,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = pic.rgb + uEdge * rim * uEdgeGlow;
   float alpha = pic.a * shown;
   fragColor = vec4(col, clamp(max(alpha, rim * uEdgeGlow * pic.a), 0.0, 1.0));
-}`),presets:[{name:"Dissolve",values:{uStyle:1,uSoftness:.2}},{name:"Iris",values:{uStyle:2,uSoftness:.05,uImage:g.portrait}},{name:"Blinds",values:{uStyle:3,uSoftness:.05,uEdgeGlow:0,uImage:g.city}}]},x7={kind:"shader",id:"parallax-layers",name:"Parallax layers",description:"Layered hills under a sky, the near ones sliding further than the far ones as the page scrolls, for depth.",category:"scroll",tags:["interactive","scroll","parallax","landscape","hills","depth","hero","background"],source:f(`// Parallax layers: five ridgelines, each shifted by the scroll in proportion to how near it is.
+}`),presets:[{name:"Dissolve",values:{uStyle:1,uSoftness:.2}},{name:"Iris",values:{uStyle:2,uSoftness:.05,uImage:g.portrait}},{name:"Blinds",values:{uStyle:3,uSoftness:.05,uEdgeGlow:0,uImage:g.city}}]},xB={kind:"shader",id:"parallax-layers",name:"Parallax layers",description:"Layered hills under a sky, the near ones sliding further than the far ones as the page scrolls, for depth.",category:"scroll",tags:["interactive","scroll","parallax","landscape","hills","depth","hero","background"],source:f(`// Parallax layers: five ridgelines, each shifted by the scroll in proportion to how near it is.
 uniform vec3 uSkyTop;        // @control color default=#1E3A8A label="Sky top"
 uniform vec3 uSkyBottom;     // @control color default=#FDBA74 label="Sky horizon"
 uniform vec3 uFar;           // @control color default=#A78BFA label="Far hills"
@@ -24448,7 +24438,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col = mix(col, tint, layer);
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Night",values:{uSkyTop:[.02,.03,.1],uSkyBottom:[.15,.2,.4],uFar:[.2,.25,.45],uNear:[.02,.02,.06],uSun:[.9,.92,1]}},{name:"Forest",values:{uSkyTop:[.55,.78,.95],uSkyBottom:[.9,.95,.9],uFar:[.45,.65,.55],uNear:[.05,.2,.12],uRough:.9}},{name:"Desert",values:{uSkyTop:[.95,.55,.3],uSkyBottom:[1,.85,.6],uFar:[.85,.55,.4],uNear:[.45,.2,.12],uRough:.2}}]},y7={kind:"shader",id:"scroll-progress-glow",name:"Scroll progress glow",description:"A reading-progress bar along the top of the page, filling as you scroll, its glowing head flaring while you move.",category:"scroll",transparent:!0,tags:["interactive","scroll","progress","reading","bar","overlay","ui"],source:f(`// Scroll progress glow: a bar as long as the page's scroll, with a glow under it and a bright head.
+}`),presets:[{name:"Night",values:{uSkyTop:[.02,.03,.1],uSkyBottom:[.15,.2,.4],uFar:[.2,.25,.45],uNear:[.02,.02,.06],uSun:[.9,.92,1]}},{name:"Forest",values:{uSkyTop:[.55,.78,.95],uSkyBottom:[.9,.95,.9],uFar:[.45,.65,.55],uNear:[.05,.2,.12],uRough:.9}},{name:"Desert",values:{uSkyTop:[.95,.55,.3],uSkyBottom:[1,.85,.6],uFar:[.85,.55,.4],uNear:[.45,.2,.12],uRough:.2}}]},yB={kind:"shader",id:"scroll-progress-glow",name:"Scroll progress glow",description:"A reading-progress bar along the top of the page, filling as you scroll, its glowing head flaring while you move.",category:"scroll",transparent:!0,tags:["interactive","scroll","progress","reading","bar","overlay","ui"],source:f(`// Scroll progress glow: a bar as long as the page's scroll, with a glow under it and a bright head.
 uniform vec3 uColorA;        // @control color default=#22D3EE label="Start colour"
 uniform vec3 uColorB;        // @control color default=#A855F7 label="End colour"
 uniform float uHeight;       // @control min=1 max=16 default=4 label="Thickness (px)"
@@ -24478,7 +24468,7 @@ ${ks}`,ws,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float alpha = bar.a + ga * (1.0 - bar.a);
   vec3 col = (bar.rgb * bar.a + g * (1.0 - bar.a)) / max(alpha, 1e-4);
   fragColor = vec4(col, alpha);
-}`),presets:[{name:"Fire",values:{uColorA:[1,.8,.2],uColorB:[1,.2,.1],uHeight:3}},{name:"Thick, bottom",values:{uBottom:!0,uHeight:10,uGlow:.5,uTrackAlpha:.15}}]},w7={kind:"shader",id:"scroll-velocity-blur",name:"Scroll velocity blur",description:"A picture smeared with motion blur and a colour split as fast as the page scrolls, sharp again when it stops.",category:"scroll",video:"filter",tags:["interactive","scroll","motion-blur","speed","image","chromatic"],source:f(`// Scroll velocity blur: samples along the scroll direction, as many viewport heights as it is moving per second.
+}`),presets:[{name:"Fire",values:{uColorA:[1,.8,.2],uColorB:[1,.2,.1],uHeight:3}},{name:"Thick, bottom",values:{uBottom:!0,uHeight:10,uGlow:.5,uTrackAlpha:.15}}]},wB={kind:"shader",id:"scroll-velocity-blur",name:"Scroll velocity blur",description:"A picture smeared with motion blur and a colour split as fast as the page scrolls, sharp again when it stops.",category:"scroll",video:"filter",tags:["interactive","scroll","motion-blur","speed","image","chromatic"],source:f(`// Scroll velocity blur: samples along the scroll direction, as many viewport heights as it is moving per second.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.city} label="Image"
 uniform float uAmount;       // @control min=0 max=0.3 default=0.08 label="Blur per speed"
 uniform float uMax;          // @control min=0.01 max=0.4 default=0.15 label="Most blur"
@@ -24506,7 +24496,7 @@ ${ks}`,k,ws,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   split /= 6.4;
   vec3 col = acc.rgb + (split * 2.0 - vec3(acc.r, 0.0, acc.b) * 0.5) * uSplit * clamp(abs(len) * 10.0, 0.0, 1.0);
   fragColor = vec4(clamp(col, 0.0, 1.0), clamp(acc.a, 0.0, 1.0));
-}`),presets:[{name:"Subtle",values:{uAmount:.03,uSplit:.1,uStretch:0}},{name:"Warp speed",values:{uAmount:.2,uMax:.35,uSplit:1,uStretch:.15}}]},k7={kind:"shader",id:"scroll-zoom",name:"Scroll zoom",description:"A picture zooming in (or out) and drifting as it passes through the viewport, with an optional turn and vignette.",category:"scroll",video:"filter",tags:["interactive","scroll","zoom","ken-burns","image","hero"],source:f(`// Scroll zoom: the picture's scale, pan and turn follow its progress through the viewport.
+}`),presets:[{name:"Subtle",values:{uAmount:.03,uSplit:.1,uStretch:0}},{name:"Warp speed",values:{uAmount:.2,uMax:.35,uSplit:1,uStretch:.15}}]},kB={kind:"shader",id:"scroll-zoom",name:"Scroll zoom",description:"A picture zooming in (or out) and drifting as it passes through the viewport, with an optional turn and vignette.",category:"scroll",video:"filter",tags:["interactive","scroll","zoom","ken-burns","image","hero"],source:f(`// Scroll zoom: the picture's scale, pan and turn follow its progress through the viewport.
 uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${g.landscape} label="Image"
 uniform float uFrom;         // @control min=0.5 max=3 default=1 label="Zoom entering"
 uniform float uTo;           // @control min=0.5 max=3 default=1.6 label="Zoom leaving"
@@ -24528,7 +24518,7 @@ ${ks}`,k,ws,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec4 pic = pictureRGBA(uImage, at);
   float vig = 1.0 - uVignette * smoothstep(0.35, 0.95, length((uv - 0.5) * aspect) / length(aspect * 0.5));
   fragColor = vec4(pic.rgb * vig, pic.a);
-}`),presets:[{name:"Zoom out",values:{uFrom:1.8,uTo:1}},{name:"Dramatic turn",values:{uTo:2.2,uTurn:18,uVignette:.6,uImage:g.city}}]},lx=[b7,x7,y7,w7,k7];var ix=e=>`{{${e}}}`,sx="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",S7={kind:"vector",id:"scroll-draw",name:"Scroll draw",description:"A line drawing itself along its path as the page scrolls, a dot riding its tip, and undrawing as you scroll back.",category:"scroll",trigger:"scroll",tags:["interactive","scroll","line","path","draw","route","storytelling"],motion:{svg:`<svg viewBox="0 0 400 200" fill="none"><!-- {{accent: color default=#6366F1 label='Line'}} {{track: color default=#CBD5E1 label='Track'}} {{width: float min=1 max=16 default=6 step=1 label='Width'}} --><path d="{{path: text default='M24 160 C84 20 150 24 196 100 S318 186 376 44' label='Path'}}" stroke="{{track}}" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/><path id="scrollDrawLine" d="{{path}}" stroke="{{accent}}" stroke-width="{{width}}" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><circle id="scrollDrawDot" cx="0" cy="0" r="{{dot}}" fill="{{accent}}" stroke="#FFFFFF" stroke-width="3"/></svg>`,animate:[{id:"scrollDrawLine",draw:!0,ms:1e3,ease:"linear"},{id:"scrollDrawDot",along:"scrollDrawLine",ms:1e3,ease:"linear"}]},derived:e=>({dot:Math.round((Number(e.width)*.9+4)*10)/10}),presets:[{name:"Signature",values:{path:"M30 140 C60 60 90 60 100 120 C110 170 140 70 170 90 C200 110 190 150 220 130 C250 110 270 80 300 110 C320 130 350 120 370 90",width:4,accent:[.07,.09,.15]}},{name:"Bold",values:{width:12,accent:[.93,.27,.27]}}]},C7={kind:"vector",id:"scroll-counter",name:"Scroll counter",description:"A big number counting up as it scrolls into view, with its label and a line growing under it.",category:"scroll",trigger:"scroll",tags:["interactive","scroll","counter","number","stat","kpi","landing-page"],motion:{svg:`<svg viewBox="0 0 400 200" font-family="${sx}"><!-- {{accent: color default=#0EA5E9 label='Accent'}} {{ink: color default=#0F172A label='Number'}} {{muted: color default=#64748B label='Label colour'}} {{value: float min=0 max=1000000 default=2400 step=1 label='Number'}} {{decimals: int min=0 max=3 default=0 label='Decimals'}} --><text id="scrollCounterValue" x="200" y="112" text-anchor="middle" font-size="76" font-weight="800" fill="{{ink}}" style="font-variant-numeric: tabular-nums">0</text><rect id="scrollCounterLine" x="140" y="132" width="0" height="6" rx="3" fill="{{accent}}"/><text x="200" y="170" text-anchor="middle" font-size="20" font-weight="500" fill="{{muted}}">{{label: text default='happy customers' label='Label'}}</text></svg>`,animate:[{id:"scrollCounterValue",count:[0,ix("value")],format:"{{prefix: text default='' label='Before the number'}}{n}{{suffix: text default='+' label='After the number'}}",decimals:ix("decimals"),ms:1e3,ease:"out"},{id:"scrollCounterLine",attrs:{width:[0,120]},ms:1e3,ease:"out"}]},presets:[{name:"Revenue",values:{value:12.5,decimals:1,prefix:"$",suffix:"M",label:"raised so far"}},{name:"Percent",values:{value:98,suffix:"%",label:"uptime",accent:[.13,.77,.37]}}]},nx=[60,160,260,360],A7={kind:"vector",id:"scroll-steps",name:"Scroll steps",description:"Four step markers joined by a line that fills as you scroll, each marker lighting up as the line reaches it.",category:"scroll",trigger:"scroll",tags:["interactive","scroll","steps","progress","timeline","onboarding","ui"],motion:{svg:`<svg viewBox="0 0 420 160" font-family="${sx}"><!-- {{accent: color default=#8B5CF6 label='Accent'}} {{track: color default=#E2E8F0 label='Track'}} {{text: color default=#334155 label='Text'}} --><line x1="60" y1="64" x2="360" y2="64" stroke="{{track}}" stroke-width="6" stroke-linecap="round"/><line id="scrollStepsLine" x1="60" y1="64" x2="360" y2="64" stroke="{{accent}}" stroke-width="6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>${nx.map((e,t)=>`<circle cx="${e}" cy="64" r="20" fill="#FFFFFF" stroke="{{track}}" stroke-width="4"/><circle id="scrollStepsDot${t}" cx="${e}" cy="64" r="0" fill="{{accent}}"/><text id="scrollStepsNum${t}" x="${e}" y="71" text-anchor="middle" font-size="19" font-weight="700" fill="#94A3B8">${t+1}</text><text x="${e}" y="118" text-anchor="middle" font-size="15" font-weight="600" fill="{{text}}">{{step${t+1}: text default='${["Sign up","Connect","Customise","Launch"][t]}' label='Step ${t+1}'}}</text>`).join("")}</svg>`,animate:[{id:"scrollStepsLine",draw:!0,ms:1e3,ease:"linear"},...nx.flatMap((e,t)=>[{id:`scrollStepsDot${t}`,attrs:{r:[0,22]},delay:Math.round(t*1e3/3)-(t?60:0),ms:160,ease:"out"},{id:`scrollStepsNum${t}`,attrs:{fill:["#94A3B8","#FFFFFF"]},delay:Math.round(t*1e3/3)-(t?60:0),ms:160,ease:"out"}])]},presets:[{name:"Checkout",values:{step1:"Cart",step2:"Details",step3:"Payment",step4:"Done",accent:[.06,.73,.51]}}]},cx=[S7,C7,A7];var Ic=`
+}`),presets:[{name:"Zoom out",values:{uFrom:1.8,uTo:1}},{name:"Dramatic turn",values:{uTo:2.2,uTurn:18,uVignette:.6,uImage:g.city}}]},lx=[bB,xB,yB,wB,kB];var ix=e=>`{{${e}}}`,sx="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",SB={kind:"vector",id:"scroll-draw",name:"Scroll draw",description:"A line drawing itself along its path as the page scrolls, a dot riding its tip, and undrawing as you scroll back.",category:"scroll",trigger:"scroll",tags:["interactive","scroll","line","path","draw","route","storytelling"],motion:{svg:`<svg viewBox="0 0 400 200" fill="none"><!-- {{accent: color default=#6366F1 label='Line'}} {{track: color default=#CBD5E1 label='Track'}} {{width: float min=1 max=16 default=6 step=1 label='Width'}} --><path d="{{path: text default='M24 160 C84 20 150 24 196 100 S318 186 376 44' label='Path'}}" stroke="{{track}}" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/><path id="scrollDrawLine" d="{{path}}" stroke="{{accent}}" stroke-width="{{width}}" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><circle id="scrollDrawDot" cx="0" cy="0" r="{{dot}}" fill="{{accent}}" stroke="#FFFFFF" stroke-width="3"/></svg>`,animate:[{id:"scrollDrawLine",draw:!0,ms:1e3,ease:"linear"},{id:"scrollDrawDot",along:"scrollDrawLine",ms:1e3,ease:"linear"}]},derived:e=>({dot:Math.round((Number(e.width)*.9+4)*10)/10}),presets:[{name:"Signature",values:{path:"M30 140 C60 60 90 60 100 120 C110 170 140 70 170 90 C200 110 190 150 220 130 C250 110 270 80 300 110 C320 130 350 120 370 90",width:4,accent:[.07,.09,.15]}},{name:"Bold",values:{width:12,accent:[.93,.27,.27]}}]},CB={kind:"vector",id:"scroll-counter",name:"Scroll counter",description:"A big number counting up as it scrolls into view, with its label and a line growing under it.",category:"scroll",trigger:"scroll",tags:["interactive","scroll","counter","number","stat","kpi","landing-page"],motion:{svg:`<svg viewBox="0 0 400 200" font-family="${sx}"><!-- {{accent: color default=#0EA5E9 label='Accent'}} {{ink: color default=#0F172A label='Number'}} {{muted: color default=#64748B label='Label colour'}} {{value: float min=0 max=1000000 default=2400 step=1 label='Number'}} {{decimals: int min=0 max=3 default=0 label='Decimals'}} --><text id="scrollCounterValue" x="200" y="112" text-anchor="middle" font-size="76" font-weight="800" fill="{{ink}}" style="font-variant-numeric: tabular-nums">0</text><rect id="scrollCounterLine" x="140" y="132" width="0" height="6" rx="3" fill="{{accent}}"/><text x="200" y="170" text-anchor="middle" font-size="20" font-weight="500" fill="{{muted}}">{{label: text default='happy customers' label='Label'}}</text></svg>`,animate:[{id:"scrollCounterValue",count:[0,ix("value")],format:"{{prefix: text default='' label='Before the number'}}{n}{{suffix: text default='+' label='After the number'}}",decimals:ix("decimals"),ms:1e3,ease:"out"},{id:"scrollCounterLine",attrs:{width:[0,120]},ms:1e3,ease:"out"}]},presets:[{name:"Revenue",values:{value:12.5,decimals:1,prefix:"$",suffix:"M",label:"raised so far"}},{name:"Percent",values:{value:98,suffix:"%",label:"uptime",accent:[.13,.77,.37]}}]},nx=[60,160,260,360],AB={kind:"vector",id:"scroll-steps",name:"Scroll steps",description:"Four step markers joined by a line that fills as you scroll, each marker lighting up as the line reaches it.",category:"scroll",trigger:"scroll",tags:["interactive","scroll","steps","progress","timeline","onboarding","ui"],motion:{svg:`<svg viewBox="0 0 420 160" font-family="${sx}"><!-- {{accent: color default=#8B5CF6 label='Accent'}} {{track: color default=#E2E8F0 label='Track'}} {{text: color default=#334155 label='Text'}} --><line x1="60" y1="64" x2="360" y2="64" stroke="{{track}}" stroke-width="6" stroke-linecap="round"/><line id="scrollStepsLine" x1="60" y1="64" x2="360" y2="64" stroke="{{accent}}" stroke-width="6" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/>${nx.map((e,t)=>`<circle cx="${e}" cy="64" r="20" fill="#FFFFFF" stroke="{{track}}" stroke-width="4"/><circle id="scrollStepsDot${t}" cx="${e}" cy="64" r="0" fill="{{accent}}"/><text id="scrollStepsNum${t}" x="${e}" y="71" text-anchor="middle" font-size="19" font-weight="700" fill="#94A3B8">${t+1}</text><text x="${e}" y="118" text-anchor="middle" font-size="15" font-weight="600" fill="{{text}}">{{step${t+1}: text default='${["Sign up","Connect","Customise","Launch"][t]}' label='Step ${t+1}'}}</text>`).join("")}</svg>`,animate:[{id:"scrollStepsLine",draw:!0,ms:1e3,ease:"linear"},...nx.flatMap((e,t)=>[{id:`scrollStepsDot${t}`,attrs:{r:[0,22]},delay:Math.round(t*1e3/3)-(t?60:0),ms:160,ease:"out"},{id:`scrollStepsNum${t}`,attrs:{fill:["#94A3B8","#FFFFFF"]},delay:Math.round(t*1e3/3)-(t?60:0),ms:160,ease:"out"}])]},presets:[{name:"Checkout",values:{step1:"Cart",step2:"Details",step3:"Payment",step4:"Done",accent:[.06,.73,.51]}}]},cx=[SB,CB,AB];var Ic=`
 vec2 sphereHit(vec3 ro, vec3 rd, float r) {
   float b = dot(ro, rd);
   float c = dot(ro, ro) - r * r;
@@ -24536,7 +24526,7 @@ vec2 sphereHit(vec3 ro, vec3 rd, float r) {
   if (h < 0.0) return vec2(1e9, -1e9);
   h = sqrt(h);
   return vec2(-b - h, -b + h);
-}`.trim(),F7={kind:"shader",id:"globe",name:"Globe",description:"A spinning Earth-like globe, dotted or realistic, with glowing arcs travelling between cities and an atmosphere rim; drag it to turn it.",category:"3d",tags:["3d","globe","earth","world","map","network","data","interactive","press","background"],source:f(`// Globe: an analytic sphere with noise continents (as dots on a lat/long grid, or shaded), great-circle
+}`.trim(),FB={kind:"shader",id:"globe",name:"Globe",description:"A spinning Earth-like globe, dotted or realistic, with glowing arcs travelling between cities and an atmosphere rim; drag it to turn it.",category:"3d",tags:["3d","globe","earth","world","map","network","data","interactive","press","background"],source:f(`// Globe: an analytic sphere with noise continents (as dots on a lat/long grid, or shaded), great-circle
 // arcs between cities lifted off the surface, and a rim of atmosphere. Dragging turns it (iPointer, iClicks).
 uniform int uStyle;          // @control min=0 max=1 default=0 label="Style (0 dots, 1 realistic)"
 uniform vec3 uBackground;    // @control color default=#050816 label="Background"
@@ -24749,7 +24739,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
   col += uArcColor * (arcs + cities);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Dotted dark",values:{uStyle:0}},{name:"Realistic",values:{uStyle:1,uBackground:[0,0,.02],uOcean:[.02,.1,.3],uLand:[.22,.42,.18],uArcColor:[1,.85,.45],uAtmosphere:[.35,.6,1]}},{name:"Light",values:{uStyle:0,uBackground:[.96,.97,1],uOcean:[.86,.89,.96],uLand:[.15,.25,.6],uArcColor:[1,.3,.45],uAtmosphere:[.55,.65,1],uGlow:.5}}]},$7={kind:"shader",id:"rotating-shapes",name:"Rotating shapes",description:"A torus, a rounded cube and an icosahedron floating and turning in a soft-lit studio, casting soft shadows on the backdrop.",category:"3d",tags:["3d","shape","studio","geometry","product","background","minimal"],source:f(`// Rotating shapes: three signed-distance primitives ray-marched inside their bounding spheres (64 steps at
+}`),presets:[{name:"Dotted dark",values:{uStyle:0}},{name:"Realistic",values:{uStyle:1,uBackground:[0,0,.02],uOcean:[.02,.1,.3],uLand:[.22,.42,.18],uArcColor:[1,.85,.45],uAtmosphere:[.35,.6,1]}},{name:"Light",values:{uStyle:0,uBackground:[.96,.97,1],uOcean:[.86,.89,.96],uLand:[.15,.25,.6],uArcColor:[1,.3,.45],uAtmosphere:[.55,.65,1],uGlow:.5}}]},$B={kind:"shader",id:"rotating-shapes",name:"Rotating shapes",description:"A torus, a rounded cube and an icosahedron floating and turning in a soft-lit studio, casting soft shadows on the backdrop.",category:"3d",tags:["3d","shape","studio","geometry","product","background","minimal"],source:f(`// Rotating shapes: three signed-distance primitives ray-marched inside their bounding spheres (64 steps at
 // most), a studio floor met analytically, soft shadows toward a key light and a little ambient occlusion.
 uniform vec3 uBackdrop;   // @control color default=#ECE7E1 label="Backdrop"
 uniform vec3 uColorA;     // @control color default=#FF6A4D label="Torus"
@@ -24895,7 +24885,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // A soft vignette and gamma.
   col *= 1.0 - 0.25 * dot(p, p);
   fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(0.9)), 1.0);
-}`),presets:[{name:"Pastel",values:{uBackdrop:[.96,.92,.95],uColorA:[1,.62,.7],uColorB:[.55,.75,1],uColorC:[.62,.9,.75],uGloss:.4}},{name:"Midnight",values:{uBackdrop:[.12,.13,.18],uColorA:[1,.35,.55],uColorB:[.3,.85,1],uColorC:[.9,.95,1],uGloss:.9}}]},T7={kind:"shader",id:"isometric-city",name:"Isometric city",description:"An isometric block city whose buildings rise out of the ground, drifting through day and night as windows, street lights and traffic come on.",category:"3d",tags:["3d","city","isometric","buildings","day","night","urban","background"],build:3,source:f(`// Isometric city: an orthographic camera walks the city's grid cell by cell (48 cells at most), meeting each
+}`),presets:[{name:"Pastel",values:{uBackdrop:[.96,.92,.95],uColorA:[1,.62,.7],uColorB:[.55,.75,1],uColorC:[.62,.9,.75],uGloss:.4}},{name:"Midnight",values:{uBackdrop:[.12,.13,.18],uColorA:[1,.35,.55],uColorB:[.3,.85,1],uColorC:[.9,.95,1],uGloss:.9}}]},TB={kind:"shader",id:"isometric-city",name:"Isometric city",description:"An isometric block city whose buildings rise out of the ground, drifting through day and night as windows, street lights and traffic come on.",category:"3d",tags:["3d","city","isometric","buildings","day","night","urban","background"],build:3,source:f(`// Isometric city: an orthographic camera walks the city's grid cell by cell (48 cells at most), meeting each
 // cell's building box or the street analytically. A sun circles for the day, windows light up at dusk.
 uniform vec3 uBuilding;    // @control color default=#E8DCCB label="Buildings"
 uniform vec3 uAccent;      // @control color default=#7FA7D9 label="Accent buildings"
@@ -25042,7 +25032,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // Warm light at dawn and dusk.
   col *= mix(vec3(1.0), vec3(1.15, 0.85, 0.7), smoothstep(0.35, 0.0, abs(sun.y)) * 0.6);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Night",values:{uTimeOfDay:.72,uDayLength:120}},{name:"Toy town",values:{uBuilding:[1,.86,.75],uAccent:[1,.55,.5],uGround:[.66,.85,.55],uRoad:[.55,.58,.66],uHeight:.6,uZoom:1.4}}]},R7={kind:"shader",id:"wireframe-terrain",name:"Wireframe terrain",description:"A fly-over of a glowing wireframe mesh of hills and valleys, the lines coloured by height and fading into fog on the horizon.",category:"3d",tags:["3d","terrain","wireframe","mesh","landscape","sci-fi","retro","background"],source:f(`// Wireframe terrain: a noise heightfield ray-marched with steps that grow with distance (80 at most), a
+}`),presets:[{name:"Night",values:{uTimeOfDay:.72,uDayLength:120}},{name:"Toy town",values:{uBuilding:[1,.86,.75],uAccent:[1,.55,.5],uGround:[.66,.85,.55],uRoad:[.55,.58,.66],uHeight:.6,uZoom:1.4}}]},RB={kind:"shader",id:"wireframe-terrain",name:"Wireframe terrain",description:"A fly-over of a glowing wireframe mesh of hills and valleys, the lines coloured by height and fading into fog on the horizon.",category:"3d",tags:["3d","terrain","wireframe","mesh","landscape","sci-fi","retro","background"],source:f(`// Wireframe terrain: a noise heightfield ray-marched with steps that grow with distance (80 at most), a
 // triangle mesh's lines drawn on it from the hit point (anti-aliased with fwidth), fog toward the horizon.
 uniform vec3 uSky;          // @control color default=#03040C label="Sky"
 uniform vec3 uHorizon;      // @control color default=#3A1E5C label="Horizon glow"
@@ -25133,7 +25123,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col = mix(surf, sky, clamp(fog * fog + smoothstep(far * 0.7, far, t), 0.0, 1.0));
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Matrix",values:{uSky:[0,.02,0],uHorizon:[0,.25,.08],uFill:[0,.02,0],uLineLow:[0,.6,.2],uLineHigh:[.6,1,.6]}},{name:"Blueprint",values:{uSky:[.05,.15,.35],uHorizon:[.2,.4,.7],uFill:[.06,.18,.4],uLineLow:[.75,.88,1],uLineHigh:[1,1,1],uGlow:.3}}]},B7={kind:"shader",id:"metaballs-3d",name:"3D metaballs",description:"Glossy 3D metaballs drifting, merging and pulling apart like liquid, reflecting a soft studio around them.",category:"3d",tags:["3d","metaball","liquid","blob","glossy","chrome","background"],source:f(`// 3D metaballs: spheres joined with a smooth minimum, ray-marched inside their bounding sphere (56 steps
+}`),presets:[{name:"Matrix",values:{uSky:[0,.02,0],uHorizon:[0,.25,.08],uFill:[0,.02,0],uLineLow:[0,.6,.2],uLineHigh:[.6,1,.6]}},{name:"Blueprint",values:{uSky:[.05,.15,.35],uHorizon:[.2,.4,.7],uFill:[.06,.18,.4],uLineLow:[.75,.88,1],uLineHigh:[1,1,1],uGlow:.3}}]},BB={kind:"shader",id:"metaballs-3d",name:"3D metaballs",description:"Glossy 3D metaballs drifting, merging and pulling apart like liquid, reflecting a soft studio around them.",category:"3d",tags:["3d","metaball","liquid","blob","glossy","chrome","background"],source:f(`// 3D metaballs: spheres joined with a smooth minimum, ray-marched inside their bounding sphere (56 steps
 // at most), shaded with a procedural studio environment for reflections and a fresnel rim.
 uniform vec3 uBackground;  // @control color default=#0E0B1A label="Background"
 uniform vec3 uColorA;      // @control color default=#FF4FA3 label="Colour A"
@@ -25209,7 +25199,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(col / (1.0 + col * 0.15), 1.0);
-}`),presets:[{name:"Chrome",values:{uBackground:[.06,.06,.08],uColorA:[.35,.36,.4],uColorB:[.55,.56,.6],uReflection:1}},{name:"Candy",values:{uBackground:[1,.9,.93],uColorA:[1,.45,.6],uColorB:[1,.75,.3],uReflection:.45}}]},E7={kind:"shader",id:"torus-knot",name:"Torus knot",description:"A glowing torus knot tube turning slowly, its surface shimmering with iridescent thin-film colour.",category:"3d",tags:["3d","knot","torus","iridescent","glow","abstract","background"],source:f(`// Torus knot: a (p, q) knot's tube as a distance from each of its p strands around the torus, ray-marched
+}`),presets:[{name:"Chrome",values:{uBackground:[.06,.06,.08],uColorA:[.35,.36,.4],uColorB:[.55,.56,.6],uReflection:1}},{name:"Candy",values:{uBackground:[1,.9,.93],uColorA:[1,.45,.6],uColorB:[1,.75,.3],uReflection:.45}}]},EB={kind:"shader",id:"torus-knot",name:"Torus knot",description:"A glowing torus knot tube turning slowly, its surface shimmering with iridescent thin-film colour.",category:"3d",tags:["3d","knot","torus","iridescent","glow","abstract","background"],source:f(`// Torus knot: a (p, q) knot's tube as a distance from each of its p strands around the torus, ray-marched
 // inside a bounding sphere (80 steps at most); the march's near misses add up to a glow around it.
 uniform vec3 uBackground;  // @control color default=#05040B label="Background"
 uniform vec3 uGlowColor;   // @control color default=#7A5CFF label="Glow"
@@ -25294,7 +25284,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
   col += uGlowColor * glow * uGlow;
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Trefoil",values:{uP:2,uQ:3}},{name:"Cinquefoil",values:{uP:2,uQ:5,uThickness:.12}},{name:"Gold",values:{uP:3,uQ:4,uThickness:.11,uGlowColor:[1,.7,.25],uIridescence:.3}}]},M7={kind:"shader",id:"cover-flow",name:"Cover flow",description:"A ring of picture cards turning in perspective, stepping round so each comes to the front in turn, mirrored on a glossy floor.",category:"3d",video:"filter",tags:["3d","card","carousel","cover-flow","gallery","reflection","showcase"],source:f(`// Cover flow: cards round a ring, ray-traced as flat rounded cards, turning a card at a time,
+}`),presets:[{name:"Trefoil",values:{uP:2,uQ:3}},{name:"Cinquefoil",values:{uP:2,uQ:5,uThickness:.12}},{name:"Gold",values:{uP:3,uQ:4,uThickness:.11,uGlowColor:[1,.7,.25],uIridescence:.3}}]},MB={kind:"shader",id:"cover-flow",name:"Cover flow",description:"A ring of picture cards turning in perspective, stepping round so each comes to the front in turn, mirrored on a glossy floor.",category:"3d",video:"filter",tags:["3d","card","carousel","cover-flow","gallery","reflection","showcase"],source:f(`// Cover flow: cards round a ring, ray-traced as flat rounded cards, turning a card at a time,
 // each showing the picture panned and tinted its own way, reflected in the floor.
 uniform sampler2D uImage;  // @control filter=linear wrap=clamp default=${g.landscape} label="Image"
 uniform int uCards;        // @control min=3 max=12 default=7 label="Cards"
@@ -25390,7 +25380,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
   col = mix(col, card.rgb, card.a);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Wide ring",values:{uCards:12,uRadius:3.4,uStep:1.2}},{name:"Studio light",values:{uBackground:[.92,.93,.95],uCardBack:[.8,.82,.86],uReflection:.2}}]},ux=[F7,$7,T7,R7,B7,E7,M7];var _r=`
+}`),presets:[{name:"Wide ring",values:{uCards:12,uRadius:3.4,uStep:1.2}},{name:"Studio light",values:{uBackground:[.92,.93,.95],uCardBack:[.8,.82,.86],uReflection:.2}}]},ux=[FB,$B,TB,RB,BB,EB,MB];var _r=`
 float stars(vec2 fragCoord, float density) {
   vec2 cell = floor(fragCoord / 3.0);
   float h = hash12(cell);
@@ -25406,7 +25396,7 @@ vec2 sphereHit(vec3 ro, vec3 rd, float r) {
   if (h < 0.0) return vec2(1e9, -1e9);
   h = sqrt(h);
   return vec2(-b - h, -b + h);
-}`.trim(),z7={kind:"shader",id:"planet",name:"Planet",description:"A turning planet, banded gas giant or rocky world, lit from one side with a soft terminator, a scattering atmosphere and optional rings.",category:"space",tags:["space","planet","saturn","ring","astronomy","sci-fi","background"],source:f(`// Planet: an analytic sphere on a tilted axis, banded (fbm-warped latitude) or rocky (3D noise), with a
+}`.trim(),zB={kind:"shader",id:"planet",name:"Planet",description:"A turning planet, banded gas giant or rocky world, lit from one side with a soft terminator, a scattering atmosphere and optional rings.",category:"space",tags:["space","planet","saturn","ring","astronomy","sci-fi","background"],source:f(`// Planet: an analytic sphere on a tilted axis, banded (fbm-warped latitude) or rocky (3D noise), with a
 // rim of scattered light brighter on the day side, and a ring plane that shadows the planet and is shadowed by it.
 uniform int uStyle;          // @control min=0 max=1 default=0 label="Style (0 gas giant, 1 rocky)"
 uniform vec3 uBackground;    // @control color default=#02030A label="Background"
@@ -25526,7 +25516,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Gas giant",values:{uStyle:0,uRings:!0}},{name:"Ice giant",values:{uStyle:0,uRings:!1,uColorA:[.72,.9,.95],uColorB:[.32,.62,.82],uAtmosphere:[.6,.85,1],uTilt:.9}},{name:"Red planet",values:{uStyle:1,uRings:!1,uColorA:[.86,.5,.3],uColorB:[.45,.2,.12],uAtmosphere:[1,.6,.45],uAtmosphereAmount:.5}}]},L7={kind:"shader",id:"spiral-galaxy",name:"Spiral galaxy",description:"A spiral galaxy seen at a tilt, its arms of blue stars and pink nebulae wound around a warm core and laced with dark dust lanes, turning slowly.",category:"space",tags:["space","galaxy","stars","astronomy","cosmic","background"],source:f(`// Spiral galaxy: log-spiral arms (cos of arms \xD7 (angle \u2212 winding \xD7 ln r)) on a tilted disc, stars
+}`),presets:[{name:"Gas giant",values:{uStyle:0,uRings:!0}},{name:"Ice giant",values:{uStyle:0,uRings:!1,uColorA:[.72,.9,.95],uColorB:[.32,.62,.82],uAtmosphere:[.6,.85,1],uTilt:.9}},{name:"Red planet",values:{uStyle:1,uRings:!1,uColorA:[.86,.5,.3],uColorB:[.45,.2,.12],uAtmosphere:[1,.6,.45],uAtmosphereAmount:.5}}]},LB={kind:"shader",id:"spiral-galaxy",name:"Spiral galaxy",description:"A spiral galaxy seen at a tilt, its arms of blue stars and pink nebulae wound around a warm core and laced with dark dust lanes, turning slowly.",category:"space",tags:["space","galaxy","stars","astronomy","cosmic","background"],source:f(`// Spiral galaxy: log-spiral arms (cos of arms \xD7 (angle \u2212 winding \xD7 ln r)) on a tilted disc, stars
 // scattered more thickly along the arms, fbm dust lanes on their inner edges and a bulge at the core.
 uniform vec3 uBackground;  // @control color default=#020208 label="Background"
 uniform vec3 uCore;        // @control color default=#FFE0B0 label="Core"
@@ -25584,7 +25574,7 @@ uniform float uDust;       // @control min=0 max=1 default=0.7 label="Dust"`,h,S
   float bulge = exp(-r * r * 30.0) * 1.6 + exp(-r * 6.0) * 0.35;
   col += uCore * bulge;
   fragColor = vec4(col / (1.0 + 0.25 * col), 1.0);
-}`),presets:[{name:"Face on",values:{uTilt:.15,uWinding:2.6}},{name:"Edge on",values:{uTilt:1.3,uAngle:.15}},{name:"Four arms",values:{uArms:4,uWinding:1.6,uArmColor:[.75,.6,1],uNebula:[1,.45,.6]}}]},P7={kind:"shader",id:"solar-system",name:"Solar system",description:"A stylised solar system seen at a tilt: planets circling a glowing sun on their orbit lines, the outer ones slower, one with rings.",category:"space",tags:["space","solar-system","planet","orbit","astronomy","sun","background"],source:f(`// Solar system: planets as analytic spheres on circular orbits in a plane seen at a tilt, orbit lines where
+}`),presets:[{name:"Face on",values:{uTilt:.15,uWinding:2.6}},{name:"Edge on",values:{uTilt:1.3,uAngle:.15}},{name:"Four arms",values:{uArms:4,uWinding:1.6,uArmColor:[.75,.6,1],uNebula:[1,.45,.6]}}]},PB={kind:"shader",id:"solar-system",name:"Solar system",description:"A stylised solar system seen at a tilt: planets circling a glowing sun on their orbit lines, the outer ones slower, one with rings.",category:"space",tags:["space","solar-system","planet","orbit","astronomy","sun","background"],source:f(`// Solar system: planets as analytic spheres on circular orbits in a plane seen at a tilt, orbit lines where
 // each pixel's ray meets that plane (anti-aliased with fwidth), lit from the sun at the centre.
 uniform vec3 uBackground;  // @control color default=#03040B label="Background"
 uniform vec3 uSun;         // @control color default=#FFB443 label="Sun"
@@ -25754,7 +25744,7 @@ float skyline(float x, float horizon, float trees) {
     y = max(y, hill + height - abs(x - cx) / 0.24);
   }
   return y;
-}`.trim(),I7={kind:"shader",id:"shooting-star",name:"Shooting star",description:"A shooting star streaks across every few seconds, its tail cooling from white to blue, flaring as it burns out and shedding sparks; clicking launches one from the pointer.",category:"space",tags:["space","night","stars","meteor","wish","magic","overlay","interactive","click"],transparent:!0,source:f(`// Shooting star: launches at even beats with seeded jitter, each from a random spot on a seeded heading;
+}`.trim(),IB={kind:"shader",id:"shooting-star",name:"Shooting star",description:"A shooting star streaks across every few seconds, its tail cooling from white to blue, flaring as it burns out and shedding sparks; clicking launches one from the pointer.",category:"space",tags:["space","night","stars","meteor","wish","magic","overlay","interactive","click"],transparent:!0,source:f(`// Shooting star: launches at even beats with seeded jitter, each from a random spot on a seeded heading;
 // every point of the path glows as the head passes and fades behind it, so the tail is the path's afterglow.
 uniform vec3 uBackground;       // @control color default=#060A1C label="Background"
 uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"
@@ -25816,7 +25806,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 col = uBackground * uBackgroundAlpha * (1.0 - a) + light;
   float alpha = uBackgroundAlpha + a * (1.0 - uBackgroundAlpha);
   fragColor = vec4(min(col / max(alpha, 1e-4), 1.0), alpha);
-}`),presets:[{name:"Night sky",values:{uBackgroundAlpha:1}},{name:"Wish",values:{uHead:[1,.95,.75],uTail:[1,.62,.86],uSparks:1,uTrain:.6,uWidth:2.6,uBackgroundAlpha:1,uBackground:[.09,.05,.2]}},{name:"Fireball",values:{uHead:[1,.9,.6],uTail:[1,.45,.15],uWidth:4.5,uFlare:2.2,uSpeed:.8,uLength:.55,uSparks:1,uInterval:4}},{name:"Green bolide",values:{uHead:[.85,1,.9],uTail:[.35,1,.55],uWidth:3.2,uFlare:1.6,uTrain:.8}}]},D7={kind:"shader",id:"meteor-shower",name:"Meteor shower",description:"A night sky over a hilly, wooded horizon with the Milky Way, as meteors streak outward from one radiant point, the far ones short, the odd one a bright fireball.",category:"space",tags:["space","night","stars","meteor","perseids","landscape","background","hero"],source:f(`// Meteor shower: meteors at a steady rate, each on a ray out of the radiant, starting further out the longer it
+}`),presets:[{name:"Night sky",values:{uBackgroundAlpha:1}},{name:"Wish",values:{uHead:[1,.95,.75],uTail:[1,.62,.86],uSparks:1,uTrain:.6,uWidth:2.6,uBackgroundAlpha:1,uBackground:[.09,.05,.2]}},{name:"Fireball",values:{uHead:[1,.9,.6],uTail:[1,.45,.15],uWidth:4.5,uFlare:2.2,uSpeed:.8,uLength:.55,uSparks:1,uInterval:4}},{name:"Green bolide",values:{uHead:[.85,1,.9],uTail:[.35,1,.55],uWidth:3.2,uFlare:1.6,uTrain:.8}}]},DB={kind:"shader",id:"meteor-shower",name:"Meteor shower",description:"A night sky over a hilly, wooded horizon with the Milky Way, as meteors streak outward from one radiant point, the far ones short, the odd one a bright fireball.",category:"space",tags:["space","night","stars","meteor","perseids","landscape","background","hero"],source:f(`// Meteor shower: meteors at a steady rate, each on a ray out of the radiant, starting further out the longer it
 // runs (as perspective foreshortens the ones heading toward us); brightness is seeded with a long tail of fireballs.
 uniform vec3 uSkyTop;      // @control color default=#03061A label="Sky top"
 uniform vec3 uSkyHorizon;  // @control color default=#1C2A5C label="Sky at the horizon"
@@ -25873,7 +25863,7 @@ uniform float uStars;      // @control min=0 max=1 default=1 label="Stars"`,h,S,
     col = mix(col, uGround + uSkyHorizon * 0.06 * exp(-(ground - p.y) / 0.01), edge);
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Storm",values:{uRate:10,uLength:.12,uSpeed:1.6}},{name:"Open sky",values:{uHorizon:0,uRadiantX:.5,uRadiantY:.55}},{name:"Dusk",values:{uSkyTop:[.07,.07,.24],uSkyHorizon:[.62,.33,.42],uGround:[.04,.02,.06],uTint:[1,.75,.45],uMilkyWay:.2,uStars:.6}}]},G7={kind:"shader",id:"comet",name:"Comet",description:"A comet hanging in the night sky: a bright head in a glowing coma, a broad curving dust tail and a straight blue ion tail whose streamers stream away from the sun.",category:"space",tags:["space","comet","night","astronomy","sky","background","hero"],source:f(`// Comet: in the head's frame (x along the tail, away from the sun), a coma of nested glows, an ion tail
+}`),presets:[{name:"Storm",values:{uRate:10,uLength:.12,uSpeed:1.6}},{name:"Open sky",values:{uHorizon:0,uRadiantX:.5,uRadiantY:.55}},{name:"Dusk",values:{uSkyTop:[.07,.07,.24],uSkyHorizon:[.62,.33,.42],uGround:[.04,.02,.06],uTint:[1,.75,.45],uMilkyWay:.2,uStars:.6}}]},GB={kind:"shader",id:"comet",name:"Comet",description:"A comet hanging in the night sky: a bright head in a glowing coma, a broad curving dust tail and a straight blue ion tail whose streamers stream away from the sun.",category:"space",tags:["space","comet","night","astronomy","sky","background","hero"],source:f(`// Comet: in the head's frame (x along the tail, away from the sun), a coma of nested glows, an ion tail
 // that widens slowly with noise streamers flowing outward, and a dust tail that bends back along a parabola.
 uniform vec3 uBackground;  // @control color default=#02040C label="Background"
 uniform vec3 uComa;        // @control color default=#D4FBFF label="Coma"
@@ -25925,7 +25915,7 @@ uniform float uStars;      // @control min=0 max=1 default=1 label="Stars"`,h,S,
   col += vec3(1.0) * exp(-(r * r) / (0.006 * 0.006)) * 1.5;
   col = 1.0 - exp(-col * 1.2);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Great comet",values:{uSize:1.4,uX:.2,uY:.22,uAngle:40,uDustLength:1.3,uIonLength:1.8}},{name:"Green coma",values:{uComa:[.6,1,.65],uIon:[.4,.75,1],uDustLength:.35,uCurve:.3}},{name:"Dusty",values:{uIonLength:.3,uDustLength:1.2,uCurve:1.6,uDust:[1,.85,.65]}}]},O7={kind:"shader",id:"northern-lights",name:"Northern lights",description:"Aurora curtains rippling over a pine-covered skyline, green at their foot and red at their crown, with fine rays drifting along them and the whole sky mirrored in a still lake.",category:"space",tags:["space","aurora","borealis","night","sky","landscape","lake","background","hero"],source:f(`// Northern lights: a few curtains, each a wavy foot line that light rises from and fades above, broken into
+}`),presets:[{name:"Great comet",values:{uSize:1.4,uX:.2,uY:.22,uAngle:40,uDustLength:1.3,uIonLength:1.8}},{name:"Green coma",values:{uComa:[.6,1,.65],uIon:[.4,.75,1],uDustLength:.35,uCurve:.3}},{name:"Dusty",values:{uIonLength:.3,uDustLength:1.2,uCurve:1.6,uDust:[1,.85,.65]}}]},OB={kind:"shader",id:"northern-lights",name:"Northern lights",description:"Aurora curtains rippling over a pine-covered skyline, green at their foot and red at their crown, with fine rays drifting along them and the whole sky mirrored in a still lake.",category:"space",tags:["space","aurora","borealis","night","sky","landscape","lake","background","hero"],source:f(`// Northern lights: a few curtains, each a wavy foot line that light rises from and fades above, broken into
 // vertical rays by noise stretched up the sky; farther curtains sit higher and dimmer. Below the water line the
 // pixel looks at the scene mirrored, through a gentle ripple.
 uniform vec3 uSkyTop;      // @control color default=#020512 label="Sky top"
@@ -25988,7 +25978,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col += uSkyHorizon * 0.08;
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Corona",values:{uCurtains:4,uHeight:.5,uIntensity:1.4,uHigh:[1,.3,.45]}},{name:"Faint",values:{uIntensity:.45,uCurtains:2,uSpeed:.25}},{name:"Open sky",values:{uWater:0,uHorizon:0,uCurtains:4}},{name:"Purple",values:{uLow:[.55,.45,1],uHigh:[1,.35,.7]}}]},q7={kind:"shader",id:"satellite-pass",name:"Satellite pass",description:"A satellite gliding steadily across a starry sky over a dark skyline, brightening overhead and fading into Earth's shadow; a train of them, a sudden flare or a long-exposure streak.",category:"space",tags:["space","satellite","iss","starlink","night","sky","astronomy","background"],source:f(`// Satellite pass: one pass per period on a seeded path from edge to edge (passes slightly bowed, like the arc of
+}`),presets:[{name:"Corona",values:{uCurtains:4,uHeight:.5,uIntensity:1.4,uHigh:[1,.3,.45]}},{name:"Faint",values:{uIntensity:.45,uCurtains:2,uSpeed:.25}},{name:"Open sky",values:{uWater:0,uHorizon:0,uCurtains:4}},{name:"Purple",values:{uLow:[.55,.45,1],uHigh:[1,.35,.7]}}]},qB={kind:"shader",id:"satellite-pass",name:"Satellite pass",description:"A satellite gliding steadily across a starry sky over a dark skyline, brightening overhead and fading into Earth's shadow; a train of them, a sudden flare or a long-exposure streak.",category:"space",tags:["space","satellite","iss","starlink","night","sky","astronomy","background"],source:f(`// Satellite pass: one pass per period on a seeded path from edge to edge (passes slightly bowed, like the arc of
 // an orbit seen from below), the satellites in a row along it, dimmest at the edges and gone past the shadow line.
 uniform vec3 uSkyTop;      // @control color default=#020514 label="Sky top"
 uniform vec3 uSkyHorizon;  // @control color default=#122041 label="Sky at the horizon"
@@ -26047,7 +26037,7 @@ uniform float uStars;      // @control min=0 max=1 default=1 label="Stars"`,h,S,
   col += light;
   if (uHorizon > 0.0) col = mix(col, uGround, smoothstep(-px, px, skyline(p.x, uHorizon, 0.6) - p.y));
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Starlink train",values:{uCount:20,uSpacing:.035,uSpeed:.16,uSize:1.2,uShadow:.95}},{name:"Iridium flare",values:{uFlare:1,uSpeed:.09}},{name:"Long exposure",values:{uStreak:!0,uSpeed:.18,uSize:1.3}}]},H7={kind:"shader",id:"star-trails",name:"Star trails",description:"A long-exposure night sky: every star draws an arc round the celestial pole as the sky turns, coloured by its temperature, over a dark treeline.",category:"space",tags:["space","stars","long-exposure","night","photography","astronomy","background","hero"],source:f(`// Star trails: in polar coordinates round the pole, thin rings each hold up to two stars at seeded angles; a
+}`),presets:[{name:"Starlink train",values:{uCount:20,uSpacing:.035,uSpeed:.16,uSize:1.2,uShadow:.95}},{name:"Iridium flare",values:{uFlare:1,uSpeed:.09}},{name:"Long exposure",values:{uStreak:!0,uSpeed:.18,uSize:1.3}}]},HB={kind:"shader",id:"star-trails",name:"Star trails",description:"A long-exposure night sky: every star draws an arc round the celestial pole as the sky turns, coloured by its temperature, over a dark treeline.",category:"space",tags:["space","stars","long-exposure","night","photography","astronomy","background","hero"],source:f(`// Star trails: in polar coordinates round the pole, thin rings each hold up to two stars at seeded angles; a
 // pixel looks at its ring and the ones either side, and lies on a trail when it is within the arc each star has
 // swept, which follows its star round as the sky turns.
 uniform vec3 uSkyTop;      // @control color default=#030617 label="Sky top"
@@ -26101,7 +26091,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
   if (uHorizon > 0.0) col = mix(col, uGround, smoothstep(-px, px, skyline(p.x, uHorizon, 1.0) - p.y));
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Full circles",values:{uArc:360,uSpeed:0,uPoleX:.5,uPoleY:.62,uFade:0}},{name:"Short exposure",values:{uArc:18,uSpeed:6,uFade:0}},{name:"Polaris",values:{uPoleX:.5,uPoleY:.7,uArc:160,uSpeed:2,uColour:1}}]},mx=[z7,L7,P7,I7,D7,G7,O7,q7,H7];var W7={kind:"shader",id:"rain-streaks",name:"Rain streaks",description:"Rain falling in slanted streaks at several depths, splashing where it meets a ground line, to lay over any scene.",category:"weather",tags:["weather","rain","storm","overlay","particles","moody"],transparent:!0,source:f(`// Rain streaks: layers of streaks in sheared grid cells (far layers finer, slower and fainter), and splashes
+}`),presets:[{name:"Full circles",values:{uArc:360,uSpeed:0,uPoleX:.5,uPoleY:.62,uFade:0}},{name:"Short exposure",values:{uArc:18,uSpeed:6,uFade:0}},{name:"Polaris",values:{uPoleX:.5,uPoleY:.7,uArc:160,uSpeed:2,uColour:1}}]},mx=[zB,LB,PB,IB,DB,GB,OB,qB,HB];var WB={kind:"shader",id:"rain-streaks",name:"Rain streaks",description:"Rain falling in slanted streaks at several depths, splashing where it meets a ground line, to lay over any scene.",category:"weather",tags:["weather","rain","storm","overlay","particles","moody"],transparent:!0,source:f(`// Rain streaks: layers of streaks in sheared grid cells (far layers finer, slower and fainter), and splashes
 // (a ring and a few flying droplets) in cells along the ground line.
 uniform vec3 uColor;      // @control color default=#D4E4FF label="Colour"
 uniform float uDensity;   // @control min=0 max=1 default=0.55 label="Density"
@@ -26174,7 +26164,7 @@ uniform float uOpacity;   // @control min=0 max=1 default=0.75 label="Opacity"`,
     }
   }
   fragColor = vec4(uColor, a * uOpacity);
-}`),presets:[{name:"Drizzle",values:{uDensity:.25,uSpeed:.7,uLength:.6,uWind:.05,uOpacity:.55}},{name:"Downpour",values:{uDensity:.9,uSpeed:1.6,uLength:1.6,uWind:.35,uLayers:5}},{name:"No splashes",values:{uSplashes:0,uGround:0}}]},N7={kind:"shader",id:"thunderstorm",name:"Thunderstorm",description:"Dark, roiling storm clouds lit from inside by flickering lightning, with bolts to the ground and driving rain.",category:"weather",tags:["weather","storm","lightning","clouds","rain","dramatic","background"],source:f(`// Thunderstorm: domain-warped fbm clouds, flashes in random slots that light the clouds around a point
+}`),presets:[{name:"Drizzle",values:{uDensity:.25,uSpeed:.7,uLength:.6,uWind:.05,uOpacity:.55}},{name:"Downpour",values:{uDensity:.9,uSpeed:1.6,uLength:1.6,uWind:.35,uLayers:5}},{name:"No splashes",values:{uSplashes:0,uGround:0}}]},NB={kind:"shader",id:"thunderstorm",name:"Thunderstorm",description:"Dark, roiling storm clouds lit from inside by flickering lightning, with bolts to the ground and driving rain.",category:"weather",tags:["weather","storm","lightning","clouds","rain","dramatic","background"],source:f(`// Thunderstorm: domain-warped fbm clouds, flashes in random slots that light the clouds around a point
 // (more where they are thin), a jagged bolt to the ground for some, and two layers of rain.
 uniform vec3 uSky;         // @control color default=#10131C label="Sky"
 uniform vec3 uCloud;       // @control color default=#454C5E label="Cloud"
@@ -26259,7 +26249,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float r = max(rain(p, 60.0, 2.6, 0.12, 0.0) * 0.5, rain(p, 24.0, 3.6, 0.15, 17.0));
   col = mix(col, uRainColor * (1.0 + fl.x), r * 0.3);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Distant storm",values:{uFrequency:.25,uRain:.2,uBolts:!1}},{name:"Supercell",values:{uSky:[.08,.1,.1],uCloud:[.3,.38,.36],uFlash:[.85,.8,1],uFrequency:1.2,uRain:.9,uSpeed:2}}]},j7={kind:"shader",id:"rainbow",name:"Rainbow",description:"A soft rainbow arc fading in over a picture as if after rain, with a faint second bow and optional sun rays.",category:"weather",video:"filter",tags:["weather","rainbow","image","light","hopeful","spring"],source:f(`// Rainbow: a primary bow (red outside, violet inside) and a fainter reversed secondary over the picture,
+}`),presets:[{name:"Distant storm",values:{uFrequency:.25,uRain:.2,uBolts:!1}},{name:"Supercell",values:{uSky:[.08,.1,.1],uCloud:[.3,.38,.36],uFlash:[.85,.8,1],uFrequency:1.2,uRain:.9,uSpeed:2}}]},jB={kind:"shader",id:"rainbow",name:"Rainbow",description:"A soft rainbow arc fading in over a picture as if after rain, with a faint second bow and optional sun rays.",category:"weather",video:"filter",tags:["weather","rainbow","image","light","hopeful","spring"],source:f(`// Rainbow: a primary bow (red outside, violet inside) and a fainter reversed secondary over the picture,
 // brighter inside the primary and darker between them, fading in over time, with optional sun rays.
 uniform sampler2D uImage;   // @control filter=linear wrap=mirror default=${g.landscape} label="Image"
 uniform vec2 uCentre;       // @control min=-1 max=2 default=0.5,-0.35 label="Bow centre"
@@ -26312,7 +26302,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col += vec3(1.0, 0.93, 0.75) * (smoothstep(0.15, 0.6, rays) * 0.7 + 0.3) * fall * uRays * appear * 0.7;
   }
   fragColor = vec4(min(col, 1.0), pic.a);
-}`),presets:[{name:"Double rainbow",values:{uSecondary:1,uStrength:.9,uWidth:.08}},{name:"Low and wide",values:{uCentre:[.5,-.8],uRadius:1.35,uWidth:.09,uRays:0}}]},V7={kind:"shader",id:"wind-gust",name:"Wind gust",description:"Gusts of wind sweeping across: curling wind lines with leaves and dust tumbling along, to lay over any scene.",category:"weather",tags:["weather","wind","leaves","autumn","overlay","particles"],transparent:!0,build:3.5,source:f(`// Wind gust: wind lines (curving segments sliding along rows), leaves (tumbling ellipses with a vein) and
+}`),presets:[{name:"Double rainbow",values:{uSecondary:1,uStrength:.9,uWidth:.08}},{name:"Low and wide",values:{uCentre:[.5,-.8],uRadius:1.35,uWidth:.09,uRays:0}}]},VB={kind:"shader",id:"wind-gust",name:"Wind gust",description:"Gusts of wind sweeping across: curling wind lines with leaves and dust tumbling along, to lay over any scene.",category:"weather",tags:["weather","wind","leaves","autumn","overlay","particles"],transparent:!0,build:3.5,source:f(`// Wind gust: wind lines (curving segments sliding along rows), leaves (tumbling ellipses with a vein) and
 // dust carried in cells by the wind's integrated push, all swelling with each gust.
 uniform vec3 uLineColor;   // @control color default=#FFFFFF label="Wind lines"
 uniform vec3 uLeafA;       // @control color default=#E0892E label="Leaf colour A"
@@ -26417,7 +26407,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(acc.rgb, acc.a);
-}`),presets:[{name:"Autumn",values:{uLeaves:.85,uLines:.4,uDust:.2}},{name:"Dust storm",values:{uLeaves:0,uDust:1,uLines:.9,uStrength:1.8,uLineColor:[.9,.82,.68],uDustColor:[.8,.66,.45]}},{name:"Breeze",values:{uLeaves:.2,uDust:0,uLines:.5,uStrength:.6,uGustRate:.12}}]},_7={kind:"shader",id:"hail",name:"Hail",description:"Hailstones pelting down and bouncing on a ground line, each bounce lower than the last, to lay over any scene.",category:"weather",tags:["weather","hail","ice","storm","overlay","particles","physics"],transparent:!0,source:f(`// Hail: stones on cycles in columns, each falling under gravity, bouncing three times on the ground line
+}`),presets:[{name:"Autumn",values:{uLeaves:.85,uLines:.4,uDust:.2}},{name:"Dust storm",values:{uLeaves:0,uDust:1,uLines:.9,uStrength:1.8,uLineColor:[.9,.82,.68],uDustColor:[.8,.66,.45]}},{name:"Breeze",values:{uLeaves:.2,uDust:0,uLines:.5,uStrength:.6,uGustRate:.12}}]},_B={kind:"shader",id:"hail",name:"Hail",description:"Hailstones pelting down and bouncing on a ground line, each bounce lower than the last, to lay over any scene.",category:"weather",tags:["weather","hail","ice","storm","overlay","particles","physics"],transparent:!0,source:f(`// Hail: stones on cycles in columns, each falling under gravity, bouncing three times on the ground line
 // with a loss of speed each time and scattering sideways, then melting away. A pixel checks its column and
 // its neighbours (stones scatter into them), two stones each.
 uniform vec3 uColor;      // @control color default=#EEF4FA label="Colour"
@@ -26487,7 +26477,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
   }
   fragColor = vec4(min(acc.rgb, 1.0), acc.a);
-}`),presets:[{name:"Light hail",values:{uDensity:.3,uSize:.7,uBounce:.3}},{name:"Golf balls",values:{uDensity:.45,uSize:2.2,uBounce:.5,uSpeed:.8}}]},hx=[W7,N7,j7,V7,_7];var U7={kind:"shader",id:"ocean-waves",name:"Ocean waves",description:"An open ocean at sunset or by day: layered, sharp-crested waves rolling in, foam on the crests, the sky in the water and a glint of sun.",category:"water",tags:["water","ocean","sea","wave","sunset","nature","3d","background"],source:f(`// Ocean waves: a sum of sharp-crested waves (e^(sin x \u2212 1), each layer's position dragged by the last),
+}`),presets:[{name:"Light hail",values:{uDensity:.3,uSize:.7,uBounce:.3}},{name:"Golf balls",values:{uDensity:.45,uSize:2.2,uBounce:.5,uSpeed:.8}}]},hx=[WB,NB,jB,VB,_B];var UB={kind:"shader",id:"ocean-waves",name:"Ocean waves",description:"An open ocean at sunset or by day: layered, sharp-crested waves rolling in, foam on the crests, the sky in the water and a glint of sun.",category:"water",tags:["water","ocean","sea","wave","sunset","nature","3d","background"],source:f(`// Ocean waves: a sum of sharp-crested waves (e^(sin x \u2212 1), each layer's position dragged by the last),
 // met by marching only between the planes of its highest and lowest points (16 steps and 4 secant steps),
 // with more layers for the normal. Fresnel mixes the reflected sky with light scattered through the crests.
 uniform vec3 uSkyTop;      // @control color default=#27325E label="Sky (top)"
@@ -26609,7 +26599,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col = mix(col, sky(vec3(rd.x, 0.0, rd.z), sun), smoothstep(0.0, 1.0, 1.0 - exp(-tHit * 0.006)));
   }
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Sunset",values:{uSunHeight:.06}},{name:"Day",values:{uSkyTop:[.22,.48,.85],uSkyHorizon:[.8,.9,.97],uSun:[1,.97,.9],uWater:[.03,.22,.32],uSunHeight:.55,uSunAzimuth:.4}},{name:"Stormy sea",values:{uSkyTop:[.2,.23,.27],uSkyHorizon:[.5,.53,.55],uSun:[.6,.62,.65],uWater:[.05,.1,.12],uSunHeight:.3,uWaveHeight:2.2,uChoppiness:1.6,uFoamAmount:.9,uSpeed:1.4}}]},X7={kind:"shader",id:"underwater-scene",name:"Underwater scene",description:"Looking out under water: shafts of light from the rippling surface, caustics dancing on a sandy floor, drifting particles and deep blue fog.",category:"water",tags:["water","underwater","ocean","sea","caustics","light","background"],source:f(`// Underwater scene: a sandy floor met analytically with caustic lines (ridges of warped noise), the surface
+}`),presets:[{name:"Sunset",values:{uSunHeight:.06}},{name:"Day",values:{uSkyTop:[.22,.48,.85],uSkyHorizon:[.8,.9,.97],uSun:[1,.97,.9],uWater:[.03,.22,.32],uSunHeight:.55,uSunAzimuth:.4}},{name:"Stormy sea",values:{uSkyTop:[.2,.23,.27],uSkyHorizon:[.5,.53,.55],uSun:[.6,.62,.65],uWater:[.05,.1,.12],uSunHeight:.3,uWaveHeight:2.2,uChoppiness:1.6,uFoamAmount:.9,uSpeed:1.4}}]},XB={kind:"shader",id:"underwater-scene",name:"Underwater scene",description:"Looking out under water: shafts of light from the rippling surface, caustics dancing on a sandy floor, drifting particles and deep blue fog.",category:"water",tags:["water","underwater","ocean","sea","caustics","light","background"],source:f(`// Underwater scene: a sandy floor met analytically with caustic lines (ridges of warped noise), the surface
 // above shimmering inside its bright window, light shafts as streaks of noise fanning down, particles in layers.
 uniform vec3 uDeep;        // @control color default=#021E33 label="Deep water"
 uniform vec3 uShallow;     // @control color default=#13708A label="Shallow water"
@@ -26682,7 +26672,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // Darker at the edges and bottom, like a lens in water.
   col *= 1.0 - 0.35 * dot(p, p);
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Tropical",values:{uDeep:[0,.25,.35],uShallow:[.1,.65,.7],uSand:[.95,.88,.7],uFog:.6,uCaustics:1.1}},{name:"Murky",values:{uDeep:[.02,.07,.05],uShallow:[.12,.25,.18],uLight:[.75,.9,.7],uSand:[.4,.38,.3],uFog:1.8,uShafts:1.1,uParticles:1}}]},Y7={kind:"shader",id:"pond-ripples",name:"Pond ripples",description:"Raindrops landing on a picture as if it lay under a pond, each spreading rings that bend the picture beneath; clicks drop stones that ripple wider.",category:"water",video:"filter",tags:["water","ripple","rain","pond","image","distortion","interactive","click"],source:f(`// Pond ripples: drops on cycles in grid cells (a pixel sums its own and the eight around it), clicks as larger
+}`),presets:[{name:"Tropical",values:{uDeep:[0,.25,.35],uShallow:[.1,.65,.7],uSand:[.95,.88,.7],uFog:.6,uCaustics:1.1}},{name:"Murky",values:{uDeep:[.02,.07,.05],uShallow:[.12,.25,.18],uLight:[.75,.9,.7],uSand:[.4,.38,.3],uFog:1.8,uShafts:1.1,uParticles:1}}]},YB={kind:"shader",id:"pond-ripples",name:"Pond ripples",description:"Raindrops landing on a picture as if it lay under a pond, each spreading rings that bend the picture beneath; clicks drop stones that ripple wider.",category:"water",video:"filter",tags:["water","ripple","rain","pond","image","distortion","interactive","click"],source:f(`// Pond ripples: drops on cycles in grid cells (a pixel sums its own and the eight around it), clicks as larger
 // drops (iClicks), each a damped ring whose slope bends the picture and catches a highlight.
 uniform sampler2D uImage;   // @control filter=linear wrap=mirror default=${g.landscape} label="Image"
 uniform float uRain;        // @control min=0 max=1 default=0.55 label="Rain"
@@ -26756,7 +26746,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   col += vec3(1.0) * pow(max(lit, 0.0), 1.5) * 0.9;
   col *= 1.0 + min(lit, 0.0) * 0.6;
   fragColor = vec4(clamp(col, 0.0, 1.0), pic.a);
-}`),presets:[{name:"Drizzle",values:{uRain:.25,uSize:.7}},{name:"Downpour",values:{uRain:1,uSize:.8,uStrength:1.3,uTintAmount:.2}},{name:"Stones only",values:{uRain:0}}]},Z7={kind:"shader",id:"waterfall",name:"Waterfall",description:"A stylised waterfall pouring over a cliff between mossy rocks into a churning plunge pool, wrapped in rising mist.",category:"water",tags:["water","waterfall","nature","mist","landscape","background"],source:f(`// Waterfall: a curtain of streaks (noise stretched down, scrolling faster as it falls) between noise-edged
+}`),presets:[{name:"Drizzle",values:{uRain:.25,uSize:.7}},{name:"Downpour",values:{uRain:1,uSize:.8,uStrength:1.3,uTintAmount:.2}},{name:"Stones only",values:{uRain:0}}]},ZB={kind:"shader",id:"waterfall",name:"Waterfall",description:"A stylised waterfall pouring over a cliff between mossy rocks into a churning plunge pool, wrapped in rising mist.",category:"water",tags:["water","waterfall","nature","mist","landscape","background"],source:f(`// Waterfall: a curtain of streaks (noise stretched down, scrolling faster as it falls) between noise-edged
 // cliffs, foam where it lands in the pool, rings spreading across the pool and fbm mist rising around the foot.
 uniform vec3 uSky;        // @control color default=#A9D3EE label="Sky"
 uniform vec3 uRock;       // @control color default=#4A443E label="Rock"
@@ -26840,7 +26830,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float spray = step(0.93, hash12(cell)) * (1.0 - smoothstep(0.1, 0.35, length(fract(g) - 0.5)));
   col += spray * around * 0.5 * uMist;
   fragColor = vec4(col, 1.0);
-}`),presets:[{name:"Jungle",values:{uSky:[.75,.9,.85],uRock:[.25,.27,.22],uFoliage:[.18,.45,.2],uPool:[.12,.45,.4],uMist:1.2}},{name:"Dusk",values:{uSky:[.95,.6,.5],uRock:[.22,.18,.2],uFoliage:[.2,.22,.25],uWater:[.95,.85,.85],uPool:[.3,.25,.4]}}]},px=[U7,X7,Y7,Z7];var K7={kind:"shader",id:"chrome-text",name:"Chrome text",description:"A title in polished or brushed metal: its bevels reflect a studio sky and dark ground split by a bright horizon, and a glint sweeps across the letters.",category:"text",video:"none",tags:["text","title","chrome","metal","mirror","reflection","gold","80s","overlay"],transparent:!0,loop:4,source:f(`// Chrome text: bevelled letters reflecting a sky-and-ground studio; a softbox glint sweeps through.
+}`),presets:[{name:"Jungle",values:{uSky:[.75,.9,.85],uRock:[.25,.27,.22],uFoliage:[.18,.45,.2],uPool:[.12,.45,.4],uMist:1.2}},{name:"Dusk",values:{uSky:[.95,.6,.5],uRock:[.22,.18,.2],uFoliage:[.2,.22,.25],uWater:[.95,.85,.85],uPool:[.3,.25,.4]}}]},px=[UB,XB,YB,ZB];var KB={kind:"shader",id:"chrome-text",name:"Chrome text",description:"A title in polished or brushed metal: its bevels reflect a studio sky and dark ground split by a bright horizon, and a glint sweeps across the letters.",category:"text",video:"none",tags:["text","title","chrome","metal","mirror","reflection","gold","80s","overlay"],transparent:!0,loop:4,source:f(`// Chrome text: bevelled letters reflecting a sky-and-ground studio; a softbox glint sweeps through.
 uniform sampler2D uText;        // @control wrap=clamp default=${U("CHROME")} label="Text"
 uniform vec3 uBackground;       // @control color default=#0B0C10 label="Background"
 uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"
@@ -26882,7 +26872,7 @@ uniform float uShadow;          // @control min=0 max=1 default=0.5 label="Shado
   vec3 col = uBackground * (1.0 - uShadow * 0.7 * textAt(p - vec2(0.01, -0.016), uBevel * 2.5));
   col = mix(col, metal, mask);
   fragColor = vec4(col, max(uBackgroundAlpha, mask));
-}`),presets:[{name:"Gold",values:{uTint:[1,.78,.38],uSky:[1,.95,.85],uGround:[.35,.22,.1]}},{name:"Brushed steel",values:{uBrushed:1,uSweep:.5}},{name:"Synthwave",values:{uSky:[.6,.85,1],uGround:[.55,.1,.5],uBackground:[.06,.02,.1],uBackgroundAlpha:1,uHorizon:-.1}},{name:"Rose gold",values:{uTint:[1,.72,.65],uSky:[1,.93,.9]}},{name:"With background",values:{uBackgroundAlpha:1}}]},Q7={kind:"shader",id:"floor-reflection",name:"Floor reflection",description:"A picture or logo standing on a glossy floor, its mirror image beneath fading and softening with distance, under a soft spotlight; wet floors ripple it.",category:"shadow",video:"filter",tags:["shadow","mirror","reflection","floor","product","logo","showcase","image","overlay"],transparent:!0,source:f(`// Floor reflection: the picture placed upright on a floor line, mirrored below it, blurring and fading with distance.
+}`),presets:[{name:"Gold",values:{uTint:[1,.78,.38],uSky:[1,.95,.85],uGround:[.35,.22,.1]}},{name:"Brushed steel",values:{uBrushed:1,uSweep:.5}},{name:"Synthwave",values:{uSky:[.6,.85,1],uGround:[.55,.1,.5],uBackground:[.06,.02,.1],uBackgroundAlpha:1,uHorizon:-.1}},{name:"Rose gold",values:{uTint:[1,.72,.65],uSky:[1,.93,.9]}},{name:"With background",values:{uBackgroundAlpha:1}}]},QB={kind:"shader",id:"floor-reflection",name:"Floor reflection",description:"A picture or logo standing on a glossy floor, its mirror image beneath fading and softening with distance, under a soft spotlight; wet floors ripple it.",category:"shadow",video:"filter",tags:["shadow","mirror","reflection","floor","product","logo","showcase","image","overlay"],transparent:!0,source:f(`// Floor reflection: the picture placed upright on a floor line, mirrored below it, blurring and fading with distance.
 uniform sampler2D uImage;       // @control wrap=clamp default=${g.landscape} label="Image"
 uniform float uSize;            // @control min=0.15 max=0.9 default=0.48 label="Size"
 uniform float uFloor;           // @control min=0.05 max=0.6 default=0.3 label="Floor height"
@@ -26941,7 +26931,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float on = onImage(s, pxInS) * subject.a;
   col = mix(col, subject.rgb, on);
   fragColor = vec4(col, max(uBackgroundAlpha, max(on, refl.a * reach * uStrength * onFloor)));
-}`),presets:[{name:"Logo",values:{uImage:g.logo,uBackdropAlpha:0,uSize:.42,uStrength:.5}},{name:"Wet street",values:{uRipple:.8,uStrength:.6,uBlur:.15,uFloorColor:[.04,.05,.07],uBackgroundAlpha:1}},{name:"Studio white",values:{uBackgroundColor:[.95,.95,.96],uFloorColor:[.9,.9,.92],uStrength:.25,uSpot:.2,uBackgroundAlpha:1}},{name:"Floating",values:{uFloat:.04,uBob:1,uStrength:.35}},{name:"With background",values:{uBackgroundAlpha:1}}]},J7={kind:"shader",id:"water-reflection",name:"Water reflection",description:"A picture above a stretch of water that mirrors it, the reflection broken by ripples that shrink towards the horizon, tinted by the water and glinting.",category:"water",video:"filter",tags:["water","mirror","reflection","lake","ripple","image"],source:f(`// Water reflection: the picture above a water line, mirrored below it through perspective ripples.
+}`),presets:[{name:"Logo",values:{uImage:g.logo,uBackdropAlpha:0,uSize:.42,uStrength:.5}},{name:"Wet street",values:{uRipple:.8,uStrength:.6,uBlur:.15,uFloorColor:[.04,.05,.07],uBackgroundAlpha:1}},{name:"Studio white",values:{uBackgroundColor:[.95,.95,.96],uFloorColor:[.9,.9,.92],uStrength:.25,uSpot:.2,uBackgroundAlpha:1}},{name:"Floating",values:{uFloat:.04,uBob:1,uStrength:.35}},{name:"With background",values:{uBackgroundAlpha:1}}]},JB={kind:"shader",id:"water-reflection",name:"Water reflection",description:"A picture above a stretch of water that mirrors it, the reflection broken by ripples that shrink towards the horizon, tinted by the water and glinting.",category:"water",video:"filter",tags:["water","mirror","reflection","lake","ripple","image"],source:f(`// Water reflection: the picture above a water line, mirrored below it through perspective ripples.
 uniform sampler2D uImage;    // @control wrap=mirror default=${g.landscape} label="Image"
 uniform float uHorizon;      // @control min=0.1 max=0.9 default=0.4 label="Water line"
 uniform bool uFit;           // @control default=true label="Lift the picture to stand on the water line"
@@ -27132,7 +27122,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     col.rgb *= 1.0 - uShadow * 0.5 * exp(-(x - flapW) / 0.04) * step(0.001, flapW);
   }
   fragColor = col;
-}`),presets:[{name:"Upward",values:{uAngle:90}},{name:"Paper",values:{uMirror:0,uFlap:.3}},{name:"Wide mirror",values:{uFlap:.5,uMirror:1}}]},gx=[K7,Q7,J7,e9,t9,o9];var a9={kind:"shader",id:"iridescent-text",name:"Iridescent text",description:"A title in rainbow chrome: thin-film colours swirl over bevelled letters with bright white rims, a soft rainbow halo, and star glints twinkling at the edges.",category:"text",video:"none",tags:["text","title","iridescent","holographic","chrome","rainbow","glossy","hero","overlay"],transparent:!0,source:f(`// Iridescent text: bevelled letters whose thin-film colour turns with the slope and drifts; glints twinkle round them.
+}`),presets:[{name:"Upward",values:{uAngle:90}},{name:"Paper",values:{uMirror:0,uFlap:.3}},{name:"Wide mirror",values:{uFlap:.5,uMirror:1}}]},gx=[KB,QB,JB,e9,t9,o9];var a9={kind:"shader",id:"iridescent-text",name:"Iridescent text",description:"A title in rainbow chrome: thin-film colours swirl over bevelled letters with bright white rims, a soft rainbow halo, and star glints twinkling at the edges.",category:"text",video:"none",tags:["text","title","iridescent","holographic","chrome","rainbow","glossy","hero","overlay"],transparent:!0,source:f(`// Iridescent text: bevelled letters whose thin-film colour turns with the slope and drifts; glints twinkle round them.
 uniform sampler2D uText;        // @control wrap=clamp default=${U("Flair",{width:640})} label="Text"
 uniform vec3 uBackground;       // @control color default=#050508 label="Background"
 uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"

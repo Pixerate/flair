@@ -1,4 +1,4 @@
-// flair-metal-hash: e2121dd1
+// flair-metal-hash: 28b60e7b
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -42,53 +42,53 @@ struct flair_invisibility_shimmer_frag_out
 };
 
 static inline __attribute__((always_inline))
-float2 fitContainUV(texture2d<float> tex, sampler texSmplr, thread const float2& uv, constant FlairUniforms& _157)
+float2 fitContainUV(texture2d<float> tex, sampler texSmplr, thread const float2& uv, constant FlairUniforms& _152)
 {
     int2 ts = int2(tex.get_width(), tex.get_height());
-    bool _301 = ts.x <= 1;
-    bool _308;
-    if (!_301)
+    bool _296 = ts.x <= 1;
+    bool _303;
+    if (!_296)
     {
-        _308 = ts.y <= 1;
+        _303 = ts.y <= 1;
     }
     else
     {
-        _308 = _301;
+        _303 = _296;
     }
-    bool _315;
-    if (!_308)
+    bool _310;
+    if (!_303)
     {
-        _315 = _157.iResolution[0u] <= 0.0;
+        _310 = _152.iResolution[0u] <= 0.0;
     }
     else
     {
-        _315 = _308;
+        _310 = _303;
     }
-    bool _322;
-    if (!_315)
+    bool _317;
+    if (!_310)
     {
-        _322 = _157.iResolution[1u] <= 0.0;
+        _317 = _152.iResolution[1u] <= 0.0;
     }
     else
     {
-        _322 = _315;
+        _317 = _310;
     }
-    if (_322)
+    if (_317)
     {
         return uv;
     }
-    float boxAspect = _157.iResolution[0u] / _157.iResolution[1u];
+    float boxAspect = _152.iResolution[0u] / _152.iResolution[1u];
     float texAspect = float(ts.x) / float(ts.y);
-    float2 _345;
+    float2 _340;
     if (boxAspect > texAspect)
     {
-        _345 = float2(texAspect / boxAspect, 1.0);
+        _340 = float2(texAspect / boxAspect, 1.0);
     }
     else
     {
-        _345 = float2(1.0, boxAspect / texAspect);
+        _340 = float2(1.0, boxAspect / texAspect);
     }
-    float2 scale = _345;
+    float2 scale = _340;
     return ((uv - float2(0.5)) * scale) + float2(0.5);
 }
 
@@ -114,35 +114,35 @@ float4 magicSubject(texture2d<float> tex, sampler texSmplr, thread const float2&
         return float4(testCard(param), 1.0);
     }
     float4 c = tex.sample(texSmplr, uv, level(0.0));
-    bool _414 = uv.x < 0.0;
-    bool _421;
-    if (!_414)
+    bool _384 = uv.x < 0.0;
+    bool _391;
+    if (!_384)
     {
-        _421 = uv.x > 1.0;
+        _391 = uv.x > 1.0;
     }
     else
     {
-        _421 = _414;
+        _391 = _384;
     }
-    bool _428;
-    if (!_421)
+    bool _398;
+    if (!_391)
     {
-        _428 = uv.y < 0.0;
+        _398 = uv.y < 0.0;
     }
     else
     {
-        _428 = _421;
+        _398 = _391;
     }
-    bool _435;
-    if (!_428)
+    bool _405;
+    if (!_398)
     {
-        _435 = uv.y > 1.0;
+        _405 = uv.y > 1.0;
     }
     else
     {
-        _435 = _428;
+        _405 = _398;
     }
-    if (_435)
+    if (_405)
     {
         return float4(0.0);
     }
@@ -186,116 +186,83 @@ float vnoise(thread const float2& p)
 }
 
 static inline __attribute__((always_inline))
-float4 overBackdrop(thread const float4& s, constant FlairUniforms& _157)
+float4 overBackdrop(thread const float4& s, constant FlairUniforms& _152)
 {
-    float3 colour = fast::min(s.xyz, float3(s.w)) + ((float3(_157.uBackdrop) * _157.uBackdropAlpha) * (1.0 - s.w));
-    float alpha = s.w + (_157.uBackdropAlpha * (1.0 - s.w));
+    float3 colour = fast::min(s.xyz, float3(s.w)) + ((float3(_152.uBackdrop) * _152.uBackdropAlpha) * (1.0 - s.w));
+    float alpha = s.w + (_152.uBackdropAlpha * (1.0 - s.w));
     return float4(colour / float3(fast::max(alpha, 9.9999997473787516355514526367188e-05)), alpha);
 }
 
 static inline __attribute__((always_inline))
-float4 pictureRGBA(texture2d<float> tex, sampler texSmplr, thread const float2& uv, constant FlairUniforms& _157)
+void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _152, texture2d<float> uImage, sampler uImageSmplr)
 {
-    float4 _372;
-    if (int2(tex.get_width(), tex.get_height()).x > 1)
+    float2 uv = fragCoord / float2(_152.iResolution[0], _152.iResolution[1]);
+    float _476;
+    if (_152.uAnimate != 0u)
     {
-        float4 param = tex.sample(texSmplr, uv);
-        _372 = overBackdrop(param, _157);
+        _476 = smoothstep(0.100000001490116119384765625, 0.89999997615814208984375, 0.5 - (0.5 * cos((_152.iTime * 6.28318023681640625) / fast::max(_152.uCycle, 0.5))));
     }
     else
     {
-        float2 param_1 = fract(uv);
-        _372 = float4(testCard(param_1), 1.0);
+        _476 = _152.uProgress;
     }
-    return _372;
-}
-
-static inline __attribute__((always_inline))
-void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _157, texture2d<float> uImage, sampler uImageSmplr)
-{
-    float2 uv = fragCoord / float2(_157.iResolution[0], _157.iResolution[1]);
-    float _506;
-    if (_157.uAnimate != 0u)
-    {
-        _506 = smoothstep(0.100000001490116119384765625, 0.89999997615814208984375, 0.5 - (0.5 * cos((_157.iTime * 6.28318023681640625) / fast::max(_157.uCycle, 0.5))));
-    }
-    else
-    {
-        _506 = _157.uProgress;
-    }
-    float phase = _506;
-    float cloak = phase * _157.uCloak;
+    float phase = _476;
+    float cloak = phase * _152.uCloak;
     float2 param = uv;
-    float2 st = fitContainUV(uImage, uImageSmplr, param, _157);
+    float2 st = fitContainUV(uImage, uImageSmplr, param, _152);
     float2 param_1 = st;
-    float param_2 = _157.uKey;
+    float param_2 = _152.uKey;
     float4 subj = magicSubject(uImage, uImageSmplr, param_1, param_2);
     float e = 0.008000000379979610443115234375;
     float2 param_3 = st + float2(e, 0.0);
-    float param_4 = _157.uKey;
+    float param_4 = _152.uKey;
     float2 param_5 = st - float2(e, 0.0);
-    float param_6 = _157.uKey;
+    float param_6 = _152.uKey;
     float ax = magicSubject(uImage, uImageSmplr, param_3, param_4).w - magicSubject(uImage, uImageSmplr, param_5, param_6).w;
     float2 param_7 = st + float2(0.0, e);
-    float param_8 = _157.uKey;
+    float param_8 = _152.uKey;
     float2 param_9 = st - float2(0.0, e);
-    float param_10 = _157.uKey;
+    float param_10 = _152.uKey;
     float ay = magicSubject(uImage, uImageSmplr, param_7, param_8).w - magicSubject(uImage, uImageSmplr, param_9, param_10).w;
     float2 grad = float2(ax, ay);
     float edge = fast::clamp(length(grad) * 2.2000000476837158203125, 0.0, 1.0) * subj.w;
-    float2 param_11 = (uv * 14.0) + float2(_157.iTime * 1.39999997615814208984375, (-_157.iTime) * 1.89999997615814208984375);
+    float2 param_11 = (uv * 14.0) + float2(_152.iTime * 1.39999997615814208984375, (-_152.iTime) * 1.89999997615814208984375);
     float wave = vnoise(param_11) - 0.5;
-    float2 shift = (((grad * 0.5) + (float2(wave, -wave) * 0.3499999940395355224609375)) * _157.uRefraction) * cloak;
-    float disp = ((_157.uRefraction * 0.64999997615814208984375) * _157.uFringe) * cloak;
+    float2 shift = (((grad * 0.5) + (float2(wave, -wave) * 0.3499999940395355224609375)) * _152.uRefraction) * cloak;
+    float disp = ((_152.uRefraction * 0.64999997615814208984375) * _152.uFringe) * cloak;
     float2 param_12 = (st + shift) + float2(disp, 0.0);
-    float param_13 = _157.uKey;
+    float param_13 = _152.uKey;
     float2 param_14 = st + shift;
-    float param_15 = _157.uKey;
+    float param_15 = _152.uKey;
     float2 param_16 = (st + shift) - float2(disp, 0.0);
-    float param_17 = _157.uKey;
-    float3 refracted = float3(mix(_157.uBackdrop[0u], magicSubject(uImage, uImageSmplr, param_12, param_13).x, 0.449999988079071044921875), mix(_157.uBackdrop[1u], magicSubject(uImage, uImageSmplr, param_14, param_15).y, 0.449999988079071044921875), mix(_157.uBackdrop[2u], magicSubject(uImage, uImageSmplr, param_16, param_17).z, 0.449999988079071044921875));
+    float param_17 = _152.uKey;
+    float3 refracted = float3(mix(_152.uBackdrop[0u], magicSubject(uImage, uImageSmplr, param_12, param_13).x, 0.449999988079071044921875), mix(_152.uBackdrop[1u], magicSubject(uImage, uImageSmplr, param_14, param_15).y, 0.449999988079071044921875), mix(_152.uBackdrop[2u], magicSubject(uImage, uImageSmplr, param_16, param_17).z, 0.449999988079071044921875));
     float sweep = exp(-powr((uv.y - (1.0 - phase)) / 0.070000000298023223876953125, 2.0)) * subj.w;
-    float3 prismEdge = (float3(_157.uTint) * ((edge * 0.75) + (sweep * 0.89999997615814208984375))) * (0.300000011920928955078125 + (0.699999988079071044921875 * cloak));
+    float3 prismEdge = (float3(_152.uTint) * ((edge * 0.75) + (sweep * 0.89999997615814208984375))) * (0.300000011920928955078125 + (0.699999988079071044921875 * cloak));
     float3 visibleCol = mix(subj.xyz, refracted + prismEdge, float3(cloak));
     float visibleA = subj.w * mix(1.0, 0.319999992847442626953125 + (0.680000007152557373046875 * edge), cloak);
     float4 param_18 = float4(visibleCol * visibleA, visibleA);
-    float4 outCol = overBackdrop(param_18, _157);
-    bool _757 = visibleA < 0.001000000047497451305389404296875;
-    bool _763;
-    if (_757)
-    {
-        _763 = _157.uBackdropAlpha < 0.001000000047497451305389404296875;
-    }
-    else
-    {
-        _763 = _757;
-    }
-    if (_763)
-    {
-        float2 param_19 = float2(-1.0);
-        outCol = pictureRGBA(uImage, uImageSmplr, param_19, _157);
-        outCol = float4(0.0);
-    }
+    float4 outCol = overBackdrop(param_18, _152);
     fragColor = outCol;
 }
 
-fragment flair_invisibility_shimmer_frag_out flair_invisibility_shimmer_frag(constant FlairUniforms& _157 [[buffer(0)]], texture2d<float> uImage [[texture(1)]], sampler uImageSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
+fragment flair_invisibility_shimmer_frag_out flair_invisibility_shimmer_frag(constant FlairUniforms& _152 [[buffer(0)]], texture2d<float> uImage [[texture(1)]], sampler uImageSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
 {
     flair_invisibility_shimmer_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _783;
-    if (_157.flair_flipY > 0.5)
+    float _739;
+    if (_152.flair_flipY > 0.5)
     {
-        _783 = _157.iResolution[1u] - gl_FragCoord.y;
+        _739 = _152.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _783 = gl_FragCoord.y;
+        _739 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _783);
+    float2 flair_coord = float2(gl_FragCoord.x, _739);
     float2 param_1 = flair_coord;
     float4 param;
-    mainImage(param, param_1, _157, uImage, uImageSmplr);
+    mainImage(param, param_1, _152, uImage, uImageSmplr);
     flair_color = param;
     out.flair_FragColor = flair_color;
     return out;

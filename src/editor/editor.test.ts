@@ -725,5 +725,9 @@ describe("tool registry", () => {
     expect((await search({ text: "portal" })).effects.map((m) => m.id)).toContain("magic-portal");
     expect((await search({ text: "teleport" })).effects.map((m) => m.id)).toContain("teleport");
     expect((await search({ text: "force field" })).effects.map((m) => m.id)).toContain("force-field");
+
+    const misspelt = await registry.callTool("run_command", { id: "catalog.search", params: { category: "magik" } });
+    expect(misspelt.isError).toBe(true);
+    expect((misspelt.content[0] as { type: "text"; text: string }).text).toContain("magic");
   });
 });

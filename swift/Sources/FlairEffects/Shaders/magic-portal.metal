@@ -1,4 +1,4 @@
-// flair-metal-hash: f3b023dd
+// flair-metal-hash: beac119d
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -188,19 +188,20 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float open = _444;
     float r = length(p);
     float ang = precise::atan2(p.y, p.x);
-    float R = mix(0.0199999995529651641845703125, _176.uRadius, open);
+    float cover = smoothstep(0.699999988079071044921875, 1.0, open);
+    float R = mix(mix(0.0199999995529651641845703125, _176.uRadius, smoothstep(0.0, 0.699999988079071044921875, open)), (0.5 * length(float2(aspect, 1.0))) + 0.100000001490116119384765625, cover);
     float rimDist = abs(r - R);
     float warpZone = exp(((-rimDist) * rimDist) / 0.0024999999441206455230712890625) * open;
-    float2 _496;
+    float2 _508;
     if (r > 9.9999997473787516355514526367188e-05)
     {
-        _496 = p / float2(r);
+        _508 = p / float2(r);
     }
     else
     {
-        _496 = float2(1.0, 0.0);
+        _508 = float2(1.0, 0.0);
     }
-    float2 dir = _496;
+    float2 dir = _508;
     float2 uvFrom = uv + (((dir * warpZone) * 0.02500000037252902984619140625) * sin((ang * 4.0) - ((_176.iTime * _176.uSpin) * 3.0)));
     float2 uvTo = uv - ((dir * warpZone) * 0.017999999225139617919921875);
     float2 param = uvFrom;
@@ -229,8 +230,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float streak = powr(0.5 + (0.5 * sin((sa * (10.0 + (fi * 6.0))) + ((sr * 25.0) * sign(_176.uSpin + 0.001000000047497451305389404296875)))), 6.0);
         sparks += ((band * streak) * step(0.3499999940395355224609375, h));
     }
-    float energy = (((ring * (0.85000002384185791015625 + (0.5 * ringNoise))) + innerGlow) * smoothstep(0.0, 0.119999997317790985107421875, open)) + ((sparks * _176.uSparks) * smoothstep(0.0500000007450580596923828125, 0.25, open));
-    float3 ringCol = (_176.uColor * energy) + ((float3(_176.uCore) * powr(ring, 2.2000000476837158203125)) * 1.10000002384185791015625);
+    float energy = ((((ring * (0.85000002384185791015625 + (0.5 * ringNoise))) + innerGlow) * smoothstep(0.0, 0.119999997317790985107421875, open)) + ((sparks * _176.uSparks) * smoothstep(0.0500000007450580596923828125, 0.25, open))) * (1.0 - cover);
+    float3 ringCol = (_176.uColor * energy) + (((float3(_176.uCore) * powr(ring, 2.2000000476837158203125)) * 1.10000002384185791015625) * (1.0 - cover));
     float3 col = base.xyz + ringCol;
     float a = fast::max(base.w, fast::clamp(energy, 0.0, 1.0));
     fragColor = float4(fast::clamp(col, float3(0.0), float3(1.0)), a);
@@ -240,16 +241,16 @@ fragment flair_magic_portal_frag_out flair_magic_portal_frag(constant FlairUnifo
 {
     flair_magic_portal_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _790;
+    float _808;
     if (_176.flair_flipY > 0.5)
     {
-        _790 = _176.iResolution[1u] - gl_FragCoord.y;
+        _808 = _176.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _790 = gl_FragCoord.y;
+        _808 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _790);
+    float2 flair_coord = float2(gl_FragCoord.x, _808);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _176, uFrom, uFromSmplr, uTo, uToSmplr);

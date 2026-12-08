@@ -1,4 +1,4 @@
-// flair-metal-hash: c47592f4
+// flair-metal-hash: cc9ca66a
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -40,53 +40,53 @@ struct flair_power_aura_frag_out
 };
 
 static inline __attribute__((always_inline))
-float2 fitContainUV(texture2d<float> tex, sampler texSmplr, thread const float2& uv, constant FlairUniforms& _215)
+float2 fitContainUV(texture2d<float> tex, sampler texSmplr, thread const float2& uv, constant FlairUniforms& _210)
 {
     int2 ts = int2(tex.get_width(), tex.get_height());
-    bool _354 = ts.x <= 1;
-    bool _361;
-    if (!_354)
+    bool _349 = ts.x <= 1;
+    bool _356;
+    if (!_349)
     {
-        _361 = ts.y <= 1;
+        _356 = ts.y <= 1;
     }
     else
     {
-        _361 = _354;
+        _356 = _349;
     }
-    bool _368;
-    if (!_361)
+    bool _363;
+    if (!_356)
     {
-        _368 = _215.iResolution[0u] <= 0.0;
+        _363 = _210.iResolution[0u] <= 0.0;
     }
     else
     {
-        _368 = _361;
+        _363 = _356;
     }
-    bool _375;
-    if (!_368)
+    bool _370;
+    if (!_363)
     {
-        _375 = _215.iResolution[1u] <= 0.0;
+        _370 = _210.iResolution[1u] <= 0.0;
     }
     else
     {
-        _375 = _368;
+        _370 = _363;
     }
-    if (_375)
+    if (_370)
     {
         return uv;
     }
-    float boxAspect = _215.iResolution[0u] / _215.iResolution[1u];
+    float boxAspect = _210.iResolution[0u] / _210.iResolution[1u];
     float texAspect = float(ts.x) / float(ts.y);
-    float2 _398;
+    float2 _393;
     if (boxAspect > texAspect)
     {
-        _398 = float2(texAspect / boxAspect, 1.0);
+        _393 = float2(texAspect / boxAspect, 1.0);
     }
     else
     {
-        _398 = float2(1.0, boxAspect / texAspect);
+        _393 = float2(1.0, boxAspect / texAspect);
     }
-    float2 scale = _398;
+    float2 scale = _393;
     return ((uv - float2(0.5)) * scale) + float2(0.5);
 }
 
@@ -112,35 +112,35 @@ float4 magicSubject(texture2d<float> tex, sampler texSmplr, thread const float2&
         return float4(testCard(param), 1.0);
     }
     float4 c = tex.sample(texSmplr, uv, level(0.0));
-    bool _467 = uv.x < 0.0;
-    bool _474;
-    if (!_467)
+    bool _437 = uv.x < 0.0;
+    bool _444;
+    if (!_437)
     {
-        _474 = uv.x > 1.0;
+        _444 = uv.x > 1.0;
     }
     else
     {
-        _474 = _467;
+        _444 = _437;
     }
-    bool _481;
-    if (!_474)
+    bool _451;
+    if (!_444)
     {
-        _481 = uv.y < 0.0;
+        _451 = uv.y < 0.0;
     }
     else
     {
-        _481 = _474;
+        _451 = _444;
     }
-    bool _488;
-    if (!_481)
+    bool _458;
+    if (!_451)
     {
-        _488 = uv.y > 1.0;
+        _458 = uv.y > 1.0;
     }
     else
     {
-        _488 = _481;
+        _458 = _451;
     }
-    if (_488)
+    if (_458)
     {
         return float4(0.0);
     }
@@ -204,41 +204,24 @@ float fbm(thread float2& p, thread const int& octaves)
 }
 
 static inline __attribute__((always_inline))
-float4 overBackdrop(thread const float4& s, constant FlairUniforms& _215)
+float4 overBackdrop(thread const float4& s, constant FlairUniforms& _210)
 {
-    float3 colour = fast::min(s.xyz, float3(s.w)) + ((float3(_215.uBackdrop) * _215.uBackdropAlpha) * (1.0 - s.w));
-    float alpha = s.w + (_215.uBackdropAlpha * (1.0 - s.w));
+    float3 colour = fast::min(s.xyz, float3(s.w)) + ((float3(_210.uBackdrop) * _210.uBackdropAlpha) * (1.0 - s.w));
+    float alpha = s.w + (_210.uBackdropAlpha * (1.0 - s.w));
     return float4(colour / float3(fast::max(alpha, 9.9999997473787516355514526367188e-05)), alpha);
 }
 
 static inline __attribute__((always_inline))
-float4 pictureRGBA(texture2d<float> tex, sampler texSmplr, thread const float2& uv, constant FlairUniforms& _215)
+void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _210, texture2d<float> uImage, sampler uImageSmplr)
 {
-    float4 _425;
-    if (int2(tex.get_width(), tex.get_height()).x > 1)
-    {
-        float4 param = tex.sample(texSmplr, uv);
-        _425 = overBackdrop(param, _215);
-    }
-    else
-    {
-        float2 param_1 = fract(uv);
-        _425 = float4(testCard(param_1), 1.0);
-    }
-    return _425;
-}
-
-static inline __attribute__((always_inline))
-void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _215, texture2d<float> uImage, sampler uImageSmplr)
-{
-    float2 uv = fragCoord / float2(_215.iResolution[0], _215.iResolution[1]);
+    float2 uv = fragCoord / float2(_210.iResolution[0], _210.iResolution[1]);
     float2 param = uv;
-    float2 st = fitContainUV(uImage, uImageSmplr, param, _215);
+    float2 st = fitContainUV(uImage, uImageSmplr, param, _210);
     float2 param_1 = st;
-    float param_2 = _215.uKey;
+    float param_2 = _210.uKey;
     float4 subj = magicSubject(uImage, uImageSmplr, param_1, param_2);
-    float t = _215.iTime * _215.uSpeed;
-    float reach = _215.uHeight * 0.180000007152557373046875;
+    float t = _210.iTime * _210.uSpeed;
+    float reach = _210.uHeight * 0.180000007152557373046875;
     float halo = 0.0;
     for (int i = 0; i < 8; i++)
     {
@@ -246,14 +229,14 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float2 off = float2(cos(a), sin(a)) * reach;
         float2 flameOff = off - float2(0.0, reach * 0.550000011920928955078125);
         float2 param_3 = st + flameOff;
-        float param_4 = _215.uKey;
+        float param_4 = _210.uKey;
         halo += magicSubject(uImage, uImageSmplr, param_3, param_4).w;
     }
     halo /= 8.0;
     float2 param_5 = float2(uv.x * 9.0, (uv.y * 5.0) - (t * 2.599999904632568359375));
     int param_6 = 4;
-    float _639 = fbm(param_5, param_6);
-    float n1 = _639;
+    float _609 = fbm(param_5, param_6);
+    float n1 = _609;
     float2 param_7 = float2(uv.x * 24.0, (uv.y * 10.0) - (t * 4.5));
     float n2 = vnoise(param_7);
     float jagged = fast::clamp((halo * (0.699999988079071044921875 + (0.89999997615814208984375 * n1))) - (0.1500000059604644775390625 * (1.0 - n2)), 0.0, 1.0);
@@ -261,54 +244,38 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float innerBand = smoothstep(0.449999988079071044921875, 0.85000002384185791015625, jagged);
     float2 param_8 = float2(uv.x * 38.0, (uv.y * 2.2000000476837158203125) - (t * 5.19999980926513671875));
     float streakNoise = powr(vnoise(param_8), 4.0);
-    float streaks = (streakNoise * smoothstep(0.0500000007450580596923828125, 0.449999988079071044921875, halo)) * _215.uStreaks;
+    float streaks = (streakNoise * smoothstep(0.0500000007450580596923828125, 0.449999988079071044921875, halo)) * _210.uStreaks;
     float2 param_9 = float2((uv.x * 28.0) + (floor(t * 9.0) * 1.2999999523162841796875), uv.y * 28.0);
     float sparkCell = vnoise(param_9);
     float rim = fast::clamp((halo * (1.0 - subj.w)) * 2.5, 0.0, 1.0);
-    float arcs = (smoothstep(0.819999992847442626953125, 0.959999978542327880859375, sparkCell) * rim) * _215.uSparks;
-    float3 auraCol = (float3(_215.uOuter) * ((outerBand * 0.949999988079071044921875) + (streaks * 0.800000011920928955078125))) + (_215.uInner * ((innerBand * 0.85000002384185791015625) + (arcs * 1.39999997615814208984375)));
+    float arcs = (smoothstep(0.819999992847442626953125, 0.959999978542327880859375, sparkCell) * rim) * _210.uSparks;
+    float3 auraCol = (float3(_210.uOuter) * ((outerBand * 0.949999988079071044921875) + (streaks * 0.800000011920928955078125))) + (_210.uInner * ((innerBand * 0.85000002384185791015625) + (arcs * 1.39999997615814208984375)));
     float auraA = fast::clamp(((outerBand * 0.85000002384185791015625) + (streaks * 0.5)) + (arcs * 0.699999988079071044921875), 0.0, 1.0);
-    float3 subjectLit = subj.xyz + (((_215.uInner * (1.0 - (subj.w * 0.699999988079071044921875))) * innerBand) * 0.25);
-    float3 compRgb = mix(auraCol, subjectLit, float3(subj.w)) + ((_215.uInner * arcs) * 0.5);
+    float3 subjectLit = subj.xyz + (((_210.uInner * (1.0 - (subj.w * 0.699999988079071044921875))) * innerBand) * 0.25);
+    float3 compRgb = mix(auraCol, subjectLit, float3(subj.w)) + ((_210.uInner * arcs) * 0.5);
     float compA = fast::clamp(fast::max(subj.w, auraA), 0.0, 1.0);
     float4 param_10 = float4(compRgb * compA, compA);
-    float4 outCol = overBackdrop(param_10, _215);
-    bool _820 = compA < 0.001000000047497451305389404296875;
-    bool _826;
-    if (_820)
-    {
-        _826 = _215.uBackdropAlpha < 0.001000000047497451305389404296875;
-    }
-    else
-    {
-        _826 = _820;
-    }
-    if (_826)
-    {
-        float2 param_11 = float2(-1.0);
-        outCol = pictureRGBA(uImage, uImageSmplr, param_11, _215);
-        outCol = float4(0.0);
-    }
+    float4 outCol = overBackdrop(param_10, _210);
     fragColor = outCol;
 }
 
-fragment flair_power_aura_frag_out flair_power_aura_frag(constant FlairUniforms& _215 [[buffer(0)]], texture2d<float> uImage [[texture(1)]], sampler uImageSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
+fragment flair_power_aura_frag_out flair_power_aura_frag(constant FlairUniforms& _210 [[buffer(0)]], texture2d<float> uImage [[texture(1)]], sampler uImageSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
 {
     flair_power_aura_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _846;
-    if (_215.flair_flipY > 0.5)
+    float _802;
+    if (_210.flair_flipY > 0.5)
     {
-        _846 = _215.iResolution[1u] - gl_FragCoord.y;
+        _802 = _210.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _846 = gl_FragCoord.y;
+        _802 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _846);
+    float2 flair_coord = float2(gl_FragCoord.x, _802);
     float2 param_1 = flair_coord;
     float4 param;
-    mainImage(param, param_1, _215, uImage, uImageSmplr);
+    mainImage(param, param_1, _210, uImage, uImageSmplr);
     flair_color = param;
     out.flair_FragColor = flair_color;
     return out;

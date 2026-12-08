@@ -269,7 +269,7 @@ describe("catalog", () => {
 
   // Effects that show a picture lay it over a backdrop, so transparent images (Lucide icons:
   // black strokes on clear) are not black on black, and pass its alpha on for overlays.
-  const PICTURE_EFFECTS = SHADER_EFFECTS.filter((e) => /\b(picture|pictureRGBA|flair_transition)\(/.test(e.source));
+  const PICTURE_EFFECTS = SHADER_EFFECTS.filter((e) => /\b(picture|pictureRGBA|flair_transition|magicSubject)\(/.test(e.source));
   // These draw a whole opaque device, ticket or scene around the picture, so they stay opaque.
   const OPAQUE = new Set(["gameboy-screen", "scratch-card", "polaroid-develop", "cover-flow", "tarot-reveal", "cinema-projector", "crt-television"]);
 
