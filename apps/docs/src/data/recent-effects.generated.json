@@ -1,1040 +1,5 @@
 [
   {
-    "id": "scroll-mask-expand",
-    "name": "Scroll mask expand",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "A picture framed in a rounded card or pill window that expands smoothly to full-bleed as it scrolls into view.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "mask",
-      "reveal",
-      "card",
-      "hero",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.1,
-        "l": "Starts at",
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.55,
-        "l": "Done at",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uInset",
-        "t": "float",
-        "d": 0.22,
-        "l": "Initial inset",
-        "min": 0.05,
-        "max": 0.42,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.18,
-        "l": "Corner radius",
-        "max": 0.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uZoom",
-        "t": "float",
-        "d": 0.1,
-        "l": "Settle zoom",
-        "max": 0.35,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.35,
-        "l": "Drop shadow",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBorder",
-        "t": "float",
-        "d": 0.25,
-        "l": "Border glow",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBorderColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Border colour",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 13
-      }
-    ],
-    "presets": [
-      "Pill window",
-      "Minimal card",
-      "Cinema reveal"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T12:25:12.140Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "scroll-tilt",
-    "name": "Scroll 3D tilt",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "A product screenshot or card pitching from a 3D perspective angle into flat alignment with a soft shadow and gloss sheen as it scrolls into view.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "3d",
-      "perspective",
-      "tilt",
-      "card",
-      "hero",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTilt",
-        "t": "float",
-        "d": 28,
-        "l": "Pitch (degrees)",
-        "min": -55,
-        "max": 55,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uTurn",
-        "t": "float",
-        "d": -8,
-        "l": "Yaw (degrees)",
-        "min": -40,
-        "max": 40,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.08,
-        "l": "Starts at",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.52,
-        "l": "Flat at",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 0.55,
-        "min": 0.1,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uScale",
-        "t": "float",
-        "d": 0.82,
-        "l": "Card scale",
-        "min": 0.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uCorner",
-        "t": "float",
-        "d": 0.06,
-        "l": "Corner radius",
-        "max": 0.25,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSheen",
-        "t": "float",
-        "d": 0.45,
-        "l": "Gloss sheen",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.5,
-        "l": "Drop shadow",
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uExitTilt",
-        "t": "bool",
-        "d": false,
-        "l": "Tilt on exit",
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Hero screenshot",
-      "Isometric pitch",
-      "Full bleed settle"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T12:25:12.140Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "scroll-compare",
-    "name": "Scroll compare",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "Two pictures compared across a divider that scrubs with the page's scroll, with an optional slanted wipe and dual-arrow handle.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "compare",
-      "before-after",
-      "split-screen",
-      "wipe",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Before image",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAfter",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "After image",
-        "line": 3,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.15,
-        "l": "Starts at",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.75,
-        "l": "Done at",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (horizontal, vertical)",
-        "max": 1,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Divider angle (degrees)",
-        "min": -45,
-        "max": 45,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSoftness",
-        "t": "float",
-        "d": 0,
-        "l": "Feather",
-        "max": 0.2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uLine",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Divider",
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uLineWidth",
-        "t": "float",
-        "d": 3,
-        "l": "Divider width",
-        "max": 16,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uHandle",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uHandleSize",
-        "t": "float",
-        "d": 0.055,
-        "max": 0.15,
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Slanted wipe",
-      "Soft blend",
-      "Vertical split"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Before image",
-          "wants": "picture"
-        },
-        {
-          "name": "uAfter",
-          "label": "After image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T12:25:12.140Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "scroll-text-highlight",
-    "name": "Scroll text highlight",
-    "kind": "vector",
-    "category": "scroll",
-    "description": "Headline or reading text whose words or lines illuminate from muted to full ink as you scroll, with optional marker highlights; Inline sets it in a line of text.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "text",
-      "reading",
-      "highlight",
-      "editorial",
-      "storytelling",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "font",
-        "t": "text",
-        "d": "system-ui, -apple-system, ",
-        "line": 1
-      },
-      {
-        "n": "text",
-        "t": "text",
-        "d": "Built for stories that unfold as you scroll through every word.",
-        "l": "Text (up to 28 words)",
-        "line": 2
-      },
-      {
-        "n": "highlight",
-        "t": "text",
-        "d": "unfold,every word",
-        "l": "Highlight words",
-        "line": 3
-      },
-      {
-        "n": "byLines",
-        "t": "bool",
-        "d": false,
-        "l": "Step by line",
-        "line": 4
-      },
-      {
-        "n": "accentStyle",
-        "t": "int",
-        "d": 1,
-        "l": "Highlight style (none, pill, colour)",
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "l": "Active ink",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "muted",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            100,
-            116,
-            139
-          ]
-        },
-        "l": "Muted ink",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "mutedOpacity",
-        "t": "float",
-        "d": 0.4,
-        "min": 0.05,
-        "s": 0.05,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            253,
-            224,
-            71
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "align",
-        "t": "int",
-        "d": 0,
-        "l": "Align (left, centre)",
-        "max": 1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "weight",
-        "t": "int",
-        "d": 700,
-        "min": 300,
-        "max": 900,
-        "s": 100,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "inline",
-        "t": "bool",
-        "d": false,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Editorial",
-      "Dark indigo",
-      "Line by line"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "font",
-          "label": "Font",
-          "holds": "font",
-          "default": "system-ui, -apple-system, "
-        },
-        {
-          "name": "text",
-          "label": "Text (up to 28 words)",
-          "holds": "copy",
-          "default": "Built for stories that unfold as you scroll through every word."
-        },
-        {
-          "name": "highlight",
-          "label": "Highlight words",
-          "holds": "copy",
-          "default": "unfold,every word"
-        }
-      ],
-      "interactions": [
-        "scroll"
-      ],
-      "trigger": "scroll",
-      "transparent": false
-    },
-    "trigger": "scroll",
-    "animated": true,
-    "duration": 1600,
-    "module": "scroll",
-    "addedAt": "2026-12-08T12:25:12.140Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "transition-push",
-    "name": "Push",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. In split mode Direction picks the doors: 0 opens horizontally from the centre, 1 closes horizontally from the edges, 2 opens vertically, 3 closes vertically. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "push",
-      "slide",
-      "split",
-      "barn-door",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 push, 1 slide over, 2 slide away, 3 split)",
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (0 left, 1 right, 2 up, 3 down; split: 0/2 open, 1/3 close)",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uEase",
-        "t": "float",
-        "d": 0.7,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uMotionBlur",
-        "t": "float",
-        "d": 0,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0,
-        "l": "Gap (fraction of the shorter side)",
-        "max": 0.1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uGapColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Gap colour",
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 13
-      }
-    ],
-    "presets": [
-      "Push left",
-      "Slide up",
-      "Barn doors",
-      "Split up/down"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/image",
-    "addedAt": "2026-12-08T12:25:12.140Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "transition-dip",
-    "name": "Dip to colour",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Dips the outgoing image into a solid colour (black, white, or any tint), holds briefly, and fades into the next image. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "dip",
-      "fade",
-      "black",
-      "white",
-      "flash",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Dip colour",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uHold",
-        "t": "float",
-        "d": 0.12,
-        "max": 0.8,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uCurve",
-        "t": "int",
-        "d": 0,
-        "l": "Curve (0 smooth, 1 linear, 2 flash)",
-        "max": 2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Dip to black",
-      "Dip to white",
-      "Flash"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/image",
-    "addedAt": "2026-12-08T12:25:12.140Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
     "id": "split-flap",
     "name": "Split-flap display",
     "kind": "vector",
@@ -1230,7 +195,7 @@
     "animated": true,
     "duration": 2288,
     "module": "text",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -1367,7 +332,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -1502,7 +467,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -1638,7 +603,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -1771,7 +736,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -1906,7 +871,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -2032,7 +997,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -2169,7 +1134,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -2308,7 +1273,260 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "sprite-morph",
+    "name": "Sprite morph",
+    "kind": "shader",
+    "category": "morph",
+    "description": "Morphs many independent sprites or words from an atlas between two layouts with staggered timing, flight arcs, and 3D Y-axis turns.",
+    "tags": [
+      "morph",
+      "sprite",
+      "words",
+      "text",
+      "reflow",
+      "instanced",
+      "3d",
+      "flip",
+      "atlas"
+    ],
+    "controls": [
+      {
+        "n": "uAtlas",
+        "t": "sampler2D",
+        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201280%20256%22%20width%3D%221280%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22128%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EF%3C%2Ftext%3E%3Ctext%20x%3D%22384%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EL%3C%2Ftext%3E%3Ctext%20x%3D%22640%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EA%3C%2Ftext%3E%3Ctext%20x%3D%22896%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EI%3C%2Ftext%3E%3Ctext%20x%3D%221152%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "l": "Sprite atlas",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 3
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uArc",
+        "t": "float",
+        "d": 0.15,
+        "l": "Flight arc",
+        "min": -1,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFlip",
+        "t": "float",
+        "d": 180,
+        "unit": "degrees",
+        "l": "Y-axis flip",
+        "min": -360,
+        "max": 360,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uBackMirror",
+        "t": "bool",
+        "d": true,
+        "l": "Mirror back face",
+        "line": 7
+      },
+      {
+        "n": "uPerspective",
+        "t": "float",
+        "d": 900,
+        "unit": "pixels",
+        "min": 100,
+        "max": 3000,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uPixelCoords",
+        "t": "float",
+        "d": 0,
+        "l": "Pixel coordinates (0 norm, 1 px)",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 0.12,
+        "l": "Edge glow",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uItems",
+        "t": "instances",
+        "d": [],
+        "instances": {
+          "max": 2048,
+          "stride": 20,
+          "byteStride": 80,
+          "fields": [
+            {
+              "name": "fromRect",
+              "key": "fromRect",
+              "type": "vec4",
+              "components": 4,
+              "offset": 0,
+              "default": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "label": "From rect (x, y, w, h)",
+              "line": 13
+            },
+            {
+              "name": "toRect",
+              "key": "toRect",
+              "type": "vec4",
+              "components": 4,
+              "offset": 4,
+              "default": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "label": "To rect (x, y, w, h)",
+              "line": 14
+            },
+            {
+              "name": "atlasRect",
+              "key": "atlasRect",
+              "type": "vec4",
+              "components": 4,
+              "offset": 8,
+              "default": [
+                0,
+                0,
+                1,
+                1
+              ],
+              "label": "Atlas rect (x, y, w, h)",
+              "line": 15
+            },
+            {
+              "name": "params",
+              "key": "params",
+              "type": "vec4",
+              "components": 4,
+              "offset": 12,
+              "default": [
+                0,
+                1,
+                1,
+                1
+              ],
+              "label": "Delay, duration, flipScale, arcScale",
+              "line": 16
+            },
+            {
+              "name": "tint",
+              "key": "tint",
+              "type": "vec4",
+              "components": 4,
+              "offset": 16,
+              "default": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "label": "Tint RGBA",
+              "line": 17
+            }
+          ],
+          "defaultCount": 5
+        },
+        "l": "Sprites",
+        "max": 2048,
+        "s": 1,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Duo flip",
+      "Staggered glide",
+      "Scatter assemble"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "svg",
+        "text",
+        "mask",
+        "instances"
+      ],
+      "images": [
+        {
+          "name": "uAtlas",
+          "label": "Sprite atlas",
+          "wants": "text"
+        }
+      ],
+      "texts": [],
+      "instances": [
+        {
+          "name": "uItems",
+          "label": "Sprites",
+          "max": 2048,
+          "stride": 20,
+          "fields": [
+            "fromRect",
+            "toRect",
+            "atlasRect",
+            "params",
+            "tint"
+          ]
+        }
+      ],
+      "video": "none",
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "none",
+    "transparent": true,
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/morph",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -2479,7 +1697,7 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -2625,7 +1843,7 @@
     "video": "interactive",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -2788,7 +2006,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -2951,7 +2169,7 @@
     "animated": true,
     "duration": 6000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -3088,7 +2306,945 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T12:25:12.139Z",
+    "addedAt": "2026-12-08T12:35:15.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "invisibility-shimmer",
+    "name": "Invisibility shimmer",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A predator-cloak active-camouflage ripple over a subject, bending light through its silhouette with chromatic prism edges as it cloaks and decloaks.",
+    "tags": [
+      "magic",
+      "invisibility",
+      "cloak",
+      "stealth",
+      "sci-fi",
+      "refraction",
+      "distortion",
+      "cutout",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            156,
+            235,
+            255
+          ]
+        },
+        "l": "Shimmer tint",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uRefraction",
+        "t": "float",
+        "d": 0.035,
+        "l": "Distortion",
+        "max": 0.1,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFringe",
+        "t": "float",
+        "d": 0.6,
+        "l": "Chromatic fringe",
+        "max": 1.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCloak",
+        "t": "float",
+        "d": 0.85,
+        "l": "Cloak amount",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCycle",
+        "t": "float",
+        "d": 5,
+        "l": "Cycle (s)",
+        "min": 2,
+        "max": 10,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 9
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.65,
+        "l": "Cloak phase (when still)",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Predator cloak",
+      "Ghost veil",
+      "Heat mirage"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "loop": 5,
+    "animated": true,
+    "duration": 5000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T12:35:15.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "power-aura",
+    "name": "Power aura",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",
+    "tags": [
+      "magic",
+      "aura",
+      "anime",
+      "power-up",
+      "streak",
+      "sparks",
+      "cutout",
+      "image",
+      "fantasy"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uInner",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            245,
+            184
+          ]
+        },
+        "l": "Inner aura",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uOuter",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            184,
+            0
+          ]
+        },
+        "l": "Outer aura",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uHeight",
+        "t": "float",
+        "d": 0.35,
+        "l": "Flame reach",
+        "min": 0.1,
+        "max": 0.6,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uStreaks",
+        "t": "float",
+        "d": 0.8,
+        "l": "Rising streaks",
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSparks",
+        "t": "float",
+        "d": 0.6,
+        "l": "Arc sparks",
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1.4,
+        "min": 0.2,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Golden saiyan",
+      "Blue spirit",
+      "Dark ki"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T12:35:15.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "sprite-emitter",
+    "name": "Sprite emitter",
+    "kind": "shader",
+    "category": "particles",
+    "description": "Stateless instanced particle emitter with gravity, drag, sway, and 3D spin — supports procedural shapes or a sprite atlas.",
+    "tags": [
+      "particles",
+      "confetti",
+      "sparks",
+      "petals",
+      "instanced",
+      "emitter",
+      "3d"
+    ],
+    "controls": [
+      {
+        "n": "uAtlas",
+        "t": "sampler2D",
+        "d": "",
+        "l": "Sprite atlas (optional)",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uHasAtlas",
+        "t": "bool",
+        "d": false,
+        "l": "Use atlas",
+        "line": 3
+      },
+      {
+        "n": "uStyle",
+        "t": "int",
+        "d": 0,
+        "l": "Shape (0 confetti, 1 spark, 2 petal)",
+        "max": 2,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uCount",
+        "t": "int",
+        "d": 240,
+        "l": "Particle count",
+        "min": 1,
+        "max": 4096,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uGravity",
+        "t": "float",
+        "d": 280,
+        "l": "Gravity (px/s²)",
+        "min": -800,
+        "max": 1200,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDrag",
+        "t": "float",
+        "d": 0.6,
+        "l": "Air drag",
+        "max": 3,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSway",
+        "t": "float",
+        "d": 24,
+        "l": "Sway (px)",
+        "max": 120,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpin",
+        "t": "float",
+        "d": 4,
+        "l": "3D spin",
+        "max": 12,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "min": 0.1,
+        "max": 4,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uSize",
+        "t": "float",
+        "d": 16,
+        "unit": "pixels",
+        "min": 2,
+        "max": 80,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            92,
+            138
+          ]
+        },
+        "l": "Colour A",
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            79,
+            139,
+            255
+          ]
+        },
+        "l": "Colour B",
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            209,
+            102
+          ]
+        },
+        "l": "Colour C",
+        "c": 1,
+        "line": 14
+      },
+      {
+        "n": "uItems",
+        "t": "instances",
+        "d": [],
+        "instances": {
+          "max": 4096,
+          "stride": 16,
+          "byteStride": 64,
+          "fields": [
+            {
+              "name": "origin",
+              "key": "origin",
+              "type": "vec4",
+              "components": 4,
+              "offset": 0,
+              "default": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "label": "Origin (x, y, size, seed)",
+              "line": 16
+            },
+            {
+              "name": "velocity",
+              "key": "velocity",
+              "type": "vec4",
+              "components": 4,
+              "offset": 4,
+              "default": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "label": "Velocity (vx, vy, life, phase)",
+              "line": 17
+            },
+            {
+              "name": "color",
+              "key": "color",
+              "type": "vec4",
+              "components": 4,
+              "offset": 8,
+              "default": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "label": "Colour RGBA",
+              "line": 18
+            },
+            {
+              "name": "atlasRect",
+              "key": "atlasRect",
+              "type": "vec4",
+              "components": 4,
+              "offset": 12,
+              "default": [
+                0,
+                0,
+                1,
+                1
+              ],
+              "label": "Atlas rect (x, y, w, h)",
+              "line": 19
+            }
+          ],
+          "countControl": "uCount"
+        },
+        "l": "Particles",
+        "max": 4096,
+        "s": 1,
+        "line": 15
+      }
+    ],
+    "presets": [
+      "Confetti",
+      "Embers",
+      "Petals"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "svg",
+        "text",
+        "mask",
+        "instances"
+      ],
+      "images": [
+        {
+          "name": "uAtlas",
+          "label": "Sprite atlas (optional)",
+          "wants": "mask"
+        }
+      ],
+      "texts": [],
+      "instances": [
+        {
+          "name": "uItems",
+          "label": "Particles",
+          "max": 4096,
+          "stride": 16,
+          "fields": [
+            "origin",
+            "velocity",
+            "color",
+            "atlasRect"
+          ]
+        }
+      ],
+      "video": "none",
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "none",
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/particles",
+    "addedAt": "2026-12-08T12:35:15.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scroll-mask-expand",
+    "name": "Scroll mask expand",
+    "kind": "shader",
+    "category": "scroll",
+    "description": "A picture framed in a rounded card or pill window that expands smoothly to full-bleed as it scrolls into view.",
+    "tags": [
+      "interactive",
+      "scroll",
+      "mask",
+      "reveal",
+      "card",
+      "hero",
+      "image",
+      "landing-page"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uStart",
+        "t": "float",
+        "d": 0.1,
+        "l": "Starts at",
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uEnd",
+        "t": "float",
+        "d": 0.55,
+        "l": "Done at",
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uInset",
+        "t": "float",
+        "d": 0.22,
+        "l": "Initial inset",
+        "min": 0.05,
+        "max": 0.42,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uRadius",
+        "t": "float",
+        "d": 0.18,
+        "l": "Corner radius",
+        "max": 0.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uZoom",
+        "t": "float",
+        "d": 0.1,
+        "l": "Settle zoom",
+        "max": 0.35,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uShadow",
+        "t": "float",
+        "d": 0.35,
+        "l": "Drop shadow",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBorder",
+        "t": "float",
+        "d": 0.25,
+        "l": "Border glow",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBorderColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Border colour",
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when not scrolled",
+        "line": 13
+      }
+    ],
+    "presets": [
+      "Pill window",
+      "Minimal card",
+      "Cinema reveal"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [
+        "scroll"
+      ],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/scroll",
+    "addedAt": "2026-12-08T12:35:15.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scroll-tilt",
+    "name": "Scroll 3D tilt",
+    "kind": "shader",
+    "category": "scroll",
+    "description": "A product screenshot or card pitching from a 3D perspective angle into flat alignment with a soft shadow and gloss sheen as it scrolls into view.",
+    "tags": [
+      "interactive",
+      "scroll",
+      "3d",
+      "perspective",
+      "tilt",
+      "card",
+      "hero",
+      "image",
+      "landing-page"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTilt",
+        "t": "float",
+        "d": 28,
+        "l": "Pitch (degrees)",
+        "min": -55,
+        "max": 55,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uTurn",
+        "t": "float",
+        "d": -8,
+        "l": "Yaw (degrees)",
+        "min": -40,
+        "max": 40,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uStart",
+        "t": "float",
+        "d": 0.08,
+        "l": "Starts at",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uEnd",
+        "t": "float",
+        "d": 0.52,
+        "l": "Flat at",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uPerspective",
+        "t": "float",
+        "d": 0.55,
+        "min": 0.1,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 0.82,
+        "l": "Card scale",
+        "min": 0.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uCorner",
+        "t": "float",
+        "d": 0.06,
+        "l": "Corner radius",
+        "max": 0.25,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSheen",
+        "t": "float",
+        "d": 0.45,
+        "l": "Gloss sheen",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uShadow",
+        "t": "float",
+        "d": 0.5,
+        "l": "Drop shadow",
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uExitTilt",
+        "t": "bool",
+        "d": false,
+        "l": "Tilt on exit",
+        "line": 12
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when not scrolled",
+        "line": 15
+      }
+    ],
+    "presets": [
+      "Hero screenshot",
+      "Isometric pitch",
+      "Full bleed settle"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [
+        "scroll"
+      ],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/scroll",
+    "addedAt": "2026-12-08T12:35:15.575Z",
     "commitHash": "",
     "order": 0
   }
