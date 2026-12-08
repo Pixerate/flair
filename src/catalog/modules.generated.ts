@@ -232,7 +232,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "timewarp": "time-lapse-clock",
   "timing": "retime-speed retime-ramp retime-reverse retime-boomerang retime-freeze retime-stutter retime-step frame-echo long-exposure",
   "trail": "motion-streak dotted-trail",
-  "treatment": "soft-sweep marker-swipe glow-underline shimmer scan-line presence design-frame ribbon-curl",
+  "treatment": "soft-sweep marker-swipe glow-underline shimmer scan-line presence design-frame ribbon-curl scribble-fix hand-loop beam-outline thinking-dots scramble-type karaoke-wipe focus-dim caret-glow",
   "ui": "marquee number-ticker animated-badge swipe-stack pack-opening ai-prompt-bar insight-cards detail-panel logo-cloud",
   "vector": "blob-morph viewfinder drip-text route signature spinner bouncing-dots pulse-ping equalizer progress-ring upload-card bar-chart line-chart stat-counter timeline-track flow-network success-check error-cross heartbeat confetti",
   "web": "spider-web-loader",
