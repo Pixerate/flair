@@ -320,8 +320,9 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 /** A colour value as the contract writes colours: `#rrggbb`, or `#rrggbbaa` with alpha below 1. */
 function hex(value: ControlValue): ControlValue {
   if (!Array.isArray(value)) return value;
-  const alpha = value.length === 4 && value[3]! < 1 ? Math.round(Math.min(1, Math.max(0, value[3]!)) * 255).toString(16).padStart(2, "0") : "";
-  return rgbToHex(value) + alpha;
+  const nums = value as number[];
+  const alpha = nums.length === 4 && nums[3]! < 1 ? Math.round(Math.min(1, Math.max(0, nums[3]!)) * 255).toString(16).padStart(2, "0") : "";
+  return rgbToHex(nums) + alpha;
 }
 
 /** A control value as the contract shows it: colours as hex. */

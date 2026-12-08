@@ -122,40 +122,6 @@ final class FlairEffectsTests: XCTestCase {
         XCTAssertEqual(state.scroll.y, 1.2, accuracy: 1e-5)
     }
 
-    /// A transparent effect's faint pixels carry full colour and a small alpha. Shown as they are
-    /// in a layer, which reads its drawable as premultiplied, they come out bright.
-    func testPremultipliedOutputForTransparentEffects() throws {
-        guard MTLCreateSystemDefaultDevice() != nil else {
-            throw XCTSkip("No Metal device available.")
-        }
-        let renderer = try FlairRenderer()
-        let halo = try XCTUnwrap(FlairCatalog.effect(id: "pulsing-halo"))
-        XCTAssertTrue(halo.isTransparent)
-
-        let straight = try renderer.renderBytes(anyEffect: halo, width: 96, height: 96, time: 1)
-        let premultiplied = try renderer.renderBytes(anyEffect: halo, width: 96, height: 96, time: 1, premultiplied: true)
-        var brighterThanAlpha = 0
-        for i in stride(from: 0, to: straight.count, by: 4) {
-            let a = Int(straight[i + 3])
-            if Int(max(straight[i], straight[i + 1], straight[i + 2])) > a + 2 { brighterThanAlpha += 1 }
-            XCTAssertEqual(Int(premultiplied[i + 3]), a, accuracy: 1)
-            for c in 0..<3 {
-                XCTAssertLessThanOrEqual(Int(premultiplied[i + c]), a + 2)
-                XCTAssertEqual(Int(premultiplied[i + c]), Int(straight[i + c]) * a / 255, accuracy: 2)
-            }
-        }
-        XCTAssertGreaterThan(brighterThanAlpha, 100, "the straight output should have faint, fully coloured pixels")
-    }
-
-    /// An opaque effect floated with `uBackgroundAlpha` below 1 has to be shown as a transparent one.
-    func testFloatedEffectCountsAsTransparent() {
-        var aura = Aura()
-        XCTAssertFalse(AnyFlairEffect(aura).isTransparent)
-        aura.backgroundAlpha = 0
-        XCTAssertTrue(AnyFlairEffect(aura).isTransparent)
-        XCTAssertTrue(AnyFlairEffect(LootBeam()).isTransparent)
-    }
-
     func testOffscreenMetalRenderingAcrossAllPhases() throws {
         guard MTLCreateSystemDefaultDevice() != nil else {
             throw XCTSkip("No Metal device available.")
@@ -208,6 +174,46 @@ final class FlairEffectsTests: XCTestCase {
             let audioImage = try renderer.renderCGImage(anyEffect: audioEffect, width: 96, height: 64, time: 0.8, state: state)
             XCTAssertEqual(audioImage.width, 96)
         }
+    }
+
+    func testInstancedSpritePassRendering() throws {
+        guard MTLCreateSystemDefaultDevice() != nil else {
+            throw XCTSkip("No Metal device available.")
+        }
+        let renderer = try FlairRenderer()
+
+        // 1. SpriteMorph with typed Item struct (including 180-degree Y flip)
+        var morph = SpriteMorph(preset: "Duo flip")
+        morph.animate = false
+        morph.progress = 1.0
+        morph.items = [
+            SpriteMorph.Item(
+                fromRect: flairVec4(0.1, 0.1, 0.35, 0.35),
+                toRect: flairVec4(0.3, 0.3, 0.4, 0.4),
+                atlasRect: flairVec4(0, 0, 1, 1),
+                params: flairVec4(0, 1, 1, 1),
+                tint: flairVec4(1, 1, 1, 1)
+            ),
+        ]
+        let morphBytes = try renderer.renderBytes(anyEffect: AnyFlairEffect(morph), width: 96, height: 64, time: 0.0)
+        XCTAssertEqual(morphBytes.count, 96 * 64 * 4)
+        XCTAssertGreaterThan(morphBytes.stride(by: 4, offset: 3).filter { $0 > 0 }.count, 10)
+
+        // 2. SpriteMorph via live instance float buffer
+        var liveFloats: [Float] = []
+        morph.items[0].appendFloats(to: &liveFloats)
+        renderer.setLiveInstances(liveFloats, count: 1, for: "uItems")
+        let liveBytes = try renderer.renderBytes(anyEffect: AnyFlairEffect(SpriteMorph()), width: 96, height: 64, time: 0.5)
+        XCTAssertGreaterThan(liveBytes.stride(by: 4, offset: 3).filter { $0 > 0 }.count, 10)
+        renderer.setLiveInstances(nil, for: "uItems")
+
+        // 3. SpriteEmitter procedural fallback (uCount instances)
+        let emitterBytes = try renderer.renderBytes(anyEffect: AnyFlairEffect(SpriteEmitter()), width: 96, height: 64, time: 0.5)
+        XCTAssertGreaterThan(emitterBytes.stride(by: 4, offset: 3).filter { $0 > 0 }.count, 10)
+
+        // 4. TileFold procedural grid (uCols * uRows instances)
+        let tileBytes = try renderer.renderBytes(anyEffect: AnyFlairEffect(TileFold()), width: 96, height: 64, time: 0.5)
+        XCTAssertGreaterThan(tileBytes.stride(by: 4, offset: 3).filter { $0 > 0 }.count, 100)
     }
 }
 

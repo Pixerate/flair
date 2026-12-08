@@ -20,6 +20,7 @@ import { isTextImage } from "../catalog/inputs.js";
 import type { ShaderEffect } from "../catalog/types.js";
 import { MAX_CLICKS, MAX_TRAIL } from "../shader/pointer.js";
 import { SPECTRUM_BINS } from "../shader/audio.js";
+import { splitShaderStages, type InstanceLayout } from "../shader/instances.js";
 import {
   controlValue,
   parseControls,
@@ -79,6 +80,29 @@ export interface MetalSamplerField {
   pathMargin?: number;
 }
 
+/** One per-instance vertex attribute in a {@link MetalInstanceLayout}. */
+export interface MetalInstanceField {
+  name: string;
+  key: string;
+  type: "float" | "vec2" | "vec3" | "vec4";
+  components: number;
+  offset: number;
+  byteOffset: number;
+  default: number | number[];
+}
+
+/** Interleaved per-instance vertex buffer layout (`[[buffer(1)]]`) for instanced shaders. */
+export interface MetalInstanceLayout {
+  name: string;
+  property: string;
+  max: number;
+  stride: number;
+  byteStride: number;
+  fields: MetalInstanceField[];
+  countControl?: string;
+  defaultCount?: number;
+}
+
 /** Deterministic `std140` buffer layout and sampler bindings for a shader's controls. */
 export interface MetalUniformLayout {
   /** Total byte size of `FlairUniforms`, rounded up to a 16-byte multiple (`>= 992`). */
@@ -87,6 +111,8 @@ export interface MetalUniformLayout {
   fields: MetalUniformField[];
   /** Texture and path sampler bindings (`binding = 1, 2, …`) in declaration order. */
   samplers: MetalSamplerField[];
+  /** Per-instance buffer layout for `// @vertex` + `// @fragment` shaders. */
+  instances?: MetalInstanceLayout;
 }
 
 /** Frame state for packing `FlairUniforms` bytes, with optional `flipY` (defaults to `true`). */
@@ -131,6 +157,10 @@ export type CompileMetalResult =
       msl: string;
       /** Unique fragment entry-point name (e.g. `"flair_mesh_gradient_frag"`). */
       functionName: string;
+      /** Generated vertex Metal Shading Language (`.vert.metal`) source for instanced shaders. */
+      vertexMsl?: string;
+      /** Unique vertex entry-point name (e.g. `"flair_sprite_morph_vert"`). */
+      vertexFunctionName?: string;
       /** Deterministic uniform buffer and sampler binding layout. */
       layout: MetalUniformLayout;
       /** Effect phase (1, 2, or 4). */
@@ -256,6 +286,15 @@ export function metalFunctionName(id: string): string {
     .replace(/^_+|_+$/g, "")
     .toLowerCase();
   return `flair_${snake || "shader"}_frag`;
+}
+
+/** Unique Metal vertex entry-point name for an instanced effect ID: `"sprite-morph"` → `"flair_sprite_morph_vert"`. */
+export function metalVertexFunctionName(id: string): string {
+  const snake = id
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toLowerCase();
+  return `flair_${snake || "shader"}_vert`;
 }
 
 const SWIFT_RESERVED_TYPES = new Set([
@@ -389,7 +428,7 @@ function alignTo(offset: number, align: number): number {
   return Math.ceil(offset / align) * align;
 }
 
-function std140Metrics(type: Exclude<ControlType, "sampler2D" | "text" | "path">): { size: number; align: number } {
+function std140Metrics(type: Exclude<ControlType, "sampler2D" | "text" | "path" | "instances">): { size: number; align: number } {
   switch (type) {
     case "float":
     case "int":
@@ -411,6 +450,7 @@ function std140Metrics(type: Exclude<ControlType, "sampler2D" | "text" | "path">
 export function metalUniformLayout(controls: readonly ControlDef[]): MetalUniformLayout {
   const fields: MetalUniformField[] = [];
   const samplers: MetalSamplerField[] = [];
+  let instances: MetalInstanceLayout | undefined;
   let offset = FLAIR_METAL_BUILTIN_BYTE_LENGTH;
   let nextBinding = 1;
   const usedProps = new Set<string>();
@@ -429,6 +469,30 @@ export function metalUniformLayout(controls: readonly ControlDef[]): MetalUnifor
   for (const control of controls) {
     if (control.type === "text") continue;
     const property = uniqueProp(control.name);
+    if (control.type === "instances") {
+      const layout: InstanceLayout | undefined = control.instances;
+      if (layout) {
+        instances = {
+          name: control.name,
+          property,
+          max: layout.max,
+          stride: layout.stride,
+          byteStride: layout.byteStride,
+          fields: layout.fields.map((f) => ({
+            name: f.name,
+            key: f.key,
+            type: f.type,
+            components: f.components,
+            offset: f.offset,
+            byteOffset: f.offset * 4,
+            default: f.default,
+          })),
+          ...(layout.countControl ? { countControl: layout.countControl } : {}),
+          ...(layout.defaultCount !== undefined ? { defaultCount: layout.defaultCount } : {}),
+        };
+      }
+      continue;
+    }
     if (control.type === "sampler2D") {
       samplers.push({
         name: control.name,
@@ -467,7 +531,7 @@ export function metalUniformLayout(controls: readonly ControlDef[]): MetalUnifor
   }
 
   const byteLength = Math.max(FLAIR_METAL_BUILTIN_BYTE_LENGTH, alignTo(offset, 16));
-  return { byteLength, fields, samplers };
+  return { byteLength, fields, samplers, ...(instances ? { instances } : {}) };
 }
 
 /**
@@ -549,7 +613,7 @@ export function packMetalUniforms(
       case "vec2":
       case "vec3":
       case "vec4": {
-        const arr = Array.isArray(val) ? val : (control.default as number[]);
+        const arr = Array.isArray(val) ? (val as number[]) : (control.default as number[]);
         const count = field.type === "vec2" ? 2 : field.type === "vec3" ? 3 : 4;
         for (let i = 0; i < count; i++) {
           view.setFloat32(field.offset + i * 4, arr[i] ?? 0, true);
@@ -579,26 +643,78 @@ export function wrapMetalSource(
   const parsedControls = controls ?? parseControls(source);
   const layout = metalUniformLayout(parsedControls);
   const controlNames = new Set(parsedControls.map((c) => c.name));
+  const stages = splitShaderStages(source);
 
-  const lines = source.split("\n");
-  const transformedLines = lines.map((line) => {
-    if (/^\s*#\s*version\b/.test(line)) {
-      return `// ${line}`;
-    }
-    if (/^\s*precision\s+(lowp|mediump|highp)\s+(float|int|sampler2D)\s*;/.test(line)) {
-      return `// ${line}`;
-    }
+  const transformLine = (line: string): string => {
+    if (/^\s*#\s*version\b/.test(line)) return `// ${line}`;
+    if (/^\s*precision\s+(lowp|mediump|highp)\s+(float|int|sampler2D)\s*;/.test(line)) return `// ${line}`;
     const m = CONTROL_DECLARATION_LINE.exec(line);
-    if (m && controlNames.has(m[3]!)) {
-      return `${m[1] ?? ""}${m[4]!.trimStart()}`;
-    }
+    if (m && controlNames.has(m[3]!)) return `${m[1] ?? ""}${m[4]!.trimStart()}`;
     return line;
-  });
+  };
 
   const uniformFieldLines = layout.fields.map((f) => `  ${f.type} ${f.name};`);
   const samplerLines = layout.samplers.map(
     (s) => `layout(set = 0, binding = ${s.binding}) uniform sampler2D ${s.name};`,
   );
+
+  if (stages.instanced) {
+    const sharedTransformed = stages.shared.split("\n").map(transformLine).join("\n");
+    const fragTransformed = stages.fragment.split("\n").map(transformLine).join("\n");
+    const prelude = [
+      "#version 450",
+      "layout(location = 0) out vec4 flair_FragColor;",
+      "layout(location = 0) in vec2 flair_vUv;",
+      "layout(location = 1) in vec4 flair_vColor;",
+      "layout(location = 2) in vec4 flair_vData;",
+      "layout(set = 0, binding = 0, std140) uniform FlairUniforms {",
+      "  vec3 iResolution;",
+      "  float iTime;",
+      "  float iTimeDelta;",
+      "  int iFrame;",
+      "  float iBeat;",
+      "  float flair_flipY;",
+      "  vec4 iMouse;",
+      "  vec4 iPointer;",
+      `  vec4 iClicks[${MAX_CLICKS}];`,
+      `  vec4 iTrail[${MAX_TRAIL}];`,
+      "  vec4 iAudio;",
+      `  vec4 iSpectrum[${SPECTRUM_BINS / 4}];`,
+      "  vec4 iScroll;",
+      ...uniformFieldLines,
+      "};",
+      ...samplerLines,
+      "struct FlairFragment {",
+      "  vec2 uv;",
+      "  vec4 color;",
+      "  vec4 data;",
+      "  vec2 fragCoord;",
+      "};",
+      "#line 1",
+    ].join("\n");
+    const epilogue = [
+      "",
+      `#line ${stages.lineCount + 1}`,
+      "void main() {",
+      "  vec4 flair_color = vec4(0.0);",
+      "  FlairFragment frag;",
+      "  frag.uv = flair_vUv;",
+      "  frag.color = flair_vColor;",
+      "  frag.data = flair_vData;",
+      "  frag.fragCoord = vec2(gl_FragCoord.x, flair_flipY > 0.5 ? gl_FragCoord.y : iResolution.y - gl_FragCoord.y);",
+      "  mainSprite(flair_color, frag);",
+      "  flair_FragColor = vec4(flair_color.rgb, clamp(flair_color.a, 0.0, 1.0));",
+      "}",
+    ].join("\n");
+    return {
+      glsl: `${prelude}\n${sharedTransformed}\n#line ${stages.fragmentLine}\n${fragTransformed}${epilogue}\n`,
+      layout,
+      lineCount: stages.lineCount,
+    };
+  }
+
+  const lines = source.split("\n");
+  const transformedLines = lines.map(transformLine);
 
   const prelude = [
     "#version 450",
@@ -638,6 +754,105 @@ export function wrapMetalSource(
     glsl: `${prelude}\n${transformedLines.join("\n")}${epilogue}\n`,
     layout,
     lineCount: lines.length,
+  };
+}
+
+/**
+ * Wraps the `// @vertex` stage of an instanced shader into Vulkan GLSL 450
+ * with `FlairUniforms` (`set = 0, binding = 0`) and `layout(location = i) in`
+ * per-instance attributes.
+ */
+export function wrapMetalVertexSource(
+  source: string,
+  controls?: readonly ControlDef[],
+): { glsl: string; layout: MetalUniformLayout; lineCount: number } {
+  const parsedControls = controls ?? parseControls(source);
+  const layout = metalUniformLayout(parsedControls);
+  const controlNames = new Set(parsedControls.map((c) => c.name));
+  const stages = splitShaderStages(source);
+
+  const transformLine = (line: string): string => {
+    if (/^\s*#\s*version\b/.test(line)) return `// ${line}`;
+    if (/^\s*precision\s+(lowp|mediump|highp)\s+(float|int|sampler2D)\s*;/.test(line)) return `// ${line}`;
+    const m = CONTROL_DECLARATION_LINE.exec(line);
+    if (m && controlNames.has(m[3]!)) return `${m[1] ?? ""}${m[4]!.trimStart()}`;
+    return line;
+  };
+
+  const uniformFieldLines = layout.fields.map((f) => `  ${f.type} ${f.name};`);
+  const attrLines = (layout.instances?.fields ?? []).map(
+    (f, i) => `layout(location = ${i}) in ${f.type} ${f.name};`,
+  );
+  const sharedTransformed = stages.shared.split("\n").map(transformLine).join("\n");
+  const vertTransformed = stages.vertex.split("\n").map(transformLine).join("\n");
+
+  const prelude = [
+    "#version 450",
+    "layout(set = 0, binding = 0, std140) uniform FlairUniforms {",
+    "  vec3 iResolution;",
+    "  float iTime;",
+    "  float iTimeDelta;",
+    "  int iFrame;",
+    "  float iBeat;",
+    "  float flair_flipY;",
+    "  vec4 iMouse;",
+    "  vec4 iPointer;",
+    `  vec4 iClicks[${MAX_CLICKS}];`,
+    `  vec4 iTrail[${MAX_TRAIL}];`,
+    "  vec4 iAudio;",
+    `  vec4 iSpectrum[${SPECTRUM_BINS / 4}];`,
+    "  vec4 iScroll;",
+    ...uniformFieldLines,
+    "};",
+    ...attrLines,
+    "layout(location = 0) out vec2 flair_vUv;",
+    "layout(location = 1) out vec4 flair_vColor;",
+    "layout(location = 2) out vec4 flair_vData;",
+    "struct FlairVertex {",
+    "  vec2 position;",
+    "  float depth;",
+    "  float w;",
+    "  vec2 uv;",
+    "  vec4 color;",
+    "  vec4 data;",
+    "};",
+    "#line 1",
+  ].join("\n");
+
+  const epilogue = [
+    "",
+    `#line ${stages.lineCount + 1}`,
+    "void main() {",
+    "  vec2 quadUvs[6] = vec2[6](",
+    "    vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(0.0, 1.0),",
+    "    vec2(1.0, 0.0), vec2(1.0, 1.0), vec2(0.0, 1.0)",
+    "  );",
+    "  vec2 quadUv = quadUvs[gl_VertexIndex];",
+    "  FlairVertex v;",
+    "  v.position = quadUv * iResolution.xy;",
+    "  v.depth = 0.0;",
+    "  v.w = 1.0;",
+    "  v.uv = quadUv;",
+    "  v.color = vec4(1.0);",
+    "  v.data = vec4(0.0);",
+    "  mainVertex(v, int(gl_InstanceIndex), quadUv);",
+    "  float w = abs(v.w) > 1e-6 ? v.w : 1.0;",
+    "  vec2 ndc = vec2(",
+    "    (v.position.x / max(iResolution.x, 1.0)) * 2.0 - 1.0,",
+    "    1.0 - (v.position.y / max(iResolution.y, 1.0)) * 2.0",
+    "  );",
+    "  if (flair_flipY < 0.5) ndc.y = -ndc.y;",
+    "  gl_Position = vec4(ndc * w, (clamp(v.depth, -1.0, 1.0) * 0.5 + 0.5) * w, w);",
+    "  flair_vUv = v.uv;",
+    "  flair_vColor = v.color;",
+    "  flair_vData = v.data;",
+    "}",
+  ].join("\n");
+
+  return {
+    glsl: `${prelude}\n${sharedTransformed}\n#line ${stages.vertexLine}\n${vertTransformed}${epilogue}\n`,
+    layout,
+    lineCount: stages.lineCount,
   };
 }
 
@@ -698,7 +913,21 @@ function fnv1aHash(text: string): string {
  */
 export function compileShaderToMetal(source: string, options: CompileMetalOptions = {}): CompileMetalResult {
   const lineCount = source.split("\n").length;
-  if (!/\bmainImage\s*\(/.test(source)) {
+  const stages = splitShaderStages(source);
+  if (stages.instanced) {
+    if (!/\bmainVertex\s*\(/.test(stages.vertex) || !/\bmainSprite\s*\(/.test(stages.fragment)) {
+      return {
+        ok: false,
+        errors: [
+          {
+            line: 0,
+            message:
+              "Define void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) and void mainSprite(out vec4 fragColor, in FlairFragment frag).",
+          },
+        ],
+      };
+    }
+  } else if (!/\bmainImage\s*\(/.test(source)) {
     return {
       ok: false,
       errors: [{ line: 0, message: "Define void mainImage(out vec4 fragColor, in vec2 fragCoord)." }],
@@ -716,6 +945,7 @@ export function compileShaderToMetal(source: string, options: CompileMetalOption
   const id = options.id ?? "shader";
   const controls = options.controls ?? parseControls(source);
   const functionName = metalFunctionName(id);
+  const vertexFunctionName = stages.instanced ? metalVertexFunctionName(id) : undefined;
   const phase = effectMetalPhase(source, controls);
   const { glsl, layout } = wrapMetalSource(source, controls);
   const hashHeader = `// flair-metal-hash: ${fnv1aHash(`${functionName}\n${glsl}`)}\n`;
@@ -727,56 +957,76 @@ export function compileShaderToMetal(source: string, options: CompileMetalOption
   const airPath = join(scratch, `${id}.air`);
 
   try {
-    writeFileSync(fragPath, glsl, "utf8");
-    const glslangRes = spawnSync(tools.glslang, ["-V", "-S", "frag", "-o", spvPath, fragPath], {
-      encoding: "utf8",
-    });
-    if (glslangRes.status !== 0 || !existsSync(spvPath)) {
-      const log = `${glslangRes.stdout ?? ""}\n${glslangRes.stderr ?? ""}`.trim();
-      return { ok: false, errors: parseGlslangLog(log, lineCount) };
-    }
-
-    const spirvRes = spawnSync(
-      tools.spirvCross,
-      [
-        spvPath,
-        "--msl",
-        "--msl-version",
-        "20100",
-        "--msl-decoration-binding",
-        "--rename-entry-point",
-        "main",
-        functionName,
-        "frag",
-      ],
-      { encoding: "utf8" },
-    );
-    if (spirvRes.status !== 0 || !spirvRes.stdout) {
-      const msg = (spirvRes.stderr || spirvRes.stdout || "spirv-cross failed to generate Metal source.").trim();
-      return { ok: false, errors: [{ line: 0, message: msg }] };
-    }
-
-    // spirv-cross inlines helpers and copies constant arrays, so an `out` argument a call site
-    // ignores, or a constant it folded away, becomes an unused variable in the Metal although
-    // the GLSL is clean. Silence just those two diagnostics in the generated file.
-    const msl = `${hashHeader}${METAL_UNUSED_PRAGMAS}${spirvRes.stdout}`;
-    if (options.verify && tools.xcrunMetal) {
-      writeFileSync(metalPath, msl, "utf8");
-      const metalRes = spawnSync(
-        "xcrun",
-        ["metal", "-std=macos-metal2.1", "-c", metalPath, "-o", airPath],
+    const compileStage = (
+      stage: "frag" | "vert",
+      stageGlsl: string,
+      entryPoint: string,
+      hash: string,
+    ): { ok: true; msl: string } | { ok: false; errors: CompileError[] } => {
+      const srcPath = stage === "frag" ? fragPath : join(scratch, `${id}.vert`);
+      const stageSpv = stage === "frag" ? spvPath : join(scratch, `${id}.vert.spv`);
+      const stageMetal = stage === "frag" ? metalPath : join(scratch, `${id}.vert.metal`);
+      const stageAir = stage === "frag" ? airPath : join(scratch, `${id}.vert.air`);
+      writeFileSync(srcPath, stageGlsl, "utf8");
+      const glslangRes = spawnSync(tools.glslang!, ["-V", "-S", stage, "-o", stageSpv, srcPath], {
+        encoding: "utf8",
+      });
+      if (glslangRes.status !== 0 || !existsSync(stageSpv)) {
+        const log = `${glslangRes.stdout ?? ""}\n${glslangRes.stderr ?? ""}`.trim();
+        return { ok: false, errors: parseGlslangLog(log, lineCount) };
+      }
+      const spirvRes = spawnSync(
+        tools.spirvCross!,
+        [
+          stageSpv,
+          "--msl",
+          "--msl-version",
+          "20100",
+          "--msl-decoration-binding",
+          "--rename-entry-point",
+          "main",
+          entryPoint,
+          stage,
+        ],
         { encoding: "utf8" },
       );
-      if (metalRes.status !== 0) {
-        const msg = (metalRes.stderr || metalRes.stdout || "xcrun metal failed to compile MSL.").trim();
+      if (spirvRes.status !== 0 || !spirvRes.stdout) {
+        const msg = (spirvRes.stderr || spirvRes.stdout || "spirv-cross failed to generate Metal source.").trim();
         return { ok: false, errors: [{ line: 0, message: msg }] };
       }
+      const msl = `${hash}${METAL_UNUSED_PRAGMAS}${spirvRes.stdout}`;
+      if (options.verify && tools.xcrunMetal) {
+        writeFileSync(stageMetal, msl, "utf8");
+        const metalRes = spawnSync(
+          "xcrun",
+          ["metal", "-std=macos-metal2.1", "-c", stageMetal, "-o", stageAir],
+          { encoding: "utf8" },
+        );
+        if (metalRes.status !== 0) {
+          const msg = (metalRes.stderr || metalRes.stdout || "xcrun metal failed to compile MSL.").trim();
+          return { ok: false, errors: [{ line: 0, message: msg }] };
+        }
+      }
+      return { ok: true, msl };
+    };
+
+    const fragRes = compileStage("frag", glsl, functionName, hashHeader);
+    if (!fragRes.ok) return fragRes;
+
+    let vertexMsl: string | undefined;
+    if (stages.instanced && vertexFunctionName) {
+      const { glsl: vertGlsl } = wrapMetalVertexSource(source, controls);
+      const vertHashHeader = `// flair-metal-hash: ${fnv1aHash(`${vertexFunctionName}\n${vertGlsl}`)}\n`;
+      const vertRes = compileStage("vert", vertGlsl, vertexFunctionName, vertHashHeader);
+      if (!vertRes.ok) return vertRes;
+      vertexMsl = vertRes.msl;
     }
 
     return {
       ok: true,
-      msl,
+      msl: fragRes.msl,
       functionName,
+      ...(vertexMsl !== undefined && vertexFunctionName ? { vertexMsl, vertexFunctionName } : {}),
       layout,
       phase,
     };
@@ -883,15 +1133,15 @@ function swiftValueExpr(control: ControlDef, rawValue: ControlValue | undefined)
     case "bool":
       return val ? "true" : "false";
     case "vec2": {
-      const a = Array.isArray(val) ? val : [0, 0];
+      const a = (Array.isArray(val) ? val : [0, 0]) as number[];
       return `flairVec2(${swiftFloat(a[0] ?? 0)}, ${swiftFloat(a[1] ?? 0)})`;
     }
     case "vec3": {
-      const a = Array.isArray(val) ? val : [0, 0, 0];
+      const a = (Array.isArray(val) ? val : [0, 0, 0]) as number[];
       return `flairVec3(${swiftFloat(a[0] ?? 0)}, ${swiftFloat(a[1] ?? 0)}, ${swiftFloat(a[2] ?? 0)})`;
     }
     case "vec4": {
-      const a = Array.isArray(val) ? val : [0, 0, 0, 1];
+      const a = (Array.isArray(val) ? val : [0, 0, 0, 1]) as number[];
       return `flairVec4(${swiftFloat(a[0] ?? 0)}, ${swiftFloat(a[1] ?? 0)}, ${swiftFloat(a[2] ?? 0)}, ${swiftFloat(a[3] ?? 1)})`;
     }
     case "sampler2D":
@@ -899,6 +1149,8 @@ function swiftValueExpr(control: ControlDef, rawValue: ControlValue | undefined)
       return swiftTextureExpr(control, val);
     case "text":
       return swiftString(String(val ?? ""));
+    case "instances":
+      return "[]";
   }
 }
 
@@ -921,6 +1173,8 @@ function swiftTypeForControl(type: ControlType): string {
       return "FlairTextureInput";
     case "text":
       return "String";
+    case "instances":
+      return "[Item]";
   }
 }
 
@@ -938,6 +1192,7 @@ export function generateSwiftEffectStruct(
   const propByUniform = new Map<string, string>();
   for (const f of layout.fields) propByUniform.set(f.name, f.property);
   for (const s of layout.samplers) propByUniform.set(s.name, s.property);
+  if (layout.instances) propByUniform.set(layout.instances.name, layout.instances.property);
 
   const activeControls = controls.filter((c) => propByUniform.has(c.name));
 
@@ -1073,6 +1328,8 @@ export function generateSwiftEffectStruct(
       }
       case "text":
         return "";
+      case "instances":
+        return `        self.${ident} = bag.decodeInstances(${uStr}, ${pStr})`;
     }
   });
 
@@ -1098,6 +1355,8 @@ export function generateSwiftEffectStruct(
         return `        bag.encodeTexture(self.${ident}, for: ${uStr})`;
       case "text":
         return "";
+      case "instances":
+        return `        bag.encodeInstances(self.${ident}, for: ${uStr})`;
     }
   });
 
@@ -1124,6 +1383,119 @@ export function generateSwiftEffectStruct(
           "    }",
         ];
 
+  const inst = layout.instances;
+  const vertFnName = inst ? metalVertexFunctionName(effect.id) : null;
+
+  const fieldSwiftType = (t: "float" | "vec2" | "vec3" | "vec4") =>
+    t === "float" ? "Float" : t === "vec2" ? "SIMD2<Float>" : t === "vec3" ? "SIMD3<Float>" : "SIMD4<Float>";
+
+  const fieldDefaultExpr = (t: "float" | "vec2" | "vec3" | "vec4", def: number | number[]) => {
+    if (t === "float") return swiftFloat(typeof def === "number" ? def : 0);
+    const a = Array.isArray(def) ? def : [0, 0, 0, 0];
+    if (t === "vec2") return `flairVec2(${swiftFloat(a[0] ?? 0)}, ${swiftFloat(a[1] ?? 0)})`;
+    if (t === "vec3") return `flairVec3(${swiftFloat(a[0] ?? 0)}, ${swiftFloat(a[1] ?? 0)}, ${swiftFloat(a[2] ?? 0)})`;
+    return `flairVec4(${swiftFloat(a[0] ?? 0)}, ${swiftFloat(a[1] ?? 0)}, ${swiftFloat(a[2] ?? 0)}, ${swiftFloat(a[3] ?? 0)})`;
+  };
+
+  const fallbackCountExpr = (): string => {
+    if (!inst) return "0";
+    if (inst.countControl) {
+      const parts = inst.countControl.split("*").map((s) => s.trim()).filter(Boolean);
+      const terms = parts
+        .map((name) => {
+          const prop = propByUniform.get(name);
+          return prop ? `max(0, Int(self.${swiftIdentifier(prop)}))` : null;
+        })
+        .filter((x): x is string => x !== null);
+      if (terms.length > 0) return `min(${inst.max}, ${terms.join(" * ")})`;
+    }
+    return String(inst.defaultCount ?? 0);
+  };
+
+  const instanceStructLines = !inst
+    ? []
+    : [
+        `    public struct Item: FlairInstanceItem, Codable, Sendable, Equatable {`,
+        `        public static let floatStride: Int = ${inst.stride}`,
+        ...inst.fields.map((f) => {
+          const fIdent = swiftIdentifier(f.key);
+          return `        public var ${fIdent}: ${fieldSwiftType(f.type)}`;
+        }),
+        "",
+        `        public init(${inst.fields.map((f) => `${swiftIdentifier(f.key)}: ${fieldSwiftType(f.type)} = ${fieldDefaultExpr(f.type, f.default)}`).join(", ")}) {`,
+        ...inst.fields.map((f) => {
+          const fIdent = swiftIdentifier(f.key);
+          return `            self.${fIdent} = ${fIdent}`;
+        }),
+        `        }`,
+        "",
+        `        public func appendFloats(to out: inout [Float]) {`,
+        ...inst.fields.flatMap((f) => {
+          const fIdent = swiftIdentifier(f.key);
+          if (f.type === "float") return [`            out.append(${fIdent})`];
+          if (f.type === "vec2") return [`            out.append(${fIdent}.x)`, `            out.append(${fIdent}.y)`];
+          if (f.type === "vec3") return [`            out.append(${fIdent}.x)`, `            out.append(${fIdent}.y)`, `            out.append(${fIdent}.z)`];
+          return [`            out.append(${fIdent}.x)`, `            out.append(${fIdent}.y)`, `            out.append(${fIdent}.z)`, `            out.append(${fIdent}.w)`];
+        }),
+        `        }`,
+        "",
+        `        public static func fromFloats(_ floats: ArraySlice<Float>) -> Item {`,
+        `            var item = Item()`,
+        `            let base = floats.startIndex`,
+        ...inst.fields.map((f) => {
+          const fIdent = swiftIdentifier(f.key);
+          const off = f.offset;
+          if (f.type === "float") return `            if base + ${off} < floats.endIndex { item.${fIdent} = floats[base + ${off}] }`;
+          if (f.type === "vec2") return `            if base + ${off + 1} < floats.endIndex { item.${fIdent} = SIMD2<Float>(floats[base + ${off}], floats[base + ${off + 1}]) }`;
+          if (f.type === "vec3") return `            if base + ${off + 2} < floats.endIndex { item.${fIdent} = SIMD3<Float>(floats[base + ${off}], floats[base + ${off + 1}], floats[base + ${off + 2}]) }`;
+          return `            if base + ${off + 3} < floats.endIndex { item.${fIdent} = SIMD4<Float>(floats[base + ${off}], floats[base + ${off + 1}], floats[base + ${off + 2}], floats[base + ${off + 3}]) }`;
+        }),
+        `            return item`,
+        `        }`,
+        `    }`,
+      ];
+
+  const instanceStaticLines = !inst || !vertFnName
+    ? []
+    : [
+        `    public static let vertexFunctionName: String? = ${swiftString(vertFnName)}`,
+        `    public static let instanceBinding: FlairInstanceBinding? = FlairInstanceBinding(`,
+        `        name: ${swiftString(inst.name)},`,
+        `        property: ${swiftString(inst.property)},`,
+        `        maxCount: ${inst.max},`,
+        `        stride: ${inst.stride},`,
+        `        byteStride: ${inst.byteStride},`,
+        `        fields: [`,
+        ...inst.fields.map(
+          (f) =>
+            `            FlairInstanceField(name: ${swiftString(f.name)}, type: .${f.type}, components: ${f.components}, offset: ${f.offset}, byteOffset: ${f.byteOffset}),`,
+        ),
+        `        ]`,
+        `    )`,
+      ];
+
+  const instancePackLines = !inst
+    ? []
+    : [
+        `    public func packedInstances() -> FlairPackedInstances {`,
+        `        let items = self.${swiftIdentifier(inst.property)}`,
+        `        if !items.isEmpty {`,
+        `            let count = min(items.count, ${inst.max})`,
+        `            var floats: [Float] = []`,
+        `            floats.reserveCapacity(count * ${inst.stride})`,
+        `            for i in 0..<count { items[i].appendFloats(to: &floats) }`,
+        `            return FlairPackedInstances(floats: floats, count: count)`,
+        `        }`,
+        `        let fallback = ${fallbackCountExpr()}`,
+        `        guard fallback > 0 else { return FlairPackedInstances(floats: [], count: 0) }`,
+        `        var floats: [Float] = []`,
+        `        floats.reserveCapacity(fallback * ${inst.stride})`,
+        `        let defItem = Item()`,
+        `        for _ in 0..<fallback { defItem.appendFloats(to: &floats) }`,
+        `        return FlairPackedInstances(floats: floats, count: fallback)`,
+        `    }`,
+      ];
+
   return [
     `/// **${effect.name}** (\`${effect.id}\`, category: \`${effect.category}\`).`,
     `/// ${effect.description}`,
@@ -1135,6 +1507,7 @@ export function generateSwiftEffectStruct(
     `    public static let tags: [String] = [${effect.tags.map(swiftString).join(", ")}]`,
     `    public static let phase: Int = ${phase}`,
     `    public static let functionName = ${swiftString(fnName)}`,
+    ...instanceStaticLines,
     `    public static let uniformByteLength: Int = ${layout.byteLength}`,
     `    public static let isTransparent: Bool = ${effect.transparent ? "true" : "false"}`,
     `    public static let loopDuration: Double? = ${effect.loop !== undefined ? swiftFloat(effect.loop) : "nil"}`,
@@ -1148,6 +1521,7 @@ export function generateSwiftEffectStruct(
           `    ]`,
         ]
       : []),
+    ...(instanceStructLines.length > 0 ? ["", ...instanceStructLines] : []),
     ...(presetLines.length === 0
       ? [`    public static let presets: [String: ${structName}] = [:]`]
       : [
@@ -1165,6 +1539,7 @@ export function generateSwiftEffectStruct(
     `        state.encodeBuiltins(into: buffer)`,
     ...encodeFieldLines,
     `    }`,
+    ...(instancePackLines.length > 0 ? ["", ...instancePackLines] : []),
     ...(textureMethods.length > 0 ? ["", ...textureMethods] : []),
     "",
     `    public init(from decoder: Decoder) throws {`,
@@ -1318,9 +1693,28 @@ export function exportMetalPackage(options: ExportMetalPackageOptions = {}): Met
     }
 
     const cachedMsl = !verify && existing?.startsWith(expectedHash) ? existing : null;
+    const vertPath = join(shadersDir, `${effect.id}.vert.metal`);
+    let cachedVertMsl: string | undefined;
+    if (cachedMsl && layout.instances) {
+      const vertFn = metalVertexFunctionName(effect.id);
+      const { glsl: vertGlsl } = wrapMetalVertexSource(effect.source, controls);
+      const expectedVertHash = `// flair-metal-hash: ${fnv1aHash(`${vertFn}\n${vertGlsl}`)}\n`;
+      const existingVert = existsSync(vertPath) ? readFileSync(vertPath, "utf8") : null;
+      if (existingVert?.startsWith(expectedVertHash)) cachedVertMsl = existingVert;
+    }
+    const cacheHit = cachedMsl !== null && (!layout.instances || cachedVertMsl !== undefined);
 
-    const res: CompileMetalResult = cachedMsl
-      ? { ok: true, msl: cachedMsl, functionName, layout, phase }
+    const res: CompileMetalResult = cacheHit
+      ? {
+          ok: true,
+          msl: cachedMsl!,
+          functionName,
+          ...(cachedVertMsl !== undefined
+            ? { vertexMsl: cachedVertMsl, vertexFunctionName: metalVertexFunctionName(effect.id) }
+            : {}),
+          layout,
+          phase,
+        }
       : compileShaderToMetal(effect.source, {
           id: effect.id,
           controls,
@@ -1332,6 +1726,9 @@ export function exportMetalPackage(options: ExportMetalPackageOptions = {}): Met
       compiledEffects.push(effect);
       if (write) {
         writeIfChanged(join(shadersDir, `${effect.id}.metal`), res.msl);
+        if (res.vertexMsl) {
+          writeIfChanged(join(shadersDir, `${effect.id}.vert.metal`), res.vertexMsl);
+        }
       }
       structChunks.push(generateSwiftEffectStruct(effect, controls, layout));
       reports.push({
@@ -1369,6 +1766,9 @@ export function exportMetalPackage(options: ExportMetalPackageOptions = {}): Met
       const expectedMetal = new Set([
         "_FlairVertex.metal",
         ...compiledEffects.map((e) => `${e.id}.metal`),
+        ...compiledEffects
+          .filter((e) => splitShaderStages(e.source).instanced)
+          .map((e) => `${e.id}.vert.metal`),
       ]);
       for (const file of readdirSync(shadersDir)) {
         if (file.endsWith(".metal") && !expectedMetal.has(file)) {

@@ -288,6 +288,8 @@ export interface MountedEffect {
   setSubject(subject: EffectSubject | readonly EffectSubject[]): void;
   /** Changes control values (merged over the current ones). */
   setValues(values: Record<string, ControlValue>): void;
+  /** Feeds a live `Float32Array` buffer to an `instances` control (`null` goes back to the control's value). */
+  setInstances?(name: string, data: Float32Array | null, count?: number): void;
   play(): void;
   pause(): void;
   /** For a UI component: new typed data (see `MountOptions.data`), merged over the last. */
@@ -932,6 +934,9 @@ function mountCameraMove(
     setValues(next) {
       values = { ...values, ...next };
       draw(at);
+    },
+    setInstances(name, data, count) {
+      renderer.setInstances(name, data, count);
     },
     play,
     pause,

@@ -16,6 +16,10 @@ public protocol FlairEffect: Codable, Sendable, Equatable {
     static var phase: Int { get }
     /// Unique Metal fragment shader entry-point name (e.g. `"flair_mesh_gradient_frag"`).
     static var functionName: String { get }
+    /// Unique Metal vertex shader entry-point name for instanced shaders, or `nil` for fullscreen shaders.
+    static var vertexFunctionName: String? { get }
+    /// Per-instance vertex buffer layout (`[[buffer(1)]]`) for instanced shaders, or `nil`.
+    static var instanceBinding: FlairInstanceBinding? { get }
     /// Total byte size of the `FlairUniforms` `std140` buffer at `[[buffer(0)]]`.
     static var uniformByteLength: Int { get }
     /// Whether the shader outputs alpha for compositing over other content.
@@ -40,9 +44,13 @@ public protocol FlairEffect: Codable, Sendable, Equatable {
     func textureInput(for binding: Int) -> FlairTextureInput
     /// Updates the texture input bound at `[[texture(binding)]]`.
     mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int)
+    /// Packs per-instance data for instanced shaders.
+    func packedInstances() -> FlairPackedInstances
 }
 
 extension FlairEffect {
+    public static var vertexFunctionName: String? { nil }
+    public static var instanceBinding: FlairInstanceBinding? { nil }
     public static var samplerBindings: [FlairSamplerBinding] { [] }
 
     public init(preset: String) {
@@ -63,6 +71,10 @@ extension FlairEffect {
     }
 
     public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {}
+
+    public func packedInstances() -> FlairPackedInstances {
+        FlairPackedInstances(floats: [], count: 0)
+    }
 
     /// Packs the effect's `FlairUniforms` `std140` buffer for `state` into a `Data` buffer.
     public func packedUniforms(state: FlairFrameState = FlairFrameState()) -> Data {
@@ -85,6 +97,8 @@ public struct AnyFlairEffect: Sendable, Equatable {
     public let tags: [String]
     public let phase: Int
     public let functionName: String
+    public let vertexFunctionName: String?
+    public let instanceBinding: FlairInstanceBinding?
     public let uniformByteLength: Int
     public let isTransparent: Bool
     public let loopDuration: Double?
@@ -94,6 +108,7 @@ public struct AnyFlairEffect: Sendable, Equatable {
 
     private let _encodeUniforms: @Sendable (UnsafeMutableRawPointer, FlairFrameState) -> Void
     private let _textureInput: @Sendable (Int) -> FlairTextureInput
+    private let _packedInstances: @Sendable () -> FlairPackedInstances
     private let _makePreset: @Sendable (String) -> AnyFlairEffect
     private let _encodeJSON: @Sendable () throws -> Data
     private let _decodeJSON: @Sendable (Data) throws -> AnyFlairEffect
@@ -108,6 +123,8 @@ public struct AnyFlairEffect: Sendable, Equatable {
         self.tags = type.tags
         self.phase = type.phase
         self.functionName = type.functionName
+        self.vertexFunctionName = type.vertexFunctionName
+        self.instanceBinding = type.instanceBinding
         self.uniformByteLength = type.uniformByteLength
         self.isTransparent = type.isTransparent || Self.floats(effect)
         self.loopDuration = type.loopDuration
@@ -119,6 +136,9 @@ public struct AnyFlairEffect: Sendable, Equatable {
         }
         self._textureInput = { binding in
             effect.textureInput(for: binding)
+        }
+        self._packedInstances = {
+            effect.packedInstances()
         }
         self._makePreset = { name in
             AnyFlairEffect(E(preset: name))
@@ -213,6 +233,10 @@ public struct AnyFlairEffect: Sendable, Equatable {
         textureOverrides[binding] = input
     }
 
+    public func packedInstances() -> FlairPackedInstances {
+        _packedInstances()
+    }
+
     public static func == (lhs: AnyFlairEffect, rhs: AnyFlairEffect) -> Bool {
         lhs.effectId == rhs.effectId
             && lhs.packedUniforms() == rhs.packedUniforms()
@@ -231,6 +255,8 @@ extension AnyFlairEffect {
         tags = []
         phase = effect.samplerBindings.isEmpty ? 1 : 2
         functionName = effect.functionName
+        vertexFunctionName = effect.vertexFunctionName
+        instanceBinding = effect.instanceBinding
         uniformByteLength = effect.uniformByteLength
         isTransparent = effect.isTransparent
         loopDuration = nil
@@ -239,6 +265,7 @@ extension AnyFlairEffect {
         presetNames = []
         _encodeUniforms = { ptr, state in effect.encodeUniforms(into: ptr, state: state) }
         _textureInput = { binding in effect.textureInput(for: binding) }
+        _packedInstances = { effect.packedInstances() }
         _makePreset = { _ in AnyFlairEffect(runtime: effect) }
         _encodeJSON = { try JSONEncoder().encode(effect.values) }
         _decodeJSON = { data in

@@ -9,6 +9,7 @@ import {
 import { SPECTRUM_BINS, type AudioFrame } from "./audio.js";
 import { clicksUniform, trailUniform, type ShaderClick } from "./pointer.js";
 import { TextureCache, type LiveSource } from "./textures.js";
+import { InstanceStore } from "./instances.js";
 
 /** A canvas `ShaderFrames` can draw on: a `<canvas>` on a page, or an `OffscreenCanvas` anywhere, a Web Worker included. */
 export type FramesCanvas = HTMLCanvasElement | OffscreenCanvas;
@@ -96,9 +97,11 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
   readonly width: number;
   readonly height: number;
   readonly controls: ControlDef[];
+  private readonly alpha: boolean;
   private gl: WebGL2RenderingContext | null;
   private shader: CompiledShader;
   private textures: TextureCache;
+  private instances = new InstanceStore();
   private values: Record<string, ControlValue> | undefined;
   private rendered = 0;
   private lastTime: number | null = null;
@@ -112,7 +115,8 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
     this.canvas.width = this.width;
     this.canvas.height = this.height;
     this.values = values;
-    const gl = createContext(this.canvas, true, Boolean(options.alpha));
+    this.alpha = Boolean(options.alpha);
+    const gl = createContext(this.canvas, true, this.alpha);
     if (!gl) throw new Error("WebGL2 is not available in this browser.");
     this.gl = gl;
     this.controls = parseControls(source);
@@ -146,6 +150,15 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
   }
 
   /**
+   * Feeds a live `Float32Array` buffer to an `instances` control (`null` goes
+   * back to the control's value).
+   */
+  setInstances(name: string, data: Float32Array | null, count?: number) {
+    const stride = this.controls.find((c) => c.name === name)?.instances?.stride;
+    this.instances.setLive(name, data, count, stride);
+  }
+
+  /**
    * Settles once every image the controls show has loaded, and every live
    * video has a frame. Rejects with an {@link ImageLoadError} when one
    * cannot be.
@@ -158,6 +171,10 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
   render(time: number, options: RenderOptions = {}) {
     const gl = this.context();
     const delta = options.delta ?? (this.lastTime === null ? 0 : time - this.lastTime);
+    if (this.shader.instanced) {
+      gl.clearColor(0, 0, 0, this.alpha ? 0 : 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
     drawFrame(
       gl,
       this.shader,
@@ -179,6 +196,7 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
         ...(options.scroll ? { scroll: options.scroll } : {}),
       },
       this.textures,
+      this.instances,
     );
     this.rendered += 1;
     this.lastTime = time;
@@ -200,6 +218,17 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
     const row = width * 4;
     for (let y = 0; y < height; y++) {
       target.set(this.pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
+    }
+    if (this.shader.instanced && this.alpha) {
+      for (let i = 0; i < target.length; i += 4) {
+        const a = target[i + 3]!;
+        if (a > 0 && a < 255) {
+          const inv = 255 / a;
+          target[i] = Math.min(255, Math.round(target[i]! * inv));
+          target[i + 1] = Math.min(255, Math.round(target[i + 1]! * inv));
+          target[i + 2] = Math.min(255, Math.round(target[i + 2]! * inv));
+        }
+      }
     }
     return target;
   }
@@ -230,6 +259,7 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
   dispose() {
     if (!this.gl) return;
     if (this.shader) this.gl.deleteProgram(this.shader.program);
+    this.instances.dispose(this.gl);
     this.textures?.dispose();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
     this.gl = null;

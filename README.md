@@ -1144,6 +1144,41 @@ The full catalog has `loadEffect` and `effectMeta` too, so code can be written o
 
 Every shader is self-contained and compiles on WebGL2. Open [`#check`](https://pixerate.github.io/flair/#check) on the demo to compile the catalog on your own GPU. [`#bench`](https://pixerate.github.io/flair/#bench) times every shader per frame on your GPU (`#bench?size=720&only=aurora,fur` for a size or a few effects; keep the tab in front, since a hidden tab or other drawing inflates every number).
 
+### Instanced sprite pass (morphs, emitters, tiles)
+
+Effects with an `// @instances` control (`sprite-morph`, `sprite-emitter`, `tile-fold`) draw many independently moving quads in one hardware-instanced pass (`// @vertex` + `// @fragment`) across both WebGL2 and Metal.
+
+**TypeScript (two text layouts morphing via an atlas):**
+
+```ts
+import { mountEffect } from "@pixerate/flair/embed";
+
+const mounted = mountEffect(el, "sprite-morph", {
+  values: {
+    uAtlas: atlasDataUrl,
+    uAnimate: false,
+    uProgress: 0.5,
+    uItems: [
+      { fromRect: [0.1, 0.2, 0.25, 0.1], toRect: [0.6, 0.3, 0.25, 0.1], atlasRect: [0, 0, 0.5, 1], params: [0, 0.8, 1, 1] },
+      { fromRect: [0.4, 0.2, 0.25, 0.1], toRect: [0.6, 0.5, 0.25, 0.1], atlasRect: [0.5, 0, 0.5, 1], params: [0.1, 0.8, 1, 1] },
+    ],
+  },
+});
+// Or stream a packed Float32Array directly: mounted.setInstances?.("uItems", floatBuffer, 2);
+```
+
+**Swift (`FlairEffects`):**
+
+```swift
+var effect = SpriteMorph(preset: "Duo flip")
+effect.atlas = .cgImage(atlasCGImage)
+effect.items = [
+    .init(fromRect: flairVec4(0.1, 0.2, 0.25, 0.1), toRect: flairVec4(0.6, 0.3, 0.25, 0.1), atlasRect: flairVec4(0, 0, 0.5, 1)),
+    .init(fromRect: flairVec4(0.4, 0.2, 0.25, 0.1), toRect: flairVec4(0.6, 0.5, 0.25, 0.1), atlasRect: flairVec4(0.5, 0, 0.5, 1), params: flairVec4(0.1, 0.8, 1, 1)),
+]
+// Or stream raw floats / an MTLBuffer: renderer.setLiveInstances(floats, count: 2, for: "uItems")
+```
+
 ---
 
 ## 💻 CLI

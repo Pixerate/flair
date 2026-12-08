@@ -16,6 +16,78 @@ public enum FlairControlType: String, Codable, Sendable, Equatable {
     case vec4
     case sampler2D
     case path
+    case instances
+}
+
+/// GLSL type of one per-instance vertex attribute.
+public enum FlairInstanceFieldType: String, Codable, Sendable, Equatable {
+    case float
+    case vec2
+    case vec3
+    case vec4
+
+    public var components: Int {
+        switch self {
+        case .float: return 1
+        case .vec2: return 2
+        case .vec3: return 3
+        case .vec4: return 4
+        }
+    }
+}
+
+/// Metadata describing one per-instance attribute in `[[buffer(1)]]`.
+public struct FlairInstanceField: Codable, Sendable, Equatable {
+    public let name: String
+    public let type: FlairInstanceFieldType
+    public let components: Int
+    public let offset: Int
+    public let byteOffset: Int
+
+    public init(name: String, type: FlairInstanceFieldType, components: Int, offset: Int, byteOffset: Int) {
+        self.name = name
+        self.type = type
+        self.components = components
+        self.offset = offset
+        self.byteOffset = byteOffset
+    }
+}
+
+/// Metadata describing an effect's interleaved per-instance vertex buffer (`[[buffer(1)]]`).
+public struct FlairInstanceBinding: Codable, Sendable, Equatable {
+    public let name: String
+    public let property: String
+    public let maxCount: Int
+    public let stride: Int
+    public let byteStride: Int
+    public let fields: [FlairInstanceField]
+
+    public init(name: String, property: String, maxCount: Int, stride: Int, byteStride: Int, fields: [FlairInstanceField]) {
+        self.name = name
+        self.property = property
+        self.maxCount = maxCount
+        self.stride = stride
+        self.byteStride = byteStride
+        self.fields = fields
+    }
+}
+
+/// Contiguous float buffer and instance count packed by an instanced `FlairEffect`.
+public struct FlairPackedInstances: Sendable, Equatable {
+    public var floats: [Float]
+    public var count: Int
+
+    public init(floats: [Float], count: Int) {
+        self.floats = floats
+        self.count = count
+    }
+}
+
+/// Protocol adopted by generated `Item` structs on instanced `FlairEffect`s.
+public protocol FlairInstanceItem: Codable, Sendable, Equatable {
+    static var floatStride: Int { get }
+    func appendFloats(to out: inout [Float])
+    static func fromFloats(_ floats: ArraySlice<Float>) -> Self
 }
 
 /// How an image texture is filtered when sampled.
@@ -423,6 +495,8 @@ public enum FlairJSONValue: Codable, Sendable, Equatable {
     case bool(Bool)
     case string(String)
     case array([Double])
+    case items([FlairJSONValue])
+    case object([String: FlairJSONValue])
     case null
 
     public init(from decoder: Decoder) throws {
@@ -437,6 +511,10 @@ public enum FlairJSONValue: Codable, Sendable, Equatable {
             self = .string(s)
         } else if let a = try? c.decode([Double].self) {
             self = .array(a)
+        } else if let list = try? c.decode([FlairJSONValue].self) {
+            self = .items(list)
+        } else if let obj = try? c.decode([String: FlairJSONValue].self) {
+            self = .object(obj)
         } else {
             self = .null
         }
@@ -449,6 +527,8 @@ public enum FlairJSONValue: Codable, Sendable, Equatable {
         case .bool(let b): try c.encode(b)
         case .string(let s): try c.encode(s)
         case .array(let a): try c.encode(a)
+        case .items(let list): try c.encode(list)
+        case .object(let obj): try c.encode(obj)
         case .null: try c.encodeNil()
         }
     }
@@ -474,6 +554,47 @@ public struct FlairJSONBag: Sendable {
 
     private func lookup(_ uniform: String, _ property: String) -> FlairJSONValue? {
         values[uniform] ?? values[property]
+    }
+
+    public func decodeInstances<Item: FlairInstanceItem>(_ uniform: String, _ property: String) -> [Item] {
+        guard let v = lookup(uniform, property) else { return [] }
+        switch v {
+        case .array(let a):
+            let stride = Item.floatStride
+            guard stride > 0 else { return [] }
+            let floats = a.map { Float($0) }
+            var out: [Item] = []
+            let count = floats.count / stride
+            out.reserveCapacity(count)
+            for i in 0..<count {
+                let start = i * stride
+                out.append(Item.fromFloats(floats[start..<(start + stride)]))
+            }
+            return out
+        case .items(let list):
+            let enc = JSONEncoder()
+            let dec = JSONDecoder()
+            return list.compactMap { entry in
+                guard let data = try? enc.encode(entry), let item = try? dec.decode(Item.self, from: data) else {
+                    return nil
+                }
+                return item
+            }
+        default:
+            return []
+        }
+    }
+
+    public mutating func encodeInstances<Item: FlairInstanceItem>(_ items: [Item], for uniform: String) {
+        let enc = JSONEncoder()
+        let dec = JSONDecoder()
+        let list: [FlairJSONValue] = items.compactMap { item in
+            guard let data = try? enc.encode(item), let val = try? dec.decode(FlairJSONValue.self, from: data) else {
+                return nil
+            }
+            return val
+        }
+        values[uniform] = .items(list)
     }
 
     public func decodeFloat(_ uniform: String, _ property: String, default def: Float, min lo: Float? = nil, max hi: Float? = nil) -> Float {

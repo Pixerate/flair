@@ -108,6 +108,9 @@ export class FakeGl {
   readonly RGBA32F = 0x8814;
   readonly HALF_FLOAT = 0x140b;
   readonly FLOAT = 0x1406;
+  readonly ARRAY_BUFFER = 0x8892;
+  readonly ARRAY_BUFFER_BINDING = 0x8894;
+  readonly DYNAMIC_DRAW = 0x88e8;
 
   /** The canvas it belongs to, when `installFakeWebGl` made it (`gl.canvas`). */
   canvas?: unknown;
@@ -178,8 +181,10 @@ export class FakeGl {
 
   compileShader(shader: FakeShader) {
     this.record("compileShader", [shader]);
+    const marker = this.options.failMarker;
     shader.compiled = !(
-      shader.type === this.FRAGMENT_SHADER && shader.source.includes(this.options.failMarker!)
+      (shader.type === this.FRAGMENT_SHADER && marker !== undefined && shader.source.includes(marker)) ||
+      (shader.type === this.VERTEX_SHADER && this.options.failMarker !== undefined && shader.source.includes(this.options.failMarker))
     );
   }
 
@@ -302,6 +307,9 @@ export class FakeGl {
   private clearValue = new Float32Array([0, 0, 0, 0]);
   private premultiply = false;
   private texParams = new Map<FakeTexture, Map<number, number>>();
+  private arrayBuffer: unknown = null;
+  readonly buffers: unknown[] = [];
+  readonly vertexArrays: unknown[] = [];
   getParameter(pname: number): unknown {
     switch (pname) {
       case this.ACTIVE_TEXTURE: return this.TEXTURE0 + this.unit;
@@ -311,6 +319,7 @@ export class FakeGl {
       case this.VIEWPORT: return new Int32Array(this.viewportBox);
       case this.CURRENT_PROGRAM: return this.program;
       case this.VERTEX_ARRAY_BINDING: return this.vertexArray;
+      case this.ARRAY_BUFFER_BINDING: return this.arrayBuffer;
       case this.BLEND_SRC_RGB: return this.blendFunc[0];
       case this.BLEND_DST_RGB: return this.blendFunc[1];
       case this.BLEND_SRC_ALPHA: return this.blendFunc[2];
@@ -439,6 +448,74 @@ export class FakeGl {
 
   drawArrays(mode: number, first: number, count: number) {
     this.record("drawArrays", [mode, first, count]);
+    this.draws.push({ program: this.program, textures: { ...this.units }, target: this.framebuffers.get(this.DRAW_FRAMEBUFFER)?.texture ?? null, blend: this.blending, caps: [...this.enabledCaps], vertexArray: this.vertexArray });
+  }
+
+  createVertexArray() {
+    const vao = { id: this.vertexArrays.length + 1, deleted: false };
+    this.vertexArrays.push(vao);
+    this.record("createVertexArray", []);
+    return vao;
+  }
+
+  deleteVertexArray(vao: unknown) {
+    this.record("deleteVertexArray", [vao]);
+    if (vao && typeof vao === "object") (vao as { deleted?: boolean }).deleted = true;
+    if (this.vertexArray === vao) this.vertexArray = null;
+  }
+
+  createBuffer() {
+    const buf = { id: this.buffers.length + 1, deleted: false, data: null as Float32Array | null };
+    this.buffers.push(buf);
+    this.record("createBuffer", []);
+    return buf;
+  }
+
+  deleteBuffer(buf: unknown) {
+    this.record("deleteBuffer", [buf]);
+    if (buf && typeof buf === "object") (buf as { deleted?: boolean }).deleted = true;
+    if (this.arrayBuffer === buf) this.arrayBuffer = null;
+  }
+
+  bindBuffer(target: number, buf: unknown) {
+    this.record("bindBuffer", [target, buf]);
+    if (target === this.ARRAY_BUFFER) this.arrayBuffer = buf;
+  }
+
+  bufferData(target: number, data: ArrayBufferView | number, usage: number) {
+    const len = typeof data === "number" ? data : data.byteLength;
+    this.record("bufferData", [target, len, usage]);
+    if (target === this.ARRAY_BUFFER && this.arrayBuffer && typeof this.arrayBuffer === "object" && ArrayBuffer.isView(data)) {
+      (this.arrayBuffer as { data: Float32Array }).data = new Float32Array(
+        data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
+      );
+    }
+  }
+
+  bufferSubData(target: number, offset: number, data: ArrayBufferView) {
+    this.record("bufferSubData", [target, offset, data.byteLength]);
+    if (target === this.ARRAY_BUFFER && this.arrayBuffer && typeof this.arrayBuffer === "object") {
+      const targetBuf = (this.arrayBuffer as { data: Float32Array | null }).data;
+      if (targetBuf && data instanceof Float32Array) {
+        targetBuf.set(data, offset / 4);
+      }
+    }
+  }
+
+  enableVertexAttribArray(index: number) {
+    this.record("enableVertexAttribArray", [index]);
+  }
+
+  vertexAttribPointer(index: number, size: number, type: number, normalized: boolean, stride: number, offset: number) {
+    this.record("vertexAttribPointer", [index, size, type, normalized, stride, offset]);
+  }
+
+  vertexAttribDivisor(index: number, divisor: number) {
+    this.record("vertexAttribDivisor", [index, divisor]);
+  }
+
+  drawArraysInstanced(mode: number, first: number, count: number, instanceCount: number) {
+    this.record("drawArraysInstanced", [mode, first, count, instanceCount]);
     this.draws.push({ program: this.program, textures: { ...this.units }, target: this.framebuffers.get(this.DRAW_FRAMEBUFFER)?.texture ?? null, blend: this.blending, caps: [...this.enabledCaps], vertexArray: this.vertexArray });
   }
 

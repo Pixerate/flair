@@ -60,10 +60,17 @@ program
 
     console.log(`Controls in ${path.basename(shaderPath)} (${controls.length}):`);
     for (const c of controls) {
-      const defVal = Array.isArray(c.default) ? `[${c.default.join(', ')}]` : String(c.default);
-      console.log(
-        `  • ${c.name} (${c.type}): "${c.label}" | default=${defVal} | range=[${c.min}, ${c.max}] (line ${c.line})`
-      );
+      if (c.type === "instances" && c.instances) {
+        const fields = c.instances.fields.map((f) => `${f.name}:${f.type}`).join(", ");
+        console.log(
+          `  • ${c.name} (instances): "${c.label}" | max=${c.instances.max} | stride=${c.instances.stride} floats | fields=[${fields}] (line ${c.line})`
+        );
+      } else {
+        const defVal = Array.isArray(c.default) ? `[${c.default.join(', ')}]` : String(c.default);
+        console.log(
+          `  • ${c.name} (${c.type}): "${c.label}" | default=${defVal} | range=[${c.min}, ${c.max}] (line ${c.line})`
+        );
+      }
     }
   });
 

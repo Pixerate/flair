@@ -1020,4 +1020,95 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
-export const threeDShaders: readonly ShaderEffect[] = [globe, rotatingShapes, isometricCity, wireframeTerrain, metaballs3d, torusKnot, coverFlow];
+export const tileFold: ShaderEffect = {
+  kind: "shader",
+  id: "tile-fold",
+  name: "Tile fold",
+  description:
+    "Cuts a picture into instanced 3D tiles that fold, curl, or flip like a split-flap board with perspective and directional shading.",
+  category: "3d",
+  transparent: true,
+  video: "stills",
+  tags: ["3d", "tiles", "grid", "fold", "split-flap", "mosaic", "instanced", "transition"],
+  loop: 4,
+  source: glsl(
+    `// Tile fold: cuts uImage into uCols x uRows instanced 3D tiles.
+uniform sampler2D uImage;  // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Picture"
+uniform int uCols;         // @control min=1 max=32 default=8 label="Columns"
+uniform int uRows;         // @control min=1 max=32 default=6 label="Rows"
+uniform bool uAnimate;     // @control default=true label="Animate"
+uniform float uProgress;   // @control min=0 max=1 default=0.5 label="Progress (when still)"
+uniform int uMode;         // @control min=0 max=2 default=0 label="Mode (0 page curl, 1 split-flap, 2 mosaic)"
+uniform float uPerspective;// @control min=200 max=3000 default=900 unit=pixels label="Perspective"
+uniform float uShade;      // @control min=0 max=1 default=0.45 label="3D shading"
+uniform float uGap;        // @control min=0 max=0.2 default=0.02 label="Tile gap"
+// @instances uItems max=1024 count=uCols*uRows label="Tiles"
+in vec4 tileRect;          // @field label="Tile rect (x, y, w, h norm)" default=0,0,0,0
+in vec4 params;            // @field label="Delay, angle, lift, scale" default=0,0,0,1
+
+// @vertex
+void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {
+  vec2 res = max(iResolution.xy, vec2(1.0));
+  int cols = max(1, uCols);
+  int rows = max(1, uRows);
+  float globalT = uAnimate ? 0.5 - 0.5 * cos(iTime * 6.2831853 / 4.0) : clamp(uProgress, 0.0, 1.0);
+
+  vec4 rect = tileRect;
+  vec4 p = params;
+  if (rect.z <= 0.0 || rect.w <= 0.0) {
+    float col = float(instanceId % cols);
+    float row = float(instanceId / cols);
+    vec2 cell = vec2(1.0 / float(cols), 1.0 / float(rows));
+    rect = vec4(col * cell.x, row * cell.y, cell.x, cell.y);
+    float diag = (col / float(cols) + row / float(rows)) * 0.5;
+    p = vec4(diag * 0.45, 3.14159265, 60.0, 1.0);
+  }
+
+  float localT = smoothstep(0.0, 1.0, (globalT - p.x) / max(1.0 - p.x, 0.15));
+  vec2 center = (rect.xy + rect.zw * 0.5) * res;
+  vec2 halfSize = rect.zw * 0.5 * res * (1.0 - uGap);
+  vec2 local = (quadUv - 0.5) * 2.0 * halfSize * p.w;
+
+  float angle = p.y * localT;
+  float ca = cos(angle);
+  float sa = sin(angle);
+  vec3 pos3 = vec3(local, 0.0);
+  if (uMode == 1) {
+    // Split-flap: rotate around X axis.
+    pos3 = vec3(local.x, local.y * ca, local.y * sa);
+  } else if (uMode == 2) {
+    // Mosaic: scale + lift + Y tilt.
+    float sc = mix(1.0, 0.65, sin(localT * 3.14159265));
+    pos3 = vec3(local.x * sc * ca, local.y * sc, local.x * sa - sin(localT * 3.14159265) * p.z);
+  } else {
+    // Page curl / fold: rotate around Y axis.
+    pos3 = vec3(local.x * ca, local.y, local.x * sa);
+  }
+
+  float persp = max(uPerspective, 100.0);
+  float w = max(0.2, 1.0 + pos3.z / persp);
+  v.position = center + pos3.xy / w;
+  v.depth = clamp(pos3.z / persp, -0.95, 0.95);
+  v.w = w;
+
+  vec2 uv = rect.xy + quadUv * rect.zw;
+  v.uv = vec2(uv.x, 1.0 - uv.y);
+  float light = 1.0 - uShade * (1.0 - abs(ca));
+  v.color = vec4(vec3(light), 1.0);
+  v.data = vec4(quadUv, abs(ca), localT);
+}
+
+// @fragment
+void mainSprite(out vec4 fragColor, in FlairFragment frag) {
+  vec4 tex = texture(uImage, frag.uv);
+  fragColor = vec4(tex.rgb * frag.color.rgb, tex.a * frag.color.a);
+}`,
+  ),
+  presets: [
+    { name: "Page curl", values: { uMode: 0, uCols: 8, uRows: 6, uShade: 0.45 } },
+    { name: "Split-flap", values: { uMode: 1, uCols: 10, uRows: 6, uGap: 0.04 } },
+    { name: "Mosaic cascade", values: { uMode: 2, uCols: 12, uRows: 8, uGap: 0.05 } },
+  ],
+};
+
+export const threeDShaders: readonly ShaderEffect[] = [globe, rotatingShapes, isometricCity, wireframeTerrain, metaballs3d, torusKnot, coverFlow, tileFold];

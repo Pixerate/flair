@@ -114,8 +114,8 @@ type PackedControl = Record<string, unknown> & { n: string; t: ControlDef["type"
 
 /** A colour's channels as whole steps of 1/255, when they are exactly that (as colours from hex are). */
 function bytes(value: ControlValue): number[] | undefined {
-  if (!Array.isArray(value) || !value.every((v) => Math.round(v * 255) / 255 === v)) return undefined;
-  return value.map((v) => Math.round(v * 255));
+  if (!Array.isArray(value) || !value.every((v) => typeof v === "number" && Math.round(v * 255) / 255 === v)) return undefined;
+  return (value as number[]).map((v) => Math.round(v * 255));
 }
 
 const SAMPLE_NAMES = new Map<string, string>(Object.entries(SAMPLE_IMAGES).map(([name, url]) => [url, name]));

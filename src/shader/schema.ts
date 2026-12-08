@@ -60,7 +60,7 @@ const LABEL_UNITS: Record<string, string> = {
  */
 export function controlUnit(control: ControlDef): string | undefined {
   if (control.unit) return control.unit;
-  if (control.color || control.type === "bool" || control.type === "sampler2D" || control.type === "text" || control.type === "path") return undefined;
+  if (control.color || control.type === "bool" || control.type === "sampler2D" || control.type === "text" || control.type === "path" || control.type === "instances") return undefined;
   const bracket = /\(([^)]+)\)\s*$/.exec(control.label)?.[1]?.trim().toLowerCase();
   return bracket ? LABEL_UNITS[bracket] : undefined;
 }
@@ -74,7 +74,7 @@ function bareLabel(control: ControlDef): string {
 const shortUrl = (url: string) => (url.startsWith("data:") ? `a ${url.slice(5, url.search(/[;,]/))} data URL` : url.length > 80 ? `${url.slice(0, 79)}…` : url);
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
-const show = (value: ControlValue) => JSON.stringify(Array.isArray(value) ? value.map(round) : typeof value === "number" ? round(value) : value);
+const show = (value: ControlValue) => JSON.stringify(Array.isArray(value) ? (value as unknown[]).map((v) => (typeof v === "number" ? round(v) : v)) : typeof value === "number" ? round(value) : value);
 
 /** A regex for `word` in any case, for patterns, which take no flags: "data" → "[Dd][Aa][Tt][Aa]". */
 function anyCase(word: string): string {
@@ -143,6 +143,47 @@ export function controlSchema(control: ControlDef, options: SchemaOptions = {}):
         pattern: IMAGE_URL_PATTERN,
         default: def,
       };
+    case "instances": {
+      const layout = control.instances;
+      const max = layout?.max ?? control.max;
+      const stride = layout?.stride ?? 0;
+      const fields = layout?.fields ?? [];
+      return {
+        title,
+        description: `${title}: up to ${max} items (stride ${stride} floats), as an array of item objects or a flat number array (default []).`,
+        anyOf: [
+          {
+            type: "array",
+            maxItems: max,
+            items: {
+              type: "object",
+              properties: Object.fromEntries(
+                fields.map((f) => [
+                  f.key,
+                  f.components === 1
+                    ? { type: "number", title: f.label, default: f.default }
+                    : {
+                        type: "array",
+                        title: f.label,
+                        items: { type: "number" },
+                        minItems: f.components,
+                        maxItems: f.components,
+                        default: f.default,
+                      },
+                ]),
+              ),
+              additionalProperties: false,
+            },
+          },
+          {
+            type: "array",
+            maxItems: max * Math.max(1, stride),
+            items: { type: "number" },
+          },
+        ],
+        default: [],
+      };
+    }
     case "float":
     case "int":
       return {
@@ -156,7 +197,7 @@ export function controlSchema(control: ControlDef, options: SchemaOptions = {}):
   }
   if (control.color) {
     const channels = n === 4 ? "red, green, blue and alpha" : "red, green and blue";
-    const hex = Array.isArray(def) ? rgbToHex(def) : String(def);
+    const hex = Array.isArray(def) ? rgbToHex(def as number[]) : String(def);
     const current = options.currentColor ? ', or "currentColor" to follow the surrounding text' : "";
     return {
       title,

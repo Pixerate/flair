@@ -123,7 +123,7 @@ export const FLAIR_AGENT_TOOLS: AgentToolDefinition[] = [
       type: 'object',
       properties: {
         text: { type: 'string', description: 'Words to look for in the id, name, description, category and tags (all must match).' },
-        accepts: { type: 'array', items: { type: 'string', enum: ['image', 'video', 'svg', 'text', 'items'] }, description: 'Only effects that take all of these as a subject ("items": montages, which take a list of media; set_layer_items gives them one).' },
+        accepts: { type: 'array', items: { type: 'string', enum: ['image', 'video', 'svg', 'text', 'items', 'instances'] }, description: 'Only effects that take all of these as a subject ("items": montages, which take a list of media; set_layer_items gives them one; "instances": instanced sprite effects taking per-item buffers).' },
         kind: { type: 'string', enum: ['shader', 'vector', 'timing'], description: 'Only shaders (WebGL), only vector (animated SVG) effects, or only timing effects (for a layer\'s "timing").' },
         transition: { type: 'boolean', description: 'true: only transitions (for a shot\'s "transition"); false: only effects for "layers".' },
         transparent: { type: 'boolean', description: 'true: only shaders that draw over what is under them (overlays).' },
@@ -576,7 +576,7 @@ async function runSceneTool(scene: Scene, toolName: string, input: Record<string
           kind: m.kind,
           goesIn: transition ? 'transition' : m.kind === 'timing' ? 'timing' : 'layers',
           description: m.description,
-          accepts: m.inputs.accepts.filter((a) => ['image', 'video', 'svg', 'text', 'mask', 'items'].includes(a)),
+          accepts: m.inputs.accepts.filter((a) => ['image', 'video', 'svg', 'text', 'mask', 'items', 'instances'].includes(a)),
           ...(m.inputs.items && { items: { min: m.inputs.items.min, max: m.inputs.items.max, ...(m.inputs.items.cycle === 'repeat' ? { drawsAll: true } : { shows: m.inputs.items.cycle === 'carousel' ? 1 : m.inputs.items.slots.length }) } }),
           ...(m.transparent ? { transparent: true } : {}),
           controls: m.controls

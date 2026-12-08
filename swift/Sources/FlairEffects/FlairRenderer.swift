@@ -39,8 +39,16 @@ public final class FlairRenderer: @unchecked Sendable {
 
     private struct PipelineKey: Hashable {
         let functionName: String
+        let vertexFunctionName: String?
         let pixelFormat: UInt
         let blend: PipelineBlend
+    }
+
+    private struct LiveInstances {
+        let buffer: MTLBuffer?
+        let floats: [Float]?
+        let count: Int
+        let offset: Int
     }
 
     /// How a pipeline writes a shader's straight-alpha output to its target.
@@ -65,6 +73,7 @@ public final class FlairRenderer: @unchecked Sendable {
     private var samplers: [SamplerKey: MTLSamplerState] = [:]
     private var textureCache: [String: MTLTexture] = [:]
     private var liveTextures: [String: MTLTexture] = [:]
+    private var liveInstances: [String: LiveInstances] = [:]
     private var fallbackTexture2D: MTLTexture?
     private var fallbackPathTexture: MTLTexture?
     private let lock = NSLock()
@@ -92,6 +101,28 @@ public final class FlairRenderer: @unchecked Sendable {
         }
     }
 
+    /// Binds a live per-instance float array to a named `instances` control (pass `nil` to clear).
+    public func setLiveInstances(_ floats: [Float]?, count: Int? = nil, for uniformName: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let floats = floats {
+            liveInstances[uniformName] = LiveInstances(buffer: nil, floats: floats, count: count ?? -1, offset: 0)
+        } else {
+            liveInstances.removeValue(forKey: uniformName)
+        }
+    }
+
+    /// Binds a live `MTLBuffer` containing interleaved per-instance floats to `[[buffer(1)]]`.
+    public func setLiveInstanceBuffer(_ buffer: MTLBuffer?, count: Int, offset: Int = 0, for uniformName: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        if let buffer = buffer {
+            liveInstances[uniformName] = LiveInstances(buffer: buffer, floats: nil, count: max(0, count), offset: max(0, offset))
+        } else {
+            liveInstances.removeValue(forKey: uniformName)
+        }
+    }
+
     /// Clears cached textures that are no longer needed.
     public func clearTextureCache() {
         lock.lock()
@@ -107,14 +138,21 @@ public final class FlairRenderer: @unchecked Sendable {
      * bundled `.metal` source on first use, which this bounds.
      */
     public func prepare(anyEffect effect: AnyFlairEffect, pixelFormat: MTLPixelFormat = .rgba8Unorm, timeoutMs: Double) throws {
-        let key = PipelineKey(functionName: effect.functionName, pixelFormat: pixelFormat.rawValue, blend: .replace)
+        let key = PipelineKey(functionName: effect.functionName, vertexFunctionName: effect.vertexFunctionName, pixelFormat: pixelFormat.rawValue, blend: .replace)
         if lock.withLock({ pipelines[key] }) != nil { return }
         final class Outcome: @unchecked Sendable { var error: Error? }
         let outcome = Outcome()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                _ = try self.pipelineState(functionName: effect.functionName, effectId: effect.effectId, pixelFormat: pixelFormat, blend: .replace)
+                _ = try self.pipelineState(
+                    functionName: effect.functionName,
+                    effectId: effect.effectId,
+                    vertexFunctionName: effect.vertexFunctionName,
+                    instanceBinding: effect.instanceBinding,
+                    pixelFormat: pixelFormat,
+                    blend: effect.vertexFunctionName != nil ? .over : .replace
+                )
             } catch {
                 outcome.error = error
             }
@@ -194,11 +232,14 @@ public final class FlairRenderer: @unchecked Sendable {
         frameState.width = Float(targetTexture.width)
         frameState.height = Float(targetTexture.height)
 
+        let isInstanced = effect.vertexFunctionName != nil
         let pipeline = try pipelineState(
             functionName: effect.functionName,
             effectId: effect.effectId,
+            vertexFunctionName: effect.vertexFunctionName,
+            instanceBinding: effect.instanceBinding,
             pixelFormat: targetTexture.pixelFormat,
-            blend: blendOver || (effect.isTransparent && loadAction == .load) ? .over : (premultiplied ? .premultiply : .replace)
+            blend: blendOver || isInstanced || (effect.isTransparent && loadAction == .load) ? .over : (premultiplied ? .premultiply : .replace)
         )
 
         let ownsBuffer = (commandBuffer == nil)
@@ -227,14 +268,49 @@ public final class FlairRenderer: @unchecked Sendable {
         passDesc.colorAttachments[0].clearColor = clearColor
 
         let uniformData = effect.packedUniforms(state: frameState)
+        var resolvedInstanceBuffer: (buffer: MTLBuffer, offset: Int, count: Int)?
+        if isInstanced, let binding = effect.instanceBinding, binding.stride > 0 {
+            let live: LiveInstances? = lock.withLock { liveInstances[binding.name] }
+            if let live {
+                if let buf = live.buffer {
+                    let count = min(binding.maxCount, max(0, live.count))
+                    if count > 0 { resolvedInstanceBuffer = (buf, live.offset, count) }
+                } else if let floats = live.floats {
+                    let maxFromFloats = floats.count / binding.stride
+                    let count = min(binding.maxCount, max(0, live.count >= 0 ? min(live.count, maxFromFloats) : maxFromFloats))
+                    let byteLen = count * binding.byteStride
+                    if count > 0, byteLen > 0, let buf = floats.withUnsafeBytes({ raw in
+                        raw.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: byteLen, options: .storageModeShared) }
+                    }) {
+                        resolvedInstanceBuffer = (buf, 0, count)
+                    }
+                }
+            } else {
+                let packed = effect.packedInstances()
+                let maxFromFloats = packed.floats.count / binding.stride
+                let count = min(binding.maxCount, max(0, min(packed.count, maxFromFloats)))
+                let byteLen = count * binding.byteStride
+                if count > 0, byteLen > 0, let buf = packed.floats.withUnsafeBytes({ raw in
+                    raw.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: byteLen, options: .storageModeShared) }
+                }) {
+                    resolvedInstanceBuffer = (buf, 0, count)
+                }
+            }
+        }
         if let encoder = cmd.makeRenderCommandEncoder(descriptor: passDesc) {
             encoder.setRenderPipelineState(pipeline)
             uniformData.withUnsafeBytes { raw in
                 if let base = raw.baseAddress {
                     if uniformData.count <= 4096 {
                         encoder.setFragmentBytes(base, length: uniformData.count, index: 0)
+                        if isInstanced {
+                            encoder.setVertexBytes(base, length: uniformData.count, index: 0)
+                        }
                     } else if let buf = device.makeBuffer(bytes: base, length: uniformData.count, options: .storageModeShared) {
                         encoder.setFragmentBuffer(buf, offset: 0, index: 0)
+                        if isInstanced {
+                            encoder.setVertexBuffer(buf, offset: 0, index: 0)
+                        }
                     }
                 }
             }
@@ -242,7 +318,14 @@ public final class FlairRenderer: @unchecked Sendable {
                 encoder.setFragmentTexture(tex, index: index)
                 encoder.setFragmentSamplerState(smp, index: index)
             }
-            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            if isInstanced {
+                if let inst = resolvedInstanceBuffer, inst.count > 0 {
+                    encoder.setVertexBuffer(inst.buffer, offset: inst.offset, index: 1)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6, instanceCount: inst.count)
+                }
+            } else {
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            }
             encoder.endEncoding()
         }
 
@@ -334,6 +417,19 @@ public final class FlairRenderer: @unchecked Sendable {
             from: MTLRegionMake2D(0, 0, w, h),
             mipmapLevel: 0
         )
+        if effect.vertexFunctionName != nil && !premultiplied {
+            var i = 0
+            while i + 3 < bytes.count {
+                let a = Int(bytes[i + 3])
+                if a > 0 && a < 255 {
+                    let half = a / 2
+                    bytes[i] = UInt8(min(255, (Int(bytes[i]) * 255 + half) / a))
+                    bytes[i + 1] = UInt8(min(255, (Int(bytes[i + 1]) * 255 + half) / a))
+                    bytes[i + 2] = UInt8(min(255, (Int(bytes[i + 2]) * 255 + half) / a))
+                }
+                i += 4
+            }
+        }
         return bytes
     }
 
@@ -379,10 +475,12 @@ public final class FlairRenderer: @unchecked Sendable {
     private func pipelineState(
         functionName: String,
         effectId: String,
+        vertexFunctionName: String? = nil,
+        instanceBinding: FlairInstanceBinding? = nil,
         pixelFormat: MTLPixelFormat,
         blend: PipelineBlend
     ) throws -> MTLRenderPipelineState {
-        let key = PipelineKey(functionName: functionName, pixelFormat: pixelFormat.rawValue, blend: blend)
+        let key = PipelineKey(functionName: functionName, vertexFunctionName: vertexFunctionName, pixelFormat: pixelFormat.rawValue, blend: blend)
         lock.lock()
         if let cached = pipelines[key] {
             lock.unlock()
@@ -390,12 +488,29 @@ public final class FlairRenderer: @unchecked Sendable {
         }
         lock.unlock()
 
-        let vtx = try loadVertexFunction()
+        let vtx = try vertexFunctionName.map { try loadCustomVertexFunction(named: $0, effectId: effectId) } ?? loadVertexFunction()
         let frag = try loadFragmentFunction(functionName: functionName, effectId: effectId)
 
         let desc = MTLRenderPipelineDescriptor()
         desc.vertexFunction = vtx
         desc.fragmentFunction = frag
+        if let binding = instanceBinding, !binding.fields.isEmpty {
+            let vDesc = MTLVertexDescriptor()
+            for (index, field) in binding.fields.enumerated() {
+                switch field.type {
+                case .float: vDesc.attributes[index].format = .float
+                case .vec2: vDesc.attributes[index].format = .float2
+                case .vec3: vDesc.attributes[index].format = .float3
+                case .vec4: vDesc.attributes[index].format = .float4
+                }
+                vDesc.attributes[index].offset = field.byteOffset
+                vDesc.attributes[index].bufferIndex = 1
+            }
+            vDesc.layouts[1].stride = binding.byteStride
+            vDesc.layouts[1].stepFunction = .perInstance
+            vDesc.layouts[1].stepRate = 1
+            desc.vertexDescriptor = vDesc
+        }
         guard let colorAttachment = desc.colorAttachments[0] else {
             throw FlairRendererError.shaderFunctionNotFound(functionName)
         }
@@ -427,6 +542,31 @@ public final class FlairRenderer: @unchecked Sendable {
         pipelines[key] = state
         lock.unlock()
         return state
+    }
+
+    private func loadCustomVertexFunction(named vertexFunctionName: String, effectId: String) throws -> MTLFunction {
+        lock.lock()
+        if let lib = functionLibraries[vertexFunctionName], let fn = lib.makeFunction(name: vertexFunctionName) {
+            lock.unlock()
+            return fn
+        }
+        if let lib = defaultLibrary, let fn = lib.makeFunction(name: vertexFunctionName) {
+            lock.unlock()
+            return fn
+        }
+        lock.unlock()
+
+        let src = try readBundledMetalSource(named: "\(effectId).vert")
+        let opts = MTLCompileOptions()
+        opts.fastMathEnabled = true
+        let lib = try device.makeLibrary(source: src, options: opts)
+        guard let fn = lib.makeFunction(name: vertexFunctionName) else {
+            throw FlairRendererError.shaderFunctionNotFound(vertexFunctionName)
+        }
+        lock.lock()
+        functionLibraries[vertexFunctionName] = lib
+        lock.unlock()
+        return fn
     }
 
     private func loadVertexFunction() throws -> MTLFunction {
@@ -700,6 +840,18 @@ public final class FlairRenderer: @unchecked Sendable {
             ctx.translateBy(x: 0, y: CGFloat(h))
             ctx.scaleBy(x: 1, y: -1)
             ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        // Unpremultiply so sampled texture alpha matches WebGL's straight-alpha TextureCache.
+        var i = 0
+        while i + 3 < pixels.count {
+            let a = Int(pixels[i + 3])
+            if a > 0 && a < 255 {
+                let half = a / 2
+                pixels[i] = UInt8(min(255, (Int(pixels[i]) * 255 + half) / a))
+                pixels[i + 1] = UInt8(min(255, (Int(pixels[i + 1]) * 255 + half) / a))
+                pixels[i + 2] = UInt8(min(255, (Int(pixels[i + 2]) * 255 + half) / a))
+            }
+            i += 4
         }
         return makeRGBA8Texture(pixels: pixels, width: w, height: h, mipmapped: mipmapped, commandBuffer: commandBuffer)
     }

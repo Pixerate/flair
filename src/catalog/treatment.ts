@@ -265,8 +265,8 @@ export function textTreatmentValues(
 
 /** A control value as the stages read it: colours as `#rrggbb`, the rest as they are. */
 function written(control: ControlDef, value: ControlValue): number | string | boolean {
-  if (control.color && Array.isArray(value)) return rgbToHex(value);
-  if (Array.isArray(value)) return value[0] ?? 0;
+  if (control.color && Array.isArray(value)) return rgbToHex(value as number[]);
+  if (Array.isArray(value)) return typeof value[0] === "number" ? value[0] : 0;
   return value as number | string | boolean;
 }
 

@@ -26,6 +26,20 @@ export interface FlairMetalBlock {
   functionName: string;
   /** Metal Shading Language source. */
   msl: string;
+  /** Optional vertex function name in `vertexMsl` for instanced shaders. */
+  vertexFunctionName?: string;
+  /** Optional vertex Metal Shading Language source for instanced shaders. */
+  vertexMsl?: string;
+  /** Optional per-instance buffer layout for instanced shaders. */
+  instances?: {
+    name: string;
+    max: number;
+    stride: number;
+    byteStride: number;
+    fields: { name: string; key: string; type: string; components: number; offset: number; byteOffset: number; default: number | number[] }[];
+    countControl?: string;
+    defaultCount?: number;
+  };
   /** Byte size of the `FlairUniforms` buffer. */
   uniformByteLength: number;
   /** Scalar and vector controls in the buffer, with the ranges the Swift adapter clamps to. */
@@ -91,6 +105,22 @@ export function attachFlairMetal(document: unknown, options: { verify?: boolean 
     sourceHash,
     functionName: compiled.functionName,
     msl: compiled.msl,
+    ...(compiled.vertexFunctionName && compiled.vertexMsl
+      ? { vertexFunctionName: compiled.vertexFunctionName, vertexMsl: compiled.vertexMsl }
+      : {}),
+    ...(compiled.layout.instances
+      ? {
+          instances: {
+            name: compiled.layout.instances.name,
+            max: compiled.layout.instances.max,
+            stride: compiled.layout.instances.stride,
+            byteStride: compiled.layout.instances.byteStride,
+            fields: compiled.layout.instances.fields,
+            ...(compiled.layout.instances.countControl ? { countControl: compiled.layout.instances.countControl } : {}),
+            ...(compiled.layout.instances.defaultCount !== undefined ? { defaultCount: compiled.layout.instances.defaultCount } : {}),
+          },
+        }
+      : {}),
     uniformByteLength: compiled.layout.byteLength,
     fields: compiled.layout.fields.map((f) => {
       const c = byName.get(f.name)!;

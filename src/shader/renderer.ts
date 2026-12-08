@@ -12,6 +12,7 @@ import { LiveAudio, type AudioFrame, type AudioSource } from "./audio.js";
 import { PointerTracker } from "./pointer.js";
 import { ScrollTracker, viewportProgress } from "./scroll.js";
 import { TextureCache, type ImageLoadError, type LiveSource } from "./textures.js";
+import { InstanceStore } from "./instances.js";
 
 /** Whether the latest source compiled, and if not, why. */
 export interface CompileStatus {
@@ -78,6 +79,7 @@ export class ShaderRenderer {
   private textures: TextureCache | null = null;
   /** Live sources by image control, kept to set again on a restored context. */
   private live = new Map<string, LiveSource>();
+  private instances = new InstanceStore();
   private controls: ControlDef[] = [];
   private values: Record<string, ControlValue> | undefined;
   private source = "";
@@ -256,6 +258,17 @@ export class ShaderRenderer {
   }
 
   /**
+   * Feeds a live `Float32Array` buffer to an `instances` control (`null` goes
+   * back to the control's value). Retained across context restoration and
+   * redrawn immediately when paused.
+   */
+  setInstances(name: string, data: Float32Array | null, count?: number) {
+    const stride = this.controls.find((c) => c.name === name)?.instances?.stride;
+    this.instances.setLive(name, data, count, stride);
+    if (!this.playing) this.render();
+  }
+
+  /**
    * Feeds `iAudio`, `iSpectrum` and `iBeat` from a sound (`null` stops):
    * - an `<audio>` or `<video>` element: it keeps playing to the speakers,
    *   now through Web Audio (an element can only be wired in once, so the
@@ -381,6 +394,7 @@ export class ShaderRenderer {
     this.audio?.dispose();
     this.audio = null;
     if (this.gl && this.shader) this.gl.deleteProgram(this.shader.program);
+    if (this.gl) this.instances.dispose(this.gl);
     this.textures?.dispose();
     this.textures = null;
     // Free the context now rather than waiting for GC (browsers cap live contexts).
@@ -402,6 +416,10 @@ export class ShaderRenderer {
 
   private render(delta = 0) {
     if (!this.gl || !this.shader || this.gl.isContextLost()) return;
+    if (this.shader.instanced) {
+      this.gl.clearColor(0, 0, 0, this.alpha ? 0 : 1);
+      this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+    }
     // A transparent canvas is premultiplied (Safari composites straight alpha wrongly), so the output is too.
     premultiplyOutput(this.gl, this.alpha);
     drawFrame(
@@ -423,6 +441,7 @@ export class ShaderRenderer {
         scroll: (this.drawnScroll = this.scrollTracker.scroll(this.scrollNow)),
       },
       this.textures ?? undefined,
+      this.instances,
     );
   }
 
@@ -557,6 +576,7 @@ export class ShaderRenderer {
   private onLost = (e: Event) => {
     e.preventDefault();
     this.shader = null;
+    if (this.gl) this.instances.dispose(this.gl);
     this.textures?.dispose();
     this.textures = null;
     this.onContextLost?.(true);

@@ -220,6 +220,9 @@ public final class FlairEffectProvider: AuthoringEffectProvider {
         try withGPU(id) { gpu in
             do {
                 try gpu.loadLibrary(msl: block.runtime.msl, functionName: block.runtime.functionName, timeoutMs: compileTimeoutMs)
+                if let vFn = block.runtime.vertexFunctionName, let vMsl = block.vertexMsl {
+                    try gpu.loadLibrary(msl: vMsl, functionName: vFn, timeoutMs: compileTimeoutMs)
+                }
                 try gpu.prepare(anyEffect: effect, timeoutMs: compileTimeoutMs)
             } catch FlairRendererError.compileTimedOut {
                 throw EffectError.unsupported("\"\(id)\"'s Metal took longer than \(Int(compileTimeoutMs)) ms to compile for the GPU; try again shortly (it keeps compiling).", id)
@@ -262,6 +265,7 @@ struct FlairEditorEffect {
  */
 struct FlairMetalBlock {
     let sourceHash: String
+    let vertexMsl: String?
     let runtime: FlairRuntimeEffect
     let entry: FlairEditorEffect
 
@@ -294,9 +298,53 @@ struct FlairMetalBlock {
         description["id"] = .string(effectId)
         var inputs: [String: String] = [:]
         for (name, uniform) in o["inputs"]?.objectValue ?? [:] { if let u = uniform.stringValue { inputs[name] = u } }
+        var instanceBinding: FlairInstanceBinding?
+        var instanceDefaults: [Float] = []
+        var instanceCountControl: String?
+        var instanceDefaultCount: Int?
+        if let inst = o["instances"]?.objectValue,
+           let instName = inst["name"]?.stringValue,
+           let maxCount = inst["max"]?.numberValue,
+           let stride = inst["stride"]?.numberValue,
+           let byteStride = inst["byteStride"]?.numberValue {
+            var instFields: [FlairInstanceField] = []
+            for f in inst["fields"]?.arrayValue ?? [] {
+                guard let fx = f.objectValue,
+                      let fname = fx["name"]?.stringValue,
+                      let ftype = fx["type"]?.stringValue.flatMap(FlairInstanceFieldType.init(rawValue:)),
+                      let comps = fx["components"]?.numberValue,
+                      let foff = fx["offset"]?.numberValue,
+                      let boff = fx["byteOffset"]?.numberValue else { continue }
+                instFields.append(FlairInstanceField(name: fname, type: ftype, components: Int(comps), offset: Int(foff), byteOffset: Int(boff)))
+                if ftype == .float {
+                    instanceDefaults.append(Float(fx["default"]?.numberValue ?? 0))
+                } else {
+                    let arr = fx["default"]?.arrayValue ?? []
+                    for c in 0..<Int(comps) {
+                        instanceDefaults.append(Float(c < arr.count ? (arr[c].numberValue ?? 0) : 0))
+                    }
+                }
+            }
+            instanceBinding = FlairInstanceBinding(
+                name: instName, property: instName, maxCount: Int(maxCount),
+                stride: Int(stride), byteStride: Int(byteStride), fields: instFields
+            )
+            instanceCountControl = inst["countControl"]?.stringValue
+            if let dc = inst["defaultCount"]?.numberValue { instanceDefaultCount = Int(dc) }
+        }
         sourceHash = hash
-        runtime = FlairRuntimeEffect(effectId: effectId, effectName: description["name"]?.stringValue ?? effectId, functionName: fn, msl: msl, uniformByteLength: Int(length),
-                                     fields: fields, samplerBindings: samplers, isTransparent: description["transparent"] == .bool(true))
+        vertexMsl = o["vertexMsl"]?.stringValue
+        runtime = FlairRuntimeEffect(
+            effectId: effectId, effectName: description["name"]?.stringValue ?? effectId,
+            functionName: fn, msl: msl, uniformByteLength: Int(length),
+            fields: fields, samplerBindings: samplers,
+            isTransparent: description["transparent"] == .bool(true),
+            vertexFunctionName: o["vertexFunctionName"]?.stringValue,
+            instanceBinding: instanceBinding,
+            instanceDefaults: instanceDefaults,
+            instanceCountControl: instanceCountControl,
+            instanceDefaultCount: instanceDefaultCount
+        )
         entry = FlairEditorEffect(description: EffectDescription(description), inputs: inputs, transition: o["transition"] == .bool(true), sourceHash: hash)
     }
 }

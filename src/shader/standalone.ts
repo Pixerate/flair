@@ -1,6 +1,7 @@
 import { controlValue, parseControls, type ControlValue } from "./controls.js";
 import { HOVER_SECONDS, MAX_CLICKS, MAX_TRAIL, TRAIL_SECONDS } from "./pointer.js";
-import { VERTEX_SOURCE, wrapSource } from "./program.js";
+import { VERTEX_SOURCE, wrapInstancedFragmentSource, wrapInstancedVertexSource, wrapSource } from "./program.js";
+import { packInstanceItems, resolveInstanceCountFromControls, splitShaderStages } from "./instances.js";
 import { PAGE_PATH_TEXTURE, pathPageData, type PathValue } from "./path.js";
 import { SVG_EDGE } from "./textures.js";
 
@@ -104,13 +105,40 @@ export function standaloneHtml(
   values?: Record<string, ControlValue>,
   options: StandaloneOptions = {},
 ): string {
-  const controls = parseControls(source).map((c) => ({
-    name: c.name,
-    type: c.type,
-    value: controlValue(c, values),
-    ...(c.texture ? { texture: c.texture } : {}),
-    ...(c.type === "path" ? { path: pathPageData(controlValue(c, values) as PathValue, c.path?.fit ?? "contain", c.path?.margin ?? 0.1) } : {}),
-  }));
+  const parsed = parseControls(source);
+  const stages = splitShaderStages(source);
+  const instControl = parsed.find((c) => c.type === "instances");
+  const defaults = new Map(parsed.map((c) => [c.name, c.default]));
+  let instanceCount = 0;
+  let instanceData: number[] = [];
+  let instanceFields: { components: number; offset: number }[] = [];
+  let instanceByteStride = 0;
+  if (stages.instanced && instControl?.instances) {
+    const fallback = resolveInstanceCountFromControls(instControl.instances, values, defaults);
+    const val = controlValue(instControl, values);
+    const packed = packInstanceItems(instControl.instances, val);
+    instanceCount = packed.count > 0 ? packed.count : fallback;
+    if (packed.count === 0 && fallback > 0) {
+      const dummy = Array.from({ length: fallback }, () => ({}));
+      const fb = packInstanceItems(instControl.instances, dummy);
+      instanceData = Array.from(fb.data.subarray(0, fb.count * instControl.instances.stride));
+    } else {
+      instanceData = Array.from(packed.data.subarray(0, packed.count * instControl.instances.stride));
+    }
+    instanceFields = instControl.instances.fields.map((f) => ({ components: f.components, offset: f.offset }));
+    instanceByteStride = instControl.instances.byteStride;
+  }
+  const controls = parsed
+    .filter((c) => c.type !== "instances")
+    .map((c) => ({
+      name: c.name,
+      type: c.type,
+      value: controlValue(c, values),
+      ...(c.texture ? { texture: c.texture } : {}),
+      ...(c.type === "path" ? { path: pathPageData(controlValue(c, values) as PathValue, c.path?.fit ?? "contain", c.path?.margin ?? 0.1) } : {}),
+    }));
+  const vertexSource = stages.instanced ? wrapInstancedVertexSource(source, instControl) : VERTEX_SOURCE;
+  const fragmentSource = stages.instanced ? wrapInstancedFragmentSource(source) : wrapSource(source);
   const credit = (options.credit ?? "Exported with Flair.").replace(/\n/g, " ");
   const corner = "position:fixed;left:12px;bottom:12px;z-index:1";
   const audio =
@@ -131,9 +159,13 @@ export function standaloneHtml(
 <canvas id="c"></canvas>
 ${audio}<script>
 // ${credit.replace(/</g, "\\u003c")} Shadertoy-style fragment shader on WebGL2.
-const VERTEX = ${scriptJson(VERTEX_SOURCE)};
-const FRAGMENT = ${scriptJson(wrapSource(source))};
+const VERTEX = ${scriptJson(vertexSource)};
+const FRAGMENT = ${scriptJson(fragmentSource)};
 const CONTROLS = ${scriptJson(controls)};
+const INSTANCE_DATA = ${scriptJson(instanceData)};
+const INSTANCE_COUNT = ${instanceCount};
+const INSTANCE_FIELDS = ${scriptJson(instanceFields)};
+const INSTANCE_STRIDE = ${instanceByteStride};
 const canvas = document.getElementById("c");
 const gl = canvas.getContext("webgl2");
 if (!gl) document.body.textContent = "WebGL2 is not available.";
@@ -201,6 +233,20 @@ for (const c of CONTROLS) {
   else if (c.type === "path") { pathTexture(gl, unit, c.path); gl.uniform1i(loc, unit++); }
   else gl["uniform" + v.length + "fv"](loc, v);
 }
+let instVao = null;
+if (INSTANCE_COUNT > 0 && INSTANCE_FIELDS.length > 0) {
+  instVao = gl.createVertexArray();
+  const vbo = gl.createBuffer();
+  gl.bindVertexArray(instVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(INSTANCE_DATA), gl.STATIC_DRAW);
+  INSTANCE_FIELDS.forEach((f, i) => {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, f.components, gl.FLOAT, false, INSTANCE_STRIDE, f.offset * 4);
+    gl.vertexAttribDivisor(i, 1);
+  });
+  gl.bindVertexArray(null);
+}
 let mouse = [0, 0, 0, 0];
 const px = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * canvas.width / r.width, (r.bottom - e.clientY) * canvas.height / r.height]; };
 canvas.addEventListener("pointerdown", (e) => { const [x, y] = px(e); mouse = [x, y, x, y]; });
@@ -243,7 +289,20 @@ function draw(now) {
   // With no sound yet every audio uniform stays 0, and audio effects play their idle demos.
   if (hear) { const s = hear(now / 1000); gl.uniform4f(u("iAudio"), s.a[0], s.a[1], s.a[2], s.a[3]); gl.uniform4fv(u("iSpectrum"), s.s); gl.uniform1f(u("iBeat"), s.b); }`
   }
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  ${
+    stages.instanced
+      ? `gl.clearColor(0, 0, 0, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  if (instVao && INSTANCE_COUNT > 0) {
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(instVao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, INSTANCE_COUNT);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+  }`
+      : `gl.drawArrays(gl.TRIANGLES, 0, 3);`
+  }
   last = now;
   requestAnimationFrame(draw);
 }

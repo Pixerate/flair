@@ -865,5 +865,120 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+export const spriteEmitter: ShaderEffect = {
+  kind: "shader",
+  id: "sprite-emitter",
+  name: "Sprite emitter",
+  description:
+    "Stateless instanced particle emitter with gravity, drag, sway, and 3D spin — supports procedural shapes or a sprite atlas.",
+  category: "particles",
+  transparent: true,
+  video: "none",
+  tags: ["particles", "confetti", "sparks", "petals", "instanced", "emitter", "3d"],
+  source: glsl(
+    `// Sprite emitter: closed-form ballistic particles per instance (seed + iTime).
+uniform sampler2D uAtlas;  // @control filter=linear wrap=clamp default="" label="Sprite atlas (optional)"
+uniform bool uHasAtlas;    // @control default=false label="Use atlas"
+uniform int uStyle;        // @control min=0 max=2 default=0 label="Shape (0 confetti, 1 spark, 2 petal)"
+uniform int uCount;        // @control min=1 max=4096 default=240 label="Particle count"
+uniform float uGravity;    // @control min=-800 max=1200 default=280 label="Gravity (px/s²)"
+uniform float uDrag;       // @control min=0 max=3 default=0.6 label="Air drag"
+uniform float uSway;       // @control min=0 max=120 default=24 label="Sway (px)"
+uniform float uSpin;       // @control min=0 max=12 default=4 label="3D spin"
+uniform float uSpeed;      // @control min=0.1 max=4 default=1 label="Speed"
+uniform float uSize;       // @control min=2 max=80 default=16 unit=pixels label="Size"
+uniform vec3 uColorA;      // @control color default=#FF5C8A label="Colour A"
+uniform vec3 uColorB;      // @control color default=#4F8BFF label="Colour B"
+uniform vec3 uColorC;      // @control color default=#FFD166 label="Colour C"
+// @instances uItems max=4096 count=uCount label="Particles"
+in vec4 origin;            // @field label="Origin (x, y, size, seed)" default=0,0,0,0
+in vec4 velocity;          // @field label="Velocity (vx, vy, life, phase)" default=0,0,0,0
+in vec4 color;             // @field label="Colour RGBA" default=1,1,1,1
+in vec4 atlasRect;         // @field label="Atlas rect (x, y, w, h)" default=0,0,1,1`,
+    HASH,
+    `
+// @vertex
+void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {
+  vec2 res = max(iResolution.xy, vec2(1.0));
+  vec4 org = origin;
+  vec4 vel = velocity;
+  vec4 col = color;
+  vec4 aRect = atlasRect;
+
+  if (org.z <= 0.0) {
+    float id = float(instanceId);
+    vec4 h = vec4(hash22(vec2(id + 1.0, 17.3)), hash22(vec2(id + 1.0, 53.7)));
+    org = vec4(
+      res.x * (0.15 + 0.7 * h.x),
+      res.y * (0.12 + 0.25 * h.y),
+      uSize * (0.6 + 0.8 * h.z),
+      h.w
+    );
+    float ang = (h.x - 0.5) * 2.2;
+    float spd = mix(120.0, 420.0, h.y);
+    vel = vec4(sin(ang) * spd, -cos(ang) * spd * 0.85, 2.2 + 1.6 * h.z, h.w * 2.5);
+    int cIdx = int(mod(id, 3.0));
+    col = vec4(cIdx == 0 ? uColorA : (cIdx == 1 ? uColorB : uColorC), 1.0);
+  }
+
+  float life = max(vel.z, 0.4);
+  float age = mod(iTime * uSpeed + vel.w, life);
+  float normAge = age / life;
+
+  float k = max(uDrag, 0.001);
+  float expDrag = (1.0 - exp(-k * age)) / k;
+  vec2 pos = org.xy + vel.xy * expDrag + vec2(0.0, 0.5 * uGravity * age * age);
+  pos.x += sin(age * 3.1 + org.w * 6.2831853) * uSway * normAge;
+
+  float spinAng = age * uSpin + org.w * 6.2831853;
+  float tumble = cos(spinAng * 1.3);
+  float ca = cos(spinAng);
+  float sa = sin(spinAng);
+
+  vec2 local = (quadUv - 0.5) * org.z;
+  local.y *= mix(0.25, 1.0, abs(tumble));
+  vec2 rotated = vec2(local.x * ca - local.y * sa, local.x * sa + local.y * ca);
+
+  v.position = pos + rotated;
+  v.depth = clamp(sin(spinAng) * 0.5, -0.9, 0.9);
+  v.w = 1.0;
+  v.uv = vec2(aRect.x + quadUv.x * aRect.z, 1.0 - (aRect.y + quadUv.y * aRect.w));
+  float fade = smoothstep(0.0, 0.08, normAge) * (1.0 - smoothstep(0.72, 1.0, normAge));
+  v.color = vec4(col.rgb * mix(0.75, 1.15, abs(tumble)), col.a * fade);
+  v.data = vec4(quadUv, normAge, org.w);
+}
+
+// @fragment
+void mainSprite(out vec4 fragColor, in FlairFragment frag) {
+  if (uHasAtlas) {
+    vec4 tex = texture(uAtlas, frag.uv);
+    fragColor = vec4(tex.rgb * frag.color.rgb, clamp(tex.a * frag.color.a, 0.0, 1.0));
+    return;
+  }
+  vec2 p = frag.data.xy * 2.0 - 1.0;
+  float alpha = 0.0;
+  if (uStyle == 0) {
+    vec2 d = abs(p) - vec2(0.78, 0.48);
+    float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+    alpha = 1.0 - smoothstep(-0.08, 0.06, dist);
+  } else if (uStyle == 1) {
+    float dist = length(p * vec2(1.0, 1.8));
+    alpha = exp(-dist * dist * 4.5);
+  } else {
+    vec2 q = p * vec2(1.1, 1.35);
+    q.x += 0.18 * q.y * q.y;
+    float dist = length(q) - 0.72;
+    alpha = 1.0 - smoothstep(-0.08, 0.06, dist);
+  }
+  fragColor = vec4(frag.color.rgb, clamp(alpha * frag.color.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "Confetti", values: { uStyle: 0, uGravity: 280, uSpin: 4, uSway: 24 } },
+    { name: "Embers", values: { uStyle: 1, uGravity: -180, uDrag: 0.4, uColorA: [1, 0.45, 0.12], uColorB: [1, 0.8, 0.25], uColorC: [1, 0.2, 0.08] } },
+    { name: "Petals", values: { uStyle: 2, uGravity: 90, uDrag: 1.4, uSway: 48, uSpin: 2, uColorA: [1, 0.72, 0.82], uColorB: [1, 0.88, 0.92], uColorC: [0.96, 0.56, 0.7] } },
+  ],
+};
+
 /** Particles: flow fields, swarms, dust, fireflies and confetti. */
-export const particlesShaders: ShaderEffect[] = [flowParticles, magneticSwarm, dustInLight, boids, particleText, confettiCannon, fireflies];
+export const particlesShaders: ShaderEffect[] = [flowParticles, magneticSwarm, dustInLight, boids, particleText, confettiCannon, fireflies, spriteEmitter];

@@ -44,7 +44,7 @@ function trailPoints(value: ControlValue | undefined): [number, number][] | unde
   for (let i = 0; i + 1 < value.length; i += 2) {
     const x = value[i]!;
     const y = value[i + 1]!;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
     out.push([x, y]);
   }
   return out;

@@ -22,10 +22,10 @@ import type { EffectDefinition, VideoUse } from "./types.js";
  *   Audio node, or an `AudioBuffer` for recordings) that it reacts to
  *   through `iAudio`, `iSpectrum` or `iBeat`.
  */
-export type EffectInput = "image" | "video" | "svg" | "text" | "mask" | "path" | "audio" | "items";
+export type EffectInput = "image" | "video" | "svg" | "text" | "mask" | "path" | "audio" | "items" | "instances";
 
 /** Every {@link EffectInput}. */
-export const EFFECT_INPUTS: readonly EffectInput[] = ["image", "video", "svg", "text", "mask", "path", "audio", "items"];
+export const EFFECT_INPUTS: readonly EffectInput[] = ["image", "video", "svg", "text", "mask", "path", "audio", "items", "instances"];
 
 /**
  * How an effect answers the pointer:
@@ -65,6 +65,16 @@ export interface TextSlot {
   default: string;
 }
 
+/** A shader's `instances` control and its per-item layout. */
+export interface InstanceSlot {
+  /** The control's name: set it with `setValues` or `setInstances`. */
+  name: string;
+  label: string;
+  max: number;
+  stride: number;
+  fields: string[];
+}
+
 /** What an effect takes and how it answers the pointer (see {@link effectInputs}). */
 export interface EffectInputs {
   /** Everything it can be given, from its image and text controls. Empty: it makes its picture from nothing. */
@@ -73,6 +83,8 @@ export interface EffectInputs {
   images: ImageSlot[];
   /** Its text controls (vector effects). */
   texts: TextSlot[];
+  /** Its per-item instance controls (instanced shader effects). */
+  instances?: InstanceSlot[];
   /** How it suits video, for shaders with an image control (see `VideoUse`). */
   video?: VideoUse;
   /** How it answers the pointer; empty when it does not. */
@@ -158,6 +170,7 @@ export function inputsOf(effect: EffectDefinition, controls: readonly ControlDef
   const accepts = new Set<EffectInput>();
   const images: ImageSlot[] = [];
   const texts: TextSlot[] = [];
+  const instances: InstanceSlot[] = [];
   for (const control of controls) {
     if (control.type === "sampler2D") {
       const value = String(control.default);
@@ -181,6 +194,15 @@ export function inputsOf(effect: EffectDefinition, controls: readonly ControlDef
     } else if (control.type === "path") {
       texts.push({ name: control.name, label: control.label, holds: "path", default: typeof control.default === "string" ? control.default : JSON.stringify(control.default) });
       accepts.add("path");
+    } else if (control.type === "instances" && control.instances) {
+      instances.push({
+        name: control.name,
+        label: control.label,
+        max: control.instances.max,
+        stride: control.instances.stride,
+        fields: control.instances.fields.map((f) => f.key),
+      });
+      accepts.add("instances");
     }
   }
   if (effect.kind === "shader" && /\bi(Audio|Spectrum|Beat)\b/.test(codeOf(effect.source))) accepts.add("audio");
@@ -190,6 +212,7 @@ export function inputsOf(effect: EffectDefinition, controls: readonly ControlDef
     accepts: EFFECT_INPUTS.filter((i) => accepts.has(i)),
     images,
     texts,
+    ...(instances.length > 0 ? { instances } : {}),
     ...(effect.kind === "shader" && effect.video ? { video: effect.video } : {}),
     interactions,
     ...(effect.kind === "vector" && effect.trigger ? { trigger: effect.trigger } : {}),
