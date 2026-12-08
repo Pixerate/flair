@@ -90,10 +90,20 @@ export interface CrossZoomOptions {
   center?: [number, number];
 }
 
+/**
+ * Options for the `cube3d` transition. They apply to the CPU sampler ({@link sampleTransition});
+ * the library GLSL from `getTransitionGLSL('cube3d')` is fixed to the default cube mode turning left
+ * (perspective 0.55, zoom-out 0.25, shadow 0.5) and leaves uncovered pixels transparent, matching the
+ * sampler's `coverage: 0`. The catalog effect `transition-cube-spin` exposes every option as a control.
+ */
 export interface Cube3dOptions {
   /** 3D transition style. Default: 'cube' */
   mode?: 'cube' | 'flip' | 'door' | 'swing';
-  /** Turn direction. Default: 'left' */
+  /**
+   * Direction picture A leaves in (v runs bottom-up, so 'up' is toward the top of the frame).
+   * In 'door' mode the doors open symmetrically, so 'left'/'right' look alike, as do 'up'/'down'.
+   * Default: 'left'
+   */
   direction?: 'left' | 'right' | 'up' | 'down';
   /** Perspective strength [0..1]. Default: 0.55 */
   perspective?: number;
@@ -368,13 +378,17 @@ export function sampleTransition(
       const D = 8.0 - (8.0 - 1.4) * perspective;
       const zOff = zoomOut * Math.sin(Math.PI * p) * D;
       const vertical = dir === 'up' || dir === 'down';
-      const s = dir === 'left' || dir === 'up' ? 1 : -1;
+      // Vertical directions swap u and v (a mirror), so their turn sign is flipped: 'up' moves A toward
+      // +v, the top of the frame (v runs bottom-up, like fragCoord.y).
+      const s = dir === 'left' || dir === 'down' ? 1 : -1;
+      // Back faces of the doors (door and swing modes) are dimmed, as seen from behind.
+      const backDim = 1 - shadow * 0.45;
 
       const rx = (vertical ? v : u) - 0.5;
       const ry = (vertical ? u : v) - 0.5;
       const rd: [number, number, number] = [rx, ry, D];
 
-      type Hit = { t: number; uq: number; vq: number; shade: number };
+      type Hit = { t: number; uq: number; vq: number; shade: number; back: boolean };
       const hitQuad = (
         cx: number, cy: number, cz: number,
         ux: number, uy: number, uz: number,
@@ -396,7 +410,7 @@ export function sampleTransition(
         if (Math.abs(lx) > 1 || Math.abs(ly) > 1) return null;
         const facing = Math.abs(nz);
         const sh = 1 - shadow * (1 - facing) * 0.65;
-        return { t, uq: lx * 0.5 + 0.5, vq: ly * 0.5 + 0.5, shade: sh };
+        return { t, uq: lx * 0.5 + 0.5, vq: ly * 0.5 + 0.5, shade: sh, back: denom > 0 };
       };
 
       const toUv = (uq: number, vq: number): [number, number] =>
@@ -476,7 +490,8 @@ export function sampleTransition(
         const hA = hL && (!hR || hL.t <= hR.t) ? { h: hL, isLeft: true } : hR ? { h: hR, isLeft: false } : null;
         if (hA) {
           const uq = hA.isLeft ? hA.h.uq * 0.5 : 0.5 + hA.h.uq * 0.5;
-          return { weight: 0, uvA: toUv(uq, hA.h.vq), uvB: [u, v], additive: [0, 0, 0], shade: hA.h.shade, coverage: 1 };
+          const shade = hA.h.back ? hA.h.shade * backDim : hA.h.shade;
+          return { weight: 0, uvA: toUv(uq, hA.h.vq), uvB: [u, v], additive: [0, 0, 0], shade, coverage: 1 };
         }
         const hB = hitQuad(0, 0, zOff, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 0.5, false);
         if (hB) {
@@ -500,7 +515,8 @@ export function sampleTransition(
         true
       );
       if (hB) {
-        return { weight: 1, uvA: [u, v], uvB: toUv(hB.uq, hB.vq), additive: [0, 0, 0], shade: hB.shade, coverage: 1 };
+        const shade = hB.back ? hB.shade * backDim : hB.shade;
+        return { weight: 1, uvA: [u, v], uvB: toUv(hB.uq, hB.vq), additive: [0, 0, 0], shade, coverage: 1 };
       }
       const hA = hitQuad(0, 0, zOff, 1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 0.5, false);
       if (hA) {
@@ -715,7 +731,7 @@ vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
     vec4 c = texture(texB, clamp(hB.xy, 0.0, 1.0));
     return vec4(c.rgb * hB.z, c.a);
   }
-  return vec4(0.04, 0.05, 0.09, 1.0);
+  return vec4(0.0);
 }
 `.trim();
   }

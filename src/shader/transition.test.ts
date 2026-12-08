@@ -147,6 +147,28 @@ describe('Procedural Shader Transitions', () => {
       }
     }
 
+    // A leaves in the named direction, so B comes in from the opposite edge (v runs bottom-up).
+    const flat = { mode: 'cube' as const, zoomOut: 0 };
+    const at = (uv: [number, number], direction: 'left' | 'right' | 'up' | 'down') =>
+      sampleTransition('cube3d', uv, 0.5, { ...flat, direction }).weight;
+    expect(at([0.9, 0.5], 'left')).toBe(1);
+    expect(at([0.1, 0.5], 'left')).toBe(0);
+    expect(at([0.1, 0.5], 'right')).toBe(1);
+    expect(at([0.9, 0.5], 'right')).toBe(0);
+    expect(at([0.5, 0.1], 'up')).toBe(1);
+    expect(at([0.5, 0.9], 'up')).toBe(0);
+    expect(at([0.5, 0.9], 'down')).toBe(1);
+    expect(at([0.5, 0.1], 'down')).toBe(0);
+
+    // Seen from behind, the doors are dimmed below the darkest front-face shading (1 - 0.65 at shadow 1).
+    const behind = { direction: 'left' as const, zoomOut: 0.6, perspective: 1, shadow: 1 };
+    const doorBack = sampleTransition('cube3d', [0.02, 0.5], 0.9, { ...behind, mode: 'door' });
+    expect(doorBack.weight).toBe(0);
+    expect(doorBack.shade).toBeLessThan(0.35);
+    const swingBack = sampleTransition('cube3d', [0.02, 0.5], 0.1, { ...behind, mode: 'swing' });
+    expect(swingBack.weight).toBe(1);
+    expect(swingBack.shade).toBeLessThan(0.35);
+
     // Corner at mid-transition with zoomOut uncovers stage (coverage = 0)
     const corner = sampleTransition('cube3d', [0.02, 0.02], 0.5, { mode: 'flip', zoomOut: 0.4, perspective: 0.7 });
     expect(corner.coverage).toBe(0);
