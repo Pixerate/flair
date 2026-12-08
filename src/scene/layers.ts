@@ -152,7 +152,7 @@ export interface SceneLayer {
  * transition does the move; with one, both play together.
  */
 export interface ShotTransition {
-  /** A catalog transition's id (`transition-wipe`, `transition-film-burn`…). */
+  /** A catalog transition's id (`transition-push`, `transition-dip`, `transition-wipe`, `transition-film-burn`…). */
   effect: string;
   /** How long it takes, in ms (default 800). */
   ms?: number;

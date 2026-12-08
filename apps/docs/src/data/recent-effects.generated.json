@@ -1,5 +1,946 @@
 [
   {
+    "id": "hand-loop",
+    "name": "Hand loop",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Draws a wobbly hand-drawn marker loop round the phrase being checked, or a margin bracket down the side of a multi-line range.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "circle",
+      "loop",
+      "bracket",
+      "marker",
+      "hand-drawn"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            158,
+            11
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 440,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "strokeWidth",
+        "t": "float",
+        "d": 0.14,
+        "min": 0.05,
+        "max": 0.35,
+        "s": 0.01,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "bracket",
+        "t": "bool",
+        "d": false,
+        "l": "Margin bracket",
+        "s": 0.01,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Amber marker",
+      "Bracket",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "beam-outline",
+    "name": "Beam outline",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "A bright beam with a fading tail travels round a rounded outline hugging the range being checked.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "beam",
+      "border",
+      "outline",
+      "glow",
+      "ai"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 680,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "beamWidth",
+        "t": "float",
+        "d": 0.14,
+        "min": 0.05,
+        "max": 0.35,
+        "s": 0.01,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "glow",
+        "t": "float",
+        "d": 0.22,
+        "max": 0.6,
+        "s": 0.02,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Sky beam",
+      "Violet",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "thinking-dots",
+    "name": "Thinking dots",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Three hopping dots and a soft pulse at the agent's caret while it thinks about the next edit.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "thinking",
+      "dots",
+      "typing-indicator",
+      "pulse"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            99,
+            102,
+            241
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "dotSize",
+        "t": "float",
+        "d": 0.22,
+        "min": 0.1,
+        "max": 0.4,
+        "s": 0.02,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "pingHalo",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Indigo",
+      "Minimal dots",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scramble-type",
+    "name": "Scramble type",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "The word being typed settles out of flickering random glyphs or flashes red and cyan glitch copies before landing as plain text.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "scramble",
+      "glitch",
+      "ghost",
+      "typing"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            16,
+            185,
+            129
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "glitch",
+        "t": "bool",
+        "d": false,
+        "l": "Glitch copies",
+        "s": 0.01,
+        "line": 8
+      },
+      {
+        "n": "scrambleCount",
+        "t": "float",
+        "d": 3,
+        "l": "Scramble letters",
+        "min": 1,
+        "max": 8,
+        "s": 1,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Scramble",
+      "Glitch",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "karaoke-wipe",
+    "name": "Karaoke wipe",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Lights up the changed words one at a time, left to right, when the edit lands.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "karaoke",
+      "words",
+      "highlight",
+      "wipe"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            236,
+            72,
+            153
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 520,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "wordStagger",
+        "t": "float",
+        "d": 120,
+        "l": "Word stagger (ms)",
+        "max": 400,
+        "s": 10,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "Pink",
+      "Gold",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "focus-dim",
+    "name": "Focus dim",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Dims the rest of the container with a soft edge while checking, keeping the eye on the words being read.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "focus",
+      "spotlight",
+      "dim",
+      "blur"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            59,
+            130,
+            246
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 650,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "dimAlpha",
+        "t": "float",
+        "d": 0.28,
+        "l": "Dim opacity",
+        "min": 0.05,
+        "max": 0.7,
+        "s": 0.01,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "feather",
+        "t": "float",
+        "d": 6,
+        "l": "Edge feather (px)",
+        "max": 16,
+        "s": 1,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Soft focus",
+      "Deep spotlight",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "caret-glow",
+    "name": "Caret glow",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "A soft radial light round the caret that breathes while present or thinking and brightens while typing.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "caret",
+      "glow",
+      "halo",
+      "radial",
+      "light"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            139,
+            92,
+            246
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 180,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 900,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "haloSize",
+        "t": "float",
+        "d": 1.5,
+        "l": "Halo radius",
+        "min": 0.5,
+        "max": 3,
+        "s": 0.1,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "haloAlpha",
+        "t": "float",
+        "d": 0.45,
+        "l": "Halo opacity",
+        "min": 0.1,
+        "max": 0.9,
+        "s": 0.02,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Warm amber",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "magic-portal",
     "name": "Magic portal",
     "kind": "shader",
@@ -166,7 +1107,7 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -312,7 +1253,7 @@
     "video": "interactive",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -475,7 +1416,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -638,7 +1579,7 @@
     "animated": true,
     "duration": 6000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -775,7 +1716,7 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -934,7 +1875,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
@@ -1092,302 +2033,25 @@
     "video": "filter",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
   {
-    "id": "sprite-emitter",
-    "name": "Sprite emitter",
+    "id": "scroll-mask-expand",
+    "name": "Scroll mask expand",
     "kind": "shader",
-    "category": "particles",
-    "description": "Stateless instanced particle emitter with gravity, drag, sway, and 3D spin — supports procedural shapes or a sprite atlas.",
+    "category": "scroll",
+    "description": "A picture framed in a rounded card or pill window that expands smoothly to full-bleed as it scrolls into view.",
     "tags": [
-      "particles",
-      "confetti",
-      "sparks",
-      "petals",
-      "instanced",
-      "emitter",
-      "3d"
-    ],
-    "controls": [
-      {
-        "n": "uAtlas",
-        "t": "sampler2D",
-        "d": "",
-        "l": "Sprite atlas (optional)",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uHasAtlas",
-        "t": "bool",
-        "d": false,
-        "l": "Use atlas",
-        "line": 3
-      },
-      {
-        "n": "uStyle",
-        "t": "int",
-        "d": 0,
-        "l": "Shape (0 confetti, 1 spark, 2 petal)",
-        "max": 2,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 240,
-        "l": "Particle count",
-        "min": 1,
-        "max": 4096,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uGravity",
-        "t": "float",
-        "d": 280,
-        "l": "Gravity (px/s²)",
-        "min": -800,
-        "max": 1200,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDrag",
-        "t": "float",
-        "d": 0.6,
-        "l": "Air drag",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSway",
-        "t": "float",
-        "d": 24,
-        "l": "Sway (px)",
-        "max": 120,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSpin",
-        "t": "float",
-        "d": 4,
-        "l": "3D spin",
-        "max": 12,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "min": 0.1,
-        "max": 4,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 16,
-        "unit": "pixels",
-        "min": 2,
-        "max": 80,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            92,
-            138
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            79,
-            139,
-            255
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uColorC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            209,
-            102
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 14
-      },
-      {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 4096,
-          "stride": 16,
-          "byteStride": 64,
-          "fields": [
-            {
-              "name": "origin",
-              "key": "origin",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Origin (x, y, size, seed)",
-              "line": 16
-            },
-            {
-              "name": "velocity",
-              "key": "velocity",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Velocity (vx, vy, life, phase)",
-              "line": 17
-            },
-            {
-              "name": "color",
-              "key": "color",
-              "type": "vec4",
-              "components": 4,
-              "offset": 8,
-              "default": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "label": "Colour RGBA",
-              "line": 18
-            },
-            {
-              "name": "atlasRect",
-              "key": "atlasRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 12,
-              "default": [
-                0,
-                0,
-                1,
-                1
-              ],
-              "label": "Atlas rect (x, y, w, h)",
-              "line": 19
-            }
-          ],
-          "countControl": "uCount"
-        },
-        "l": "Particles",
-        "max": 4096,
-        "s": 1,
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Confetti",
-      "Embers",
-      "Petals"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask",
-        "instances"
-      ],
-      "images": [
-        {
-          "name": "uAtlas",
-          "label": "Sprite atlas (optional)",
-          "wants": "mask"
-        }
-      ],
-      "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Particles",
-          "max": 4096,
-          "stride": 16,
-          "fields": [
-            "origin",
-            "velocity",
-            "color",
-            "atlasRect"
-          ]
-        }
-      ],
-      "video": "none",
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "none",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/particles",
-    "addedAt": "2026-12-08T11:51:40.750Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "tile-fold",
-    "name": "Tile fold",
-    "kind": "shader",
-    "category": "3d",
-    "description": "Cuts a picture into instanced 3D tiles that fold, curl, or flip like a split-flap board with perspective and directional shading.",
-    "tags": [
-      "3d",
-      "tiles",
-      "grid",
-      "fold",
-      "split-flap",
-      "mosaic",
-      "instanced",
-      "transition"
+      "interactive",
+      "scroll",
+      "mask",
+      "reveal",
+      "card",
+      "hero",
+      "image",
+      "landing-page"
     ],
     "controls": [
       {
@@ -1396,7 +2060,721 @@
         "d": {
           "sample": "landscape"
         },
-        "l": "Picture",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uStart",
+        "t": "float",
+        "d": 0.1,
+        "l": "Starts at",
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uEnd",
+        "t": "float",
+        "d": 0.55,
+        "l": "Done at",
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uInset",
+        "t": "float",
+        "d": 0.22,
+        "l": "Initial inset",
+        "min": 0.05,
+        "max": 0.42,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uRadius",
+        "t": "float",
+        "d": 0.18,
+        "l": "Corner radius",
+        "max": 0.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uZoom",
+        "t": "float",
+        "d": 0.1,
+        "l": "Settle zoom",
+        "max": 0.35,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uShadow",
+        "t": "float",
+        "d": 0.35,
+        "l": "Drop shadow",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBorder",
+        "t": "float",
+        "d": 0.25,
+        "l": "Border glow",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBorderColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Border colour",
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when not scrolled",
+        "line": 13
+      }
+    ],
+    "presets": [
+      "Pill window",
+      "Minimal card",
+      "Cinema reveal"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [
+        "scroll"
+      ],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/scroll",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scroll-tilt",
+    "name": "Scroll 3D tilt",
+    "kind": "shader",
+    "category": "scroll",
+    "description": "A product screenshot or card pitching from a 3D perspective angle into flat alignment with a soft shadow and gloss sheen as it scrolls into view.",
+    "tags": [
+      "interactive",
+      "scroll",
+      "3d",
+      "perspective",
+      "tilt",
+      "card",
+      "hero",
+      "image",
+      "landing-page"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTilt",
+        "t": "float",
+        "d": 28,
+        "l": "Pitch (degrees)",
+        "min": -55,
+        "max": 55,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uTurn",
+        "t": "float",
+        "d": -8,
+        "l": "Yaw (degrees)",
+        "min": -40,
+        "max": 40,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uStart",
+        "t": "float",
+        "d": 0.08,
+        "l": "Starts at",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uEnd",
+        "t": "float",
+        "d": 0.52,
+        "l": "Flat at",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uPerspective",
+        "t": "float",
+        "d": 0.55,
+        "min": 0.1,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 0.82,
+        "l": "Card scale",
+        "min": 0.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uCorner",
+        "t": "float",
+        "d": 0.06,
+        "l": "Corner radius",
+        "max": 0.25,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSheen",
+        "t": "float",
+        "d": 0.45,
+        "l": "Gloss sheen",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uShadow",
+        "t": "float",
+        "d": 0.5,
+        "l": "Drop shadow",
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uExitTilt",
+        "t": "bool",
+        "d": false,
+        "l": "Tilt on exit",
+        "line": 12
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when not scrolled",
+        "line": 15
+      }
+    ],
+    "presets": [
+      "Hero screenshot",
+      "Isometric pitch",
+      "Full bleed settle"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [
+        "scroll"
+      ],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/scroll",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scroll-compare",
+    "name": "Scroll compare",
+    "kind": "shader",
+    "category": "scroll",
+    "description": "Two pictures compared across a divider that scrubs with the page's scroll, with an optional slanted wipe and dual-arrow handle.",
+    "tags": [
+      "interactive",
+      "scroll",
+      "compare",
+      "before-after",
+      "split-screen",
+      "wipe",
+      "image",
+      "landing-page"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "Before image",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAfter",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "After image",
+        "line": 3,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uStart",
+        "t": "float",
+        "d": 0.15,
+        "l": "Starts at",
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uEnd",
+        "t": "float",
+        "d": 0.75,
+        "l": "Done at",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uDirection",
+        "t": "int",
+        "d": 0,
+        "l": "Direction (horizontal, vertical)",
+        "max": 1,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 0,
+        "l": "Divider angle (degrees)",
+        "min": -45,
+        "max": 45,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSoftness",
+        "t": "float",
+        "d": 0,
+        "l": "Feather",
+        "max": 0.2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uLine",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Divider",
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uLineWidth",
+        "t": "float",
+        "d": 3,
+        "l": "Divider width",
+        "max": 16,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uHandle",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            23,
+            42
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uHandleSize",
+        "t": "float",
+        "d": 0.055,
+        "max": 0.15,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when not scrolled",
+        "line": 15
+      }
+    ],
+    "presets": [
+      "Slanted wipe",
+      "Soft blend",
+      "Vertical split"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Before image",
+          "wants": "picture"
+        },
+        {
+          "name": "uAfter",
+          "label": "After image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [
+        "scroll"
+      ],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/scroll",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scroll-text-highlight",
+    "name": "Scroll text highlight",
+    "kind": "vector",
+    "category": "scroll",
+    "description": "Headline or reading text whose words or lines illuminate from muted to full ink as you scroll, with optional marker highlights; Inline sets it in a line of text.",
+    "tags": [
+      "interactive",
+      "scroll",
+      "text",
+      "reading",
+      "highlight",
+      "editorial",
+      "storytelling",
+      "landing-page"
+    ],
+    "controls": [
+      {
+        "n": "font",
+        "t": "text",
+        "d": "system-ui, -apple-system, ",
+        "line": 1
+      },
+      {
+        "n": "text",
+        "t": "text",
+        "d": "Built for stories that unfold as you scroll through every word.",
+        "l": "Text (up to 28 words)",
+        "line": 2
+      },
+      {
+        "n": "highlight",
+        "t": "text",
+        "d": "unfold,every word",
+        "l": "Highlight words",
+        "line": 3
+      },
+      {
+        "n": "byLines",
+        "t": "bool",
+        "d": false,
+        "l": "Step by line",
+        "line": 4
+      },
+      {
+        "n": "accentStyle",
+        "t": "int",
+        "d": 1,
+        "l": "Highlight style (none, pill, colour)",
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            23,
+            42
+          ]
+        },
+        "l": "Active ink",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "muted",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            100,
+            116,
+            139
+          ]
+        },
+        "l": "Muted ink",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "mutedOpacity",
+        "t": "float",
+        "d": 0.4,
+        "min": 0.05,
+        "s": 0.05,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            253,
+            224,
+            71
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "align",
+        "t": "int",
+        "d": 0,
+        "l": "Align (left, centre)",
+        "max": 1,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "weight",
+        "t": "int",
+        "d": 700,
+        "min": 300,
+        "max": 900,
+        "s": 100,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "inline",
+        "t": "bool",
+        "d": false,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Editorial",
+      "Dark indigo",
+      "Line by line"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "font",
+          "label": "Font",
+          "holds": "font",
+          "default": "system-ui, -apple-system, "
+        },
+        {
+          "name": "text",
+          "label": "Text (up to 28 words)",
+          "holds": "copy",
+          "default": "Built for stories that unfold as you scroll through every word."
+        },
+        {
+          "name": "highlight",
+          "label": "Highlight words",
+          "holds": "copy",
+          "default": "unfold,every word"
+        }
+      ],
+      "interactions": [
+        "scroll"
+      ],
+      "trigger": "scroll",
+      "transparent": false
+    },
+    "trigger": "scroll",
+    "animated": true,
+    "duration": 1600,
+    "module": "scroll",
+    "addedAt": "2026-12-08T11:56:49.575Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "transition-push",
+    "name": "Push",
+    "kind": "shader",
+    "category": "transition",
+    "description": "Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. In split mode Direction picks the doors: 0 opens horizontally from the centre, 1 closes horizontally from the edges, 2 opens vertically, 3 closes vertically. Loops back and forth; or turn Animate off and set Progress.",
+    "tags": [
+      "transition",
+      "push",
+      "slide",
+      "split",
+      "barn-door",
+      "image",
+      "slideshow"
+    ],
+    "controls": [
+      {
+        "n": "uFrom",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "From image",
         "line": 2,
         "x": {
           "filter": "linear",
@@ -1404,29 +2782,23 @@
         }
       },
       {
-        "n": "uCols",
-        "t": "int",
-        "d": 8,
-        "l": "Columns",
-        "min": 1,
-        "max": 32,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uRows",
-        "t": "int",
-        "d": 6,
-        "min": 1,
-        "max": 32,
-        "b": 3,
-        "line": 4
+        "n": "uTo",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "To image",
+        "line": 3,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
       },
       {
         "n": "uAnimate",
         "t": "bool",
         "d": true,
-        "line": 5
+        "line": 4
       },
       {
         "n": "uProgress",
@@ -1434,163 +2806,162 @@
         "d": 0.5,
         "l": "Progress (when still)",
         "b": 3,
-        "line": 6
+        "line": 5
       },
       {
         "n": "uMode",
         "t": "int",
         "d": 0,
-        "l": "Mode (0 page curl, 1 split-flap, 2 mosaic)",
-        "max": 2,
+        "l": "Mode (0 push, 1 slide over, 2 slide away, 3 split)",
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDirection",
+        "t": "int",
+        "d": 0,
+        "l": "Direction (0 left, 1 right, 2 up, 3 down; split: 0/2 open, 1/3 close)",
+        "max": 3,
         "b": 3,
         "line": 7
       },
       {
-        "n": "uPerspective",
+        "n": "uEase",
         "t": "float",
-        "d": 900,
-        "unit": "pixels",
-        "min": 200,
-        "max": 3000,
+        "d": 0.7,
         "b": 3,
         "line": 8
       },
       {
-        "n": "uShade",
+        "n": "uMotionBlur",
         "t": "float",
-        "d": 0.45,
-        "l": "3D shading",
+        "d": 0,
         "b": 3,
         "line": 9
       },
       {
         "n": "uGap",
         "t": "float",
-        "d": 0.02,
-        "l": "Tile gap",
-        "max": 0.2,
+        "d": 0,
+        "l": "Gap (fraction of the shorter side)",
+        "max": 0.1,
         "b": 3,
         "line": 10
       },
       {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 1024,
-          "stride": 8,
-          "byteStride": 32,
-          "fields": [
-            {
-              "name": "tileRect",
-              "key": "tileRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Tile rect (x, y, w, h norm)",
-              "line": 12
-            },
-            {
-              "name": "params",
-              "key": "params",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                1
-              ],
-              "label": "Delay, angle, lift, scale",
-              "line": 13
-            }
-          ],
-          "countControl": "uCols*uRows"
+        "n": "uGapColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            0,
+            0,
+            0
+          ]
         },
-        "l": "Tiles",
-        "max": 1024,
-        "s": 1,
+        "l": "Gap colour",
+        "c": 1,
         "line": 11
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 13
       }
     ],
     "presets": [
-      "Page curl",
-      "Split-flap",
-      "Mosaic cascade"
+      "Push left",
+      "Slide up",
+      "Barn doors",
+      "Split up/down"
     ],
     "inputs": {
       "accepts": [
         "image",
         "video",
-        "svg",
-        "instances"
+        "svg"
       ],
       "images": [
         {
-          "name": "uImage",
-          "label": "Picture",
+          "name": "uFrom",
+          "label": "From image",
+          "wants": "picture"
+        },
+        {
+          "name": "uTo",
+          "label": "To image",
           "wants": "picture"
         }
       ],
       "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Tiles",
-          "max": 1024,
-          "stride": 8,
-          "fields": [
-            "tileRect",
-            "params"
-          ]
-        }
-      ],
-      "video": "stills",
+      "video": "transition",
       "interactions": [],
-      "transparent": true
+      "transparent": false
     },
     "swiftReady": true,
-    "video": "stills",
-    "transparent": true,
+    "video": "transition",
     "loop": 4,
     "animated": true,
     "duration": 4000,
-    "module": "shaders/three-d",
-    "addedAt": "2026-12-08T11:51:40.750Z",
+    "module": "shaders/image",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
   },
   {
-    "id": "sprite-morph",
-    "name": "Sprite morph",
+    "id": "transition-dip",
+    "name": "Dip to colour",
     "kind": "shader",
-    "category": "morph",
-    "description": "Morphs many independent sprites or words from an atlas between two layouts with staggered timing, flight arcs, and 3D Y-axis turns.",
+    "category": "transition",
+    "description": "Dips the outgoing image into a solid colour (black, white, or any tint), holds briefly, and fades into the next image. Loops back and forth; or turn Animate off and set Progress.",
     "tags": [
-      "morph",
-      "sprite",
-      "words",
-      "text",
-      "reflow",
-      "instanced",
-      "3d",
-      "flip",
-      "atlas"
+      "transition",
+      "dip",
+      "fade",
+      "black",
+      "white",
+      "flash",
+      "image",
+      "slideshow"
     ],
     "controls": [
       {
-        "n": "uAtlas",
+        "n": "uFrom",
         "t": "sampler2D",
-        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201280%20256%22%20width%3D%221280%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22128%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EF%3C%2Ftext%3E%3Ctext%20x%3D%22384%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EL%3C%2Ftext%3E%3Ctext%20x%3D%22640%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EA%3C%2Ftext%3E%3Ctext%20x%3D%22896%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EI%3C%2Ftext%3E%3Ctext%20x%3D%221152%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E",
-        "l": "Sprite atlas",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "From image",
         "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTo",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "To image",
+        "line": 3,
         "x": {
           "filter": "linear",
           "wrap": "clamp"
@@ -1600,7 +2971,7 @@
         "n": "uAnimate",
         "t": "bool",
         "d": true,
-        "line": 3
+        "line": 4
       },
       {
         "n": "uProgress",
@@ -1608,63 +2979,41 @@
         "d": 0.5,
         "l": "Progress (when still)",
         "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uArc",
-        "t": "float",
-        "d": 0.15,
-        "l": "Flight arc",
-        "min": -1,
-        "b": 3,
         "line": 5
       },
       {
-        "n": "uFlip",
-        "t": "float",
-        "d": 180,
-        "unit": "degrees",
-        "l": "Y-axis flip",
-        "min": -360,
-        "max": 360,
-        "b": 3,
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            0,
+            0,
+            0
+          ]
+        },
+        "l": "Dip colour",
+        "c": 1,
         "line": 6
       },
       {
-        "n": "uBackMirror",
-        "t": "bool",
-        "d": true,
-        "l": "Mirror back face",
+        "n": "uHold",
+        "t": "float",
+        "d": 0.12,
+        "max": 0.8,
+        "b": 3,
         "line": 7
       },
       {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 900,
-        "unit": "pixels",
-        "min": 100,
-        "max": 3000,
+        "n": "uCurve",
+        "t": "int",
+        "d": 0,
+        "l": "Curve (0 smooth, 1 linear, 2 flash)",
+        "max": 2,
         "b": 3,
         "line": 8
       },
       {
-        "n": "uPixelCoords",
-        "t": "float",
-        "d": 0,
-        "l": "Pixel coordinates (0 norm, 1 px)",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGlow",
-        "t": "float",
-        "d": 0.12,
-        "l": "Edge glow",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uTint",
+        "n": "uBackdrop",
         "t": "vec3",
         "d": {
           "c255": [
@@ -1674,1549 +3023,53 @@
           ]
         },
         "c": 1,
-        "line": 11
+        "line": 9
       },
       {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 2048,
-          "stride": 20,
-          "byteStride": 80,
-          "fields": [
-            {
-              "name": "fromRect",
-              "key": "fromRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "From rect (x, y, w, h)",
-              "line": 13
-            },
-            {
-              "name": "toRect",
-              "key": "toRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "To rect (x, y, w, h)",
-              "line": 14
-            },
-            {
-              "name": "atlasRect",
-              "key": "atlasRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 8,
-              "default": [
-                0,
-                0,
-                1,
-                1
-              ],
-              "label": "Atlas rect (x, y, w, h)",
-              "line": 15
-            },
-            {
-              "name": "params",
-              "key": "params",
-              "type": "vec4",
-              "components": 4,
-              "offset": 12,
-              "default": [
-                0,
-                1,
-                1,
-                1
-              ],
-              "label": "Delay, duration, flipScale, arcScale",
-              "line": 16
-            },
-            {
-              "name": "tint",
-              "key": "tint",
-              "type": "vec4",
-              "components": 4,
-              "offset": 16,
-              "default": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "label": "Tint RGBA",
-              "line": 17
-            }
-          ],
-          "defaultCount": 5
-        },
-        "l": "Sprites",
-        "max": 2048,
-        "s": 1,
-        "line": 12
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 10
       }
     ],
     "presets": [
-      "Duo flip",
-      "Staggered glide",
-      "Scatter assemble"
+      "Dip to black",
+      "Dip to white",
+      "Flash"
     ],
     "inputs": {
       "accepts": [
         "image",
-        "svg",
-        "text",
-        "mask",
-        "instances"
+        "video",
+        "svg"
       ],
       "images": [
         {
-          "name": "uAtlas",
-          "label": "Sprite atlas",
-          "wants": "text"
+          "name": "uFrom",
+          "label": "From image",
+          "wants": "picture"
+        },
+        {
+          "name": "uTo",
+          "label": "To image",
+          "wants": "picture"
         }
       ],
       "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Sprites",
-          "max": 2048,
-          "stride": 20,
-          "fields": [
-            "fromRect",
-            "toRect",
-            "atlasRect",
-            "params",
-            "tint"
-          ]
-        }
-      ],
-      "video": "none",
+      "video": "transition",
       "interactions": [],
-      "transparent": true
+      "transparent": false
     },
     "swiftReady": true,
-    "video": "none",
-    "transparent": true,
+    "video": "transition",
     "loop": 4,
     "animated": true,
     "duration": 4000,
-    "module": "shaders/morph",
-    "addedAt": "2026-12-08T11:51:40.749Z",
+    "module": "shaders/image",
+    "addedAt": "2026-12-08T11:56:49.575Z",
     "commitHash": "",
     "order": 0
-  },
-  {
-    "id": "quest-complete",
-    "name": "Quest complete",
-    "kind": "vector",
-    "category": "game",
-    "description": "A quest card whose objectives tick off one after another, each checkbox filling as its line is struck through and the count climbs, until a stamp slams across the card and the reward pops.",
-    "tags": [
-      "game",
-      "progression",
-      "quest",
-      "mission",
-      "objective",
-      "checklist",
-      "complete",
-      "stamp",
-      "reward"
-    ],
-    "controls": [
-      {
-        "n": "title",
-        "t": "text",
-        "d": "Daily quests",
-        "line": 1
-      },
-      {
-        "n": "task1",
-        "t": "text",
-        "d": "Win 3 matches",
-        "l": "Objective 1",
-        "line": 2
-      },
-      {
-        "n": "task2",
-        "t": "text",
-        "d": "Deal 5,000 damage",
-        "l": "Objective 2",
-        "line": 3
-      },
-      {
-        "n": "task3",
-        "t": "text",
-        "d": "Open a loot chest",
-        "l": "Objective 3",
-        "line": 4
-      },
-      {
-        "n": "done",
-        "t": "int",
-        "d": 3,
-        "l": "Objectives done",
-        "max": 3,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "reward",
-        "t": "text",
-        "d": "+500 XP",
-        "line": 6
-      },
-      {
-        "n": "stamp",
-        "t": "text",
-        "d": "COMPLETE",
-        "line": 7
-      },
-      {
-        "n": "panel",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            23,
-            26,
-            46
-          ]
-        },
-        "l": "Card",
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            52,
-            211,
-            153
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "text",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "stampColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            250,
-            204,
-            21
-          ]
-        },
-        "l": "Stamp colour",
-        "c": 1,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "In progress",
-      "Just started",
-      "Mission passed",
-      "Parchment"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "title",
-          "label": "Title",
-          "holds": "copy",
-          "default": "Daily quests"
-        },
-        {
-          "name": "task1",
-          "label": "Objective 1",
-          "holds": "copy",
-          "default": "Win 3 matches"
-        },
-        {
-          "name": "task2",
-          "label": "Objective 2",
-          "holds": "copy",
-          "default": "Deal 5,000 damage"
-        },
-        {
-          "name": "task3",
-          "label": "Objective 3",
-          "holds": "copy",
-          "default": "Open a loot chest"
-        },
-        {
-          "name": "reward",
-          "label": "Reward",
-          "holds": "copy",
-          "default": "+500 XP"
-        },
-        {
-          "name": "stamp",
-          "label": "Stamp",
-          "holds": "copy",
-          "default": "COMPLETE"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1800,
-    "animated": true,
-    "duration": 4580,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 752
-  },
-  {
-    "id": "stage-stars",
-    "name": "Stage stars",
-    "kind": "vector",
-    "category": "game",
-    "description": "A stage-clear result: up to three stars slamming one after another into their empty outlines, each with a ring and a jolt, while the score counts up underneath.",
-    "tags": [
-      "game",
-      "progression",
-      "stars",
-      "rating",
-      "stage-clear",
-      "result",
-      "score",
-      "reward",
-      "level-complete"
-    ],
-    "controls": [
-      {
-        "n": "stars",
-        "t": "int",
-        "d": 3,
-        "l": "Stars earned",
-        "max": 3,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "score",
-        "t": "int",
-        "d": 12850,
-        "max": 9999999,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "title",
-        "t": "text",
-        "d": "STAGE CLEAR",
-        "line": 3
-      },
-      {
-        "n": "caption",
-        "t": "text",
-        "d": "SCORE",
-        "l": "Word over the score",
-        "line": 4
-      },
-      {
-        "n": "star",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            250,
-            204,
-            21
-          ]
-        },
-        "l": "Stars",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            161,
-            98,
-            7
-          ]
-        },
-        "l": "Star outline",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "text",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 8
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Two stars",
-      "One star",
-      "Silver",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "title",
-          "label": "Title",
-          "holds": "copy",
-          "default": "STAGE CLEAR"
-        },
-        {
-          "name": "caption",
-          "label": "Word over the score",
-          "holds": "copy",
-          "default": "SCORE"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 3650,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 751
-  },
-  {
-    "id": "streak-flame",
-    "name": "Streak flame",
-    "kind": "vector",
-    "category": "game",
-    "description": "A flickering flame holding a day count that ticks up by one with a punch, embers rising off it, over a row of seven dots for the week where today's dot pops in.",
-    "tags": [
-      "game",
-      "progression",
-      "streak",
-      "flames",
-      "daily",
-      "habit",
-      "counter",
-      "fire",
-      "retention"
-    ],
-    "controls": [
-      {
-        "n": "days",
-        "t": "int",
-        "d": 12,
-        "l": "Days in the streak",
-        "min": 1,
-        "max": 9999,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "label",
-        "t": "text",
-        "d": "DAY STREAK",
-        "l": "Words under it",
-        "line": 2
-      },
-      {
-        "n": "flame",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            249,
-            115,
-            22
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "core",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            253,
-            224,
-            71
-          ]
-        },
-        "l": "Flame core",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            124,
-            45,
-            18
-          ]
-        },
-        "l": "Number outline",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "text",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "l": "Words and dots",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 7
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "First day",
-      "Blue flame",
-      "Hundred days",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "label",
-          "label": "Words under it",
-          "holds": "copy",
-          "default": "DAY STREAK"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 600,
-    "animated": true,
-    "duration": 4040,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 750
-  },
-  {
-    "id": "combo-counter",
-    "name": "Combo counter",
-    "kind": "vector",
-    "category": "game",
-    "description": "A slanted combo multiplier slamming in and punching bigger with every hit as it counts up and heats from one colour to another, speed lines flicking past and a timer bar draining under it.",
-    "tags": [
-      "game",
-      "progression",
-      "combo",
-      "multiplier",
-      "counter",
-      "hit",
-      "streak",
-      "arcade",
-      "hud"
-    ],
-    "controls": [
-      {
-        "n": "from",
-        "t": "int",
-        "d": 7,
-        "l": "Combo at the start",
-        "max": 999,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "to",
-        "t": "int",
-        "d": 12,
-        "l": "Combo at the end",
-        "max": 999,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "label",
-        "t": "text",
-        "d": "COMBO",
-        "l": "Word under it",
-        "line": 3
-      },
-      {
-        "n": "timer",
-        "t": "bool",
-        "d": true,
-        "l": "Timer bar",
-        "line": 4
-      },
-      {
-        "n": "color",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            250,
-            204,
-            21
-          ]
-        },
-        "l": "Number",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "hot",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            63,
-            94
-          ]
-        },
-        "l": "Number at the end",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            31,
-            18,
-            53
-          ]
-        },
-        "l": "Outline",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "text",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "l": "Word and timer",
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 9
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "First hits",
-      "Hundred chain",
-      "Ice",
-      "No timer",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "label",
-          "label": "Word under it",
-          "holds": "copy",
-          "default": "COMBO"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1200,
-    "animated": true,
-    "duration": 4180,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 749
-  },
-  {
-    "id": "reward-card",
-    "name": "Reward card",
-    "kind": "vector",
-    "category": "game",
-    "description": "A face-down reward card floating in, wobbling, then flipping over to show what was won: its art, name and rarity, lit from behind in the rarity's colour as a shine crosses its face.",
-    "tags": [
-      "game",
-      "progression",
-      "reward",
-      "card",
-      "flip",
-      "reveal",
-      "rarity",
-      "loot",
-      "gacha"
-    ],
-    "controls": [
-      {
-        "n": "rarity",
-        "t": "int",
-        "d": 2,
-        "l": "Rarity (0 common, 1 rare, 2 epic, 3 legendary)",
-        "max": 3,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "title",
-        "t": "text",
-        "d": "Phoenix Blade",
-        "l": "Reward",
-        "line": 2
-      },
-      {
-        "n": "icon",
-        "t": "int",
-        "d": 1,
-        "l": "Art (0 gem, 1 sword, 2 potion, 3 star)",
-        "max": 3,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "back",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            49,
-            46,
-            129
-          ]
-        },
-        "l": "Card back",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "face",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            18,
-            21,
-            42
-          ]
-        },
-        "l": "Card face",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "l": "Text",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 7
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "Common",
-      "Rare",
-      "Epic",
-      "Legendary",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "title",
-          "label": "Reward",
-          "holds": "copy",
-          "default": "Phoenix Blade"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1800,
-    "animated": true,
-    "duration": 4520,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 748
-  },
-  {
-    "id": "loot-chest",
-    "name": "Loot chest",
-    "kind": "vector",
-    "category": "game",
-    "description": "A treasure chest shaking, then throwing its lid open: a beam in the loot's rarity colour pours out, coins arc out to land either side and the prize rises out of it and hovers.",
-    "tags": [
-      "game",
-      "progression",
-      "loot",
-      "chest",
-      "treasure",
-      "reward",
-      "rarity",
-      "coin",
-      "open"
-    ],
-    "controls": [
-      {
-        "n": "rarity",
-        "t": "int",
-        "d": 3,
-        "l": "Rarity (0 common, 1 rare, 2 epic, 3 legendary)",
-        "max": 3,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "icon",
-        "t": "int",
-        "d": 0,
-        "l": "Prize (0 gem, 1 sword, 2 potion, 3 star)",
-        "max": 3,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "wood",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            139,
-            90,
-            43
-          ]
-        },
-        "l": "Chest",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "trim",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            217,
-            154,
-            28
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "coin",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            253,
-            224,
-            71
-          ]
-        },
-        "l": "Coins",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 6
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 7
-      }
-    ],
-    "presets": [
-      "Common",
-      "Rare",
-      "Epic",
-      "Legendary",
-      "Iron chest",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1800,
-    "animated": true,
-    "duration": 4980,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 747
-  },
-  {
-    "id": "item-unlock",
-    "name": "Item unlock",
-    "kind": "vector",
-    "category": "game",
-    "description": "A locked inventory tile rattling until its padlock springs open and drops away; the tile flashes, lights up in the item's rarity colour and the item (an icon, or a picture of your own) springs out with a tag and sparkles.",
-    "tags": [
-      "game",
-      "progression",
-      "unlock",
-      "items",
-      "inventory",
-      "padlock",
-      "rarity",
-      "reward",
-      "skill"
-    ],
-    "controls": [
-      {
-        "n": "rarity",
-        "t": "int",
-        "d": 2,
-        "l": "Rarity (0 common, 1 rare, 2 epic, 3 legendary)",
-        "max": 3,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "icon",
-        "t": "int",
-        "d": 0,
-        "l": "Item (0 gem, 1 sword, 2 potion, 3 star)",
-        "max": 3,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "label",
-        "t": "text",
-        "d": "NEW",
-        "l": "Tag (may be empty)",
-        "line": 3
-      },
-      {
-        "n": "picture",
-        "t": "text",
-        "d": "",
-        "l": "Picture (a data:image/ URL; shown in place of the item)",
-        "line": 4
-      },
-      {
-        "n": "tile",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            30,
-            34,
-            51
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "lock",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            168,
-            177,
-            196
-          ]
-        },
-        "l": "Padlock",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "item",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 7
-      }
-    ],
-    "presets": [
-      "Common",
-      "Rare",
-      "Epic",
-      "Legendary",
-      "Skill unlocked"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "label",
-          "label": "Tag (may be empty)",
-          "holds": "copy",
-          "default": "NEW"
-        },
-        {
-          "name": "picture",
-          "label": "Picture (a data:image/ URL; shown in place of the item)",
-          "holds": "copy",
-          "default": ""
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 4310,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 746
-  },
-  {
-    "id": "achievement-unlocked",
-    "name": "Achievement unlocked",
-    "kind": "vector",
-    "category": "game",
-    "description": "An achievement toast springing up from below: its medal spins in with a ring, the achievement's name slides in under a small heading, its points count up in a chip and a shine crosses the card.",
-    "tags": [
-      "game",
-      "progression",
-      "achievement",
-      "unlock",
-      "toast",
-      "notification",
-      "trophy",
-      "reward",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "kicker",
-        "t": "text",
-        "d": "ACHIEVEMENT UNLOCKED",
-        "l": "Heading",
-        "line": 1
-      },
-      {
-        "n": "name",
-        "t": "text",
-        "d": "Speed Runner",
-        "l": "Achievement",
-        "line": 2
-      },
-      {
-        "n": "points",
-        "t": "int",
-        "d": 50,
-        "l": "Points (0: none)",
-        "max": 9999,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "icon",
-        "t": "int",
-        "d": 0,
-        "l": "Medal (0 trophy, 1 star, 2 bolt, 3 crown)",
-        "max": 3,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "leave",
-        "t": "bool",
-        "d": false,
-        "l": "Slide away at the end",
-        "line": 5
-      },
-      {
-        "n": "stay",
-        "t": "float",
-        "d": 2.4,
-        "l": "Time on screen before it leaves (s)",
-        "min": 1,
-        "max": 6,
-        "s": 0.1,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "card",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            23,
-            26,
-            46
-          ]
-        },
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            52,
-            211,
-            153
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "l": "Text",
-        "c": 1,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Trophy gold",
-      "Secret found",
-      "Slides away",
-      "Light"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "kicker",
-          "label": "Heading",
-          "holds": "copy",
-          "default": "ACHIEVEMENT UNLOCKED"
-        },
-        {
-          "name": "name",
-          "label": "Achievement",
-          "holds": "copy",
-          "default": "Speed Runner"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 3100,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 745
-  },
-  {
-    "id": "rank-up-badge",
-    "name": "Rank-up badge",
-    "kind": "vector",
-    "category": "game",
-    "description": "A rank badge being promoted: the old metal shield rattles, flashes and turns into the next rank's metal as it gains a stripe, laurels draw on either side and a ribbon writes the new rank's name.",
-    "tags": [
-      "game",
-      "progression",
-      "rank",
-      "tier",
-      "badge",
-      "promotion",
-      "league",
-      "shield",
-      "reward"
-    ],
-    "controls": [
-      {
-        "n": "rank",
-        "t": "int",
-        "d": 3,
-        "l": "Rank reached (1 bronze, 2 silver, 3 gold, 4 diamond)",
-        "min": 1,
-        "max": 4,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "ribbon",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            190,
-            18,
-            60
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Ribbon text",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 5
-      }
-    ],
-    "presets": [
-      "Bronze",
-      "Silver",
-      "Diamond",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 4330,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 744
-  },
-  {
-    "id": "level-up-banner",
-    "name": "Level-up banner",
-    "kind": "vector",
-    "category": "game",
-    "description": "A level-up moment: rays fan out and turn behind a shield that springs in, its number punching from the old level to the new one as a ribbon unfurls with the words and sparkles pop round it.",
-    "tags": [
-      "game",
-      "progression",
-      "level-up",
-      "level",
-      "banner",
-      "celebration",
-      "reward",
-      "title",
-      "rays"
-    ],
-    "controls": [
-      {
-        "n": "title",
-        "t": "text",
-        "d": "LEVEL UP",
-        "line": 1
-      },
-      {
-        "n": "level",
-        "t": "int",
-        "d": 8,
-        "l": "New level",
-        "min": 1,
-        "max": 999,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "subtitle",
-        "t": "text",
-        "d": "New perks unlocked",
-        "l": "Line under it (may be empty)",
-        "line": 3
-      },
-      {
-        "n": "banner",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            29,
-            72
-          ]
-        },
-        "l": "Ribbon",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "shield",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            30,
-            27,
-            75
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            250,
-            204,
-            21
-          ]
-        },
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Text",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "line": 8
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            18,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Royal purple",
-      "Emerald",
-      "Prestige",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "title",
-          "label": "Title",
-          "holds": "copy",
-          "default": "LEVEL UP"
-        },
-        {
-          "name": "subtitle",
-          "label": "Line under it (may be empty)",
-          "holds": "copy",
-          "default": "New perks unlocked"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1600,
-    "animated": true,
-    "duration": 5300,
-    "module": "game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 743
   }
 ]

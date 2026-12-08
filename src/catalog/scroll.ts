@@ -1,5 +1,7 @@
+import { rgbToHex } from "../shader/controls.js";
 import type { SvgAnimation } from "../vector/motion.js";
-import type { VectorEffect } from "./types.js";
+import { textWidthEm } from "./images.js";
+import { isCurrentColor, type VectorEffect } from "./types.js";
 
 /*
  * Vector effects that follow the page: `trigger: "scroll"`, so `SvgPlayer`
@@ -84,5 +86,192 @@ export const scrollSteps: VectorEffect = {
   ],
 };
 
+const HIGHLIGHT_SLOTS = 28;
+const HIGHLIGHT_INDICES = Array.from({ length: HIGHLIGHT_SLOTS }, (_, i) => i);
+const paint = (v: unknown) => (isCurrentColor(v) ? "currentColor" : Array.isArray(v) ? rgbToHex(v as number[]) : "#000000");
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+/** A word as highlights match it: lower case, without leading or trailing punctuation (any script). */
+const normalizeWord = (w: string) => w.normalize("NFC").toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+
+function matchHighlightedWords(words: string[], rawHighlight: string): boolean[] {
+  const flagged = words.map(() => false);
+  const phrases = rawHighlight.split(",").filter((p) => p.trim());
+  if (!phrases.length) return flagged;
+  const normalized = words.map(normalizeWord);
+  for (const phrase of phrases) {
+    const parts = phrase.split(/\s+/).map(normalizeWord).filter(Boolean);
+    if (!parts.length) continue;
+    for (let i = 0; i <= normalized.length - parts.length; i++) {
+      if (parts.every((p, k) => normalized[i + k] === p)) {
+        for (let k = 0; k < parts.length; k++) flagged[i + k] = true;
+      }
+    }
+  }
+  return flagged;
+}
+
+function layoutHighlightLines(words: string[], maxW: number): { lines: number[][]; fontSize: number } {
+  for (const size of [30, 26, 22, 18, 15]) {
+    const spaceW = 0.28 * size;
+    const lines: number[][] = [[]];
+    let x = 0;
+    for (let i = 0; i < words.length; i++) {
+      const w = Math.max(0.4, textWidthEm(words[i])) * size;
+      if (lines.at(-1)!.length > 0 && x + spaceW + w > maxW) {
+        lines.push([i]);
+        x = w;
+      } else {
+        x += (lines.at(-1)!.length > 0 ? spaceW : 0) + w;
+        lines.at(-1)!.push(i);
+      }
+    }
+    if (lines.length <= 4) return { lines, fontSize: size };
+  }
+  const size = 14;
+  const perLine = Math.max(1, Math.ceil(words.length / 4));
+  const lines: number[][] = [];
+  for (let i = 0; i < words.length; i += perLine) lines.push(words.slice(i, i + perLine).map((_, k) => i + k));
+  return { lines, fontSize: size };
+}
+
+export const scrollTextHighlight: VectorEffect = {
+  kind: "vector",
+  id: "scroll-text-highlight",
+  name: "Scroll text highlight",
+  description: "Headline or reading text whose words or lines illuminate from muted to full ink as you scroll, with optional marker highlights; Inline sets it in a line of text.",
+  category: "scroll",
+  trigger: "scroll",
+  tags: ["interactive", "scroll", "text", "reading", "highlight", "editorial", "storytelling", "landing-page"],
+  motion: {
+    svg: `<svg viewBox="{{viewBox}}" overflow="{{overflow}}" data-overhang="{{overhang}}" font-family="{{font: text default='${SANS}' label='Font'}}"><!-- {{text: text default='Built for stories that unfold as you scroll through every word.' label='Text (up to 28 words)'}} {{highlight: text default='unfold,every word' label='Highlight words'}} {{byLines: bool default=false label='Step by line'}} {{accentStyle: int min=0 max=2 default=1 label='Highlight style (none, pill, colour)'}} {{ink: color default=#0F172A label='Active ink'}} {{muted: color default=#64748B label='Muted ink'}} {{mutedOpacity: float min=0.05 max=1 default=0.4 step=0.05 label='Muted opacity'}} {{accent: color default=#FDE047 label='Accent'}} {{align: int min=0 max=1 default=0 label='Align (left, centre)'}} {{weight: int min=300 max=900 default=700 step=100 label='Weight'}} {{inline: bool default=false label='Inline'}} -->${HIGHLIGHT_INDICES.map(
+      (i) =>
+        `<rect id="scrollTextHighlightMark${i}" display="{{show${i}}}" x="{{markX${i}}}" y="{{markY${i}}}" width="0" height="{{markH${i}}}" rx="{{markRx${i}}}" fill="{{accent}}" opacity="{{markOpacity}}"/><text id="scrollTextHighlightDim${i}" display="{{show${i}}}" x="{{x${i}}}" y="{{y${i}}}" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{muted}}" opacity="{{dimFrom${i}}}">{{word${i}}}</text><text id="scrollTextHighlightLit${i}" display="{{show${i}}}" x="{{x${i}}}" y="{{y${i}}}" font-family="{{font}}" font-size="{{fontSize}}" font-weight="{{weight}}" fill="{{litFill${i}}}" opacity="0">{{word${i}}}</text>`,
+    ).join("")}</svg>`,
+    animate: HIGHLIGHT_INDICES.flatMap((i): SvgAnimation[] => [
+      { id: `scrollTextHighlightMark${i}`, attrs: { width: [0, n(`markTo${i}`)] }, delay: n(`delay${i}`), ms: n(`ms${i}`), ease: "out" },
+      { id: `scrollTextHighlightDim${i}`, attrs: { opacity: [n(`dimFrom${i}`), n(`dimTo${i}`)] }, delay: n(`delay${i}`), ms: n(`ms${i}`), ease: "out" },
+      { id: `scrollTextHighlightLit${i}`, attrs: { opacity: [0, n(`litTo${i}`)] }, delay: n(`delay${i}`), ms: n(`ms${i}`), ease: "out" },
+    ]),
+  },
+  derived: (v) => {
+    const rawWords = String(v.text ?? "").trim().split(/\s+/).filter(Boolean);
+    const words = rawWords.slice(0, HIGHLIGHT_SLOTS);
+    const flagged = matchHighlightedWords(words, String(v.highlight ?? ""));
+    const inkPaint = paint(v.ink);
+    const accentPaint = paint(v.accent);
+    const accentStyle = Number(v.accentStyle ?? 1);
+    const mutedOpacity = Math.min(1, Math.max(0.05, Number(v.mutedOpacity ?? 0.4)));
+    const byLines = Boolean(v.byLines);
+    const isInline = Boolean(v.inline);
+    const centered = Number(v.align ?? 0) === 1;
+
+    const out: Record<string, string | number> = {};
+    const wordX = new Array<number>(words.length).fill(0);
+    const wordY = new Array<number>(words.length).fill(0);
+    const wordW = new Array<number>(words.length).fill(0);
+    const wordLine = new Array<number>(words.length).fill(0);
+
+    let fontSize = 30;
+    let lineCount = 1;
+
+    if (isInline) {
+      fontSize = 48;
+      const cap = fontSize * 0.72;
+      const spaceW = 0.28 * fontSize;
+      const baseline = 120;
+      let cursor = 20;
+      for (let i = 0; i < words.length; i++) {
+        const w = Math.max(0.4, textWidthEm(words[i])) * fontSize;
+        wordX[i] = r1(cursor);
+        wordY[i] = baseline;
+        wordW[i] = r1(w);
+        wordLine[i] = 0;
+        cursor += w + spaceW;
+      }
+      const totalW = Math.max(20, r1(cursor - spaceW - 20));
+      out.viewBox = `20 ${r1(baseline - cap)} ${totalW} ${r1(cap)}`;
+      out.overflow = "visible";
+      out.overhang = "0.16 0.16 0.28 0.16";
+    } else {
+      const layout = layoutHighlightLines(words, 352);
+      fontSize = layout.fontSize;
+      lineCount = Math.max(1, layout.lines.length);
+      const spaceW = 0.28 * fontSize;
+      const lineH = fontSize * 1.32;
+      const blockH = (lineCount - 1) * lineH + fontSize * 0.72;
+      const firstY = 100 - blockH / 2 + fontSize * 0.72;
+      layout.lines.forEach((indices, li) => {
+        const widths = indices.map((idx) => Math.max(0.4, textWidthEm(words[idx])) * fontSize);
+        const lineW = widths.reduce((a, b) => a + b, 0) + Math.max(0, indices.length - 1) * spaceW;
+        let cursor = centered ? 200 - lineW / 2 : 24;
+        const y = r1(firstY + li * lineH);
+        indices.forEach((idx, k) => {
+          wordX[idx] = r1(cursor);
+          wordY[idx] = y;
+          wordW[idx] = r1(widths[k]);
+          wordLine[idx] = li;
+          cursor += widths[k] + spaceW;
+        });
+      });
+      out.viewBox = "0 0 400 200";
+      out.overflow = "hidden";
+      out.overhang = "0 0 0 0";
+    }
+
+    out.fontSize = fontSize;
+    // A currentColor pill behind currentColor words would hide them: keep it faint.
+    out.markOpacity = accentStyle === 1 && isCurrentColor(v.accent) && isCurrentColor(v.ink) ? 0.22 : 0.88;
+    const steps = byLines ? lineCount : words.length;
+    const stepMs = steps <= 1 ? 1000 : Math.min(360, Math.max(100, Math.round(1200 / steps)));
+    const padX = fontSize * 0.14;
+
+    for (let i = 0; i < HIGHLIGHT_SLOTS; i++) {
+      if (i < words.length) {
+        const isAccented = flagged[i];
+        const stepIdx = byLines ? wordLine[i] : i;
+        const delay = steps <= 1 ? 0 : Math.round((stepIdx / (steps - 1)) * (1000 - stepMs));
+        out[`show${i}`] = "inline";
+        out[`word${i}`] = words[i];
+        out[`x${i}`] = wordX[i];
+        out[`y${i}`] = wordY[i];
+        out[`markX${i}`] = r1(wordX[i] - padX);
+        out[`markY${i}`] = r1(wordY[i] - fontSize * 0.86);
+        out[`markH${i}`] = r1(fontSize * 1.12);
+        out[`markRx${i}`] = r1(fontSize * 0.2);
+        out[`markTo${i}`] = isAccented && accentStyle === 1 ? r1(wordW[i] + padX * 2) : 0;
+        out[`litFill${i}`] = isAccented && accentStyle === 2 ? accentPaint : inkPaint;
+        out[`dimFrom${i}`] = mutedOpacity;
+        out[`dimTo${i}`] = 0;
+        out[`litTo${i}`] = 1;
+        out[`delay${i}`] = delay;
+        out[`ms${i}`] = stepMs;
+      } else {
+        out[`show${i}`] = "none";
+        out[`word${i}`] = "";
+        out[`x${i}`] = 0;
+        out[`y${i}`] = 0;
+        out[`markX${i}`] = 0;
+        out[`markY${i}`] = 0;
+        out[`markH${i}`] = 0;
+        out[`markRx${i}`] = 0;
+        out[`markTo${i}`] = 0;
+        out[`litFill${i}`] = inkPaint;
+        out[`dimFrom${i}`] = 0;
+        out[`dimTo${i}`] = 0;
+        out[`litTo${i}`] = 0;
+        out[`delay${i}`] = 0;
+        out[`ms${i}`] = 0;
+      }
+    }
+    return out;
+  },
+  presets: [
+    { name: "Editorial", values: { accentStyle: 1, mutedOpacity: 0.35 } },
+    { name: "Dark indigo", values: { ink: [0.97, 0.98, 1], muted: [0.58, 0.64, 0.72], accent: [0.51, 0.55, 0.97], accentStyle: 2 } },
+    { name: "Line by line", values: { byLines: true, accentStyle: 0, align: 1 } },
+  ],
+};
+
 /** The scroll category's vector effects. */
-export const scrollEffects: readonly VectorEffect[] = [scrollDraw, scrollCounter, scrollSteps];
+export const scrollEffects: readonly VectorEffect[] = [scrollDraw, scrollCounter, scrollSteps, scrollTextHighlight];

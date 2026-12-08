@@ -30,6 +30,14 @@ vec4 scroll() {
 
 const DEMO = `uniform bool uDemo;         // @control default=true label="Demo when not scrolled"`;
 
+const OVER = `
+vec4 over(vec4 acc, vec3 c, float a) {
+  return vec4(acc.rgb * (1.0 - a) + c * a, acc.a * (1.0 - a) + a);
+}
+vec4 unpremultiply(vec4 acc) {
+  return vec4(acc.rgb / max(acc.a, 1e-4), acc.a);
+}`.trim();
+
 export const scrollReveal: ShaderEffect = {
   kind: "shader",
   id: "scroll-reveal",
@@ -68,7 +76,8 @@ ${DEMO}`,
   float soft = max(uSoftness, 1e-3);
   float edge = r * (1.0 + soft) - soft;
   float shown = smoothstep(edge + soft, edge, field);
-  float rim = exp(-pow((field - edge - soft * 0.5) / (soft * 0.35 + 0.01), 2.0)) * (1.0 - step(0.999, r)) * step(0.001, r);
+  float rq = (field - edge - soft * 0.5) / (soft * 0.35 + 0.01);
+  float rim = exp(-rq * rq) * (1.0 - step(0.999, r)) * step(0.001, r);
   // The picture settles from a slight zoom as it is revealed.
   vec2 at = (uv - 0.5) / (1.0 + uZoom * (1.0 - r)) + 0.5;
   vec4 pic = pictureRGBA(uImage, at);
@@ -283,5 +292,234 @@ ${DEMO}`,
   ],
 };
 
+export const scrollMaskExpand: ShaderEffect = {
+  kind: "shader",
+  id: "scroll-mask-expand",
+  name: "Scroll mask expand",
+  description: "A picture framed in a rounded card or pill window that expands smoothly to full-bleed as it scrolls into view.",
+  category: "scroll",
+  video: "filter",
+  transparent: true,
+  tags: ["interactive", "scroll", "mask", "reveal", "card", "hero", "image", "landing-page"],
+  source: glsl(
+    `// Scroll mask expand: a rounded card or pill window that opens to full-bleed as the canvas enters view.
+uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Image"
+uniform float uStart;        // @control min=0 max=1 default=0.1 label="Starts at"
+uniform float uEnd;          // @control min=0 max=1 default=0.55 label="Done at"
+uniform float uInset;        // @control min=0.05 max=0.42 default=0.22 label="Initial inset"
+uniform float uRadius;       // @control min=0 max=0.5 default=0.18 label="Corner radius"
+uniform float uZoom;         // @control min=0 max=0.35 default=0.1 label="Settle zoom"
+uniform float uShadow;       // @control min=0 max=1 default=0.35 label="Drop shadow"
+uniform float uBorder;       // @control min=0 max=1 default=0.25 label="Border glow"
+uniform vec3 uBorderColor;   // @control color default=#FFFFFF label="Border colour"
+${BACKDROP_CONTROLS}
+${DEMO}`,
+    PICTURE,
+    OVER,
+    SCROLL,
+    `float roundedBoxSDF(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - (b - r);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec4 s = scroll();
+  float r = smoothstep(uStart, max(uEnd, uStart + 1e-3), s.x);
+  vec2 p = fragCoord - 0.5 * iResolution.xy;
+  float minDim = min(iResolution.x, iResolution.y);
+  vec2 startHalf = 0.5 * iResolution.xy * (1.0 - 2.0 * uInset);
+  vec2 halfSize = mix(startHalf, 0.5 * iResolution.xy, r);
+  float rad = mix(min(uRadius * minDim, min(halfSize.x, halfSize.y)), 0.0, r);
+  float sd = roundedBoxSDF(p, halfSize, rad);
+  float aa = max(fwidth(sd), 1.0);
+  float mask = 1.0 - smoothstep(-0.5 * aa, 0.5 * aa, sd);
+  // Soft drop shadow behind the inset frame, fading away as it reaches full-bleed.
+  float ssd = roundedBoxSDF(p - vec2(0.0, -0.025 * minDim), halfSize, rad);
+  float shad = (1.0 - smoothstep(-0.01 * minDim, 0.055 * minDim, ssd)) * uShadow * 0.45 * (1.0 - r);
+  vec2 at = (uv - 0.5) / (1.0 + uZoom * (1.0 - r)) + 0.5;
+  vec4 pic = pictureCoverRGBA(uImage, at);
+  float rim = exp(-abs(sd) / max(aa * 1.6, 1.5)) * uBorder * (1.0 - r);
+  vec4 acc = vec4(0.0);
+  acc = over(acc, vec3(0.0), shad);
+  acc = over(acc, mix(pic.rgb, uBorderColor, clamp(rim * 0.65, 0.0, 1.0)), mask * pic.a);
+  fragColor = unpremultiply(acc);
+}`,
+  ),
+  presets: [
+    { name: "Pill window", values: { uRadius: 0.5, uInset: 0.25 } },
+    { name: "Minimal card", values: { uShadow: 0.15, uBorder: 0, uZoom: 0.04 } },
+    { name: "Cinema reveal", values: { uInset: 0.14, uRadius: 0.06, uImage: SAMPLE_IMAGES.city } },
+  ],
+};
+
+export const scrollTilt: ShaderEffect = {
+  kind: "shader",
+  id: "scroll-tilt",
+  name: "Scroll 3D tilt",
+  description: "A product screenshot or card pitching from a 3D perspective angle into flat alignment with a soft shadow and gloss sheen as it scrolls into view.",
+  category: "scroll",
+  video: "filter",
+  transparent: true,
+  tags: ["interactive", "scroll", "3d", "perspective", "tilt", "card", "hero", "image", "landing-page"],
+  source: glsl(
+    `// Scroll 3D tilt: ray-plane homography pitching a card from tilted 3D to flat as it centres in the viewport.
+uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Image"
+uniform float uTilt;         // @control min=-55 max=55 default=28 label="Pitch (degrees)"
+uniform float uTurn;         // @control min=-40 max=40 default=-8 label="Yaw (degrees)"
+uniform float uStart;        // @control min=0 max=1 default=0.08 label="Starts at"
+uniform float uEnd;          // @control min=0 max=1 default=0.52 label="Flat at"
+uniform float uPerspective;  // @control min=0.1 max=1 default=0.55 label="Perspective"
+uniform float uScale;        // @control min=0.5 max=1 default=0.82 label="Card scale"
+uniform float uCorner;       // @control min=0 max=0.25 default=0.06 label="Corner radius"
+uniform float uSheen;        // @control min=0 max=1 default=0.45 label="Gloss sheen"
+uniform float uShadow;       // @control min=0 max=1 default=0.5 label="Drop shadow"
+uniform bool uExitTilt;      // @control default=false label="Tilt on exit"
+${BACKDROP_CONTROLS}
+${DEMO}`,
+    PICTURE,
+    OVER,
+    SCROLL,
+    `float tiltBoxSDF(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - (b - r);
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec2 sp = (fragCoord / iResolution.xy - 0.5) * vec2(aspect, 1.0) * 2.0;
+  vec4 s = scroll();
+  float rIn = smoothstep(uStart, max(uEnd, uStart + 1e-3), s.x);
+  float rOut = uExitTilt ? smoothstep(min(max(uEnd, 0.55), 0.97), 0.98, s.x) : 0.0;
+  float k = (1.0 - rIn) - rOut;
+
+  float ax = radians(uTilt) * k;
+  float ay = radians(uTurn) * k;
+  float cx = cos(ax), sx = sin(ax);
+  float cy = cos(ay), sy = sin(ay);
+
+  vec3 uAxis = vec3(cy, 0.0, -sy);
+  vec3 vAxis = vec3(sy * sx, cx, cy * sx);
+  vec3 nAxis = vec3(sy * cx, -sx, cy * cx);
+
+  // Further back on wide canvases, so a yawed card's far corners stay in front of the camera.
+  float D = mix(4.2, 1.6, clamp(uPerspective, 0.1, 1.0)) * max(aspect, 1.0);
+  vec3 ro = vec3(0.0, 0.0, D);
+  vec3 rd = normalize(vec3(sp.x, sp.y, -D));
+  float denom = dot(rd, nAxis);
+  float t = abs(denom) > 1e-4 ? -dot(ro, nAxis) / denom : -1.0;
+  vec3 hit = ro + t * rd;
+
+  vec2 halfExt = vec2(aspect, 1.0) * uScale;
+  vec2 local = vec2(dot(hit, uAxis), dot(hit, vAxis));
+  vec2 cardUV = local / (2.0 * halfExt) + 0.5;
+  float rad = min(uCorner * 2.0, min(halfExt.x, halfExt.y));
+  float sd = tiltBoxSDF(local, halfExt, rad);
+  float aa = max(fwidth(sd), 0.003);
+  float cardMask = t > 0.0 ? (1.0 - smoothstep(-0.5 * aa, 0.5 * aa, sd)) : 0.0;
+
+  // Soft drop shadow offset in screen space.
+  vec2 shadOff = vec2(0.06 * sy, -0.08 - 0.05 * abs(sx));
+  float ssd = tiltBoxSDF(sp - shadOff, halfExt * 0.97, rad);
+  float shad = (1.0 - smoothstep(-0.04, 0.18, ssd)) * uShadow * 0.42 * (0.25 + 0.75 * abs(k));
+
+  vec4 pic = pictureCoverRGBA(uImage, clamp(cardUV, 0.0, 1.0));
+  float sheenPos = (cardUV.x * 0.7 + cardUV.y * 0.3) - (0.5 - k * 0.45);
+  float q = sheenPos / 0.14;
+  float sheen = exp(-q * q) * uSheen * 0.4 * (0.25 + 0.75 * abs(k));
+  float rim = exp(-abs(sd) / max(aa * 2.0, 0.01)) * 0.18 * abs(k);
+  vec3 cardCol = clamp(pic.rgb + vec3(sheen + rim), 0.0, 1.0);
+
+  vec4 acc = vec4(0.0);
+  acc = over(acc, vec3(0.0), shad);
+  acc = over(acc, cardCol, cardMask * pic.a);
+  fragColor = unpremultiply(acc);
+}`,
+  ),
+  presets: [
+    { name: "Hero screenshot", values: { uTilt: 28, uTurn: -8, uScale: 0.82 } },
+    { name: "Isometric pitch", values: { uTilt: 38, uTurn: 22, uPerspective: 0.75, uImage: SAMPLE_IMAGES.city } },
+    { name: "Full bleed settle", values: { uTilt: 24, uTurn: 0, uScale: 1, uCorner: 0.02, uShadow: 0.3 } },
+  ],
+};
+
+export const scrollCompare: ShaderEffect = {
+  kind: "shader",
+  id: "scroll-compare",
+  name: "Scroll compare",
+  description: "Two pictures compared across a divider that scrubs with the page's scroll, with an optional slanted wipe and dual-arrow handle.",
+  category: "scroll",
+  video: "filter",
+  tags: ["interactive", "scroll", "compare", "before-after", "split-screen", "wipe", "image", "landing-page"],
+  source: glsl(
+    `// Scroll compare: two pictures wiped across by the canvas's scroll progress.
+uniform sampler2D uImage;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Before image"
+uniform sampler2D uAfter;    // @control filter=mipmap wrap=clamp default=${SAMPLE_IMAGES.city} label="After image"
+uniform float uStart;        // @control min=0 max=1 default=0.15 label="Starts at"
+uniform float uEnd;          // @control min=0 max=1 default=0.75 label="Done at"
+uniform int uDirection;      // @control min=0 max=1 default=0 label="Direction (horizontal, vertical)"
+uniform float uAngle;        // @control min=-45 max=45 default=0 label="Divider angle (degrees)"
+uniform float uSoftness;     // @control min=0 max=0.2 default=0 label="Feather"
+uniform vec3 uLine;          // @control color default=#FFFFFF label="Divider"
+uniform float uLineWidth;    // @control min=0 max=16 default=3 label="Divider width"
+uniform vec3 uHandle;        // @control color default=#0F172A label="Handle"
+uniform float uHandleSize;   // @control min=0 max=0.15 default=0.055 label="Handle size"
+${BACKDROP_CONTROLS}
+${DEMO}`,
+    PICTURE,
+    SCROLL,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec4 s = scroll();
+  float r = smoothstep(uStart, max(uEnd, uStart + 1e-3), s.x);
+
+  vec2 dir = uDirection == 0 ? vec2(1.0, 0.0) : vec2(0.0, -1.0);
+  float a = radians(uAngle);
+  float ca = cos(a), sa = sin(a);
+  dir = vec2(dir.x * ca - dir.y * sa, dir.x * sa + dir.y * ca);
+  vec2 perp = vec2(-dir.y, dir.x);
+
+  vec2 p = (fragCoord - 0.5 * iResolution.xy) / max(iResolution.y, 1.0);
+  float halfSpan = abs(dir.x) * 0.5 * aspect + abs(dir.y) * 0.5;
+  // Before fills the canvas at the start; the divider sweeps back as the scroll goes on, After showing behind it.
+  float splitPos = mix(halfSpan, -halfSpan, r);
+  float d = dot(p, dir) - splitPos;
+
+  float px = 1.0 / max(iResolution.y, 1.0);
+  float feather = max(uSoftness * 0.5, px);
+  float side = smoothstep(-feather, feather, d);
+  vec4 col = mix(pictureCoverRGBA(uImage, uv), pictureCoverRGBA(uAfter, uv), side);
+
+  float dPx = abs(d) * iResolution.y;
+  float lw = uLineWidth;
+  col.rgb *= 1.0 - 0.22 * exp(-dPx / (3.0 * lw + 1.0)) * step(0.01, lw);
+  col = mix(col, vec4(uLine, col.a), clamp(0.5 * lw + 0.5 - dPx, 0.0, 1.0) * step(0.01, lw));
+
+  float R = uHandleSize * iResolution.y;
+  if (R >= 0.5) {
+    vec2 c = dir * splitPos;
+    vec2 off = (p - c) * iResolution.y;
+    float dist = length(off);
+    float shadow = (1.0 - smoothstep(R, R + 0.6 * R, length(off + vec2(0.0, 0.12 * R)))) * 0.25;
+    col.rgb *= 1.0 - shadow;
+    col = mix(col, vec4(uLine, col.a), clamp(R + lw - dist + 0.5, 0.0, 1.0));
+    float disc = clamp(R - dist + 0.5, 0.0, 1.0);
+    col = mix(col, vec4(uHandle, col.a), disc);
+    vec2 l = vec2(dot(off, dir), dot(off, perp)) / max(R, 1.0);
+    float ax = abs(l.x);
+    float arrow = max(0.18 - ax, (abs(l.y) - 0.75 * (0.62 - ax)) * 0.8);
+    col = mix(col, vec4(uLine, col.a), clamp(0.5 - arrow * R, 0.0, 1.0) * disc);
+  }
+  fragColor = col;
+}`,
+  ),
+  presets: [
+    { name: "Slanted wipe", values: { uAngle: 12, uLineWidth: 4 } },
+    { name: "Soft blend", values: { uSoftness: 0.12, uLineWidth: 0, uHandleSize: 0 } },
+    { name: "Vertical split", values: { uDirection: 1, uAngle: 0 } },
+  ],
+};
+
 /** The scroll category's shaders: effects that follow the page's scrolling. */
-export const scrollShaders: readonly ShaderEffect[] = [scrollReveal, parallaxLayers, scrollProgressGlow, scrollVelocityBlur, scrollZoom];
+export const scrollShaders: readonly ShaderEffect[] = [scrollReveal, parallaxLayers, scrollProgressGlow, scrollVelocityBlur, scrollZoom, scrollMaskExpand, scrollTilt, scrollCompare];

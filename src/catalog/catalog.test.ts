@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { checkControlValue, parseControls } from "../shader/controls.js";
 import { svgFrame, svgMotionIssues } from "../vector/motion.js";
 import { svgInlineLayout } from "../vector/static.js";
+import { svgAnimatedMarkup } from "../vector/animated.js";
 import { svgDuration } from "../vector/svg.js";
+import { subjectValues } from "../embed/mount.js";
 import type { EffectCategory, ShaderEffect, VectorEffect } from "./types.js";
 import { CREDIT_SLOTS, parseCredits } from "./cinematic.js";
 import { parseTerminalLines, TERMINAL_LINES } from "./crt.js";
@@ -290,7 +292,7 @@ describe("catalog", () => {
 
   it("covers the image and transition effects, and samples a Lucide-style icon", () => {
     expect(PICTURE_EFFECTS.length).toBeGreaterThanOrEqual(50);
-    for (const id of ["image-duotone", "transition-wipe", "feature-morph", "time-echo", "hover-swap"]) {
+    for (const id of ["image-duotone", "transition-wipe", "transition-push", "transition-dip", "feature-morph", "time-echo", "hover-swap"]) {
       expect(PICTURE_EFFECTS.map((e) => e.id)).toContain(id);
     }
     const icon = atob(SAMPLE_IMAGES.icon.split(",")[1]!);
@@ -2240,7 +2242,20 @@ describe("scroll effects", () => {
   const scroll = findEffects({ category: "scroll" });
 
   it("has the shaders and the vector effects", () => {
-    expect(scroll.map((e) => e.id)).toEqual(["scroll-reveal", "parallax-layers", "scroll-progress-glow", "scroll-velocity-blur", "scroll-zoom", "scroll-draw", "scroll-counter", "scroll-steps"]);
+    expect(scroll.map((e) => e.id)).toEqual([
+      "scroll-reveal",
+      "parallax-layers",
+      "scroll-progress-glow",
+      "scroll-velocity-blur",
+      "scroll-zoom",
+      "scroll-mask-expand",
+      "scroll-tilt",
+      "scroll-compare",
+      "scroll-draw",
+      "scroll-counter",
+      "scroll-steps",
+      "scroll-text-highlight",
+    ]);
   });
 
   it.each(scroll.map((e) => [e.id, e] as const))("%s follows the scroll and is tagged for it", (_, effect) => {
@@ -2254,7 +2269,12 @@ describe("scroll effects", () => {
   });
 
   it("prefixes every vector id with the effect's name, and scrubs from start to end", () => {
-    for (const [id, prefix] of [["scroll-draw", "scrollDraw"], ["scroll-counter", "scrollCounter"], ["scroll-steps", "scrollSteps"]] as const) {
+    for (const [id, prefix] of [
+      ["scroll-draw", "scrollDraw"],
+      ["scroll-counter", "scrollCounter"],
+      ["scroll-steps", "scrollSteps"],
+      ["scroll-text-highlight", "scrollTextHighlight"],
+    ] as const) {
       const effect = getEffect(id) as VectorEffect;
       const motion = renderVectorEffect(effect, effectDefaults(effect));
       for (const [, name] of motion.svg.matchAll(/\sid="([^"]+)"/g)) expect(name, id).toMatch(new RegExp(`^${prefix}`));
@@ -2268,7 +2288,90 @@ describe("scroll effects", () => {
   });
 
   it("marks the overlays transparent", () => {
-    for (const id of ["scroll-reveal", "scroll-progress-glow"]) expect(getEffect(id)).toMatchObject({ transparent: true });
+    for (const id of ["scroll-reveal", "scroll-progress-glow", "scroll-mask-expand", "scroll-tilt"]) {
+      expect(getEffect(id)).toMatchObject({ transparent: true });
+    }
+  });
+
+  it("scroll-text-highlight supports currentColor, font inherit, inline mode, byLines, and svgAnimatedMarkup", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const colours = effectControls(effect).filter((c) => c.color);
+    const curValues = effectDefaults(effect, { values: Object.fromEntries(colours.map((c) => [c.name, "currentColor"])) });
+    const curMotion = renderVectorEffect(effect, curValues);
+    expect(curMotion.svg).toContain('"currentColor"');
+    expect(curMotion.svg).not.toMatch(/#[0-9a-f]{6}"/i);
+
+    const inlineMotion = renderVectorEffect(effect, { inline: true, font: "inherit", weight: 300 });
+    expect(inlineMotion.svg).toMatch(/^<svg viewBox="[\d.-]+ [\d.-]+ [\d.]+ [\d.]+" overflow="visible"/);
+    expect(inlineMotion.svg).toContain('font-family="inherit"');
+    expect(inlineMotion.svg).toContain('font-weight="300"');
+
+    const byLinesMotion = renderVectorEffect(effect, { byLines: true, text: "First line words here\nSecond line words here", accentStyle: 2 });
+    expect(svgDuration(byLinesMotion)).toBe(1000);
+    expect(svgAnimatedMarkup(byLinesMotion)).toContain("<svg");
+  });
+
+  it("scroll-compare exposes two image slots and binds subjects in order", () => {
+    const effect = getEffect("scroll-compare") as ShaderEffect;
+    const samplers = effectControls(effect).filter((c) => c.type === "sampler2D");
+    expect(samplers.map((p) => p.name)).toEqual(["uImage", "uAfter"]);
+    const values = subjectValues(effect, [{ image: "before.png" }, { image: "after.png" }]);
+    expect(values.values.uImage).toBe("before.png");
+    expect(values.values.uAfter).toBe("after.png");
+  });
+
+  it("scroll-compare starts on Before and ends on After, Before on the left or top of the divider", () => {
+    const source = (getEffect("scroll-compare") as ShaderEffect).source;
+    const main = source.slice(source.indexOf("void mainImage"));
+    // The shader's own expressions, which this mirrors on the CPU.
+    expect(main).toContain("vec2 dir = uDirection == 0 ? vec2(1.0, 0.0) : vec2(0.0, -1.0);");
+    expect(main).toContain("float splitPos = mix(halfSpan, -halfSpan, r);");
+    expect(main).toContain("float d = dot(p, dir) - splitPos;");
+    expect(main).toContain("float side = smoothstep(-feather, feather, d);");
+    expect(main).toContain("mix(pictureCoverRGBA(uImage, uv), pictureCoverRGBA(uAfter, uv), side)");
+    const aspect = 16 / 9;
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    // How much After shows at p (centred, in canvas heights), 0 Before to 1 After.
+    const after = (p: [number, number], r: number, direction: 0 | 1) => {
+      const dir = direction === 0 ? [1, 0] : [0, -1];
+      const halfSpan = Math.abs(dir[0]) * 0.5 * aspect + Math.abs(dir[1]) * 0.5;
+      const d = p[0] * dir[0] + p[1] * dir[1] - mix(halfSpan, -halfSpan, r);
+      return d > 0 ? 1 : 0;
+    };
+    const inset = 0.49;
+    const corners: [number, number][] = [[-inset * aspect, -inset], [-inset * aspect, inset], [inset * aspect, -inset], [inset * aspect, inset]];
+    for (const direction of [0, 1] as const) {
+      for (const c of corners) {
+        expect(after(c, 0, direction), `start, direction ${direction}`).toBe(0);
+        expect(after(c, 1, direction), `end, direction ${direction}`).toBe(1);
+      }
+    }
+    // Halfway: Before on the left (horizontal) or top (vertical), After on the other side.
+    expect(after([-0.4 * aspect, 0], 0.5, 0)).toBe(0);
+    expect(after([0.4 * aspect, 0], 0.5, 0)).toBe(1);
+    expect(after([0, 0.4], 0.5, 1)).toBe(0);
+    expect(after([0, -0.4], 0.5, 1)).toBe(1);
+  });
+
+  it("scroll-text-highlight matches highlights in any script, ignoring punctuation on both sides", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const marked = (text: string, highlight: string) => {
+      const out = effect.derived!(effectDefaults(effect, { values: { text, highlight, accentStyle: 1 } }));
+      return text.split(/\s+/).map((_, i) => Number(out[`markTo${i}`]) > 0);
+    };
+    expect(marked("Un café, s'il vous plaît.", "Café")).toEqual([false, true, false, false, false]);
+    expect(marked("We ship every week, rain or shine.", "every week,")).toEqual([false, false, true, true, false, false, false]);
+    expect(marked("Ünïcode wörds — «quoted»!", "«ünïcode», QUOTED")).toEqual([true, false, false, true]);
+  });
+
+  it("scroll-text-highlight keeps a currentColor pill faint so the word shows through", () => {
+    const effect = getEffect("scroll-text-highlight") as VectorEffect;
+    const both = effect.derived!(effectDefaults(effect, { values: { accent: "currentColor", ink: "currentColor", accentStyle: 1 } }));
+    expect(Number(both.markOpacity)).toBeLessThan(0.5);
+    const coloured = effect.derived!(effectDefaults(effect, { values: { accentStyle: 1 } }));
+    expect(coloured.markOpacity).toBe(0.88);
+    const inline = effect.derived!(effectDefaults(effect, { values: { inline: true } }));
+    expect(inline.overhang).toBe("0.16 0.16 0.28 0.16");
   });
 });
 
@@ -3783,5 +3886,27 @@ describe("magic effects", () => {
       expect(effectDefaults(effect).uImage, id).toBe(SAMPLE_IMAGES.cutout);
       expect(parseControls(effect.source).some((c) => c.name === "uKey"), id).toBe(true);
     }
+  });
+
+  it("offers everyday push, slide, split and dip-to-colour transitions", () => {
+    const push = getEffect("transition-push");
+    const dip = getEffect("transition-dip");
+    expect(push).toBeDefined();
+    expect(dip).toBeDefined();
+    expect(isTransitionEffect(push!)).toBe(true);
+    expect(isTransitionEffect(dip!)).toBe(true);
+    expect(push!.category).toBe("transition");
+    expect(dip!.category).toBe("transition");
+    expect(push!.presets?.map((p) => p.name)).toEqual(["Push left", "Slide up", "Barn doors", "Split up/down"]);
+    expect(dip!.presets?.map((p) => p.name)).toEqual(["Dip to black", "Dip to white", "Flash"]);
+
+    const pushControls = effectControls(push!).map((c) => c.name);
+    expect(pushControls).toEqual(
+      expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uMode", "uDirection", "uEase", "uMotionBlur", "uGap", "uGapColor"]),
+    );
+    const dipControls = effectControls(dip!).map((c) => c.name);
+    expect(dipControls).toEqual(
+      expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uColor", "uHold", "uCurve"]),
+    );
   });
 });
