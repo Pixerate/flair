@@ -34,7 +34,7 @@ Categories: light, lighting, glow, shadow, electric, fire, hologram. Each line: 
 
 ## glow
 
-- `aura` (shader) A silhouette wreathed in an energetic aura, flame-like wisps of light rising off its outline and pulsing. Takes image, video, svg. Video: stills. Presets: Super saiyan, Spirit, Dark. Tags: glow, aura, energy, flames, silhouette, anime, power-up.
+- `aura` (shader) A silhouette wreathed in an energetic aura, flame-like wisps of light rising off its outline and pulsing. Takes image, video, svg. Video: stills. Presets: Super saiyan, Spirit, Dark. Tags: glow, aura, magic, energy, flames, silhouette, anime, power-up.
 - `bloom` (shader) A picture whose bright areas bleed soft light into their surroundings, with an optional anamorphic lens streak at any angle. Takes image, video, svg. Video: filter. Presets: Dreamy, Anamorphic night, Subtle, Diagonal streak. Tags: glow, bloom, image, lens, light, filter, anamorphic.
 - `pulsing-halo` (shader) Soft halo rings behind a centre spot, breathing slowly in and out with a gentle shimmer running round them. Overlay. Presets: Calm, Golden, Notify. Tags: glow, halo, ring, breathe, overlay, pulse, ui.
 - `neon-outline` (shader) Any shape or word traced in a crisp neon line with a wide soft glow, its colour flowing along the outline and flickering now and then. Takes image, svg, text, mask. Overlay. Presets: Bar sign, Heart, Filled. Tags: glow, neon, outline, text, logo, overlay, sign.
