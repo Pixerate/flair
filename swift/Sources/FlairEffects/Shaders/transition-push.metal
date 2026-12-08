@@ -1,4 +1,4 @@
-// flair-metal-hash: 6a91fcf9
+// flair-metal-hash: 77f0ddbb
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -174,47 +174,56 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float vel = mix(1.0, (6.0 * p) * (1.0 - p), ease);
     float activeMask = ((p <= 0.0) || (p >= 1.0)) ? 0.0 : 1.0;
     float blurLen = ((fast::clamp(_69.uMotionBlur, 0.0, 1.0) * 0.07999999821186065673828125) * vel) * activeMask;
-    float g = fast::clamp(_69.uGap, 0.0, 0.100000001490116119384765625);
+    float _458;
+    if (_69.uDirection < 2)
+    {
+        _458 = _69.iResolution[0u];
+    }
+    else
+    {
+        _458 = _69.iResolution[1u];
+    }
+    float g = (fast::clamp(_69.uGap, 0.0, 0.100000001490116119384765625) * fast::min(_69.iResolution[0u], _69.iResolution[1u])) / _458;
     float2 axis = select(float2(0.0, 1.0), float2(1.0, 0.0), bool2(_69.uDirection < 2));
     float4 gapCol = float4(_69.uGapColor, 1.0);
     if (_69.uMode == 0)
     {
         float shift = t * (1.0 + g);
-        bool _479 = _69.uDirection == 0;
-        bool _487;
-        if (!_479)
+        bool _498 = _69.uDirection == 0;
+        bool _506;
+        if (!_498)
         {
-            _487 = _69.uDirection == 3;
+            _506 = _69.uDirection == 3;
         }
         else
         {
-            _487 = _479;
+            _506 = _498;
         }
-        if (_487)
+        if (_506)
         {
-            float _494;
+            float _513;
             if (_69.uDirection == 0)
             {
-                _494 = uv.x;
+                _513 = uv.x;
             }
             else
             {
-                _494 = uv.y;
+                _513 = uv.y;
             }
-            float coord = _494;
+            float coord = _513;
             float seamA = 1.0 - shift;
             float seamB = seamA + g;
-            bool _512 = coord < seamA;
-            bool _522;
-            if (!_512)
+            bool _531 = coord < seamA;
+            bool _541;
+            if (!_531)
             {
-                _522 = (t == 0.0) && (coord <= seamA);
+                _541 = (t == 0.0) && (coord <= seamA);
             }
             else
             {
-                _522 = _512;
+                _541 = _531;
             }
-            if (_522)
+            if (_541)
             {
                 float2 param = uv + (axis * shift);
                 float2 param_1 = axis;
@@ -238,16 +247,16 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         }
         else
         {
-            float _562;
+            float _581;
             if (_69.uDirection == 1)
             {
-                _562 = uv.x;
+                _581 = uv.x;
             }
             else
             {
-                _562 = uv.y;
+                _581 = uv.y;
             }
-            float coord_1 = _562;
+            float coord_1 = _581;
             float seamB_1 = shift - g;
             float seamA_1 = shift;
             if (coord_1 < seamB_1)
@@ -259,17 +268,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             }
             else
             {
-                bool _597 = coord_1 < seamA_1;
-                bool _607;
-                if (_597)
-                {
-                    _607 = !((t == 0.0) && (coord_1 >= seamA_1));
-                }
-                else
-                {
-                    _607 = _597;
-                }
-                if (_607)
+                if (coord_1 < seamA_1)
                 {
                     fragColor = gapCol;
                 }
@@ -287,30 +286,30 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     {
         if (_69.uMode == 1)
         {
-            bool _631 = _69.uDirection == 0;
-            bool _638;
-            if (!_631)
+            bool _640 = _69.uDirection == 0;
+            bool _647;
+            if (!_640)
             {
-                _638 = _69.uDirection == 3;
+                _647 = _69.uDirection == 3;
             }
             else
             {
-                _638 = _631;
+                _647 = _640;
             }
-            if (_638)
+            if (_647)
             {
-                float _645;
+                float _654;
                 if (_69.uDirection == 0)
                 {
-                    _645 = uv.x;
+                    _654 = uv.x;
                 }
                 else
                 {
-                    _645 = uv.y;
+                    _654 = uv.y;
                 }
-                float coord_2 = _645;
-                float edge = 1.0 - t;
-                if ((t > 0.0) && (coord_2 >= edge))
+                float coord_2 = _654;
+                float edge = (1.0 - (t * (1.0 + g))) + g;
+                if (coord_2 >= edge)
                 {
                     float2 param_12 = uv - (axis * edge);
                     float2 param_13 = axis;
@@ -319,17 +318,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                 }
                 else
                 {
-                    bool _684 = ((g > 0.0) && (t > 0.0)) && (t < 1.0);
-                    bool _692;
-                    if (_684)
-                    {
-                        _692 = coord_2 >= (edge - g);
-                    }
-                    else
-                    {
-                        _692 = _684;
-                    }
-                    if (_692)
+                    if (coord_2 >= (edge - g))
                     {
                         fragColor = gapCol;
                     }
@@ -352,8 +341,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                     _705 = uv.y;
                 }
                 float coord_3 = _705;
-                float edge_1 = t;
-                if ((t > 0.0) && (coord_3 < edge_1))
+                float edge_1 = (t * (1.0 + g)) - g;
+                if (coord_3 < edge_1)
                 {
                     float2 param_16 = uv + (axis * (1.0 - edge_1));
                     float2 param_17 = axis;
@@ -362,17 +351,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                 }
                 else
                 {
-                    bool _744 = ((g > 0.0) && (t > 0.0)) && (t < 1.0);
-                    bool _752;
-                    if (_744)
-                    {
-                        _752 = coord_3 < (edge_1 + g);
-                    }
-                    else
-                    {
-                        _752 = _744;
-                    }
-                    if (_752)
+                    if (coord_3 < (edge_1 + g))
                     {
                         fragColor = gapCol;
                     }
@@ -388,49 +367,40 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         {
             if (_69.uMode == 2)
             {
-                bool _768 = _69.uDirection == 0;
-                bool _775;
-                if (!_768)
+                bool _759 = _69.uDirection == 0;
+                bool _766;
+                if (!_759)
                 {
-                    _775 = _69.uDirection == 3;
+                    _766 = _69.uDirection == 3;
                 }
                 else
                 {
-                    _775 = _768;
+                    _766 = _759;
                 }
-                if (_775)
+                if (_766)
                 {
-                    float _782;
+                    float _773;
                     if (_69.uDirection == 0)
                     {
-                        _782 = uv.x;
+                        _773 = uv.x;
                     }
                     else
                     {
-                        _782 = uv.y;
+                        _773 = uv.y;
                     }
-                    float coord_4 = _782;
-                    float edge_2 = 1.0 - t;
-                    if ((t == 0.0) || (coord_4 < edge_2))
+                    float coord_4 = _773;
+                    float shift_1 = t * (1.0 + g);
+                    float edge_2 = 1.0 - shift_1;
+                    if (coord_4 < edge_2)
                     {
-                        float2 param_20 = uv + (axis * t);
+                        float2 param_20 = uv + (axis * shift_1);
                         float2 param_21 = axis;
                         float param_22 = blurLen;
                         fragColor = pushSample(uFrom, uFromSmplr, param_20, param_21, param_22, _69);
                     }
                     else
                     {
-                        bool _818 = (g > 0.0) && (t < 1.0);
-                        bool _826;
-                        if (_818)
-                        {
-                            _826 = coord_4 < (edge_2 + g);
-                        }
-                        else
-                        {
-                            _826 = _818;
-                        }
-                        if (_826)
+                        if (coord_4 < (edge_2 + g))
                         {
                             fragColor = gapCol;
                         }
@@ -443,37 +413,27 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                 }
                 else
                 {
-                    float _839;
+                    float _824;
                     if (_69.uDirection == 1)
                     {
-                        _839 = uv.x;
+                        _824 = uv.x;
                     }
                     else
                     {
-                        _839 = uv.y;
+                        _824 = uv.y;
                     }
-                    float coord_5 = _839;
-                    float edge_3 = t;
-                    if ((t == 0.0) || (coord_5 >= edge_3))
+                    float coord_5 = _824;
+                    float edge_3 = t * (1.0 + g);
+                    if (coord_5 >= edge_3)
                     {
-                        float2 param_24 = uv - (axis * t);
+                        float2 param_24 = uv - (axis * edge_3);
                         float2 param_25 = axis;
                         float param_26 = blurLen;
                         fragColor = pushSample(uFrom, uFromSmplr, param_24, param_25, param_26, _69);
                     }
                     else
                     {
-                        bool _874 = (g > 0.0) && (t < 1.0);
-                        bool _882;
-                        if (_874)
-                        {
-                            _882 = coord_5 >= (edge_3 - g);
-                        }
-                        else
-                        {
-                            _882 = _874;
-                        }
-                        if (_882)
+                        if (coord_5 >= (edge_3 - g))
                         {
                             fragColor = gapCol;
                         }
@@ -488,34 +448,34 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             else
             {
                 bool horiz = _69.uDirection < 2;
-                bool _899 = _69.uDirection == 0;
-                bool _906;
-                if (!_899)
+                bool _876 = _69.uDirection == 0;
+                bool _883;
+                if (!_876)
                 {
-                    _906 = _69.uDirection == 2;
+                    _883 = _69.uDirection == 2;
                 }
                 else
                 {
-                    _906 = _899;
+                    _883 = _876;
                 }
-                bool open = _906;
+                bool open = _883;
                 float2 splitAxis = select(float2(0.0, 1.0), float2(1.0, 0.0), bool2(horiz));
-                float _913;
+                float _890;
                 if (horiz)
                 {
-                    _913 = uv.x;
+                    _890 = uv.x;
                 }
                 else
                 {
-                    _913 = uv.y;
+                    _890 = uv.y;
                 }
-                float c = _913;
+                float c = _890;
                 float d = abs(c - 0.5);
                 float side = (c < 0.5) ? 1.0 : (-1.0);
                 float halfGap = g * 0.5;
                 if (open)
                 {
-                    float cut = t * 0.5;
+                    float cut = (t * (0.5 + halfGap)) - halfGap;
                     if (d < cut)
                     {
                         float2 param_28 = uv;
@@ -523,23 +483,13 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                     }
                     else
                     {
-                        bool _956 = ((g > 0.0) && (t > 0.0)) && (t < 1.0);
-                        bool _964;
-                        if (_956)
-                        {
-                            _964 = d < (cut + halfGap);
-                        }
-                        else
-                        {
-                            _964 = _956;
-                        }
-                        if (_964)
+                        if (d < (cut + halfGap))
                         {
                             fragColor = gapCol;
                         }
                         else
                         {
-                            float2 param_29 = uv + (splitAxis * (side * cut));
+                            float2 param_29 = uv + (splitAxis * (side * (cut + halfGap)));
                             float2 param_30 = splitAxis;
                             float param_31 = blurLen * 0.5;
                             fragColor = pushSample(uFrom, uFromSmplr, param_29, param_30, param_31, _69);
@@ -548,8 +498,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                 }
                 else
                 {
-                    float cut_1 = 0.5 * (1.0 - t);
-                    if ((t > 0.0) && (d >= cut_1))
+                    float cut_1 = (0.5 + halfGap) * (1.0 - t);
+                    if (d >= cut_1)
                     {
                         float2 param_32 = uv + (splitAxis * (side * cut_1));
                         float2 param_33 = splitAxis;
@@ -558,17 +508,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                     }
                     else
                     {
-                        bool _1018 = ((g > 0.0) && (t > 0.0)) && (t < 1.0);
-                        bool _1026;
-                        if (_1018)
-                        {
-                            _1026 = d >= (cut_1 - halfGap);
-                        }
-                        else
-                        {
-                            _1026 = _1018;
-                        }
-                        if (_1026)
+                        if (d >= (cut_1 - halfGap))
                         {
                             fragColor = gapCol;
                         }
@@ -588,16 +528,16 @@ fragment flair_transition_push_frag_out flair_transition_push_frag(constant Flai
 {
     flair_transition_push_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _1046;
+    float _1006;
     if (_69.flair_flipY > 0.5)
     {
-        _1046 = _69.iResolution[1u] - gl_FragCoord.y;
+        _1006 = _69.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _1046 = gl_FragCoord.y;
+        _1006 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _1046);
+    float2 flair_coord = float2(gl_FragCoord.x, _1006);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _69, uFrom, uFromSmplr, uTo, uToSmplr);

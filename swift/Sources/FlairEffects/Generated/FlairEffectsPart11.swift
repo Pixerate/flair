@@ -7,12 +7,12 @@ import simd
 
 
 /// **Push** (`transition-push`, category: `transition`).
-/// Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. Loops back and forth; or turn Animate off and set Progress.
+/// Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. In split mode Direction picks the doors: 0 opens horizontally from the centre, 1 closes horizontally from the edges, 2 opens vertically, 3 closes vertically. Loops back and forth; or turn Animate off and set Progress.
 public struct TransitionPush: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "transition-push"
     public static let effectName = "Push"
     public static let category = "transition"
-    public static let effectDescription = "Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. Loops back and forth; or turn Animate off and set Progress."
+    public static let effectDescription = "Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. In split mode Direction picks the doors: 0 opens horizontally from the centre, 1 closes horizontally from the edges, 2 opens vertically, 3 closes vertically. Loops back and forth; or turn Animate off and set Progress."
     public static let tags: [String] = ["transition", "push", "slide", "split", "barn-door", "image", "slideshow"]
     public static let phase: Int = 2
     public static let functionName = "flair_transition_push_frag"
@@ -25,10 +25,10 @@ public struct TransitionPush: FlairEffect, Codable, Sendable, Equatable {
         FlairControlDescriptor(name: "uAnimate", property: "animate", type: .bool, label: "Animate", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uProgress", property: "progress", type: .float, label: "Progress (when still)", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uMode", property: "mode", type: .int, label: "Mode (0 push, 1 slide over, 2 slide away, 3 split)", min: 0.0, max: 3.0, step: 1.0),
-        FlairControlDescriptor(name: "uDirection", property: "direction", type: .int, label: "Direction (0 left, 1 right, 2 up, 3 down)", min: 0.0, max: 3.0, step: 1.0),
+        FlairControlDescriptor(name: "uDirection", property: "direction", type: .int, label: "Direction (0 left, 1 right, 2 up, 3 down; split: 0/2 open, 1/3 close)", min: 0.0, max: 3.0, step: 1.0),
         FlairControlDescriptor(name: "uEase", property: "ease", type: .float, label: "Ease", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uMotionBlur", property: "motionBlur", type: .float, label: "Motion blur", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uGap", property: "gap", type: .float, label: "Gap", min: 0.0, max: 0.1, step: 0.0005),
+        FlairControlDescriptor(name: "uGap", property: "gap", type: .float, label: "Gap (fraction of the shorter side)", min: 0.0, max: 0.1, step: 0.0005),
         FlairControlDescriptor(name: "uGapColor", property: "gapColor", type: .vec3, label: "Gap colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
@@ -42,7 +42,7 @@ public struct TransitionPush: FlairEffect, Codable, Sendable, Equatable {
         do { var p = TransitionPush(); p.mode = 0; p.direction = 0; map["Push left"] = p }
         do { var p = TransitionPush(); p.mode = 1; p.direction = 2; map["Slide up"] = p }
         do { var p = TransitionPush(); p.mode = 3; p.direction = 0; map["Barn doors"] = p }
-        do { var p = TransitionPush(); p.mode = 3; p.direction = 2; map["Split vertical"] = p }
+        do { var p = TransitionPush(); p.mode = 3; p.direction = 2; map["Split up/down"] = p }
         return map
     }()
 
@@ -56,13 +56,13 @@ public struct TransitionPush: FlairEffect, Codable, Sendable, Equatable {
     public var progress: Float = 0.5
     /// Mode (0 push, 1 slide over, 2 slide away, 3 split) (`uMode`).
     public var mode: Int32 = 0
-    /// Direction (0 left, 1 right, 2 up, 3 down) (`uDirection`).
+    /// Direction (0 left, 1 right, 2 up, 3 down; split: 0/2 open, 1/3 close) (`uDirection`).
     public var direction: Int32 = 0
     /// Ease (`uEase`).
     public var ease: Float = 0.7
     /// Motion blur (`uMotionBlur`).
     public var motionBlur: Float = 0.0
-    /// Gap (`uGap`).
+    /// Gap (fraction of the shorter side) (`uGap`).
     public var gap: Float = 0.0
     /// Gap colour (`uGapColor`).
     public var gapColor: SIMD3<Float> = flairVec3(0.0, 0.0, 0.0)

@@ -3788,7 +3788,7 @@ describe("magic effects", () => {
     expect(isTransitionEffect(dip!)).toBe(true);
     expect(push!.category).toBe("transition");
     expect(dip!.category).toBe("transition");
-    expect(push!.presets?.map((p) => p.name)).toEqual(["Push left", "Slide up", "Barn doors", "Split vertical"]);
+    expect(push!.presets?.map((p) => p.name)).toEqual(["Push left", "Slide up", "Barn doors", "Split up/down"]);
     expect(dip!.presets?.map((p) => p.name)).toEqual(["Dip to black", "Dip to white", "Flash"]);
 
     const pushControls = effectControls(push!).map((c) => c.name);

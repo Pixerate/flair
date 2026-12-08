@@ -1,5 +1,325 @@
 [
   {
+    "id": "transition-push",
+    "name": "Push",
+    "kind": "shader",
+    "category": "transition",
+    "description": "Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. In split mode Direction picks the doors: 0 opens horizontally from the centre, 1 closes horizontally from the edges, 2 opens vertically, 3 closes vertically. Loops back and forth; or turn Animate off and set Progress.",
+    "tags": [
+      "transition",
+      "push",
+      "slide",
+      "split",
+      "barn-door",
+      "image",
+      "slideshow"
+    ],
+    "controls": [
+      {
+        "n": "uFrom",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "From image",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTo",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "To image",
+        "line": 3,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 4
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uMode",
+        "t": "int",
+        "d": 0,
+        "l": "Mode (0 push, 1 slide over, 2 slide away, 3 split)",
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDirection",
+        "t": "int",
+        "d": 0,
+        "l": "Direction (0 left, 1 right, 2 up, 3 down; split: 0/2 open, 1/3 close)",
+        "max": 3,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uEase",
+        "t": "float",
+        "d": 0.7,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uMotionBlur",
+        "t": "float",
+        "d": 0,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uGap",
+        "t": "float",
+        "d": 0,
+        "l": "Gap (fraction of the shorter side)",
+        "max": 0.1,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uGapColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            0,
+            0,
+            0
+          ]
+        },
+        "l": "Gap colour",
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 13
+      }
+    ],
+    "presets": [
+      "Push left",
+      "Slide up",
+      "Barn doors",
+      "Split up/down"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uFrom",
+          "label": "From image",
+          "wants": "picture"
+        },
+        {
+          "name": "uTo",
+          "label": "To image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "transition",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "transition",
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/image",
+    "addedAt": "2026-12-08T11:28:56.545Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "transition-dip",
+    "name": "Dip to colour",
+    "kind": "shader",
+    "category": "transition",
+    "description": "Dips the outgoing image into a solid colour (black, white, or any tint), holds briefly, and fades into the next image. Loops back and forth; or turn Animate off and set Progress.",
+    "tags": [
+      "transition",
+      "dip",
+      "fade",
+      "black",
+      "white",
+      "flash",
+      "image",
+      "slideshow"
+    ],
+    "controls": [
+      {
+        "n": "uFrom",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "From image",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTo",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "To image",
+        "line": 3,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 4
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            0,
+            0,
+            0
+          ]
+        },
+        "l": "Dip colour",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uHold",
+        "t": "float",
+        "d": 0.12,
+        "max": 0.8,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCurve",
+        "t": "int",
+        "d": 0,
+        "l": "Curve (0 smooth, 1 linear, 2 flash)",
+        "max": 2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Dip to black",
+      "Dip to white",
+      "Flash"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uFrom",
+          "label": "From image",
+          "wants": "picture"
+        },
+        {
+          "name": "uTo",
+          "label": "To image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "transition",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "transition",
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/image",
+    "addedAt": "2026-12-08T11:28:56.545Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "force-field",
     "name": "Force field",
     "kind": "shader",
@@ -141,7 +461,7 @@
     "video": "interactive",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:53:20.611Z",
+    "addedAt": "2026-12-08T11:28:56.544Z",
     "commitHash": "",
     "order": 0
   },
@@ -304,7 +624,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:53:20.611Z",
+    "addedAt": "2026-12-08T11:28:56.544Z",
     "commitHash": "",
     "order": 0
   },
@@ -467,7 +787,7 @@
     "animated": true,
     "duration": 6000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:53:20.611Z",
+    "addedAt": "2026-12-08T11:28:56.544Z",
     "commitHash": "",
     "order": 0
   },
@@ -604,7 +924,7 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:53:20.611Z",
+    "addedAt": "2026-12-08T11:28:56.544Z",
     "commitHash": "",
     "order": 0
   },
@@ -763,7 +1083,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:53:20.611Z",
+    "addedAt": "2026-12-08T11:28:56.544Z",
     "commitHash": "",
     "order": 0
   },
@@ -921,326 +1241,7 @@
     "video": "filter",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:53:20.611Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "transition-push",
-    "name": "Push",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "push",
-      "slide",
-      "split",
-      "barn-door",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 push, 1 slide over, 2 slide away, 3 split)",
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (0 left, 1 right, 2 up, 3 down)",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uEase",
-        "t": "float",
-        "d": 0.7,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uMotionBlur",
-        "t": "float",
-        "d": 0,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0,
-        "max": 0.1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uGapColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Gap colour",
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 13
-      }
-    ],
-    "presets": [
-      "Push left",
-      "Slide up",
-      "Barn doors",
-      "Split vertical"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/image",
-    "addedAt": "2026-12-08T10:53:20.611Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "transition-dip",
-    "name": "Dip to colour",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Dips the outgoing image into a solid colour (black, white, or any tint), holds briefly, and fades into the next image. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "dip",
-      "fade",
-      "black",
-      "white",
-      "flash",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Dip colour",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uHold",
-        "t": "float",
-        "d": 0.12,
-        "max": 0.8,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uCurve",
-        "t": "int",
-        "d": 0,
-        "l": "Curve (0 smooth, 1 linear, 2 flash)",
-        "max": 2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Dip to black",
-      "Dip to white",
-      "Flash"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/image",
-    "addedAt": "2026-12-08T10:53:20.611Z",
+    "addedAt": "2026-12-08T11:28:56.544Z",
     "commitHash": "",
     "order": 0
   },
@@ -1411,7 +1412,7 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T10:53:20.610Z",
+    "addedAt": "2026-12-08T11:28:56.543Z",
     "commitHash": "",
     "order": 0
   },

@@ -106,7 +106,7 @@ export interface PushOptions {
 export interface DipToColorOptions {
   /** Dip colour RGB [0..1]. Default: [0, 0, 0] */
   color?: [number, number, number];
-  /** Fraction of the transition spent holding on the solid colour [0..0.8]. Default: 0.1 */
+  /** Fraction of the transition spent holding on the solid colour [0..0.8]. Default: 0.12 (the catalog's `transition-dip` default) */
   hold?: number;
   /** Shape of the dip curve. Default: 'smooth' */
   curve?: 'smooth' | 'linear' | 'flash';
@@ -157,6 +157,11 @@ function hash2d(x: number, y: number, seed: number): number {
 /**
  * Evaluates the transition at a given UV coordinate and progress [0..1].
  * Returns displaced UVs, B weight, and any additive optical bloom.
+ *
+ * `push` and `dipToColor` take their options here (`PushOptions`, `DipToColorOptions`), but cover
+ * less than the catalog's `transition-push` and `transition-dip` effects: `push` only pushes (no
+ * slide or split modes, no motion blur, and its gap is a fraction of the moving axis rather than
+ * of the shorter side), and `dipToColor` has no flash highlight.
  */
 export function sampleTransition(
   type: TransitionType,
@@ -397,7 +402,7 @@ export function sampleTransition(
         const seamA = shift;
         if (coord < seamB) {
           weight = 1;
-        } else if (coord < seamA && !(t === 0 && coord >= seamA)) {
+        } else if (coord < seamA) {
           fillAmount = 1;
         } else {
           weight = 0;
@@ -414,7 +419,7 @@ export function sampleTransition(
     case 'dipToColor': {
       const opts = (options as DipToColorOptions) || {};
       const color = opts.color ?? [0, 0, 0];
-      const hold = Math.max(0, Math.min(0.8, opts.hold ?? 0.1));
+      const hold = Math.max(0, Math.min(0.8, opts.hold ?? 0.12));
       const curve = opts.curve ?? 'smooth';
 
       const halfHold = hold * 0.5;
@@ -487,6 +492,12 @@ export function blendTransitionPixel(
  * Returns self-contained WebGL GLSL fragment shader code implementing
  * the selected transition function.
  * Signature: `vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress)`
+ *
+ * The GLSL takes no options, so each transition is fixed at its defaults. In particular `push`
+ * always pushes left with an ease of 0.7 and no gap, and `dipToColor` always dips to black with a
+ * hold of 0.12 on the smooth curve. For direction, slide and split modes, gap lines, motion blur,
+ * other colours or the flash curve, use the catalog's `transition-push` and `transition-dip`
+ * effects (or `sampleTransition` with options on the CPU).
  */
 export function getTransitionGLSL(type: TransitionType): string {
   switch (type) {
@@ -646,7 +657,7 @@ vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
 // Flair Transition: Dip to Colour
 vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
   float p = clamp(progress, 0.0, 1.0);
-  float halfHold = 0.05;
+  float halfHold = 0.06;
   float tInEnd = 0.5 - halfHold;
   float tOutStart = 0.5 + halfHold;
   float amount = 0.0;

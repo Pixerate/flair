@@ -740,8 +740,10 @@ describe("tool registry", () => {
     expect(presetRes.isError).toBeFalsy();
     expect(editor.document.values.uMode).toBe(3);
 
-    const badVal = await registry.callTool("run_command", { id: "values.set", params: { name: "uMode", value: 9 } });
+    const badVal = await registry.callTool("run_command", { id: "values.set", params: { values: { uMode: 9 } } });
     expect(badVal.isError).toBe(true);
+    expect((badVal.content[0] as { type: "text"; text: string }).text).toMatch(/uMode takes a number from 0 to 3, not 9/);
+    expect(editor.document.values.uMode).toBe(3);
 
     const loadDip = await registry.callTool("run_command", { id: "effect.load", params: { id: "transition-dip" } });
     expect(loadDip.isError).toBeFalsy();
@@ -749,7 +751,8 @@ describe("tool registry", () => {
     expect(dipPreset.isError).toBeFalsy();
     expect(editor.document.values.uCurve).toBe(2);
 
-    const badHold = await registry.callTool("run_command", { id: "values.set", params: { name: "uHold", value: 2 } });
+    const badHold = await registry.callTool("run_command", { id: "values.set", params: { values: { uHold: 2 } } });
     expect(badHold.isError).toBe(true);
+    expect((badHold.content[0] as { type: "text"; text: string }).text).toMatch(/uHold takes a number from 0 to 0\.8, not 2/);
   });
 });

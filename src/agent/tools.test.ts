@@ -310,7 +310,7 @@ describe('layers through the scene tools', () => {
     const pushMeta = pushEffects.find((e) => e.id === 'transition-push');
     expect(pushMeta).toBeDefined();
     expect(pushMeta!.goesIn).toBe('transition');
-    expect(pushMeta!.presets).toEqual(['Push left', 'Slide up', 'Barn doors', 'Split vertical']);
+    expect(pushMeta!.presets).toEqual(['Push left', 'Slide up', 'Barn doors', 'Split up/down']);
     expect(pushMeta!.controls.map((c) => c.name)).toContain('uMode');
     expect(pushMeta!.controls.map((c) => c.name)).not.toContain('uFrom');
 
@@ -371,8 +371,8 @@ describe('layers through the scene tools', () => {
     expect((await issuesAfter({ layers: [{ effect: 'transition-push' }] }))[0]).toMatch(/is a transition: .*"transition": \{ "effect": "transition-push" \}/);
     expect((await issuesAfter({ transition: { effect: 'transition-dip' } }))[0]).toMatch(/first shot has nothing to come from/);
     expect((await issuesAfter({ transition: { effect: 'transition-push', preset: 'Barn door' } }, 2))[0]).toMatch(/has no preset "Barn door"; its presets are/);
-    expect((await issuesAfter({ transition: { effect: 'transition-push', values: { uMode: 9 } } }, 2))[0]).toMatch(/transition-push/);
-    expect((await issuesAfter({ transition: { effect: 'transition-dip', values: { uHold: 2 } } }, 2))[0]).toMatch(/transition-dip/);
+    expect((await issuesAfter({ transition: { effect: 'transition-push', values: { uMode: 9 } } }, 2))[0]).toMatch(/uMode takes a number from 0 to 3, not 9/);
+    expect((await issuesAfter({ transition: { effect: 'transition-dip', values: { uHold: 2 } } }, 2))[0]).toMatch(/uHold takes a number from 0 to 0\.8, not 2/);
     expect((await issuesAfter({ transition: { effect: 'transition-push', values: { uMod: 1 } } }, 2))[0]).toMatch(/Did you mean "uMode"/);
 
     // Schema-invalid tool input leaves scene untouched

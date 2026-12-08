@@ -600,7 +600,7 @@ vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
 // Flair Transition: Dip to Colour
 vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
   float p = clamp(progress, 0.0, 1.0);
-  float halfHold = 0.05;
+  float halfHold = 0.06;
   float tInEnd = 0.5 - halfHold;
   float tOutStart = 0.5 + halfHold;
   float amount = 0.0;
@@ -800,16 +800,16 @@ ${y}`,Lh,zh(e),`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 uv = fragCoord / iResolution.xy;
   float p = uAnimate ? smoothstep(0.1, 0.9, 0.5 - 0.5 * cos(iTime * 6.28318 / 4.0)) : uProgress;
   fragColor = overBackdrop(flair_transition(uFrom, uTo, uv, p));
-}`)})),Nh={kind:"shader",id:"transition-push",name:"Push",description:"Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. Loops back and forth; or turn Animate off and set Progress.",category:"transition",video:"transition",tags:["transition","push","slide","split","barn-door","image","slideshow"],loop:4,source:f(`// Push / Slide / Split transition between two images. Progress runs 0 -> 1 -> 0 when animated.
+}`)})),Nh={kind:"shader",id:"transition-push",name:"Push",description:"Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. In split mode Direction picks the doors: 0 opens horizontally from the centre, 1 closes horizontally from the edges, 2 opens vertically, 3 closes vertically. Loops back and forth; or turn Animate off and set Progress.",category:"transition",video:"transition",tags:["transition","push","slide","split","barn-door","image","slideshow"],loop:4,source:f(`// Push / Slide / Split transition between two images. Progress runs 0 -> 1 -> 0 when animated.
 uniform sampler2D uFrom;   // @control filter=linear wrap=clamp default=${g.landscape} label="From image"
 uniform sampler2D uTo;     // @control filter=linear wrap=clamp default=${g.city} label="To image"
 uniform bool uAnimate;     // @control default=true label="Animate"
 uniform float uProgress;   // @control min=0 max=1 default=0.5 label="Progress (when still)"
 uniform int uMode;         // @control min=0 max=3 default=0 label="Mode (0 push, 1 slide over, 2 slide away, 3 split)"
-uniform int uDirection;    // @control min=0 max=3 default=0 label="Direction (0 left, 1 right, 2 up, 3 down)"
+uniform int uDirection;    // @control min=0 max=3 default=0 label="Direction (0 left, 1 right, 2 up, 3 down; split: 0/2 open, 1/3 close)"
 uniform float uEase;       // @control min=0 max=1 default=0.7 label="Ease"
 uniform float uMotionBlur; // @control min=0 max=1 default=0 label="Motion blur"
-uniform float uGap;        // @control min=0 max=0.1 default=0 label="Gap"
+uniform float uGap;        // @control min=0 max=0.1 default=0 label="Gap (fraction of the shorter side)"
 uniform vec3 uGapColor;    // @control color default=#000000 label="Gap colour"
 ${y}`,k,`vec4 pushSample(sampler2D tex, vec2 puv, vec2 axis, float blurLen) {
   if (blurLen <= 1e-4) {
@@ -831,7 +831,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float vel = mix(1.0, 6.0 * p * (1.0 - p), ease);
   float activeMask = (p <= 0.0 || p >= 1.0) ? 0.0 : 1.0;
   float blurLen = clamp(uMotionBlur, 0.0, 1.0) * 0.08 * vel * activeMask;
-  float g = clamp(uGap, 0.0, 0.1);
+  // The gap is a fraction of the shorter side, so it is the same width in pixels whichever way it runs.
+  float g = clamp(uGap, 0.0, 0.1) * min(iResolution.x, iResolution.y) / (uDirection < 2 ? iResolution.x : iResolution.y);
   vec2 axis = uDirection < 2 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
   vec4 gapCol = vec4(uGapColor, 1.0);
 
@@ -855,60 +856,62 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       float seamA = shift;
       if (coord < seamB) {
         fragColor = pushSample(uTo, uv + axis * (1.0 - seamB), axis, blurLen);
-      } else if (coord < seamA && !(t == 0.0 && coord >= seamA)) {
+      } else if (coord < seamA) {
         fragColor = gapCol;
       } else {
         fragColor = pushSample(uFrom, uv - axis * shift, axis, blurLen);
       }
     }
   } else if (uMode == 1) {
-    // Slide over: To slides over stationary From.
+    // Slide over: To slides over stationary From. The gap travels with To's edge, so it starts and ends off screen.
     if (uDirection == 0 || uDirection == 3) {
       float coord = uDirection == 0 ? uv.x : uv.y;
-      float edge = 1.0 - t;
-      if (t > 0.0 && coord >= edge) {
+      float edge = 1.0 - t * (1.0 + g) + g;
+      if (coord >= edge) {
         fragColor = pushSample(uTo, uv - axis * edge, axis, blurLen);
-      } else if (g > 0.0 && t > 0.0 && t < 1.0 && coord >= edge - g) {
+      } else if (coord >= edge - g) {
         fragColor = gapCol;
       } else {
         fragColor = pictureCoverRGBA(uFrom, uv);
       }
     } else {
       float coord = uDirection == 1 ? uv.x : uv.y;
-      float edge = t;
-      if (t > 0.0 && coord < edge) {
+      float edge = t * (1.0 + g) - g;
+      if (coord < edge) {
         fragColor = pushSample(uTo, uv + axis * (1.0 - edge), axis, blurLen);
-      } else if (g > 0.0 && t > 0.0 && t < 1.0 && coord < edge + g) {
+      } else if (coord < edge + g) {
         fragColor = gapCol;
       } else {
         fragColor = pictureCoverRGBA(uFrom, uv);
       }
     }
   } else if (uMode == 2) {
-    // Slide away: From slides off revealing stationary To.
+    // Slide away: From slides off revealing stationary To, the gap trailing behind it.
     if (uDirection == 0 || uDirection == 3) {
       float coord = uDirection == 0 ? uv.x : uv.y;
-      float edge = 1.0 - t;
-      if (t == 0.0 || coord < edge) {
-        fragColor = pushSample(uFrom, uv + axis * t, axis, blurLen);
-      } else if (g > 0.0 && t < 1.0 && coord < edge + g) {
+      float shift = t * (1.0 + g);
+      float edge = 1.0 - shift;
+      if (coord < edge) {
+        fragColor = pushSample(uFrom, uv + axis * shift, axis, blurLen);
+      } else if (coord < edge + g) {
         fragColor = gapCol;
       } else {
         fragColor = pictureCoverRGBA(uTo, uv);
       }
     } else {
       float coord = uDirection == 1 ? uv.x : uv.y;
-      float edge = t;
-      if (t == 0.0 || coord >= edge) {
-        fragColor = pushSample(uFrom, uv - axis * t, axis, blurLen);
-      } else if (g > 0.0 && t < 1.0 && coord >= edge - g) {
+      float edge = t * (1.0 + g);
+      if (coord >= edge) {
+        fragColor = pushSample(uFrom, uv - axis * edge, axis, blurLen);
+      } else if (coord >= edge - g) {
         fragColor = gapCol;
       } else {
         fragColor = pictureCoverRGBA(uTo, uv);
       }
     }
   } else {
-    // Split (barn doors): 0/2 part from centre revealing To; 1/3 close from edges over From.
+    // Split (barn doors): 0 (horizontal) / 2 (vertical) open from the centre revealing To;
+    // 1 (horizontal) / 3 (vertical) close from the edges over From.
     bool horiz = uDirection < 2;
     bool open = (uDirection == 0 || uDirection == 2);
     vec2 splitAxis = horiz ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
@@ -917,26 +920,26 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float side = c < 0.5 ? 1.0 : -1.0;
     float halfGap = g * 0.5;
     if (open) {
-      float cut = t * 0.5;
+      float cut = t * (0.5 + halfGap) - halfGap;
       if (d < cut) {
         fragColor = pictureCoverRGBA(uTo, uv);
-      } else if (g > 0.0 && t > 0.0 && t < 1.0 && d < cut + halfGap) {
+      } else if (d < cut + halfGap) {
         fragColor = gapCol;
       } else {
-        fragColor = pushSample(uFrom, uv + splitAxis * (side * cut), splitAxis, blurLen * 0.5);
+        fragColor = pushSample(uFrom, uv + splitAxis * (side * (cut + halfGap)), splitAxis, blurLen * 0.5);
       }
     } else {
-      float cut = 0.5 * (1.0 - t);
-      if (t > 0.0 && d >= cut) {
+      float cut = (0.5 + halfGap) * (1.0 - t);
+      if (d >= cut) {
         fragColor = pushSample(uTo, uv + splitAxis * (side * cut), splitAxis, blurLen * 0.5);
-      } else if (g > 0.0 && t > 0.0 && t < 1.0 && d >= cut - halfGap) {
+      } else if (d >= cut - halfGap) {
         fragColor = gapCol;
       } else {
         fragColor = pictureCoverRGBA(uFrom, uv);
       }
     }
   }
-}`),presets:[{name:"Push left",values:{uMode:0,uDirection:0}},{name:"Slide up",values:{uMode:1,uDirection:2}},{name:"Barn doors",values:{uMode:3,uDirection:0}},{name:"Split vertical",values:{uMode:3,uDirection:2}}]},jh={kind:"shader",id:"transition-dip",name:"Dip to colour",description:"Dips the outgoing image into a solid colour (black, white, or any tint), holds briefly, and fades into the next image. Loops back and forth; or turn Animate off and set Progress.",category:"transition",video:"transition",tags:["transition","dip","fade","black","white","flash","image","slideshow"],loop:4,source:f(`// Dip to colour transition between two images. Progress runs 0 -> 1 -> 0 when animated.
+}`),presets:[{name:"Push left",values:{uMode:0,uDirection:0}},{name:"Slide up",values:{uMode:1,uDirection:2}},{name:"Barn doors",values:{uMode:3,uDirection:0}},{name:"Split up/down",values:{uMode:3,uDirection:2}}]},jh={kind:"shader",id:"transition-dip",name:"Dip to colour",description:"Dips the outgoing image into a solid colour (black, white, or any tint), holds briefly, and fades into the next image. Loops back and forth; or turn Animate off and set Progress.",category:"transition",video:"transition",tags:["transition","dip","fade","black","white","flash","image","slideshow"],loop:4,source:f(`// Dip to colour transition between two images. Progress runs 0 -> 1 -> 0 when animated.
 uniform sampler2D uFrom;   // @control filter=linear wrap=clamp default=${g.landscape} label="From image"
 uniform sampler2D uTo;     // @control filter=linear wrap=clamp default=${g.city} label="To image"
 uniform bool uAnimate;     // @control default=true label="Animate"
