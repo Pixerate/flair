@@ -726,4 +726,41 @@ describe('montage layers: set_layer_items', () => {
     expect(withTransition.ok).toBe(true);
     if (withTransition.ok) expect(withTransition.issues).toEqual([]);
   });
+
+  it('finds and attaches new scroll effects to a scene shot', async () => {
+    const found = await applySceneTool(scene, 'find_layer_effects', { text: 'scroll', limit: 20 });
+    expect(found.ok).toBe(true);
+    if (found.ok) {
+      const ids = (found.output.effects as { id: string }[]).map((e) => e.id);
+      expect(ids).toEqual(expect.arrayContaining(['scroll-mask-expand', 'scroll-tilt', 'scroll-compare', 'scroll-text-highlight']));
+    }
+
+    const added = await applySceneTool(scene, 'update_shot', {
+      shot: 1,
+      set: {
+        layers: [
+          { effect: 'scroll-tilt', subject: { image: 'hero.png' }, values: { uTilt: 24, uDemo: true } },
+          { effect: 'scroll-text-highlight', subject: { text: 'Hello scrolling world' } },
+        ],
+      },
+    });
+    expect(added.ok).toBe(true);
+    if (added.ok) expect(added.issues).toEqual([]);
+
+    const bad = await applySceneTool(scene, 'update_shot', {
+      shot: 1,
+      set: {
+        layers: [
+          { effect: 'scroll-compare', subject: [{ image: 'before.png' }, { image: 'after.png' }], values: { uDirection: 2 } },
+          { effect: 'scroll-text-highlight', subject: { text: 'Hello scrolling world' }, values: { accentStyle: 3 } },
+        ],
+      },
+    });
+    expect(bad.ok).toBe(true);
+    if (bad.ok) {
+      const messages = bad.issues.map((i) => i.message);
+      expect(messages).toContain('"scroll-compare": uDirection takes a number from 0 to 1, not 2.');
+      expect(messages).toContain('"scroll-text-highlight": accentStyle takes a number from 0 to 2, not 3.');
+    }
+  });
 });

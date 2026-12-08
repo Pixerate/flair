@@ -731,6 +731,45 @@ describe("tool registry", () => {
     expect((misspelt.content[0] as { type: "text"; text: string }).text).toContain("magic");
   });
 
+  it("discovers new scroll effects and validates their controls via effect.load and effect.set_controls", async () => {
+    const { createEffectToolRegistry } = await import("./agent.js");
+    const editor = createEffectEditor({ from: "scroll-reveal" });
+    const registry = createEffectToolRegistry(editor);
+
+    const res = await registry.callTool("run_command", { id: "catalog.search", params: { category: "scroll", limit: 50 } });
+    expect(res.isError).toBeFalsy();
+    const parsed = JSON.parse((res.content[0] as { type: "text"; text: string }).text) as { result: { total: number; effects: { id: string }[] } };
+    expect(parsed.result.total).toBe(12);
+    expect(parsed.result.effects.map((e) => e.id)).toEqual(
+      expect.arrayContaining(["scroll-text-highlight", "scroll-mask-expand", "scroll-tilt", "scroll-compare"]),
+    );
+
+    const loadTilt = await registry.callTool("run_command", { id: "effect.load", params: { id: "scroll-tilt" } });
+    expect(loadTilt.isError).toBeFalsy();
+
+    const valid = await registry.callTool("run_command", { id: "values.set", params: { values: { uTilt: 32, uExitTilt: true, uDemo: false } } });
+    expect(valid.isError).toBeFalsy();
+
+    const outOfRange = await registry.callTool("run_command", { id: "values.set", params: { values: { uTilt: 90 } } });
+    expect(outOfRange.isError).toBe(true);
+    expect(editor.getState().values.uTilt).toBe(32);
+
+    const text = (r: { content: unknown[] }) => (r.content[0] as { type: "text"; text: string }).text;
+    expect((await registry.callTool("run_command", { id: "effect.load", params: { id: "scroll-compare" } })).isError).toBeFalsy();
+    const before = editor.getState().values.uDirection;
+    const badDirection = await registry.callTool("run_command", { id: "values.set", params: { values: { uDirection: 2 } } });
+    expect(badDirection.isError).toBe(true);
+    expect(text(badDirection)).toMatch(/uDirection/);
+    expect(editor.getState().values.uDirection).toBe(before);
+
+    expect((await registry.callTool("run_command", { id: "effect.load", params: { id: "scroll-text-highlight" } })).isError).toBeFalsy();
+    const style = editor.getState().values.accentStyle;
+    const badStyle = await registry.callTool("run_command", { id: "values.set", params: { values: { accentStyle: 3 } } });
+    expect(badStyle.isError).toBe(true);
+    expect(text(badStyle)).toMatch(/accentStyle/);
+    expect(editor.getState().values.accentStyle).toBe(style);
+  });
+
   it("loads transition-push and transition-dip, applies presets, and refuses out-of-bounds values", async () => {
     const { createEffectToolRegistry } = await import("./agent.js");
     const editor = createEffectEditor({ from: "transition-push" });
