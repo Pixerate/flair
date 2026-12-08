@@ -91,7 +91,7 @@ describe("the catalog as the contract sees it", () => {
     const overlay = (await provider.list()).find((e) => e.kind === "shader" && e.transparent)!;
     expect(overlay.uses).toContain("overlay");
     expect((await provider.describe("lower-third")).uses).toContain("title");
-    expect((await provider.list({ use: "transition" })).length).toBe(34);
+    expect((await provider.list({ use: "transition" })).length).toBe(36);
   });
 
   it("gives colours as #rrggbb, with defaults and presets that validate", async () => {
@@ -444,6 +444,45 @@ describe("text treatments", () => {
     expect(plan).toEqual(textTreatmentPlan(curl, { ...request, values: { color: [0x33 / 255, 0x66 / 255, 0xcc / 255], darkTheme: true } }));
     expect(plan.layers.some((l) => l.kind === "path" && l.segments!.length > 3)).toBe(true);
     expect(provider.textTreatmentPlan!("soft-sweep", { stage: "caret", time: 0, target, reduceMotion: true }).reduced).toBe(true);
+  });
+
+  it("draws radial halos, dims and blur only with shapes the editor's contract has", () => {
+    const halo = provider.textTreatmentPlan!("caret-glow", { stage: "caret", time: 300, target });
+    const flairHalo = textTreatmentPlan(getTextTreatment("caret-glow")!, { stage: "caret", time: 300, target });
+    expect(flairHalo.layers.some((l) => l.gradient?.kind === "radial")).toBe(true);
+    for (const l of halo.layers) {
+      expect(l).not.toHaveProperty("blur");
+      expect(l).not.toHaveProperty("evenOdd");
+      if (l.gradient) expect(l.gradient).not.toHaveProperty("kind");
+    }
+    // The halo becomes concentric circles, brightest in the middle.
+    const rings = halo.layers.filter((l) => l.source === "halo");
+    expect(rings.length).toBeGreaterThan(1);
+    for (const r of rings) expect(r.radius).toBeCloseTo(r.width / 2);
+
+    // focus-dim, given a container (hosts can pass one through), dims around the lines without covering them.
+    const lines = [
+      { x: 10, y: 10, width: 80, height: 18 },
+      { x: 10, y: 30, width: 50, height: 18 },
+    ];
+    const dimTarget = { ...target, lines, container: { x: 0, y: 0, width: 200, height: 60 } } as typeof target;
+    const flairDim = textTreatmentPlan(getTextTreatment("focus-dim")!, { stage: "checking", time: 400, target: dimTarget }).layers.find((l) => l.source === "dim")!;
+    expect(flairDim).toMatchObject({ kind: "path", evenOdd: true });
+    const dims = provider.textTreatmentPlan!("focus-dim", { stage: "checking", time: 400, target: dimTarget }).layers.filter((l) => l.source === "dim");
+    expect(dims.length).toBeGreaterThan(1);
+    expect(dims.every((l) => l.kind === "rect")).toBe(true);
+    const covered = (x: number, y: number) => dims.filter((l) => x >= l.x && x < l.x + l.width && y >= l.y && y < l.y + l.height).length;
+    expect(covered(1, 1)).toBe(1);
+    expect(covered(199, 59)).toBe(1);
+    expect(covered(40, 19)).toBe(0);
+    expect(covered(30, 35)).toBe(0);
+    // Where the padded line boxes overlap, the area is a hole once, not dimmed again.
+    for (let y = 0; y < 60; y += 0.5) expect(covered(40, y)).toBeLessThanOrEqual(1);
+  });
+
+  it("refuses the thinking stage, which the editor's contract has no name for", async () => {
+    const request = { stage: "thinking" as "caret", time: 0, target };
+    expect(await failure(() => provider.textTreatmentPlan!("soft-sweep", request))).toMatchObject({ code: "unsupported", message: expect.stringMatching(/no "thinking" stage.*mountTextTreatment/) });
   });
 
   it("refuses an unknown id, another kind, a bad request or bad values, saying what to do", async () => {

@@ -8,7 +8,7 @@ import {
 
 describe('Procedural Shader Transitions', () => {
   it('covers all transition types with GLSL generators', () => {
-    expect(ALL_TRANSITION_TYPES.length).toBe(9);
+    expect(ALL_TRANSITION_TYPES.length).toBe(11);
     for (const type of ALL_TRANSITION_TYPES) {
       const glsl = getTransitionGLSL(type);
       expect(glsl).toContain('vec4 flair_transition');
@@ -172,5 +172,59 @@ describe('Procedural Shader Transitions', () => {
     // Corner at mid-transition with zoomOut uncovers stage (coverage = 0)
     const corner = sampleTransition('cube3d', [0.02, 0.02], 0.5, { mode: 'flip', zoomOut: 0.4, perspective: 0.7 });
     expect(corner.coverage).toBe(0);
+  });
+
+  it('push moves A and B in all 4 directions with clean endpoints and optional gap', () => {
+    for (const direction of ['left', 'right', 'up', 'down'] as const) {
+      const start = sampleTransition('push', [0.5, 0.5], 0, { direction });
+      const end = sampleTransition('push', [0.5, 0.5], 1, { direction });
+      expect(start.weight).toBe(0);
+      expect(start.uvA).toEqual([0.5, 0.5]);
+      expect(start.fill).toBeUndefined();
+      expect(end.weight).toBe(1);
+      expect(end.uvB).toEqual([0.5, 0.5]);
+      expect(end.fill).toBeUndefined();
+    }
+
+    // Push left at midpoint (linear ease): left half is A shifted right, right half is B shifted left
+    const leftSide = sampleTransition('push', [0.25, 0.5], 0.5, { direction: 'left', ease: 0 });
+    const rightSide = sampleTransition('push', [0.75, 0.5], 0.5, { direction: 'left', ease: 0 });
+    expect(leftSide.weight).toBe(0);
+    expect(leftSide.uvA[0]).toBeCloseTo(0.75, 4);
+    expect(rightSide.weight).toBe(1);
+    expect(rightSide.uvB[0]).toBeCloseTo(0.25, 4);
+
+    // Gap at midpoint
+    const inGap = sampleTransition('push', [0.5, 0.5], 0.5, {
+      direction: 'left',
+      ease: 0,
+      gap: 0.04,
+      gapColor: [1, 0.5, 0],
+    });
+    expect(inGap.fill).toEqual([1, 0.5, 0, 1]);
+    expect(blendTransitionPixel([1, 0, 0, 1], [0, 0, 1, 1], inGap)).toEqual([1, 0.5, 0, 1]);
+  });
+
+  it('dipToColor dips through colour, holds at midpoint, and supports flash curve', () => {
+    const start = sampleTransition('dipToColor', [0.5, 0.5], 0, { color: [1, 1, 1], hold: 0.2 });
+    const mid = sampleTransition('dipToColor', [0.5, 0.5], 0.5, { color: [1, 1, 1], hold: 0.2 });
+    const plateau = sampleTransition('dipToColor', [0.5, 0.5], 0.55, { color: [1, 1, 1], hold: 0.2 });
+    const end = sampleTransition('dipToColor', [0.5, 0.5], 1, { color: [1, 1, 1], hold: 0.2 });
+
+    expect(start.fill?.[3]).toBe(0);
+    expect(mid.fill).toEqual([1, 1, 1, 1]);
+    expect(plateau.fill).toEqual([1, 1, 1, 1]);
+    expect(end.fill?.[3]).toBe(0);
+
+    expect(blendTransitionPixel([0.8, 0.2, 0.1, 1], [0.1, 0.4, 0.9, 1], mid)).toEqual([1, 1, 1, 1]);
+
+    // Dip to black darkens bright pixels
+    const midBlack = sampleTransition('dipToColor', [0.5, 0.5], 0.5, { color: [0, 0, 0] });
+    expect(blendTransitionPixel([1, 1, 1, 1], [1, 1, 1, 1], midBlack)).toEqual([0, 0, 0, 1]);
+
+    // Flash curve rises faster than it decays
+    const flashEarly = sampleTransition('dipToColor', [0.5, 0.5], 0.25, { curve: 'flash', hold: 0 });
+    const flashLate = sampleTransition('dipToColor', [0.5, 0.5], 0.75, { curve: 'flash', hold: 0 });
+    expect(flashEarly.fill![3]).toBeGreaterThan(flashLate.fill![3]);
   });
 });

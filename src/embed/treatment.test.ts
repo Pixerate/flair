@@ -227,7 +227,7 @@ describe("the scripted preview", () => {
     };
     preview.play();
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(played.map((p) => p.stage)).toEqual(["caret", "checking", "selecting", "typing", "landed", "caret", "selecting", "typing", "landed", "caret"]);
+    expect(played.map((p) => p.stage)).toEqual(["caret", "thinking", "caret", "checking", "selecting", "typing", "landed", "caret", "selecting", "typing", "landed", "caret"]);
     for (const p of played.filter((x) => x.stage === "landed")) expect(p).toMatchObject({ caret: true, lines: 1 });
     preview.dispose();
   });
@@ -246,5 +246,44 @@ describe("the scripted preview", () => {
     expect(() => mounted.setSubject({ text: "hi" })).toThrow(/text treatment.*takes no subject.*mountTextTreatment/);
     mounted.dispose();
     expect(() => subjectValues(softSweep, { image: "/a.png" })).toThrow(/mountTextTreatment/);
+  });
+
+  it("draws radial gradients, even-odd dim paths with blur, and word-split rangeRects", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const p = document.createElement("p");
+    p.textContent = "one two";
+    host.appendChild(p);
+    const range = document.createRange();
+    range.selectNodeContents(p.firstChild!);
+    const origRects = Range.prototype.getClientRects;
+    Range.prototype.getClientRects = function (this: Range) {
+      const w = Math.max(1, this.endOffset - this.startOffset) * 8;
+      return [{ left: this.startOffset * 8, top: 0, width: w, height: 18 }] as unknown as DOMRectList;
+    };
+    let words: ReturnType<typeof rangeRects>;
+    try {
+      words = rangeRects(range, host, { words: true });
+    } finally {
+      Range.prototype.getClientRects = origRects;
+    }
+    expect(words).toHaveLength(2);
+    expect(words[0]!.x).toBeLessThan(words[1]!.x);
+
+    const glow = mountTextTreatment(host, "caret-glow", { clock: () => 200, autoplay: false });
+    glow.play("caret", { caret: { x: 20, y: 4, height: 18 } });
+    glow.render();
+    expect(glow.behind.querySelector("radialGradient")).not.toBeNull();
+    glow.dispose();
+
+    let now = 0;
+    const dim = mountTextTreatment(host, "focus-dim", { clock: () => now, autoplay: false });
+    dim.play("checking", { lines: [{ x: 10, y: 10, width: 60, height: 18 }], container: { x: 0, y: 0, width: 200, height: 100 } });
+    now = 200;
+    dim.render();
+    const dimPath = dim.above.querySelector("path[fill-rule='evenodd']");
+    expect(dimPath).not.toBeNull();
+    expect(dimPath!.getAttribute("style")).toContain("blur(");
+    dim.dispose();
   });
 });
