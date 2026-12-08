@@ -1,21 +1,19 @@
 [
   {
-    "id": "transition-cube-spin",
-    "name": "Cube spin",
+    "id": "magic-portal",
+    "name": "Magic portal",
     "kind": "shader",
-    "category": "transition",
-    "description": "Two pictures turning in 3D perspective: a spinning cube, a flipping card, opening barn doors or a swinging door, with face shading and a glossy floor reflection. Loops back and forth; or turn Animate off and set Progress.",
+    "category": "magic",
+    "description": "A sparking sling-ring portal spinning open from a bright point to reveal a second picture or video, with fiery embers tangentially whipping off the rim.",
     "tags": [
+      "magic",
+      "portal",
       "transition",
-      "3d",
-      "cube",
-      "flip",
-      "door",
-      "swing",
-      "perspective",
-      "reflection",
-      "image",
-      "slideshow"
+      "sparks",
+      "fantasy",
+      "teleport",
+      "wormhole",
+      "image"
     ],
     "controls": [
       {
@@ -37,7 +35,7 @@
         "d": {
           "sample": "city"
         },
-        "l": "To image",
+        "l": "Portal destination",
         "line": 3,
         "x": {
           "filter": "linear",
@@ -54,72 +52,63 @@
         "n": "uProgress",
         "t": "float",
         "d": 0.5,
-        "l": "Progress (when still)",
+        "l": "Openness (when still)",
         "b": 3,
         "line": 5
       },
       {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 cube, 1 flip, 2 barn doors, 3 swing)",
-        "max": 3,
-        "b": 3,
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            154,
+            46
+          ]
+        },
+        "l": "Spark colour",
+        "c": 1,
         "line": 6
       },
       {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (0 left, 1 right, 2 up, 3 down)",
-        "max": 3,
-        "b": 3,
+        "n": "uCore",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            243,
+            204
+          ]
+        },
+        "c": 1,
         "line": 7
       },
       {
-        "n": "uPerspective",
+        "n": "uRadius",
         "t": "float",
-        "d": 0.55,
+        "d": 0.38,
+        "l": "Max radius",
+        "min": 0.15,
+        "max": 0.55,
         "b": 3,
         "line": 8
       },
       {
-        "n": "uZoomOut",
+        "n": "uSparks",
         "t": "float",
-        "d": 0.25,
-        "l": "Midpoint zoom-out",
-        "max": 0.6,
+        "d": 0.8,
+        "max": 1.5,
         "b": 3,
         "line": 9
       },
       {
-        "n": "uReflection",
+        "n": "uSpin",
         "t": "float",
-        "d": 0.35,
-        "l": "Floor reflection",
+        "d": 1.2,
+        "min": -3,
+        "max": 3,
         "b": 3,
         "line": 10
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.5,
-        "l": "Shading & shadow",
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uStage",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            14,
-            23
-          ]
-        },
-        "c": 1,
-        "line": 12
       },
       {
         "n": "uBackdrop",
@@ -132,7 +121,7 @@
           ]
         },
         "c": 1,
-        "line": 13
+        "line": 11
       },
       {
         "n": "uBackdropAlpha",
@@ -140,15 +129,13 @@
         "d": 1,
         "l": "Backdrop opacity",
         "b": 3,
-        "line": 14
+        "line": 12
       }
     ],
     "presets": [
-      "Cube left",
-      "Card flip",
-      "Barn doors",
-      "Swing in",
-      "Flat & fast"
+      "Sling ring",
+      "Arcane blue",
+      "Void"
     ],
     "inputs": {
       "accepts": [
@@ -164,7 +151,7 @@
         },
         {
           "name": "uTo",
-          "label": "To image",
+          "label": "Portal destination",
           "wants": "picture"
         }
       ],
@@ -178,8 +165,934 @@
     "loop": 4,
     "animated": true,
     "duration": 4000,
-    "module": "shaders/three-d",
-    "addedAt": "2026-12-08T09:27:55.299Z",
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T09:51:45.584Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "force-field",
+    "name": "Force field",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A protective hex-grid or bubble energy dome over a picture that brightens under the pointer and sends chromatic ripples across the shield on every click.",
+    "tags": [
+      "magic",
+      "force-field",
+      "shield",
+      "sci-fi",
+      "hexagon",
+      "interactive",
+      "hover",
+      "click",
+      "ripple",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            232,
+            255
+          ]
+        },
+        "l": "Shield colour",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uRadius",
+        "t": "float",
+        "d": 0.42,
+        "l": "Dome radius",
+        "min": 0.2,
+        "max": 0.6,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uHexScale",
+        "t": "float",
+        "d": 18,
+        "l": "Hex scale (0 bubble)",
+        "max": 40,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uRim",
+        "t": "float",
+        "d": 0.75,
+        "l": "Rim glow",
+        "max": 1.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uRipple",
+        "t": "float",
+        "d": 0.85,
+        "l": "Impact ripple",
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when idle",
+        "line": 8
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Sci-fi hex",
+      "Soap shield",
+      "Red alert"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "interactive",
+      "interactions": [
+        "hover",
+        "click",
+        "pointer"
+      ],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "interactive",
+    "animated": true,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T09:51:45.584Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "teleport",
+    "name": "Teleport",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A subject is swept by a vertical beam-out column, breaking into rising particles of light before materialising back in place.",
+    "tags": [
+      "magic",
+      "teleport",
+      "beam",
+      "sci-fi",
+      "particles",
+      "cutout",
+      "fantasy"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            79,
+            227,
+            255
+          ]
+        },
+        "l": "Beam colour",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uCore",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            230,
+            251,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            9,
+            19
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWidth",
+        "t": "float",
+        "d": 0.34,
+        "l": "Column width",
+        "min": 0.15,
+        "max": 0.65,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uParticles",
+        "t": "float",
+        "d": 0.8,
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uCycle",
+        "t": "float",
+        "d": 5,
+        "l": "Cycle (s)",
+        "min": 2,
+        "max": 10,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 10
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.45,
+        "l": "Beam phase (when still)",
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 109
+      }
+    ],
+    "presets": [
+      "Starship beam",
+      "Arcane warp",
+      "Transparent"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "svg",
+        "text",
+        "mask"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "mask"
+        }
+      ],
+      "texts": [],
+      "video": "none",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "none",
+    "loop": 5,
+    "animated": true,
+    "duration": 5000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T09:51:45.584Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "disintegrate",
+    "name": "Disintegrate",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A subject or picture crumbles along an erosion front into wind-blown dust grains and glowing embers, then reforms.",
+    "tags": [
+      "magic",
+      "disintegrate",
+      "dust",
+      "ash",
+      "grain",
+      "particles",
+      "cutout",
+      "image",
+      "fantasy"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uEmber",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            138,
+            61
+          ]
+        },
+        "l": "Ember edge",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDirection",
+        "t": "float",
+        "d": 22,
+        "l": "Wind angle (°)",
+        "min": -180,
+        "max": 180,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uScatter",
+        "t": "float",
+        "d": 0.55,
+        "l": "Drift distance",
+        "min": 0.1,
+        "max": 1.2,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 110,
+        "l": "Grain density",
+        "min": 40,
+        "max": 220,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCycle",
+        "t": "float",
+        "d": 6,
+        "l": "Cycle (s)",
+        "min": 2,
+        "max": 12,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 9
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.45,
+        "l": "Erosion (when still)",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Snap ash",
+      "Golden dust",
+      "Arcane shards"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "loop": 6,
+    "animated": true,
+    "duration": 6000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T09:51:45.584Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "energy-blast",
+    "name": "Energy blast",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A charged orb gathers converging sparks and fires a crackling spell beam with an expanding shockwave on every click.",
+    "tags": [
+      "magic",
+      "spell",
+      "beam",
+      "orbs",
+      "shockwave",
+      "interactive",
+      "click",
+      "overlay",
+      "fantasy",
+      "anime"
+    ],
+    "controls": [
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            77,
+            201,
+            255
+          ]
+        },
+        "l": "Energy colour",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uCore",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            7,
+            15
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 0,
+        "l": "Aim angle (°)",
+        "min": -180,
+        "max": 180,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCharge",
+        "t": "float",
+        "d": 0.35,
+        "l": "Charge time (s)",
+        "min": 0.1,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uWidth",
+        "t": "float",
+        "d": 0.08,
+        "l": "Beam width",
+        "min": 0.02,
+        "max": 0.2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uLife",
+        "t": "float",
+        "d": 1.6,
+        "l": "Lifetime (s)",
+        "min": 0.6,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when idle",
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Arcane bolt",
+      "Solar kame",
+      "Eldritch",
+      "With background"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [
+        "click"
+      ],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T09:51:45.584Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "invisibility-shimmer",
+    "name": "Invisibility shimmer",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A predator-cloak active-camouflage ripple over a subject, bending light through its silhouette with chromatic prism edges as it cloaks and decloaks.",
+    "tags": [
+      "magic",
+      "invisibility",
+      "cloak",
+      "stealth",
+      "sci-fi",
+      "refraction",
+      "distortion",
+      "cutout",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            156,
+            235,
+            255
+          ]
+        },
+        "l": "Shimmer tint",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uRefraction",
+        "t": "float",
+        "d": 0.035,
+        "l": "Distortion",
+        "max": 0.1,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFringe",
+        "t": "float",
+        "d": 0.6,
+        "l": "Chromatic fringe",
+        "max": 1.5,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCloak",
+        "t": "float",
+        "d": 0.85,
+        "l": "Cloak amount",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCycle",
+        "t": "float",
+        "d": 5,
+        "l": "Cycle (s)",
+        "min": 2,
+        "max": 10,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 9
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.65,
+        "l": "Cloak phase (when still)",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Predator cloak",
+      "Ghost veil",
+      "Heat mirage"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "loop": 5,
+    "animated": true,
+    "duration": 5000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T09:51:45.584Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "power-aura",
+    "name": "Power aura",
+    "kind": "shader",
+    "category": "magic",
+    "description": "A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",
+    "tags": [
+      "magic",
+      "aura",
+      "anime",
+      "power-up",
+      "streak",
+      "sparks",
+      "cutout",
+      "image",
+      "fantasy"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "cutout"
+        },
+        "l": "Subject",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uInner",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            245,
+            184
+          ]
+        },
+        "l": "Inner aura",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uOuter",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            184,
+            0
+          ]
+        },
+        "l": "Outer aura",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uKey",
+        "t": "float",
+        "d": 0.25,
+        "l": "Remove background",
+        "max": 0.5,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uHeight",
+        "t": "float",
+        "d": 0.35,
+        "l": "Flame reach",
+        "min": 0.1,
+        "max": 0.6,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uStreaks",
+        "t": "float",
+        "d": 0.8,
+        "l": "Rising streaks",
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSparks",
+        "t": "float",
+        "d": 0.6,
+        "l": "Arc sparks",
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1.4,
+        "min": 0.2,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Golden saiyan",
+      "Blue spirit",
+      "Dark ki"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Subject",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-08T09:51:45.584Z",
     "commitHash": "",
     "order": 0
   },
@@ -2076,1242 +2989,5 @@
     "addedAt": "2026-12-05T12:48:19Z",
     "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
     "order": 740
-  },
-  {
-    "id": "coin-shower",
-    "name": "Coin shower",
-    "kind": "shader",
-    "category": "game",
-    "description": "A fountain of spinning coins thrown up from a point, each flashing as it turns edge-on and back, arcing over and falling away off the bottom; gems instead of coins at a switch.",
-    "tags": [
-      "game",
-      "progression",
-      "coin",
-      "reward",
-      "currency",
-      "fountain",
-      "gem",
-      "loot",
-      "overlay",
-      "one-shot"
-    ],
-    "controls": [
-      {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.5,
-          0.3
-        ],
-        "l": "Origin (0–1)",
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uCoin",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            250,
-            204,
-            21
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uShade",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            180,
-            83,
-            9
-          ]
-        },
-        "l": "Rim",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uShine",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            249,
-            219
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uShape",
-        "t": "int",
-        "d": 0,
-        "l": "Shape (0 coins, 1 gems)",
-        "max": 1,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 22,
-        "l": "Pieces",
-        "min": 4,
-        "max": 40,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 1,
-        "l": "Piece size",
-        "min": 0.4,
-        "max": 2.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uPower",
-        "t": "float",
-        "d": 1,
-        "min": 0.4,
-        "max": 2,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpread",
-        "t": "float",
-        "d": 1.3,
-        "l": "Spread (radians)",
-        "min": 0.1,
-        "max": 3.1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 11
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.3,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Gems",
-      "Silver",
-      "Jackpot",
-      "From the bottom"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 2.8,
-    "animated": true,
-    "duration": 2800,
-    "module": "shaders/game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 739
-  },
-  {
-    "id": "level-up-aura",
-    "name": "Level-up aura",
-    "kind": "shader",
-    "category": "game",
-    "description": "The light a character stands in when it levels up: a pillar shooting up from a point on the ground, rings rising through it and spreading across the floor, and motes drifting up as it fades.",
-    "tags": [
-      "game",
-      "progression",
-      "level-up",
-      "aura",
-      "pillars",
-      "light",
-      "ring",
-      "overlay",
-      "one-shot"
-    ],
-    "controls": [
-      {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.5,
-          0.18
-        ],
-        "l": "Feet (0–1)",
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            250,
-            204,
-            21
-          ]
-        },
-        "l": "Light",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uColor2",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            247,
-            214
-          ]
-        },
-        "l": "Core",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 1,
-        "min": 0.3,
-        "max": 1.6,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uWidth",
-        "t": "float",
-        "d": 0.16,
-        "l": "Pillar width",
-        "min": 0.05,
-        "max": 0.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uMotes",
-        "t": "int",
-        "d": 14,
-        "max": 24,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 8
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.35,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Arcane",
-      "Heal",
-      "Frost",
-      "Centre"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 2.6,
-    "animated": true,
-    "duration": 2600,
-    "module": "shaders/game",
-    "addedAt": "2026-12-05T12:48:19Z",
-    "commitHash": "88fdbbc8d3cf1057028180f19fdbe902ebfee39c",
-    "order": 738
-  },
-  {
-    "id": "pixel-speckles",
-    "name": "Pixel speckles",
-    "kind": "shader",
-    "category": "overlay",
-    "description": "Faint pixel squares scattered over a transparent background, tinted along a gradient and twinkling slowly, kept clear of up to four rectangles: decoration for the empty space around a title.",
-    "tags": [
-      "overlay",
-      "pixel",
-      "speckle",
-      "sparkle",
-      "twinkle",
-      "decoration",
-      "empty-state",
-      "background",
-      "brand",
-      "gradient",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "uSpacing",
-        "t": "float",
-        "d": 0.155,
-        "l": "Spacing (frame heights)",
-        "min": 0.04,
-        "max": 0.4,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uDensity",
-        "t": "float",
-        "d": 0.55,
-        "l": "Density (share of places filled)",
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uMinSize",
-        "t": "float",
-        "d": 0.0085,
-        "l": "Smallest size (frame heights)",
-        "min": 0.002,
-        "max": 0.08,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uMaxSize",
-        "t": "float",
-        "d": 0.025,
-        "l": "Largest size (frame heights)",
-        "min": 0.002,
-        "max": 0.08,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uRoundness",
-        "t": "float",
-        "d": 0.28,
-        "l": "Corner roundness",
-        "max": 0.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uMinOpacity",
-        "t": "float",
-        "d": 0.22,
-        "l": "Faintest opacity",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uMaxOpacity",
-        "t": "float",
-        "d": 0.6,
-        "l": "Strongest opacity",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uTwinkle",
-        "t": "float",
-        "d": 0.45,
-        "l": "Twinkle depth",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "l": "Twinkle speed",
-        "max": 3,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSeed",
-        "t": "int",
-        "d": 42,
-        "max": 999,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uColor1",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            236,
-            72,
-            153
-          ]
-        },
-        "l": "Gradient start",
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uColor2",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            42,
-            251
-          ]
-        },
-        "l": "Gradient second",
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uColor3",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            142,
-            81,
-            255
-          ]
-        },
-        "l": "Gradient third",
-        "c": 1,
-        "line": 14
-      },
-      {
-        "n": "uColor4",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            109,
-            99,
-            240
-          ]
-        },
-        "l": "Gradient end",
-        "c": 1,
-        "line": 15
-      },
-      {
-        "n": "uClear1",
-        "t": "vec4",
-        "d": [
-          0.27,
-          0.33,
-          0.46,
-          0.2
-        ],
-        "l": "Keep clear 1 (x, y, width, height from the top left)",
-        "b": 3,
-        "line": 16
-      },
-      {
-        "n": "uClear2",
-        "t": "vec4",
-        "d": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "l": "Keep clear 2 (x, y, width, height from the top left)",
-        "b": 3,
-        "line": 17
-      },
-      {
-        "n": "uClear3",
-        "t": "vec4",
-        "d": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "l": "Keep clear 3 (x, y, width, height from the top left)",
-        "b": 3,
-        "line": 18
-      },
-      {
-        "n": "uClear4",
-        "t": "vec4",
-        "d": [
-          0,
-          0,
-          0,
-          0
-        ],
-        "l": "Keep clear 4 (x, y, width, height from the top left)",
-        "b": 3,
-        "line": 19
-      },
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            11,
-            18
-          ]
-        },
-        "c": 1,
-        "line": 20
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 0,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 21
-      }
-    ],
-    "presets": [
-      "Light page",
-      "Dark page",
-      "Dense",
-      "Square pixels",
-      "Still"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 30,
-    "animated": true,
-    "duration": 30000,
-    "module": "shaders/overlay",
-    "addedAt": "2026-11-26T12:13:12Z",
-    "commitHash": "df2450a3f1253e2e8dbbe72e6888d545fb799931",
-    "order": 737
-  },
-  {
-    "id": "logo-wall",
-    "name": "Logo wall",
-    "kind": "vector",
-    "category": "montage",
-    "description": "A wall of cards, one per item (logos, icons, small pictures, each with its label), laid out in a grid that fits however many there are, popping in one after another and then rippling once in the accent colour.",
-    "tags": [
-      "montage",
-      "logo",
-      "customers",
-      "partners",
-      "grid",
-      "wall",
-      "icon",
-      "social-proof",
-      "items"
-    ],
-    "controls": [
-      {
-        "n": "card",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 1
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            51,
-            65,
-            85
-          ]
-        },
-        "l": "Labels",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            99,
-            102,
-            241
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "edge",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            226,
-            232,
-            240
-          ]
-        },
-        "l": "Card edge",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "gap",
-        "t": "float",
-        "d": 14,
-        "max": 40,
-        "s": 1,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "radius",
-        "t": "float",
-        "d": 12,
-        "l": "Corner radius",
-        "max": 40,
-        "s": 1,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "labels",
-        "t": "bool",
-        "d": true,
-        "l": "Show labels",
-        "line": 7
-      },
-      {
-        "n": "items",
-        "t": "text",
-        "d": "[{\"href\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CjxwYXRoIGZpbGw9IiM2MzY2ZjEiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTI1NiA1NmEyMDAgMjAwIDAgMSAxIDAgNDAwYTIwMCAyMDAgMCAxIDEgMC00MDB6bTAgOTJhMTA4IDEwOCAwIDEgMCAwIDIxNmExMDggMTA4IDAgMSAwIDAtMjE2eiIvPgo8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjUyIiBmaWxsPSIjNjM2NmYxIi8+Cjwvc3ZnPg==\",\"label\":\"Ringlet\"},{\"href\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CjxwYXRoIGZpbGw9IiNmNDNmNWUiIGQ9Ik0yNTYgNDUyQzEyMCAzNTIgNDAgMjcyIDQwIDE3MkM0MCAxMDIgOTUgNTggMTYwIDU4QzIwNSA1OCAyMzggODQgMjU2IDExOEMyNzQgODQgMzA3IDU4IDM1MiA1OEM0MTcgNTggNDcyIDEwMiA0NzIgMTcyQzQ3MiAyNzIgMzkyIDM1MiAyNTYgNDUyWiIvPgo8L3N2Zz4=\",\"label\":\"Kindly\"},{\"href\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAyMEM1IDE1LjUgMyAxMiAzIDguNWE0LjUgNC41IDAgMCAxIDkgMGE0LjUgNC41IDAgMCAxIDkgMGMwIDMuNS0yIDctOSAxMS41WiIvPjwvc3ZnPg==\",\"label\":\"Outline\"},{\"href\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CjxwYXRoIGZpbGw9IiM2MzY2ZjEiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTI1NiA1NmEyMDAgMjAwIDAgMSAxIDAgNDAwYTIwMCAyMDAgMCAxIDEgMC00MDB6bTAgOTJhMTA4IDEwOCAwIDEgMCAwIDIxNmExMDggMTA4IDAgMSAwIDAtMjE2eiIvPgo8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjUyIiBmaWxsPSIjNjM2NmYxIi8+Cjwvc3ZnPg==\",\"label\":\"Orbit\"},{\"href\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CjxwYXRoIGZpbGw9IiNmNDNmNWUiIGQ9Ik0yNTYgNDUyQzEyMCAzNTIgNDAgMjcyIDQwIDE3MkM0MCAxMDIgOTUgNTggMTYwIDU4QzIwNSA1OCAyMzggODQgMjU2IDExOEMyNzQgODQgMzA3IDU4IDM1MiA1OEM0MTcgNTggNDcyIDEwMiA0NzIgMTcyQzQ3MiAyNzIgMzkyIDM1MiAyNTYgNDUyWiIvPgo8L3N2Zz4=\",\"label\":\"Bloom\"},{\"href\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAyMEM1IDE1LjUgMyAxMiAzIDguNWE0LjUgNC41IDAgMCAxIDkgMGE0LjUgNC41IDAgMCAxIDkgMGMwIDMuNS0yIDctOSAxMS41WiIvPjwvc3ZnPg==\",\"label\":\"Sketch\"}]",
-        "l": "Items (JSON list of { href, label })",
-        "s": 0.01,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "Light",
-      "Dark",
-      "Tight",
-      "Logos only"
-    ],
-    "inputs": {
-      "accepts": [
-        "items"
-      ],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false,
-      "items": {
-        "min": 1,
-        "max": 24,
-        "slots": [],
-        "cycle": "repeat",
-        "list": "items"
-      }
-    },
-    "hold": 1200,
-    "animated": true,
-    "duration": 3390,
-    "module": "montage-vector",
-    "addedAt": "2026-11-23T14:24:30Z",
-    "commitHash": "9a1b2873502844d315ce0f018e3d045a60fe3797",
-    "order": 736
-  },
-  {
-    "id": "wall-zoom",
-    "name": "Wall zoom",
-    "kind": "shader",
-    "category": "montage",
-    "description": "A picture full frame breaks into a mosaic wall of all the items, tinted to its colours, then the view zooms into one tile until that picture fills the frame and becomes the next wall: a never-ending gallery.",
-    "tags": [
-      "montage",
-      "mosaic",
-      "wall",
-      "zoom",
-      "droste",
-      "infinite",
-      "gallery",
-      "photomosaic",
-      "items"
-    ],
-    "controls": [
-      {
-        "n": "uItem0",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "Item 1",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem1",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Item 2",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem2",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Item 3",
-        "line": 4,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem3",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait2"
-        },
-        "l": "Item 4",
-        "line": 5,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem4",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Item 5",
-        "line": 6,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem5",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "Item 6",
-        "line": 7,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 6,
-        "l": "Items shown",
-        "min": 1,
-        "max": 6,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uGrid",
-        "t": "int",
-        "d": 5,
-        "l": "Tiles across (odd)",
-        "min": 3,
-        "max": 9,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uHold",
-        "t": "float",
-        "d": 4,
-        "l": "Seconds per item",
-        "min": 0.8,
-        "max": 10,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0.006,
-        "max": 0.03,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uTint",
-        "t": "float",
-        "d": 0.55,
-        "l": "Mosaic tint",
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.006,
-        "l": "Corner radius",
-        "max": 0.05,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "uGapColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            11,
-            15
-          ]
-        },
-        "l": "Gaps",
-        "c": 1,
-        "line": 14
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 15
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 16
-      }
-    ],
-    "presets": [
-      "Mosaic",
-      "Fine mosaic",
-      "Clean tiles",
-      "Slow"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg",
-        "items"
-      ],
-      "images": [
-        {
-          "name": "uItem0",
-          "label": "Item 1",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem1",
-          "label": "Item 2",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem2",
-          "label": "Item 3",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem3",
-          "label": "Item 4",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem4",
-          "label": "Item 5",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem5",
-          "label": "Item 6",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "stills",
-      "interactions": [],
-      "transparent": false,
-      "items": {
-        "min": 1,
-        "max": 24,
-        "slots": [
-          "uItem0",
-          "uItem1",
-          "uItem2",
-          "uItem3",
-          "uItem4",
-          "uItem5"
-        ],
-        "cycle": "swap",
-        "count": "uCount"
-      }
-    },
-    "swiftReady": true,
-    "video": "stills",
-    "animated": true,
-    "module": "shaders/montage-gallery",
-    "addedAt": "2026-11-23T14:24:30Z",
-    "commitHash": "9a1b2873502844d315ce0f018e3d045a60fe3797",
-    "order": 735
-  },
-  {
-    "id": "before-after-series",
-    "name": "Before / after series",
-    "kind": "shader",
-    "category": "montage",
-    "description": "A series of before-and-after pairs, items taken two at a time: a divider sweeps each pair from before to after, then the next pair slides or fades in, with a dot for each pair below.",
-    "tags": [
-      "montage",
-      "before-after",
-      "comparison",
-      "edit",
-      "generations",
-      "slider",
-      "series",
-      "items"
-    ],
-    "controls": [
-      {
-        "n": "uItem0",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "Item 1",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem1",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Item 2",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem2",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Item 3",
-        "line": 4,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem3",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait2"
-        },
-        "l": "Item 4",
-        "line": 5,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem4",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Item 5",
-        "line": 6,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uItem5",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "Item 6",
-        "line": 7,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 6,
-        "l": "Items shown",
-        "min": 2,
-        "max": 6,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uAspect",
-        "t": "float",
-        "d": 1.6,
-        "l": "Frame shape (width / height)",
-        "min": 0.5,
-        "max": 2.5,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 0.8,
-        "min": 0.4,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.02,
-        "l": "Corner radius",
-        "max": 0.08,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uHold",
-        "t": "float",
-        "d": 4,
-        "l": "Seconds per item",
-        "min": 0.8,
-        "max": 10,
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uChange",
-        "t": "int",
-        "d": 0,
-        "l": "Next pair (0 slide, 1 fade)",
-        "max": 1,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "uLine",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Divider",
-        "c": 1,
-        "line": 14
-      },
-      {
-        "n": "uHandle",
-        "t": "bool",
-        "d": true,
-        "line": 15
-      },
-      {
-        "n": "uDots",
-        "t": "bool",
-        "d": true,
-        "l": "Pair dots",
-        "line": 16
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.3,
-        "b": 3,
-        "line": 17
-      },
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            238,
-            242,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 18
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 0,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 19
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 20
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 21
-      }
-    ],
-    "presets": [
-      "Slide",
-      "Fade",
-      "Square",
-      "Clean"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg",
-        "items"
-      ],
-      "images": [
-        {
-          "name": "uItem0",
-          "label": "Item 1",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem1",
-          "label": "Item 2",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem2",
-          "label": "Item 3",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem3",
-          "label": "Item 4",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem4",
-          "label": "Item 5",
-          "wants": "picture"
-        },
-        {
-          "name": "uItem5",
-          "label": "Item 6",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "stills",
-      "interactions": [],
-      "transparent": true,
-      "items": {
-        "min": 2,
-        "max": 6,
-        "slots": [
-          "uItem0",
-          "uItem1",
-          "uItem2",
-          "uItem3",
-          "uItem4",
-          "uItem5"
-        ],
-        "cycle": "swap",
-        "count": "uCount"
-      }
-    },
-    "swiftReady": true,
-    "video": "stills",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/montage-gallery",
-    "addedAt": "2026-11-23T14:24:30Z",
-    "commitHash": "9a1b2873502844d315ce0f018e3d045a60fe3797",
-    "order": 734
   }
 ]

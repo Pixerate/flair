@@ -701,4 +701,33 @@ describe("tool registry", () => {
     const bad = await registry.callTool("run_command", { nope: true });
     expect(bad.isError).toBe(true);
   });
+
+  it("discovers magic category and spell VFX through catalog.search", async () => {
+    const { createEffectToolRegistry } = await import("./agent.js");
+    const editor = createEffectEditor({ from: "aurora" });
+    const registry = createEffectToolRegistry(editor);
+
+    const search = async (params: Record<string, unknown>) => {
+      const res = await registry.callTool("run_command", { id: "catalog.search", params });
+      expect(res.isError).toBeFalsy();
+      const item = res.content[0]!;
+      expect(item.type).toBe("text");
+      const parsed = JSON.parse((item as { type: "text"; text: string }).text) as { result: { total: number; effects: { id: string }[] } };
+      return parsed.result;
+    };
+
+    const byCat = await search({ category: "magic" });
+    expect(byCat.total).toBe(7);
+    expect(byCat.effects.map((m) => m.id)).toEqual(
+      expect.arrayContaining(["magic-portal", "force-field", "teleport", "disintegrate", "energy-blast", "invisibility-shimmer", "power-aura"]),
+    );
+
+    expect((await search({ text: "portal" })).effects.map((m) => m.id)).toContain("magic-portal");
+    expect((await search({ text: "teleport" })).effects.map((m) => m.id)).toContain("teleport");
+    expect((await search({ text: "force field" })).effects.map((m) => m.id)).toContain("force-field");
+
+    const misspelt = await registry.callTool("run_command", { id: "catalog.search", params: { category: "magik" } });
+    expect(misspelt.isError).toBe(true);
+    expect((misspelt.content[0] as { type: "text"; text: string }).text).toContain("magic");
+  });
 });

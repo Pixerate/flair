@@ -118,7 +118,7 @@ export const FLAIR_AGENT_TOOLS: AgentToolDefinition[] = [
   {
     name: 'find_layer_effects',
     description:
-      'Searches the catalog for effects a shot can use as layers (shader and vector effects), as a layer\'s "timing" (timing effects, which retime a video subject: speed changes, ramps, reverses, freezes, long exposures) or as its transition, with where each goes ("goesIn"), what it takes as a subject, its controls (name, type, range, default) and presets. Results are limited; "total" says how many match, and "offset" pages through them.',
+      'Searches the catalog for effects a shot can use as layers (shader and vector effects, including "magic" fantasy/sci-fi spell VFX like portals, force fields, teleports, disintegration, spell blasts, invisibility and power auras), as a layer\'s "timing" (timing effects, which retime a video subject: speed changes, ramps, reverses, freezes, long exposures) or as its transition (including \`magic-portal\`), with where each goes ("goesIn"), what it takes as a subject, its controls (name, type, range, default) and presets. Results are limited; "total" says how many match, and "offset" pages through them.',
     input_schema: {
       type: 'object',
       properties: {
