@@ -1,5 +1,142 @@
 [
   {
+    "id": "scribble-fix",
+    "name": "Scribble fix",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Scribbles out the old word in a back-and-forth cross-hatch while selecting, then draws a hand-drawn underline when the fix lands.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "scribble",
+      "underline",
+      "hand-drawn",
+      "cross-hatch"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            239,
+            68,
+            68
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 320,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 260,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 950,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "passes",
+        "t": "float",
+        "d": 6,
+        "l": "Scribble passes",
+        "min": 2,
+        "max": 12,
+        "s": 1,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "strokeWidth",
+        "t": "float",
+        "d": 0.14,
+        "min": 0.05,
+        "max": 0.35,
+        "s": 0.01,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Ink red",
+      "Pencil",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-08T12:05:36.700Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "hand-loop",
     "name": "Hand loop",
     "kind": "text-treatment",
@@ -130,7 +267,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -266,7 +403,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -399,7 +536,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -534,7 +671,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -660,7 +797,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -797,7 +934,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -936,7 +1073,7 @@
     },
     "animated": true,
     "module": "treatment",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -1107,7 +1244,7 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -1253,7 +1390,7 @@
     "video": "interactive",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -1416,7 +1553,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -1579,7 +1716,7 @@
     "animated": true,
     "duration": 6000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -1716,7 +1853,7 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -1875,7 +2012,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -2033,7 +2170,7 @@
     "video": "filter",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -2199,7 +2336,7 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/scroll",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -2377,7 +2514,7 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/scroll",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -2575,7 +2712,7 @@
     "video": "filter",
     "animated": true,
     "module": "shaders/scroll",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -2748,7 +2885,7 @@
     "animated": true,
     "duration": 1600,
     "module": "scroll",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   },
@@ -2920,155 +3057,7 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/image",
-    "addedAt": "2026-12-08T11:56:49.575Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "transition-dip",
-    "name": "Dip to colour",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Dips the outgoing image into a solid colour (black, white, or any tint), holds briefly, and fades into the next image. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "dip",
-      "fade",
-      "black",
-      "white",
-      "flash",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Dip colour",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uHold",
-        "t": "float",
-        "d": 0.12,
-        "max": 0.8,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uCurve",
-        "t": "int",
-        "d": 0,
-        "l": "Curve (0 smooth, 1 linear, 2 flash)",
-        "max": 2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Dip to black",
-      "Dip to white",
-      "Flash"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/image",
-    "addedAt": "2026-12-08T11:56:49.575Z",
+    "addedAt": "2026-12-08T12:05:36.700Z",
     "commitHash": "",
     "order": 0
   }
