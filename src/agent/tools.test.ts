@@ -303,6 +303,47 @@ describe('layers through the scene tools', () => {
     expect((await issuesAfter({ effects: [{ type: 'glow', id: 'g', ids: ['card'] }] }))[0]).toMatch(/"effects" were replaced by "layers".*glow → \{ "effect": "glow-ring-pulse"/);
   });
 
+  it('discovers, applies, and validates 3D perspective transitions (transition-cube-spin)', async () => {
+    const found = await applySceneTool(board, 'find_layer_effects', { transition: true, text: 'cube' });
+    expect(found.ok).toBe(true);
+    if (found.ok) {
+      expect((found.output.effects as { id: string }[]).some((r) => r.id === 'transition-cube-spin')).toBe(true);
+    }
+
+    const okRes = await applySceneTool(board, 'update_shot', {
+      shot: 2,
+      set: {
+        transition: {
+          effect: 'transition-cube-spin',
+          ms: 600,
+          preset: 'Card flip',
+          values: { uPerspective: 0.7 },
+        },
+      },
+    });
+    expect(okRes.ok).toBe(true);
+    if (okRes.ok) {
+      expect(okRes.issues).toEqual([]);
+      expect(okRes.scene.shots[1]!.transition).toMatchObject({
+        effect: 'transition-cube-spin',
+        preset: 'Card flip',
+        values: { uPerspective: 0.7 },
+      });
+    }
+
+    const badMode = await issuesAfter({ transition: { effect: 'transition-cube-spin', values: { uMode: 9 } } }, 2);
+    expect(badMode[0]).toMatch(/uMode/);
+
+    const badType = await issuesAfter({ transition: { effect: 'transition-cube-spin', values: { uMode: 'cube' } } }, 2);
+    expect(badType[0]).toMatch(/uMode/);
+
+    const badPreset = await issuesAfter({ transition: { effect: 'transition-cube-spin', preset: 'Spinning top' } }, 2);
+    expect(badPreset[0]).toMatch(/no preset "Spinning top"/);
+
+    const badProgress = await issuesAfter({ transition: { effect: 'transition-cube-spin', values: { uProgress: 0.5 } } }, 2);
+    expect(badProgress[0]).toMatch(/uProgress/);
+  });
+
   it('discovers, authors and validates transition-push and transition-dip through scene tools', async () => {
     const pushSearch = await applySceneTool(board, 'find_layer_effects', { transition: true, text: 'push' });
     expect(pushSearch.ok).toBe(true);

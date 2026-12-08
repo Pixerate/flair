@@ -217,7 +217,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/splatter": "paint-splatter ink-splash splash-crown goo-splat paint-roller water-splash slime-curtain-wipe gooey-frame goo-vortex",
   "shaders/sticker": "holo-foil-sticker sticker-cutout sticker-peel-reveal",
   "shaders/text": "shader-text swash-text",
-  "shaders/three-d": "globe rotating-shapes isometric-city wireframe-terrain metaballs-3d torus-knot cover-flow",
+  "shaders/three-d": "globe rotating-shapes isometric-city wireframe-terrain metaballs-3d torus-knot cover-flow transition-cube-spin",
   "shaders/timewarp": "time-echo chrono-split time-slice rewind bullet-time time-tunnel speed-ramp stutter-freeze",
   "shaders/trail": "comet-trail ribbon-trail sparkle-trail pixerate-paint brush-trail ghost-trail light-painting",
   "shaders/treatments": "image-ken-burns image-ascii image-shatter image-melt image-risograph image-thermal image-edge-glow image-tilt-shift image-slit-scan image-mosaic image-chromatic-lens image-oil-paint image-chroma-key image-lut-grade scratch-card polaroid-develop",

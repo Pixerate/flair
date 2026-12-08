@@ -166,6 +166,7 @@ export {
   type TwisterOptions,
   type LightLeakOptions,
   type CrossZoomOptions,
+  type Cube3dOptions,
   type PushOptions,
   type DipToColorOptions,
   type TransitionSample,

@@ -8,7 +8,7 @@ import {
 
 describe('Procedural Shader Transitions', () => {
   it('covers all transition types with GLSL generators', () => {
-    expect(ALL_TRANSITION_TYPES.length).toBe(10);
+    expect(ALL_TRANSITION_TYPES.length).toBe(11);
     for (const type of ALL_TRANSITION_TYPES) {
       const glsl = getTransitionGLSL(type);
       expect(glsl).toContain('vec4 flair_transition');
@@ -123,6 +123,55 @@ describe('Procedural Shader Transitions', () => {
     const midRes = blendTransitionPixel(colA, colB, sampleMid);
     expect(midRes[0]).toBeCloseTo(0.6, 2); // 0.5 * 1 + 0.1 additive
     expect(midRes[2]).toBeCloseTo(0.6, 2); // 0.5 * 1 + 0.1 additive
+  });
+
+  it('cube3d supports cube, flip, door, and swing modes across all directions', () => {
+    for (const mode of ['cube', 'flip', 'door', 'swing'] as const) {
+      for (const direction of ['left', 'right', 'up', 'down'] as const) {
+        const start = sampleTransition('cube3d', [0.25, 0.75], 0, { mode, direction });
+        expect(start.weight).toBe(0);
+        expect(start.uvA).toEqual([0.25, 0.75]);
+        expect(start.shade).toBe(1);
+        expect(start.coverage).toBe(1);
+
+        const end = sampleTransition('cube3d', [0.25, 0.75], 1, { mode, direction });
+        expect(end.weight).toBe(1);
+        expect(end.uvB).toEqual([0.25, 0.75]);
+        expect(end.shade).toBe(1);
+        expect(end.coverage).toBe(1);
+
+        // Mid-transition at center hits a face with perspective displacement or shading
+        const midP = mode === 'flip' ? 0.4 : 0.5;
+        const mid = sampleTransition('cube3d', [0.5, 0.5], midP, { mode, direction, perspective: 0.6, zoomOut: 0.25 });
+        expect(mid.coverage).toBe(1);
+      }
+    }
+
+    // A leaves in the named direction, so B comes in from the opposite edge (v runs bottom-up).
+    const flat = { mode: 'cube' as const, zoomOut: 0 };
+    const at = (uv: [number, number], direction: 'left' | 'right' | 'up' | 'down') =>
+      sampleTransition('cube3d', uv, 0.5, { ...flat, direction }).weight;
+    expect(at([0.9, 0.5], 'left')).toBe(1);
+    expect(at([0.1, 0.5], 'left')).toBe(0);
+    expect(at([0.1, 0.5], 'right')).toBe(1);
+    expect(at([0.9, 0.5], 'right')).toBe(0);
+    expect(at([0.5, 0.1], 'up')).toBe(1);
+    expect(at([0.5, 0.9], 'up')).toBe(0);
+    expect(at([0.5, 0.9], 'down')).toBe(1);
+    expect(at([0.5, 0.1], 'down')).toBe(0);
+
+    // Seen from behind, the doors are dimmed below the darkest front-face shading (1 - 0.65 at shadow 1).
+    const behind = { direction: 'left' as const, zoomOut: 0.6, perspective: 1, shadow: 1 };
+    const doorBack = sampleTransition('cube3d', [0.02, 0.5], 0.9, { ...behind, mode: 'door' });
+    expect(doorBack.weight).toBe(0);
+    expect(doorBack.shade).toBeLessThan(0.35);
+    const swingBack = sampleTransition('cube3d', [0.02, 0.5], 0.1, { ...behind, mode: 'swing' });
+    expect(swingBack.weight).toBe(1);
+    expect(swingBack.shade).toBeLessThan(0.35);
+
+    // Corner at mid-transition with zoomOut uncovers stage (coverage = 0)
+    const corner = sampleTransition('cube3d', [0.02, 0.02], 0.5, { mode: 'flip', zoomOut: 0.4, perspective: 0.7 });
+    expect(corner.coverage).toBe(0);
   });
 
   it('push moves A and B in all 4 directions with clean endpoints and optional gap', () => {

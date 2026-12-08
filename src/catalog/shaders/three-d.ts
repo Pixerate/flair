@@ -1020,4 +1020,263 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
-export const threeDShaders: readonly ShaderEffect[] = [globe, rotatingShapes, isometricCity, wireframeTerrain, metaballs3d, torusKnot, coverFlow];
+export const transitionCubeSpin: ShaderEffect = {
+  kind: "shader",
+  id: "transition-cube-spin",
+  name: "Cube spin",
+  description:
+    "Two pictures turning in 3D perspective: a spinning cube, a flipping card, opening barn doors or a swinging door, with face shading and a glossy floor reflection. Loops back and forth; or turn Animate off and set Progress.",
+  category: "transition",
+  video: "transition",
+  tags: ["transition", "3d", "cube", "flip", "door", "swing", "perspective", "reflection", "image", "slideshow"],
+  loop: 4,
+  source: glsl(
+    `// Cube spin: 3D perspective transitions (cube, card flip, barn doors, swing) with shading and floor reflection.
+uniform sampler2D uFrom;     // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="From image"
+uniform sampler2D uTo;       // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.city} label="To image"
+uniform bool uAnimate;       // @control default=true label="Animate"
+uniform float uProgress;     // @control min=0 max=1 default=0.5 label="Progress (when still)"
+uniform int uMode;           // @control min=0 max=3 default=0 label="Mode (0 cube, 1 flip, 2 barn doors, 3 swing)"
+uniform int uDirection;      // @control min=0 max=3 default=0 label="Direction (0 left, 1 right, 2 up, 3 down; barn doors: 0/1 and 2/3 alike)"
+uniform float uPerspective;  // @control min=0 max=1 default=0.55 label="Perspective"
+uniform float uZoomOut;      // @control min=0 max=0.6 default=0.25 label="Midpoint zoom-out"
+uniform float uReflection;   // @control min=0 max=1 default=0.35 label="Floor reflection"
+uniform float uShadow;       // @control min=0 max=1 default=0.5 label="Shading & shadow"
+uniform vec3 uStage;         // @control color default=#0B0E17 label="Stage"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    `const float PI = 3.14159265;
+
+// Intersect ray (ro, rd) with a quad at centre c, right axis u, up axis v, normal n, half-sizes (hw, hh).
+// px is the scene size of one pixel along each axis at t = 1; edges are feathered by half a pixel per axis,
+// so a face that exactly fills the frame covers every pixel centre fully.
+// Returns vec4(u_quad, v_quad, cov, t) with cov <= 0 on miss.
+vec4 cubeHitQuad(vec3 ro, vec3 rd, vec3 c, vec3 u, vec3 v, vec3 n, float hw, float hh, vec2 px, bool twoSided) {
+  float denom = dot(rd, n);
+  if (abs(denom) < 1e-6) return vec4(0.0, 0.0, 0.0, 1e9);
+  if (!twoSided && denom > 0.0) return vec4(0.0, 0.0, 0.0, 1e9);
+  float t = dot(c - ro, n) / denom;
+  if (t <= 0.0) return vec4(0.0, 0.0, 0.0, 1e9);
+  vec3 d = ro + t * rd - c;
+  float lx = dot(d, u) / hw;
+  float ly = dot(d, v) / hh;
+  vec2 feather = max(px * t * 0.5, vec2(1e-6));
+  float covX = 1.0 - smoothstep(-feather.x, feather.x, (abs(lx) - 1.0) * hw);
+  float covY = 1.0 - smoothstep(-feather.y, feather.y, (abs(ly) - 1.0) * hh);
+  float cov = covX * covY;
+  return vec4(clamp(lx * 0.5 + 0.5, 0.0, 1.0), clamp(ly * 0.5 + 0.5, 0.0, 1.0), cov, t);
+}
+
+// Evaluate the 3D transition scene along ray (ro, rd), returning vec4(rgb, a) and geometric coverage.
+vec4 evalCubeScene(vec3 roIn, vec3 rdIn, float p, float zOff, vec2 pxIn, out float outCov) {
+  int mode = clamp(uMode, 0, 3);
+  int dir = clamp(uDirection, 0, 3);
+  bool vert = dir >= 2;
+  // Vertical modes swap x and y, a mirror, so the turn sign flips: "up" (2) moves From toward +y (the top,
+  // since fragCoord.y runs bottom-up), which in the swapped frame is the "right" sign.
+  float s = (dir == 0 || dir == 3) ? 1.0 : -1.0;
+
+  vec3 ro = vert ? vec3(roIn.y, roIn.x, roIn.z) : roIn;
+  vec3 rd = vert ? vec3(rdIn.y, rdIn.x, rdIn.z) : rdIn;
+  vec2 px = vert ? pxIn.yx : pxIn;
+  // Back faces of the barn doors and the swinging door are dimmed, as seen from behind.
+  float backDim = 1.0 - uShadow * 0.45;
+
+  outCov = 0.0;
+
+  if (mode == 0) {
+    // Cube: two 90-degree faces rotating around (0, 0, 0.5 + zOff)
+    float a = p * PI * 0.5 * s;
+    float ca = cos(a);
+    float sa = sin(a);
+    float pz = 0.5 + zOff;
+
+    vec3 nA = vec3(-sa, 0.0, -ca);
+    vec4 hA = cubeHitQuad(ro, rd, vec3(-0.5 * sa, 0.0, pz - 0.5 * ca), vec3(ca, 0.0, -sa), vec3(0.0, 1.0, 0.0), nA, 0.5, 0.5, px, false);
+
+    vec3 nB = vec3(s * ca, 0.0, -s * sa);
+    vec4 hB = cubeHitQuad(ro, rd, vec3(0.5 * s * ca, 0.0, pz - 0.5 * s * sa), vec3(s * sa, 0.0, s * ca), vec3(0.0, 1.0, 0.0), nB, 0.5, 0.5, px, false);
+
+    float cA = hA.z;
+    float cB = hB.z;
+    float sumC = cA + cB;
+    if (sumC <= 0.0) return vec4(0.0);
+
+    vec4 colA = vec4(0.0);
+    if (cA > 0.0) {
+      vec2 uvA = vert ? vec2(hA.y, hA.x) : hA.xy;
+      colA = pictureCoverRGBA(uFrom, uvA);
+      float shA = 1.0 - uShadow * (1.0 - abs(nA.z)) * 0.65;
+      float specA = uShadow * 0.08 * pow(max(abs(nA.z), 0.0), 8.0) * sin(PI * p);
+      colA.rgb = colA.rgb * shA + specA;
+    }
+
+    vec4 colB = vec4(0.0);
+    if (cB > 0.0) {
+      vec2 uvB = vert ? vec2(hB.y, hB.x) : hB.xy;
+      colB = pictureCoverRGBA(uTo, uvB);
+      float shB = 1.0 - uShadow * (1.0 - abs(nB.z)) * 0.65;
+      float specB = uShadow * 0.08 * pow(max(abs(nB.z), 0.0), 8.0) * sin(PI * p);
+      colB.rgb = colB.rgb * shB + specB;
+    }
+
+    outCov = clamp(sumC, 0.0, 1.0);
+    vec4 blended = (colA * cA + colB * cB) / max(sumC, 1e-4);
+    return blended;
+  }
+
+  if (mode == 1) {
+    // Flip: two-sided card rotating 180 degrees around central axis
+    float a = p * PI * s;
+    float ca = cos(a);
+    float sa = sin(a);
+    vec3 n = vec3(-sa, 0.0, -ca);
+    vec4 h = cubeHitQuad(ro, rd, vec3(0.0, 0.0, zOff), vec3(ca, 0.0, -sa), vec3(0.0, 1.0, 0.0), n, 0.5, 0.5, px, true);
+    if (h.z <= 0.0) return vec4(0.0);
+
+    outCov = h.z;
+    bool front = dot(rd, n) <= 0.0;
+    vec2 q = front ? h.xy : vec2(1.0 - h.x, h.y);
+    vec2 uvS = vert ? vec2(q.y, q.x) : q;
+    vec4 col = front ? pictureCoverRGBA(uFrom, uvS) : pictureCoverRGBA(uTo, uvS);
+    float sh = 1.0 - uShadow * (1.0 - abs(n.z)) * 0.65;
+    float rim = uShadow * 0.1 * pow(1.0 - abs(n.z), 3.0);
+    col.rgb = col.rgb * sh + rim;
+    return col;
+  }
+
+  if (mode == 2) {
+    // Barn doors: two halves of From swing toward camera to reveal To behind
+    float a = p * PI * 0.5;
+    float ca = cos(a);
+    float sa = sin(a);
+
+    vec3 nL = vec3(-sa, 0.0, -ca);
+    vec4 hL = cubeHitQuad(ro, rd, vec3(-0.5 + 0.25 * ca, 0.0, zOff - 0.25 * sa), vec3(ca, 0.0, -sa), vec3(0.0, 1.0, 0.0), nL, 0.25, 0.5, px, true);
+
+    vec3 nR = vec3(sa, 0.0, -ca);
+    vec4 hR = cubeHitQuad(ro, rd, vec3(0.5 - 0.25 * ca, 0.0, zOff - 0.25 * sa), vec3(ca, 0.0, sa), vec3(0.0, 1.0, 0.0), nR, 0.25, 0.5, px, true);
+
+    vec4 hB = cubeHitQuad(ro, rd, vec3(0.0, 0.0, zOff), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, -1.0), 0.5, 0.5, px, false);
+
+    vec4 baseCol = vec4(0.0);
+    float baseCov = hB.z;
+    if (baseCov > 0.0) {
+      vec2 uvB = vert ? vec2(hB.y, hB.x) : hB.xy;
+      baseCol = pictureCoverRGBA(uTo, uvB);
+      float seamShadow = 1.0 - uShadow * 0.35 * sin(PI * p) * exp(-abs(hB.x - 0.5) * 8.0);
+      baseCol.rgb *= seamShadow;
+    }
+
+    float cL = hL.z;
+    float cR = hR.z;
+    vec4 doorCol = vec4(0.0);
+    float doorCov = 0.0;
+    if (cL > 0.0 || cR > 0.0) {
+      bool pickL = cL >= cR && (cR <= 0.0 || hL.w <= hR.w);
+      vec4 hD = pickL ? hL : hR;
+      doorCov = hD.z;
+      float uq = pickL ? hD.x * 0.5 : 0.5 + hD.x * 0.5;
+      vec2 uvA = vert ? vec2(hD.y, uq) : vec2(uq, hD.y);
+      doorCol = pictureCoverRGBA(uFrom, uvA);
+      float sh = 1.0 - uShadow * (1.0 - abs(ca)) * 0.55;
+      if (dot(rd, pickL ? nL : nR) > 0.0) sh *= backDim;
+      doorCol.rgb *= sh;
+    }
+
+    outCov = clamp(baseCov + doorCov * (1.0 - baseCov), 0.0, 1.0);
+    if (outCov <= 0.0) return vec4(0.0);
+    return mix(baseCol, doorCol, doorCov);
+  }
+
+  // Mode 3: Single door (To) swings in from 90 degrees over From
+  float a = (1.0 - p) * PI * 0.5;
+  float ca = cos(a);
+  float sa = sin(a);
+  float hinge = -0.5 * s;
+  vec3 nS = vec3(-s * sa, 0.0, -ca);
+  vec4 hS = cubeHitQuad(ro, rd, vec3(hinge + 0.5 * s * ca, 0.0, zOff - 0.5 * sa), vec3(ca, 0.0, -s * sa), vec3(0.0, 1.0, 0.0), nS, 0.5, 0.5, px, true);
+  vec4 hA = cubeHitQuad(ro, rd, vec3(0.0, 0.0, zOff), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, -1.0), 0.5, 0.5, px, false);
+
+  vec4 backCol = vec4(0.0);
+  float backCov = hA.z;
+  if (backCov > 0.0) {
+    vec2 uvA = vert ? vec2(hA.y, hA.x) : hA.xy;
+    backCol = pictureCoverRGBA(uFrom, uvA);
+    float castShadow = 1.0 - uShadow * 0.4 * sin(PI * p) * exp(-max(0.0, (hA.x - 0.5) * s + 0.5) * 4.0);
+    backCol.rgb *= castShadow;
+  }
+
+  vec4 swingCol = vec4(0.0);
+  float swingCov = hS.z;
+  if (swingCov > 0.0) {
+    vec2 uvB = vert ? vec2(hS.y, hS.x) : hS.xy;
+    swingCol = pictureCoverRGBA(uTo, uvB);
+    float sh = 1.0 - uShadow * (1.0 - abs(ca)) * 0.55;
+    if (dot(rd, nS) > 0.0) sh *= backDim;
+    swingCol.rgb *= sh;
+  }
+
+  outCov = clamp(backCov + swingCov * (1.0 - backCov), 0.0, 1.0);
+  if (outCov <= 0.0) return vec4(0.0);
+  return mix(backCol, swingCol, swingCov);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float p = uAnimate ? smoothstep(0.1, 0.9, 0.5 - 0.5 * cos(iTime * 6.28318 / 4.0)) : clamp(uProgress, 0.0, 1.0);
+
+  if (p <= 0.0) {
+    fragColor = pictureCoverRGBA(uFrom, uv);
+    return;
+  }
+  if (p >= 1.0) {
+    fragColor = pictureCoverRGBA(uTo, uv);
+    return;
+  }
+
+  float D = mix(8.0, 1.4, clamp(uPerspective, 0.0, 1.0));
+  float zoom = clamp(uZoomOut, 0.0, 0.6) * sin(PI * p);
+  float zOff = zoom * D;
+  vec2 px = 1.0 / max(iResolution.xy, vec2(1.0));
+
+  vec3 ro = vec3(0.0, 0.0, -D);
+  vec3 rd = vec3(uv - 0.5, D);
+
+  float cov = 0.0;
+  vec4 face = evalCubeScene(ro, rd, p, zOff, px, cov);
+
+  // Stage and optional glossy floor reflection below y = -0.5.
+  vec3 stageCol = uStage;
+  if (uReflection > 0.001 && rd.y < -1e-4) {
+    float tf = (-0.5 - ro.y) / rd.y;
+    if (tf > 0.0) {
+      vec3 fp = ro + tf * rd;
+      vec3 rrd = vec3(rd.x, -rd.y, rd.z);
+      float rCov = 0.0;
+      vec4 refl = evalCubeScene(fp, rrd, p, zOff, px * 2.0, rCov);
+      if (rCov > 0.0) {
+        float distFade = exp(-max(tf * rrd.y, 0.0) * 3.5);
+        float endFade = smoothstep(0.0, 0.08, p) * (1.0 - smoothstep(0.92, 1.0, p));
+        float rAmount = uReflection * rCov * refl.a * distFade * endFade * 0.65;
+        stageCol = mix(stageCol, refl.rgb, rAmount);
+      }
+    }
+  }
+
+  vec4 stage = vec4(stageCol, uBackdropAlpha);
+  vec3 pm = mix(stage.rgb * stage.a, face.rgb * face.a, cov);
+  float outA = mix(stage.a, face.a, cov);
+  fragColor = vec4(pm / max(outA, 1e-4), outA);
+}`,
+  ),
+  presets: [
+    { name: "Cube left", values: { uMode: 0, uDirection: 0, uPerspective: 0.55, uZoomOut: 0.25, uReflection: 0.35, uShadow: 0.5 } },
+    { name: "Card flip", values: { uMode: 1, uDirection: 0, uPerspective: 0.55, uZoomOut: 0.18, uReflection: 0.35, uShadow: 0.5 } },
+    { name: "Barn doors", values: { uMode: 2, uDirection: 0, uPerspective: 0.55, uZoomOut: 0.1, uReflection: 0.25, uShadow: 0.5 } },
+    { name: "Swing in", values: { uMode: 3, uDirection: 0, uPerspective: 0.55, uZoomOut: 0.12, uReflection: 0.35, uShadow: 0.5 } },
+    { name: "Flat & fast", values: { uPerspective: 0.12, uZoomOut: 0, uReflection: 0, uShadow: 0.2 } },
+  ],
+};
+
+export const threeDShaders: readonly ShaderEffect[] = [globe, rotatingShapes, isometricCity, wireframeTerrain, metaballs3d, torusKnot, coverFlow, transitionCubeSpin];
