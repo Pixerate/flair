@@ -269,7 +269,7 @@ describe("catalog", () => {
 
   // Effects that show a picture lay it over a backdrop, so transparent images (Lucide icons:
   // black strokes on clear) are not black on black, and pass its alpha on for overlays.
-  const PICTURE_EFFECTS = SHADER_EFFECTS.filter((e) => /\b(picture|pictureRGBA|flair_transition)\(/.test(e.source));
+  const PICTURE_EFFECTS = SHADER_EFFECTS.filter((e) => /\b(picture|pictureRGBA|flair_transition|magicSubject)\(/.test(e.source));
   // These draw a whole opaque device, ticket or scene around the picture, so they stay opaque.
   const OPAQUE = new Set(["gameboy-screen", "scratch-card", "polaroid-develop", "cover-flow", "tarot-reveal", "cinema-projector", "crt-television"]);
 
@@ -3707,5 +3707,75 @@ describe("recap effects", () => {
     expect(effect.description).toContain("turn Animate off and set Progress");
     expect(effectDefaults(effect)).toMatchObject({ uFrom: SAMPLE_IMAGES.landscape, uTo: SAMPLE_IMAGES.city, uAnimate: true, uProgress: 0.5 });
     expect(parseControls(effect.source).find((c) => c.name === "uBands")).toMatchObject({ type: "int", min: 1, max: 4 });
+  });
+});
+
+describe("magic effects", () => {
+  const MAGIC_IDS = [
+    "magic-portal",
+    "force-field",
+    "teleport",
+    "disintegrate",
+    "energy-blast",
+    "invisibility-shimmer",
+    "power-aura",
+  ];
+
+  it("places magic under Particles & FX and returns all 7 effects with the magic tag", () => {
+    expect(categoryGroup("magic").name).toBe("Particles & FX");
+    const found = findEffects({ category: "magic" });
+    expect(found.map((e) => e.id)).toEqual(MAGIC_IDS);
+    for (const effect of found) {
+      expect(effect.tags, effect.id).toContain("magic");
+    }
+  });
+
+  it("cross-tags existing magic-adjacent effects while keeping their categories", () => {
+    const tagged = findEffects({ tags: ["magic"] }).map((e) => e.id);
+    for (const id of [...MAGIC_IDS, "sparkles", "summoning-circle", "rune-glow", "cauldron", "aura"]) {
+      expect(tagged, id).toContain(id);
+    }
+    expect(getEffect("summoning-circle")!.category).toBe("horror");
+    expect(getEffect("cauldron")!.category).toBe("horror");
+    expect(getEffect("aura")!.category).toBe("glow");
+  });
+
+  it("defines magic-portal as a looping two-picture transition", () => {
+    const portal = getEffect("magic-portal") as ShaderEffect;
+    expect(isTransitionEffect(portal)).toBe(true);
+    expect(portal).toMatchObject({ category: "magic", video: "transition", loop: 4 });
+    expect(effectDefaults(portal)).toMatchObject({
+      uFrom: SAMPLE_IMAGES.landscape,
+      uTo: SAMPLE_IMAGES.city,
+      uAnimate: true,
+      uProgress: 0.5,
+    });
+    expect(portal.presets!.map((p) => p.name)).toEqual(["Sling ring", "Arcane blue", "Void"]);
+  });
+
+  it("defines force-field as an interactive hover/click shield", () => {
+    const shield = getEffect("force-field") as ShaderEffect;
+    expect(shield).toMatchObject({ category: "magic", video: "interactive" });
+    expect(effectInputs(shield).interactions).toEqual(expect.arrayContaining(["hover", "click"]));
+    expect(effectDefaults(shield)).toMatchObject({ uDemo: true });
+    expect(shield.presets!.map((p) => p.name)).toEqual(["Sci-fi hex", "Soap shield", "Red alert"]);
+  });
+
+  it("defines energy-blast as a transparent click overlay with a solid-background preset", () => {
+    const blast = getEffect("energy-blast") as ShaderEffect;
+    expect(blast).toMatchObject({ category: "magic", transparent: true });
+    expect(effectInputs(blast).interactions).toContain("click");
+    expect(effectDefaults(blast)).toMatchObject({ uDemo: true, uBackgroundAlpha: 0 });
+    expect(effectDefaults(blast, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+  });
+
+  it("defaults subject-based magic effects to SAMPLE_IMAGES.cutout with uKey", () => {
+    const teleport = getEffect("teleport") as ShaderEffect;
+    expect(effectInputs(teleport).accepts).toEqual(["image", "svg", "text", "mask"]);
+    for (const id of ["teleport", "disintegrate", "invisibility-shimmer", "power-aura"]) {
+      const effect = getEffect(id) as ShaderEffect;
+      expect(effectDefaults(effect).uImage, id).toBe(SAMPLE_IMAGES.cutout);
+      expect(parseControls(effect.source).some((c) => c.name === "uKey"), id).toBe(true);
+    }
   });
 });

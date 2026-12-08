@@ -617,4 +617,36 @@ describe('montage layers: set_layer_items', () => {
     const fine = await written({ effect: 'device-showcase', items: [{ image: 'a.png', device: 'laptop' }, { image: 'b.png', device: 'phone' }] });
     expect(fine.issues).toEqual([]);
   });
+
+  it('finds magic spell VFX via find_layer_effects and validates magic-portal as a shot transition', async () => {
+    const portal = await applySceneTool(scene, 'find_layer_effects', { text: 'portal', transition: true });
+    expect(portal.ok).toBe(true);
+    if (portal.ok) {
+      expect((portal.output.effects as { id: string }[]).map((e) => e.id)).toContain('magic-portal');
+    }
+
+    const teleport = await applySceneTool(scene, 'find_layer_effects', { text: 'teleport' });
+    expect(teleport.ok).toBe(true);
+    if (teleport.ok) {
+      expect((teleport.output.effects as { id: string }[]).map((e) => e.id)).toContain('teleport');
+    }
+
+    const forceField = await applySceneTool(scene, 'find_layer_effects', { text: 'force field' });
+    expect(forceField.ok).toBe(true);
+    if (forceField.ok) {
+      expect((forceField.output.effects as { id: string }[]).map((e) => e.id)).toContain('force-field');
+    }
+
+    const withTransition = await applySceneTool(scene, 'write_scene', {
+      scene: {
+        ...scene,
+        shots: [
+          { hold: 1000, layers: [{ effect: 'aurora' }] },
+          { hold: 1000, transition: { effect: 'magic-portal', ms: 800 }, layers: [{ effect: 'nebula' }] },
+        ],
+      },
+    });
+    expect(withTransition.ok).toBe(true);
+    if (withTransition.ok) expect(withTransition.issues).toEqual([]);
+  });
 });
