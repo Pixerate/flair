@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.154.0
+
+### Minor Changes
+
+- 401c367: Add UI component hints (`ui` and `uiBindings`) for 33 catalog effects across interaction, loader, ui, and data categories, with structured `data` bindings, controlled `state` and `onEvent` support in vanilla, React, and Svelte embeds, `renderVectorEffect(..., { data })`, Swift `ui` descriptions, and `ui` filtering in `EffectQuery`, `catalog.search` (whose results name each component's `ui` type), and `flair effects --ui`; an unknown component type is refused with the list (`uiComponentTypes()`). Agents set a loaded component's typed data with the new `ui.setData` command. Typed data that does not fit as a whole is refused with a sentence rather than changed: a list item holding its control's delimiter (`"4,800"`), more than one flagged insight card, a `step-progress` `current` past its steps (unused steps are now hidden and the rest centred), and a `slider-scrub` value outside `[min, max]`; slot fields an item leaves out are blank. An open `toast-notification` rests in view, components keep focus and pointer drags across state changes, `setState` refuses values that do not fit, and a loader given a `value` settles instead of looping. `SvgPlayer.advance(restAt)` stops a click step part way.
+
 ## 0.153.0
 
 ### Minor Changes
