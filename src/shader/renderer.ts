@@ -12,7 +12,7 @@ import { LiveAudio, type AudioFrame, type AudioSource } from "./audio.js";
 import { PointerTracker } from "./pointer.js";
 import { ScrollTracker, viewportProgress } from "./scroll.js";
 import { TextureCache, type ImageLoadError, type LiveSource } from "./textures.js";
-import { InstanceStore } from "./instances.js";
+import { InstanceStore, requireInstancesControl } from "./instances.js";
 
 /** Whether the latest source compiled, and if not, why. */
 export interface CompileStatus {
@@ -215,6 +215,8 @@ export class ShaderRenderer {
     const result = compileShader(this.gl, source, controls);
     if (result.ok) {
       if (this.shader) this.gl.deleteProgram(this.shader.program);
+      // The new program's instance layout may differ: its vertex arrays are made again (live buffers stay).
+      this.instances.dispose(this.gl);
       this.shader = result.shader;
       this.controls = controls;
       this.status = { ok: true, errors: [] };
@@ -235,6 +237,8 @@ export class ShaderRenderer {
    */
   setValues(values: Record<string, ControlValue> | undefined) {
     this.values = values;
+    // Values may have been changed in place: upload instances again.
+    this.instances.invalidate();
     this.syncTextures();
     if (!this.playing) this.render();
   }
@@ -260,11 +264,13 @@ export class ShaderRenderer {
   /**
    * Feeds a live `Float32Array` buffer to an `instances` control (`null` goes
    * back to the control's value). Retained across context restoration and
-   * redrawn immediately when paused.
+   * redrawn immediately when paused. Throws when the shader has no
+   * `instances` control `name`. Pass the array again after refilling it in
+   * place, so the next frame uploads it.
    */
   setInstances(name: string, data: Float32Array | null, count?: number) {
-    const stride = this.controls.find((c) => c.name === name)?.instances?.stride;
-    this.instances.setLive(name, data, count, stride);
+    const control = requireInstancesControl(this.controls, name);
+    this.instances.setLive(name, data, count, control.instances?.stride);
     if (!this.playing) this.render();
   }
 
@@ -416,10 +422,6 @@ export class ShaderRenderer {
 
   private render(delta = 0) {
     if (!this.gl || !this.shader || this.gl.isContextLost()) return;
-    if (this.shader.instanced) {
-      this.gl.clearColor(0, 0, 0, this.alpha ? 0 : 1);
-      this.gl.clear(this.gl.COLOR_BUFFER_BIT);
-    }
     // A transparent canvas is premultiplied (Safari composites straight alpha wrongly), so the output is too.
     premultiplyOutput(this.gl, this.alpha);
     drawFrame(
@@ -442,6 +444,7 @@ export class ShaderRenderer {
       },
       this.textures ?? undefined,
       this.instances,
+      [0, 0, 0, this.alpha ? 0 : 1],
     );
   }
 

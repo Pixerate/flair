@@ -18,10 +18,13 @@
 export {
   describeInstances,
   INSTANCE_FIELD_COMPONENTS,
+  instanceData,
   InstanceStore,
   instancesProblem,
   MAX_INSTANCE_FIELDS,
+  orphanedFieldErrors,
   packInstanceItems,
+  requireInstancesControl,
   resolveInstanceCountFromControls,
   splitShaderStages,
   type InstanceFieldDef,

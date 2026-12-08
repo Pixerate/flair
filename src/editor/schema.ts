@@ -211,7 +211,7 @@ export const EFFECT_DOCUMENT_SCHEMA: JsonSchema = {
           type: "object",
           properties: {
             kind: { const: "shader" },
-            source: { type: "string", description: "A Shadertoy-style fragment shader with a mainImage function; its controls are uniforms annotated // @control." },
+            source: { type: "string", description: "A Shadertoy-style fragment shader with a mainImage function (or an instanced sprite pass: // @vertex with mainVertex and // @fragment with mainSprite); its controls are uniforms annotated // @control." },
           },
           required: ["kind", "source"],
           additionalProperties: false,

@@ -175,6 +175,20 @@ void main() {
 }
 `;
 
+/**
+ * Turns an instanced pass's blended, premultiplied colour back into the
+ * straight alpha every other pass writes (and the next pass samples).
+ */
+const UNPREMULTIPLY_SOURCE = `#version 300 es
+precision highp float;
+uniform sampler2D flair_source;
+out vec4 flair_out;
+void main() {
+  vec4 c = texelFetch(flair_source, ivec2(gl_FragCoord.xy), 0);
+  flair_out = c.a > 0.0 ? vec4(c.rgb / c.a, c.a) : vec4(0.0);
+}
+`;
+
 /** A pass's name for messages: "pass 2 (vignette)". */
 const passLabel = (i: number, spec: PipelinePass) => `pass ${i}${spec.name ? ` (${spec.name})` : ""}`;
 
@@ -288,6 +302,8 @@ export class ShaderPipeline<C extends FramesCanvas = HTMLCanvasElement> {
   private encode: WebGLProgram | null = null;
   private decode: WebGLProgram | null = null;
   private decoded: Target | null = null;
+  private unpremultiply: WebGLProgram | null = null;
+  private sprites: Target | null = null;
   /** Float pictures converted to what shaders expect, by `pass:control` (or `mask`, `under`). */
   private readonly converted = new Map<string, Target>();
   private mask: PipelineMask | null = null;
@@ -390,7 +406,10 @@ export class ShaderPipeline<C extends FramesCanvas = HTMLCanvasElement> {
   /** Changes a pass's control values for the frames that follow. */
   setValues(pass: number, values: Record<string, ControlValue> | undefined) {
     return this.guard(() => {
-      this.pass(pass).values = values;
+      const state = this.pass(pass);
+      state.values = values;
+      // Values may have been changed in place: upload instances again.
+      state.instances.invalidate();
       this.syncTextures();
     });
   }
@@ -531,16 +550,27 @@ export class ShaderPipeline<C extends FramesCanvas = HTMLCanvasElement> {
     this.passes.forEach((pass, i) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, pass.current.framebuffer);
       gl.viewport(0, 0, this.width, this.height);
-      if (pass.spec.blend === "over" && i > 0) {
-        this.drawCopy(this.passes[i - 1]!.current.texture);
-        gl.enable(gl.BLEND);
-        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      } else if (pass.shader.instanced) {
-        gl.clearColor(0, 0, 0, this.alpha ? 0 : 1);
-        gl.clear(gl.COLOR_BUFFER_BIT);
+      if (pass.shader.instanced) {
+        // Sprites blend over each other, which leaves premultiplied colour: draw them aside,
+        // then write the pass's target with straight alpha, as every other pass writes it.
+        this.sprites ??= this.target();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.sprites.framebuffer);
+        const over = pass.spec.blend === "over" && i > 0;
+        if (over) this.drawCopy(this.passes[i - 1]!.current.texture);
+        drawFrame(gl, pass.shader, pass.controls, pass.values, state, this.sourceFor(i), pass.instances, over ? false : [0, 0, 0, this.alpha ? 0 : 1]);
+        gl.disable(gl.BLEND);
+        this.unpremultiply ??= linkUtilityProgram(gl, UNPREMULTIPLY_SOURCE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, pass.current.framebuffer);
+        this.drawWith(this.unpremultiply, this.sprites.texture);
+      } else {
+        if (pass.spec.blend === "over" && i > 0) {
+          this.drawCopy(this.passes[i - 1]!.current.texture);
+          gl.enable(gl.BLEND);
+          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        }
+        drawFrame(gl, pass.shader, pass.controls, pass.values, state, this.sourceFor(i), pass.instances);
+        gl.disable(gl.BLEND);
       }
-      drawFrame(gl, pass.shader, pass.controls, pass.values, state, this.sourceFor(i), pass.instances);
-      gl.disable(gl.BLEND);
       // Image controls sample with mipmaps unless they say otherwise.
       gl.bindTexture(gl.TEXTURE_2D, pass.current.texture);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -594,17 +624,6 @@ export class ShaderPipeline<C extends FramesCanvas = HTMLCanvasElement> {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       const row = width * 4;
       for (let y = 0; y < height; y++) target.set(this.pixels.subarray((height - 1 - y) * row, (height - y) * row), y * row);
-      if (this.passes[this.passes.length - 1]?.shader.instanced && this.alpha) {
-        for (let i = 0; i < target.length; i += 4) {
-          const a = target[i + 3]!;
-          if (a > 0 && a < 255) {
-            const inv = 255 / a;
-            target[i] = Math.min(255, Math.round(target[i]! * inv));
-            target[i + 1] = Math.min(255, Math.round(target[i + 1]! * inv));
-            target[i + 2] = Math.min(255, Math.round(target[i + 2]! * inv));
-          }
-        }
-      }
       return target;
     });
   }
@@ -679,8 +698,8 @@ export class ShaderPipeline<C extends FramesCanvas = HTMLCanvasElement> {
       }
     }
     for (const t of this.converted.values()) this.deleteTarget(t);
-    for (const t of [this.decoded, this.composed]) if (t) this.deleteTarget(t);
-    for (const program of [this.copy, this.encode, this.decode]) if (program) gl.deleteProgram(program);
+    for (const t of [this.decoded, this.composed, this.sprites]) if (t) this.deleteTarget(t);
+    for (const program of [this.copy, this.encode, this.decode, this.unpremultiply]) if (program) gl.deleteProgram(program);
     if (this.compositor) gl.deleteProgram(this.compositor);
     this.textures?.dispose();
     // The host's context is the host's to keep.

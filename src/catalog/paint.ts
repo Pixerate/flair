@@ -147,6 +147,10 @@ export const PAINT_HINTS: Readonly<Record<string, EffectPaintHint>> = {
   snowfall: { map: "canvas", colors: ["uColor"], live: true },
   "rain-streaks": { map: "canvas", colors: ["uColor"], live: true },
   "leaves-blowing": { map: "canvas", colors: ["uColor1", "uColor2"], live: true },
+  // Left out on purpose: the instanced sprite effects. `sprite-emitter` launches its particles from a
+  // band near the top of the frame and lets them fall, so a stroke elsewhere uncovers a sparse, uneven
+  // fragment of one fountain rather than a field (unlike snowfall or embers, which fill the canvas
+  // evenly); `sprite-morph` and `tile-fold` are framed layouts (words, a tiled picture).
 };
 
 /** The paint hint of catalog effect `id`, or undefined when it does not make good paint. */

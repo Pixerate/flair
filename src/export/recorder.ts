@@ -9,7 +9,8 @@ import { createRequire } from 'node:module';
 import zlib from 'node:zlib';
 import { controlValue, parseControls, type ControlValue, type TextureSettings } from '../shader/controls.js';
 import { MAX_CLICKS, MAX_TRAIL, PointerTracker, TRAIL_SECONDS } from '../shader/pointer.js';
-import { VERTEX_SOURCE, wrapSource } from '../shader/program.js';
+import { VERTEX_SOURCE, wrapInstancedFragmentSource, wrapInstancedVertexSource, wrapSource } from '../shader/program.js';
+import { instanceData, resolveInstanceCountFromControls, splitShaderStages } from '../shader/instances.js';
 import { PAGE_PATH_TEXTURE, pathPageData, type PathValue } from '../shader/path.js';
 import { SVG_EDGE } from '../shader/textures.js';
 import { checkShutter, FrameAverager, shutterTimes, type Shutter, type ShutterOptions } from './shutter.js';
@@ -332,7 +333,21 @@ export interface PageConfig {
     controls: PageControl[];
     /** Draws its frame opaque, as `ShaderRenderer` does without `alpha`: its own alpha is ignored. */
     opaque: boolean;
+    /** For an instanced (`// @vertex` + `// @fragment`) source: its vertex shader, drawn instead of the full-screen triangle. */
+    vertex?: string;
+    /** For an instanced source: the per-item attributes and their packed data (see {@link pageShader}). */
+    instances?: PageInstances;
   };
+}
+
+/** An instanced shader's per-item data for the render page: attribute `i` is `fields[i]`, interleaved in `data`. */
+export interface PageInstances {
+  fields: { components: number; offset: number }[];
+  /** Floats per item. */
+  stride: number;
+  /** `count × stride` floats. */
+  data: number[];
+  count: number;
 }
 
 /** JSON that is safe inside a `<script>`. */
@@ -408,8 +423,11 @@ out.style.visibility = "hidden";
 out.style.pointerEvents = "none";
 document.body.appendChild(out);
 const ctx = out.getContext("2d", { willReadFrequently: CONFIG.send === "rgba" });
-let gl = null, glCanvas = null, u = null;
+let gl = null, glCanvas = null, u = null, program = null, sprites = null;
 const textures = {};
+// The texture unit the sprites' own target is read from (above any image control's).
+const SPRITE_UNIT = 15;
+const UNPREMULTIPLY = "#version 300 es\\nprecision highp float;\\nuniform sampler2D flair_source;\\nout vec4 flair_out;\\nvoid main() {\\n  vec4 c = texelFetch(flair_source, ivec2(gl_FragCoord.xy), 0);\\n  flair_out = c.a > 0.0 ? vec4(c.rgb / c.a, c.a) : vec4(0.0);\\n}\\n";
 
 function setupShader() {
   glCanvas = document.createElement("canvas");
@@ -430,13 +448,47 @@ function setupShader() {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("The shader does not compile: " + gl.getShaderInfoLog(s));
     return s;
   };
-  const program = gl.createProgram();
-  gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, CONFIG.shader.fragment));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("The shader does not link: " + gl.getProgramInfoLog(program));
+  const link = (vertex, fragment) => {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vertex));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fragment));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("The shader does not link: " + gl.getProgramInfoLog(p));
+    return p;
+  };
+  program = link(CONFIG.shader.vertex || VERTEX, CONFIG.shader.fragment);
   gl.useProgram(program);
   u = (n) => gl.getUniformLocation(program, n);
+  const inst = CONFIG.shader.instances;
+  if (inst) {
+    // Per-item attributes, as InstanceStore binds them: attribute i is field i, one step per instance.
+    sprites = { vao: gl.createVertexArray(), count: inst.count };
+    gl.bindVertexArray(sprites.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    if (inst.count > 0) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst.data), gl.STATIC_DRAW);
+    inst.fields.forEach((f, i) => {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, f.components, gl.FLOAT, false, inst.stride * 4, f.offset * 4);
+      gl.vertexAttribDivisor(i, 1);
+    });
+    gl.bindVertexArray(null);
+    // Sprites blend over each other into a target of their own (premultiplied), then a full-screen
+    // pass divides by alpha into the canvas, which holds straight alpha as every other frame does.
+    sprites.texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + SPRITE_UNIT);
+    gl.bindTexture(gl.TEXTURE_2D, sprites.texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, EW, EH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    sprites.framebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sprites.framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sprites.texture, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    sprites.unpremultiply = link(VERTEX, UNPREMULTIPLY);
+    gl.useProgram(sprites.unpremultiply);
+    gl.uniform1i(gl.getUniformLocation(sprites.unpremultiply, "flair_source"), SPRITE_UNIT);
+    gl.useProgram(program);
+  }
   gl.viewport(0, 0, EW, EH);
   if (CONFIG.shader.opaque) {
     // An opaque canvas, as ShaderRenderer has without alpha: alpha stays 1 whatever the shader writes.
@@ -518,7 +570,27 @@ function drawShader(s) {
   set("u_resolution", (l) => gl.uniform2f(l, EW, EH));
   set("u_time", (l) => gl.uniform1f(l, s.time));
   set("u_mouse", (l) => gl.uniform2f(l, s.pointer[0], s.pointer[1]));
+  if (!sprites) {
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return;
+  }
+  gl.colorMask(true, true, true, true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sprites.framebuffer);
+  gl.clearColor(0, 0, 0, CONFIG.shader.opaque ? 1 : 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  if (sprites.count > 0) {
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(sprites.vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, sprites.count);
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (CONFIG.shader.opaque) gl.colorMask(true, true, true, false);
+  gl.useProgram(sprites.unpremultiply);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(program);
 }
 
 async function frameImage(s) {
@@ -1094,10 +1166,43 @@ export function fragmentSource(source: string): string {
   return /^\s*#version\b/.test(source) ? source : `#version 300 es\n#line 1\n${source}`;
 }
 
+/**
+ * What the render page compiles and draws for `source`: the fragment
+ * shader (see {@link fragmentSource}) and controls, and for an instanced
+ * source (`// @vertex` + `// @fragment`) its vertex shader and per-item data,
+ * packed as `ShaderRenderer` packs them (the control's items, else its
+ * default count of default items).
+ */
+export async function pageShader(source: string, values: Record<string, ControlValue>, opaque: boolean): Promise<NonNullable<PageConfig['shader']>> {
+  const controls = await pageControls(source, values);
+  if (!splitShaderStages(source).instanced) return { fragment: fragmentSource(source), controls, opaque };
+  const defs = parseControls(source);
+  const control = defs.find((c) => c.type === 'instances');
+  const layout = control?.instances;
+  const defaults = new Map(defs.map((c) => [c.name, c.default]));
+  const packed = layout
+    ? instanceData(layout, values[control!.name], resolveInstanceCountFromControls(layout, values, defaults))
+    : { data: new Float32Array(0), count: 0 };
+  return {
+    fragment: wrapInstancedFragmentSource(source),
+    vertex: wrapInstancedVertexSource(source, control),
+    controls,
+    opaque,
+    instances: {
+      fields: (layout?.fields ?? []).map((f) => ({ components: f.components, offset: f.offset })),
+      stride: layout?.stride ?? 0,
+      data: Array.from(packed.data.subarray(0, packed.count * (layout?.stride ?? 0))),
+      count: packed.count,
+    },
+  };
+}
+
 /** Shader controls with their values, images as `data:` URLs, ready for the page. */
 export async function pageControls(source: string, values: Record<string, ControlValue> = {}): Promise<PageControl[]> {
   return Promise.all(
     parseControls(source).map(async (c) => {
+      // Per-item data goes to the page as packed floats (see `pageShader`), not as a uniform.
+      if (c.type === 'instances') return { name: c.name, type: c.type, value: [] };
       let value = controlValue(c, values);
       if (c.type === 'sampler2D' && typeof value === 'string') value = await imageDataUrl(value);
       const path = c.type === 'path' ? { path: pathPageData(value as PathValue, c.path?.fit ?? 'contain', c.path?.margin ?? 0.1) } : {};
@@ -1147,11 +1252,7 @@ export async function exportMotionGraphic(options: ExportOptions): Promise<strin
       alpha: plan.alpha,
       background: options.background ?? '#000000',
       send: plan.format === 'gif' ? 'rgba' : 'png',
-      shader: {
-        fragment: fragmentSource(source),
-        controls: await pageControls(source, values),
-        opaque: !plan.alpha && !options.transparent,
-      },
+      shader: await pageShader(source, values, !plan.alpha && !options.transparent),
     },
     state: (i) => states[i]!,
     plan,

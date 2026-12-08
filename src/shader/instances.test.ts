@@ -7,6 +7,7 @@ import {
   checkControlValue,
   describeValue,
   drawFrame,
+  InstanceStore,
   packInstanceItems,
   parseControls,
   ShaderFrames,
@@ -17,7 +18,7 @@ import {
 } from "./index.js";
 import { FakeGl, asGl, installFakeWebGl } from "./test-utils.js";
 import { findEffects } from "../catalog/index.js";
-import { callTool, createEffectToolProvider, EffectEditor } from "../editor/index.js";
+import { bindEffectParameters, callTool, createEffectEditor, createEffectToolProvider, documentIssues, EffectEditor } from "../editor/index.js";
 import { applySceneTool } from "../agent/index.js";
 import type { Scene } from "../scene/index.js";
 
@@ -39,6 +40,22 @@ void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {
 // @fragment
 void mainSprite(out vec4 fragColor, in FlairFragment frag) {
   fragColor = vec4(frag.uv, 0.5, 1.0);
+}
+`.trim();
+
+/** The same control name as {@link SAMPLE_INSTANCED}, with another layout (stride 4). */
+const SMALL_INSTANCED = `
+// @instances uItems max=8
+in vec4 rect; // @field default=0,0,10,10
+
+// @vertex
+void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {
+  v.position = rect.xy + quadUv * rect.zw;
+}
+
+// @fragment
+void mainSprite(out vec4 fragColor, in FlairFragment frag) {
+  fragColor = vec4(1.0);
 }
 `.trim();
 
@@ -65,6 +82,25 @@ describe("instanced sprite pass", () => {
       ["toRect", "vec4", 4, 4],
       ["angle", "float", 8, 1],
     ]);
+  });
+
+  it("keeps fields after a comment in the block, and reports a field outside it with its line", () => {
+    const commented = SAMPLE_INSTANCED.replace("in float angle;", "// Rotation, in radians.\nin float angle;");
+    const fields = parseControls(commented)[1]!.instances!.fields;
+    expect(fields.map((f) => [f.name, f.line])).toEqual([
+      ["fromRect", 3],
+      ["toRect", 4],
+      ["angle", 6],
+    ]);
+    expect(compileShader(asGl(new FakeGl()), commented, parseControls(commented)).ok).toBe(true);
+
+    const orphan = SAMPLE_INSTANCED.replace("in float angle;", "float spin = 0.0;\nin float angle;");
+    const result = compileShader(asGl(new FakeGl()), orphan, parseControls(orphan));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0]!.line).toBe(6);
+      expect(result.errors[0]!.message).toContain('The field "angle" is not part of the // @instances uItems block');
+    }
   });
 
   it("splits stages while preserving exact 1-based line numbers", () => {
@@ -191,6 +227,128 @@ describe("instanced sprite pass", () => {
     });
     expect(html).toContain("drawArraysInstanced");
     expect(html).toContain("vertexAttribDivisor");
+  });
+
+  it("rebuilds the vertex array when a recompiled source changes the layout of the same control", () => {
+    const installed = installFakeWebGl();
+    const canvas = document.createElement("canvas");
+    const renderer = new ShaderRenderer(canvas, { autoplay: false });
+    renderer.setSource(SAMPLE_INSTANCED);
+    renderer.setValues({ uItems: [{}] });
+    const gl = installed.last();
+    const pointers = () => gl.named("vertexAttribPointer").map((c) => c.args[4]);
+    expect(new Set(pointers())).toEqual(new Set([36]));
+    const firstVao = gl.vertexArrays[0] as { deleted: boolean };
+
+    renderer.setSource(SMALL_INSTANCED);
+    renderer.setValues({ uItems: [{}] });
+    expect(firstVao.deleted).toBe(true);
+    expect(pointers().at(-1)).toBe(16);
+    expect(gl.named("drawArraysInstanced").at(-1)?.args).toEqual([gl.TRIANGLES, 0, 6, 1]);
+    renderer.dispose();
+  });
+
+  it("uploads instance data only when the value changes, and clears before drawing sprites", () => {
+    const gl = new FakeGl();
+    const controls = parseControls(SAMPLE_INSTANCED);
+    const compiled = compileShader(asGl(gl), SAMPLE_INSTANCED, controls);
+    if (!compiled.ok) throw new Error("did not compile");
+    const store = new InstanceStore();
+    const state = { width: 64, height: 64, time: 0, delta: 0, frame: 0, mouse: [0, 0, 0, 0] as [number, number, number, number] };
+    const uploads = () => gl.named("bufferData").length + gl.named("bufferSubData").length;
+    const values = { uItems: [{ angle: 1 }, { angle: 2 }] };
+    drawFrame(asGl(gl), compiled.shader, controls, values, state, undefined, store);
+    drawFrame(asGl(gl), compiled.shader, controls, values, state, undefined, store);
+    expect(uploads()).toBe(1);
+    expect(gl.named("clear")).toHaveLength(2);
+    drawFrame(asGl(gl), compiled.shader, controls, { uItems: [{ angle: 3 }] }, state, undefined, store);
+    expect(uploads()).toBe(2);
+    expect(gl.named("drawArraysInstanced").at(-1)?.args).toEqual([gl.TRIANGLES, 0, 6, 1]);
+    // A value changed in place uploads again once the store is told.
+    values.uItems.push({ angle: 4 }, { angle: 5 });
+    drawFrame(asGl(gl), compiled.shader, controls, values, state, undefined, store);
+    store.invalidate();
+    drawFrame(asGl(gl), compiled.shader, controls, values, state, undefined, store);
+    expect(gl.named("drawArraysInstanced").at(-1)?.args).toEqual([gl.TRIANGLES, 0, 6, 4]);
+    // `false` keeps what is in the target (a pipeline pass blended over the last).
+    drawFrame(asGl(gl), compiled.shader, controls, values, state, undefined, store, false);
+    expect(gl.named("clear")).toHaveLength(5);
+  });
+
+  it("hands a pipeline's next pass straight alpha from an instanced pass", () => {
+    const gl = new FakeGl();
+    const pipeline = new ShaderPipeline({
+      gl: asGl(gl),
+      width: 32,
+      height: 32,
+      alpha: true,
+      passes: [{ source: SAMPLE_INSTANCED, values: { uItems: [{}] } }, { source: "void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0); }" }],
+    });
+    pipeline.render(0);
+    const sprites = gl.draws.findIndex((d) => d.vertexArray !== null);
+    const spriteDraw = gl.draws[sprites]!;
+    const unpremultiply = gl.draws[sprites + 1]!;
+    // The sprites go to a target of their own, then a full-screen pass divides by alpha into the pass's target.
+    expect(spriteDraw.target).not.toBeNull();
+    expect(unpremultiply.textures[0]).toBe(spriteDraw.target);
+    expect(unpremultiply.target).not.toBe(spriteDraw.target);
+    expect(gl.named("shaderSource").some((c) => String(c.args[1]).includes("c.rgb / c.a"))).toBe(true);
+    pipeline.dispose();
+  });
+
+  it("lets agents write instanced shaders in the editor and in scene layers, naming both forms when one is wrong", async () => {
+    const editor = new EffectEditor();
+    const provider = createEffectToolProvider(editor);
+    await callTool(provider, "run_command", { id: "effect.load", params: { id: "sprite-morph" } });
+    const set = await callTool(provider, "run_command", { id: "effect.setSource", params: { source: SAMPLE_INSTANCED } });
+    expect(JSON.stringify(set.structuredContent)).not.toMatch(/mainImage/);
+    // (The presets it kept name sprite-morph's controls; what matters here is the source.)
+    expect(documentIssues(editor.getState().document).filter((i) => /needs|field/.test(i))).toEqual([]);
+
+    const noSprite = SAMPLE_INSTANCED.replace("mainSprite", "mainPixel");
+    await callTool(provider, "run_command", { id: "effect.setSource", params: { source: noSprite } });
+    expect(documentIssues(editor.getState().document)).toContain(
+      "the instanced shader needs void mainSprite(out vec4 fragColor, in FlairFragment frag) in its // @fragment section",
+    );
+    await callTool(provider, "run_command", { id: "effect.setSource", params: { source: "void main() {}" } });
+    expect(documentIssues(editor.getState().document).join(" ")).toMatch(/needs void mainImage\(.*\), or for an instanced sprite pass .*mainVertex.*mainSprite/);
+
+    const scene: Scene = { name: "sprites", shots: [{ caption: "One" }] };
+    const good = await applySceneTool(scene, "update_shot", { shot: 1, set: { layers: [{ source: SAMPLE_INSTANCED, values: { uProgress: 0.2 } }] } });
+    expect(good.ok && good.issues).toEqual([]);
+    const bad = await applySceneTool(scene, "update_shot", { shot: 1, set: { layers: [{ source: SAMPLE_INSTANCED.replace("mainVertex", "mainV") }] } });
+    const messages = bad.ok ? bad.issues.map((i) => i.message).join("\n") : "";
+    expect(messages).toMatch(/void mainImage\(out vec4 fragColor, in vec2 fragCoord\), or for an instanced sprite pass/);
+    expect(messages).toMatch(/The instanced shader needs void mainVertex/);
+  });
+
+  it("takes an instances control's items as JSON text from a parameters form, refusing text that is not JSON", () => {
+    const inst = parseControls(SAMPLE_INSTANCED)[1]!;
+    const ok = checkControlValue(inst, '[{"angle": 2}]');
+    expect(ok).toEqual({ ok: true, value: [{ angle: 2 }] });
+    const bad = checkControlValue(inst, "[{angle: 2}]");
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.message).toMatch(/^uItems takes its items as JSON, like \[\{"fromRect": …\}\], and this is not JSON/);
+    const editor = createEffectEditor({ from: "sprite-morph" });
+    editor.setSource(SAMPLE_INSTANCED);
+    const { controller, dispose } = bindEffectParameters(editor);
+    controller.setValue("uItems", '[{"angle": 3}]');
+    expect(editor.getState().values.uItems).toEqual([{ angle: 3 }]);
+    dispose();
+  });
+
+  it("refuses setInstances for a control the shader does not have, naming the ones it has", () => {
+    installFakeWebGl();
+    const frames = new ShaderFrames({ source: SAMPLE_INSTANCED, width: 16, height: 16 });
+    expect(() => frames.setInstances("uWords", new Float32Array(9))).toThrow(
+      'The shader has no instances control "uWords"; its instances controls are uItems.',
+    );
+    expect(() => frames.setInstances("uProgress", new Float32Array(9))).toThrow(/no instances control "uProgress"/);
+    frames.dispose();
+    const renderer = new ShaderRenderer(document.createElement("canvas"), { autoplay: false });
+    renderer.setSource("uniform float uA; // @control\nvoid mainImage(out vec4 c, in vec2 p) { c = vec4(uA); }");
+    expect(() => renderer.setInstances("uItems", null)).toThrow(/it has none/);
+    renderer.dispose();
   });
 
   it("exposes instances controls to catalog search, editor tools, and scene agent tools", async () => {

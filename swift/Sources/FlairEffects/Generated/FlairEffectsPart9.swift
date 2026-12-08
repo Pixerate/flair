@@ -1388,7 +1388,7 @@ public struct TileFold: FlairEffect, Codable, Sendable, Equatable {
             for i in 0..<count { items[i].appendFloats(to: &floats) }
             return FlairPackedInstances(floats: floats, count: count)
         }
-        let fallback = min(1024, max(0, Int(self.cols)) * max(0, Int(self.rows)))
+        let fallback = min(1024, { let n = Float(self.cols).rounded(); return n.isFinite ? Int(min(max(n, 0), 65536)) : 0 }() * { let n = Float(self.rows).rounded(); return n.isFinite ? Int(min(max(n, 0), 65536)) : 0 }())
         guard fallback > 0 else { return FlairPackedInstances(floats: [], count: 0) }
         var floats: [Float] = []
         floats.reserveCapacity(fallback * 8)

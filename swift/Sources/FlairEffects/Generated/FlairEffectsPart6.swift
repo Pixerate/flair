@@ -4192,7 +4192,7 @@ public struct SpriteEmitter: FlairEffect, Codable, Sendable, Equatable {
             for i in 0..<count { items[i].appendFloats(to: &floats) }
             return FlairPackedInstances(floats: floats, count: count)
         }
-        let fallback = min(4096, max(0, Int(self.count)))
+        let fallback = min(4096, { let n = Float(self.count).rounded(); return n.isFinite ? Int(min(max(n, 0), 65536)) : 0 }())
         guard fallback > 0 else { return FlairPackedInstances(floats: [], count: 0) }
         var floats: [Float] = []
         floats.reserveCapacity(fallback * 16)

@@ -1,4 +1,4 @@
-// flair-metal-hash: f8a528d7
+// flair-metal-hash: acfb9551
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -97,7 +97,7 @@ struct FlairUniforms
     float3 uTint;
 };
 
-constant spvUnsafeArray<float2, 6> _405 = spvUnsafeArray<float2, 6>({ float2(0.0), float2(1.0, 0.0), float2(0.0, 1.0), float2(1.0, 0.0), float2(1.0), float2(0.0, 1.0) });
+constant spvUnsafeArray<float2, 6> _380 = spvUnsafeArray<float2, 6>({ float2(0.0), float2(1.0, 0.0), float2(0.0, 1.0), float2(1.0, 0.0), float2(1.0), float2(0.0, 1.0) });
 
 struct flair_sprite_morph_vert_out
 {
@@ -154,33 +154,23 @@ void mainVertex(thread FlairVertex& v, thread const int& instanceId, thread cons
     if (_109)
     {
         float idx = float(instanceId);
-        float colA = mod(idx, 4.0);
-        float rowA = floor(idx / 4.0);
-        fRect = float4(0.119999997317790985107421875 + (colA * 0.20000000298023223876953125), 0.3400000035762786865234375 + (rowA * 0.1599999964237213134765625), 0.1599999964237213134765625, 0.119999997317790985107421875);
-        float colB = mod(idx, 2.0);
-        float rowB = floor(idx / 2.0);
-        tRect = float4(0.23999999463558197021484375 + (colB * 0.2800000011920928955078125), 0.180000007152557373046875 + (rowB * 0.1599999964237213134765625), 0.2199999988079071044921875, 0.119999997317790985107421875);
-        aRect = float4(mod(idx, 4.0) * 0.25, 0.0, 0.25, 1.0);
-        p = float4(idx * 0.0500000007450580596923828125, 0.64999997615814208984375, 1.0, 1.0);
-    }
-    else
-    {
-        if (_52.uPixelCoords < 0.5)
-        {
-        }
+        fRect = float4(0.100000001490116119384765625 + (idx * 0.1599999964237213134765625), 0.37999999523162841796875, 0.1599999964237213134765625, 0.23999999463558197021484375);
+        tRect = float4(0.439999997615814208984375, 0.0599999986588954925537109375 + (idx * 0.180000007152557373046875), 0.119999997317790985107421875, 0.180000007152557373046875);
+        aRect = float4(mod(idx, 5.0) * 0.20000000298023223876953125, 0.0, 0.20000000298023223876953125, 1.0);
+        p = float4(idx * 0.0599999986588954925537109375, 0.64999997615814208984375, 1.0, 1.0);
     }
     float2 res = fast::max(float2(_52.iResolution[0], _52.iResolution[1]), float2(1.0));
-    bool _178 = _52.uPixelCoords >= 0.5;
-    bool _185;
-    if (_178)
+    bool _152 = _52.uPixelCoords >= 0.5;
+    bool _159;
+    if (_152)
     {
-        _185 = fromRect.z > 0.0;
+        _159 = fromRect.z > 0.0;
     }
     else
     {
-        _185 = _178;
+        _159 = _152;
     }
-    if (_185)
+    if (_159)
     {
         fRect = float4(fRect.xy / res, fRect.zw / res);
         tRect = float4(tRect.xy / res, tRect.zw / res);
@@ -218,7 +208,7 @@ void mainVertex(thread FlairVertex& v, thread const int& instanceId, thread cons
 vertex flair_sprite_morph_vert_out flair_sprite_morph_vert(flair_sprite_morph_vert_in in [[stage_in]], constant FlairUniforms& _52 [[buffer(0)]], uint gl_VertexIndex [[vertex_id]], uint gl_InstanceIndex [[instance_id]])
 {
     flair_sprite_morph_vert_out out = {};
-    float2 quadUv = _405[int(gl_VertexIndex)];
+    float2 quadUv = _380[int(gl_VertexIndex)];
     FlairVertex v;
     v.position = quadUv * float2(_52.iResolution[0], _52.iResolution[1]);
     v.depth = 0.0;
@@ -231,16 +221,16 @@ vertex flair_sprite_morph_vert_out flair_sprite_morph_vert(flair_sprite_morph_ve
     FlairVertex param;
     mainVertex(param, param_1, param_2, _52, in.fromRect, in.toRect, in.atlasRect, in.params, in.tint);
     v = param;
-    float _441;
+    float _416;
     if (abs(v.w) > 9.9999999747524270787835121154785e-07)
     {
-        _441 = v.w;
+        _416 = v.w;
     }
     else
     {
-        _441 = 1.0;
+        _416 = 1.0;
     }
-    float w = _441;
+    float w = _416;
     float2 ndc = float2(((v.position.x / fast::max(_52.iResolution[0u], 1.0)) * 2.0) - 1.0, 1.0 - ((v.position.y / fast::max(_52.iResolution[1u], 1.0)) * 2.0));
     if (_52.flair_flipY < 0.5)
     {

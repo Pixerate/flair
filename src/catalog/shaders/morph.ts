@@ -1,5 +1,5 @@
 import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
-import { SAMPLE_IMAGES, textImage } from "../images.js";
+import { SAMPLE_IMAGES, svgMarkupUrl, textImage } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
 
@@ -564,6 +564,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+/** "FLAIR", one letter centred in each fifth of the picture: sprite-morph's default atlas, sliced into five cells. */
+const FLAIR_ATLAS = svgMarkupUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 256" width="1280" height="256">${[..."FLAIR"]
+    .map((c, i) => `<text x="${128 + i * 256}" y="128" dy="0.35em" text-anchor="middle" font-family="'Arial Black', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif" font-weight="900" font-size="200" fill="#fff">${c}</text>`)
+    .join("")}</svg>`,
+);
+
 export const spriteMorph: ShaderEffect = {
   kind: "shader",
   id: "sprite-morph",
@@ -577,7 +584,7 @@ export const spriteMorph: ShaderEffect = {
   loop: 4,
   source: glsl(
     `// Sprite morph: each item glides from fromRect to toRect with a staggered delay, flight arc, and 3D Y-axis flip.
-uniform sampler2D uAtlas;  // @control filter=linear wrap=clamp default=${textImage("FLAIR")} label="Sprite atlas"
+uniform sampler2D uAtlas;  // @control filter=linear wrap=clamp default=${FLAIR_ATLAS} label="Sprite atlas"
 uniform bool uAnimate;     // @control default=true label="Animate"
 uniform float uProgress;   // @control min=0 max=1 default=0.5 label="Progress (when still)"
 uniform float uArc;        // @control min=-1 max=1 default=0.15 label="Flight arc"
@@ -587,7 +594,7 @@ uniform float uPerspective;// @control min=100 max=3000 default=900 unit=pixels 
 uniform float uPixelCoords;// @control min=0 max=1 default=0 label="Pixel coordinates (0 norm, 1 px)"
 uniform float uGlow;       // @control min=0 max=1 default=0.12 label="Edge glow"
 uniform vec3 uTint;        // @control color default=#FFFFFF label="Tint"
-// @instances uItems max=2048 label="Sprites" default=8
+// @instances uItems max=2048 label="Sprites" default=5
 in vec4 fromRect;          // @field label="From rect (x, y, w, h)" default=0,0,0,0
 in vec4 toRect;            // @field label="To rect (x, y, w, h)" default=0,0,0,0
 in vec4 atlasRect;         // @field label="Atlas rect (x, y, w, h)" default=0,0,1,1
@@ -609,17 +616,12 @@ void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) {
   vec4 col = tint;
 
   if (fRect.z <= 0.0 || fRect.w <= 0.0) {
+    // No layout given: the default atlas's five letters, spelled in a row, then stacked in a column.
     float idx = float(instanceId);
-    float colA = mod(idx, 4.0);
-    float rowA = floor(idx / 4.0);
-    fRect = vec4(0.12 + colA * 0.20, 0.34 + rowA * 0.16, 0.16, 0.12);
-    float colB = mod(idx, 2.0);
-    float rowB = floor(idx / 2.0);
-    tRect = vec4(0.24 + colB * 0.28, 0.18 + rowB * 0.16, 0.22, 0.12);
-    aRect = vec4(mod(idx, 4.0) * 0.25, 0.0, 0.25, 1.0);
-    p = vec4(idx * 0.05, 0.65, 1.0, 1.0);
-  } else if (uPixelCoords < 0.5) {
-    // Already normalized 0..1 below.
+    fRect = vec4(0.1 + idx * 0.16, 0.38, 0.16, 0.24);
+    tRect = vec4(0.44, 0.06 + idx * 0.18, 0.12, 0.18);
+    aRect = vec4(mod(idx, 5.0) * 0.2, 0.0, 0.2, 1.0);
+    p = vec4(idx * 0.06, 0.65, 1.0, 1.0);
   }
 
   vec2 res = max(iResolution.xy, vec2(1.0));

@@ -337,7 +337,9 @@ export function parseControls(source: string): ControlDef[] {
           offset += components;
           continue;
         }
+        // Blank lines and comments may sit among the fields; a stage marker or anything else ends them.
         if (/^\s*$/.test(nextLine)) continue;
+        if (/^\s*\/\//.test(nextLine) && !/^\s*\/\/\s*@(vertex|fragment|instances)\b/.test(nextLine)) continue;
         break;
       }
       const defaultCount =
@@ -427,6 +429,14 @@ export function checkControlValue(control: ControlDef, raw: unknown, options: { 
   }
   if (control.type === "instances") {
     if (!control.instances) return fail(`${control.name} has no instance layout.`);
+    // A form edits the items as JSON text (see `parameterFieldFor`).
+    if (typeof raw === "string") {
+      try {
+        raw = JSON.parse(raw) as unknown;
+      } catch (e) {
+        return fail(`${control.name} takes its items as JSON, like [{"${control.instances.fields[0]?.key ?? "field"}": …}], and this is not JSON (${(e as Error).message}).`);
+      }
+    }
     const problem = instancesProblem(control.instances, raw);
     if (problem) return fail(`${control.name} ${problem}.`);
     if (raw instanceof Float32Array) return { ok: true, value: Array.from(raw) };

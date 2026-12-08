@@ -4439,7 +4439,7 @@ public struct SpriteMorph: FlairEffect, Codable, Sendable, Equatable {
     }()
 
     /// Sprite atlas (`uAtlas`).
-    public var atlas: FlairTextureInput = .text("FLAIR")
+    public var atlas: FlairTextureInput = .text("F")
     /// Animate (`uAnimate`).
     public var animate: Bool = true
     /// Progress (when still) (`uProgress`).
@@ -4485,7 +4485,7 @@ public struct SpriteMorph: FlairEffect, Codable, Sendable, Equatable {
             for i in 0..<count { items[i].appendFloats(to: &floats) }
             return FlairPackedInstances(floats: floats, count: count)
         }
-        let fallback = 8
+        let fallback = 5
         guard fallback > 0 else { return FlairPackedInstances(floats: [], count: 0) }
         var floats: [Float] = []
         floats.reserveCapacity(fallback * 20)
@@ -4510,7 +4510,7 @@ public struct SpriteMorph: FlairEffect, Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let bag = try FlairJSONBag(from: decoder)
-        self.atlas = bag.decodeTexture("uAtlas", "atlas", default: .text("FLAIR"), fit: .contain, margin: 0.1)
+        self.atlas = bag.decodeTexture("uAtlas", "atlas", default: .text("F"), fit: .contain, margin: 0.1)
         self.animate = bag.decodeBool("uAnimate", "animate", default: true)
         self.progress = bag.decodeFloat("uProgress", "progress", default: 0.5, min: 0.0, max: 1.0)
         self.arc = bag.decodeFloat("uArc", "arc", default: 0.15, min: -1.0, max: 1.0)

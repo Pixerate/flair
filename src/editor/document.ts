@@ -11,6 +11,7 @@ import { controlValue, parseControls, type ControlDef, type ControlValue } from 
 import { svgMotionIssues, type SvgMotion } from "../vector/motion.js";
 import { svgDuration } from "../vector/svg.js";
 import { checkEditorValue } from "./textmask.js";
+import { orphanedFieldErrors, shaderEntryProblem } from "../shader/instances.js";
 import { textTreatmentRefusal } from "../catalog/treatment.js";
 import { evaluateTrack, isEasing, normalizeKeyframes, type Track } from "./timeline.js";
 
@@ -144,8 +145,9 @@ export function motionAt(doc: EffectDocument, time: number): SvgMotion | undefin
 export function documentIssues(doc: EffectDocument): string[] {
   const issues: string[] = [];
   if (!(doc.duration > 0)) issues.push("`duration` must be above 0 ms");
-  if (doc.effect.kind === "shader" && !/void\s+mainImage\s*\(/.test(doc.effect.source))
-    issues.push("the shader needs `void mainImage(out vec4 fragColor, in vec2 fragCoord)`");
+  const entry = doc.effect.kind === "shader" ? shaderEntryProblem(doc.effect.source) : null;
+  if (entry) issues.push(entry.charAt(0).toLowerCase() + entry.slice(1, -1));
+  if (doc.effect.kind === "shader") issues.push(...orphanedFieldErrors(doc.effect.source, parseControls(doc.effect.source)).map((e) => `line ${e.line}: ${e.message}`));
   const controls = new Map(documentControls(doc).map((c) => [c.name, c]));
   const check = (where: string, name: string, value: unknown) => {
     const control = controls.get(name);

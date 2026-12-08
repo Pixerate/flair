@@ -3,7 +3,7 @@ import { SPECTRUM_BINS } from "./audio.js";
 import { MAX_CLICKS, MAX_TRAIL } from "./pointer.js";
 import { bindPathTexture, type PathValue } from "./path.js";
 import { applyTextureSettings, type TextureSource } from "./textures.js";
-import { InstanceStore, resolveInstanceCountFromControls, splitShaderStages } from "./instances.js";
+import { InstanceStore, orphanedFieldErrors, resolveInstanceCountFromControls, splitShaderStages } from "./instances.js";
 
 /**
  * Shaders are written Shadertoy-style: the source defines
@@ -260,6 +260,17 @@ export function parseCompileLog(log: string, lineCount: number): CompileError[] 
 
 let vertexCache = new WeakMap<WebGL2RenderingContext, WebGLShader>();
 let defaultInstanceStores = new WeakMap<WebGL2RenderingContext, InstanceStore>();
+const defaultsByControls = new WeakMap<ControlDef[], Map<string, ControlValue>>();
+
+/** The controls' defaults by name, made once per controls array (drawn every frame). */
+function controlDefaults(controls: ControlDef[]): Map<string, ControlValue> {
+  let defaults = defaultsByControls.get(controls);
+  if (!defaults) {
+    defaults = new Map(controls.map((c) => [c.name, c.default]));
+    defaultsByControls.set(controls, defaults);
+  }
+  return defaults;
+}
 
 function vertexShader(gl: WebGL2RenderingContext): WebGLShader {
   let vs = vertexCache.get(gl);
@@ -340,6 +351,8 @@ export function compileShader(
         ],
       };
     }
+    const orphaned = orphanedFieldErrors(source, controls);
+    if (orphaned.length) return { ok: false, errors: orphaned };
     const instanceControl = controls.find((c) => c.type === "instances");
     const vs = gl.createShader(gl.VERTEX_SHADER);
     const fs = gl.createShader(gl.FRAGMENT_SHADER);
@@ -468,6 +481,11 @@ export interface FrameState {
  * textures from `textures` (a {@link TextureCache} for the same context): a
  * control's live source when it has one, else its URL's image. Without
  * `textures` they sample nothing.
+ *
+ * An instanced shader's sprites come from `instances` (one store per
+ * renderer; without one, a store shared by the context), and blend over
+ * the target, which is first cleared to `clear` (`false` keeps what is
+ * there). Sprites leave premultiplied colour in the target.
  */
 export function drawFrame(
   gl: WebGL2RenderingContext,
@@ -477,6 +495,7 @@ export function drawFrame(
   state: FrameState,
   textures?: TextureSource,
   instances?: InstanceStore,
+  clear: readonly [number, number, number, number] | false = [0, 0, 0, 0],
 ) {
   gl.viewport(0, 0, state.width, state.height);
   gl.useProgram(shader.program);
@@ -535,6 +554,11 @@ export function drawFrame(
     }
   }
   if (shader.instanced) {
+    // Sprites blend over what is in the target, so start from a clean one unless asked to keep it.
+    if (clear !== false) {
+      gl.clearColor(...clear);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
     const instCtrl = shader.instanceControl ?? controls.find((c) => c.type === "instances");
     let count = 0;
     if (instCtrl?.instances) {
@@ -546,15 +570,9 @@ export function drawFrame(
           defaultInstanceStores.set(gl, store);
         }
       }
-      const defaults = new Map(controls.map((c) => [c.name, c.default]));
-      const fallbackCount = resolveInstanceCountFromControls(instCtrl.instances, values, defaults);
-      count = store.bind(
-        gl,
-        instCtrl.name,
-        instCtrl.instances,
-        controlValue(instCtrl, values),
-        fallbackCount,
-      );
+      const fallbackCount = resolveInstanceCountFromControls(instCtrl.instances, values, controlDefaults(controls));
+      // The raw value: the store checks it against the layout only when it changes.
+      count = store.bind(gl, instCtrl.name, instCtrl.instances, values?.[instCtrl.name], fallbackCount);
     }
     if (count > 0) {
       const wasBlend = gl.isEnabled(gl.BLEND);

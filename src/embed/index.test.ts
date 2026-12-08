@@ -105,6 +105,23 @@ describe("mountEffect", () => {
     expect(() => mountEffect(host, "no-such-effect")).toThrow(/no effect "no-such-effect"/);
   });
 
+  it("streams a Float32Array into a shader's instances control, and refuses where there is none", () => {
+    const webgl = installFakeWebGl();
+    const host = document.createElement("div");
+    const mounted = mountEffect(host, "sprite-morph", { autoplay: false });
+    mounted.setInstances("uItems", new Float32Array(20 * 3), 3);
+    const gl = webgl.last();
+    expect(gl.named("drawArraysInstanced").at(-1)?.args).toEqual([gl.TRIANGLES, 0, 6, 3]);
+    expect(() => mounted.setInstances("uWords", null)).toThrow('has no instances control "uWords"; its instances controls are uItems');
+    mounted.setInstances("uItems", null);
+    // Back to the control's value: none given, so its default count (one sprite per letter of the atlas).
+    expect(gl.named("drawArraysInstanced").at(-1)?.args).toEqual([gl.TRIANGLES, 0, 6, 5]);
+    mounted.dispose();
+    const vector = mountEffect(host, "typewriter", { autoplay: false });
+    expect(() => vector.setInstances("uItems", new Float32Array(4))).toThrow(/"typewriter" is a vector effect, which has no instances control "uItems"/);
+    vector.dispose();
+  });
+
   it("draws on a transparent canvas when the effect can fade its backdrop, and an opaque one otherwise", () => {
     const webgl = installFakeWebGl();
     const host = document.createElement("div");

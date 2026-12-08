@@ -1164,8 +1164,11 @@ const mounted = mountEffect(el, "sprite-morph", {
     ],
   },
 });
-// Or stream a packed Float32Array directly: mounted.setInstances?.("uItems", floatBuffer, 2);
+// Or stream a packed Float32Array (2 items of the control's stride, interleaved):
+mounted.setInstances("uItems", floatBuffer, 2);
 ```
+
+`setInstances` throws for a name that is not an `instances` control, naming the ones the effect has (a vector effect has none). Data is uploaded only when it changes: pass the array again after refilling it in place. The same sources render in `ShaderFrames`, `ShaderPipeline` (an instanced pass hands the next pass straight alpha), thumbnails, `standaloneHtml` and the Node export (`flair export sprite-emitter out.mp4`). Write your own with `// @instances <name> max=… count=<control>`, then one `in <float|vec2|vec3|vec4> <name>; // @field default=… label="…"` line per per-item value (blank lines and comments may sit between them), a `// @vertex` section with `void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv)` and a `// @fragment` section with `void mainSprite(out vec4 fragColor, in FlairFragment frag)`. On Metal the vertex stage has no textures: sample images in `mainSprite`.
 
 **Swift (`FlairEffects`):**
 
@@ -1176,7 +1179,8 @@ effect.items = [
     .init(fromRect: flairVec4(0.1, 0.2, 0.25, 0.1), toRect: flairVec4(0.6, 0.3, 0.25, 0.1), atlasRect: flairVec4(0, 0, 0.5, 1)),
     .init(fromRect: flairVec4(0.4, 0.2, 0.25, 0.1), toRect: flairVec4(0.6, 0.5, 0.25, 0.1), atlasRect: flairVec4(0.5, 0, 0.5, 1), params: flairVec4(0.1, 0.8, 1, 1)),
 ]
-// Or stream raw floats / an MTLBuffer: renderer.setLiveInstances(floats, count: 2, for: "uItems")
+// Or stream raw floats / an MTLBuffer, for this effect only:
+// renderer.setLiveInstances(floats, count: 2, for: "uItems", effectId: SpriteMorph.effectId)
 ```
 
 ---

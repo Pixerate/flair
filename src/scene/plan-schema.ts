@@ -21,7 +21,7 @@ const shader = {
   properties: {
     kind: { const: 'shader' },
     effect: str,
-    source: { type: 'string', description: 'GLSL ES 3.00 with void mainImage(out vec4 fragColor, in vec2 fragCoord), its uniforms declared with // @control.' },
+    source: { type: 'string', description: 'GLSL ES 3.00 with void mainImage(out vec4 fragColor, in vec2 fragCoord) (or an instanced sprite pass: // @vertex with mainVertex and // @fragment with mainSprite), its uniforms declared with // @control.' },
     values: controlValues,
     transparent: { type: 'boolean' },
     subjectControl: str,

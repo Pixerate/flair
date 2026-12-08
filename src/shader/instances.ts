@@ -1,4 +1,4 @@
-import type { ControlValue } from "./controls.js";
+import type { ControlDef, ControlValue } from "./controls.js";
 
 /** Supported GLSL types for per-instance vertex attributes. */
 export type InstanceFieldType = "float" | "vec2" | "vec3" | "vec4";
@@ -146,6 +146,51 @@ export function splitShaderStages(source: string): SplitShaderStages {
   };
 }
 
+/** The two forms a shader source takes, for refusals. */
+export const SHADER_ENTRY_POINTS =
+  "void mainImage(out vec4 fragColor, in vec2 fragCoord), or for an instanced sprite pass a // @vertex section with void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) and a // @fragment section with void mainSprite(out vec4 fragColor, in FlairFragment frag)";
+
+/**
+ * What is missing from a shader source's entry points, as a sentence, or
+ * null when it has them: `mainImage`, or for an instanced source (one with
+ * `// @vertex` / `// @fragment` markers) `mainVertex` in its vertex section
+ * and `mainSprite` in its fragment section. Compile errors are the GPU's.
+ */
+export function shaderEntryProblem(source: string): string | null {
+  const stages = splitShaderStages(source);
+  if (!stages.instanced) {
+    return /\bmainImage\s*\(/.test(source) ? null : `The shader needs ${SHADER_ENTRY_POINTS}.`;
+  }
+  const missing = [
+    ...(/\bmainVertex\s*\(/.test(stages.vertex) ? [] : ["void mainVertex(out FlairVertex v, in int instanceId, in vec2 quadUv) in its // @vertex section"]),
+    ...(/\bmainSprite\s*\(/.test(stages.fragment) ? [] : ["void mainSprite(out vec4 fragColor, in FlairFragment frag) in its // @fragment section"]),
+  ];
+  return missing.length ? `The instanced shader needs ${missing.join(" and ")}.` : null;
+}
+
+/**
+ * `in …; // @field` lines that belong to no `// @instances` block (after
+ * other code, past {@link MAX_INSTANCE_FIELDS}, or with no `// @instances`
+ * at all), as errors with their 1-based lines: the stage split drops them,
+ * so the shader would otherwise fail with an unexplained undeclared name.
+ */
+export function orphanedFieldErrors(source: string, controls: readonly ControlDef[]): { line: number; message: string }[] {
+  const declared = new Set(controls.flatMap((c) => c.instances?.fields.map((f) => f.line) ?? []));
+  const block = controls.find((c) => c.type === "instances");
+  const errors: { line: number; message: string }[] = [];
+  source.split("\n").forEach((text, i) => {
+    const m = FIELD_LINE.exec(text);
+    if (!m || declared.has(i + 1)) return;
+    errors.push({
+      line: i + 1,
+      message: block
+        ? `The field "${m[2]}" is not part of the // @instances ${block.name} block: put its line among the field lines that follow // @instances (only blank lines and comments may come between them; at most ${MAX_INSTANCE_FIELDS} fields).`
+        : `The field "${m[2]}" has no // @instances line above it: declare the per-item data with // @instances <name>, then its in …; // @field lines.`,
+    });
+  });
+  return errors;
+}
+
 /** Validates an `instances` control value against its layout, returning an actionable error or null. */
 export function instancesProblem(layout: InstanceLayout, raw: unknown): string | null {
   if (!Array.isArray(raw) && !(raw instanceof Float32Array)) {
@@ -259,6 +304,38 @@ export function packInstanceItems(
   return { data: out, count };
 }
 
+/**
+ * What an `instances` control draws: its value packed (when it fits the
+ * layout; else none), or with no items, `fallbackCount` items of the
+ * fields' defaults (see {@link resolveInstanceCountFromControls}).
+ */
+export function instanceData(
+  layout: InstanceLayout,
+  value: ControlValue | Float32Array | undefined,
+  fallbackCount: number,
+  reuse?: Float32Array,
+): { data: Float32Array; count: number } {
+  const fits = value !== undefined && !instancesProblem(layout, value);
+  const packed = packInstanceItems(layout, fits ? value : undefined, reuse);
+  if (packed.count > 0 || fallbackCount <= 0) return packed;
+  const count = Math.min(layout.max, fallbackCount);
+  const needed = count * layout.stride;
+  if (needed <= 0) return { data: packed.data, count };
+  const data = packed.data !== value && packed.data.length >= needed ? packed.data : new Float32Array(needed);
+  for (let i = 0; i < count; i++) {
+    const base = i * layout.stride;
+    for (const field of layout.fields) {
+      if (field.components === 1) {
+        data[base + field.offset] = field.default as number;
+      } else {
+        const def = field.default as number[];
+        for (let c = 0; c < field.components; c++) data[base + field.offset + c] = def[c] ?? 0;
+      }
+    }
+  }
+  return { data, count };
+}
+
 /** Compact summary of an `instances` value for agent tool responses. */
 export function describeInstances(layout: InstanceLayout, value: unknown): string {
   let count = 0;
@@ -296,25 +373,56 @@ export function resolveInstanceCountFromControls(
   return Math.min(layout.max, Math.max(0, layout.defaultCount ?? 0));
 }
 
+/**
+ * The `instances` control `name` of `controls`, or throws a sentence naming
+ * the ones there are, for `setInstances` on a renderer, frames or mount.
+ */
+export function requireInstancesControl(controls: readonly ControlDef[], name: string, owner = "The shader"): ControlDef {
+  const control = controls.find((c) => c.name === name);
+  if (control?.type === "instances" && control.instances) return control;
+  const names = controls.filter((c) => c.type === "instances").map((c) => c.name);
+  throw new Error(
+    `${owner} has no instances control "${name}"; ${names.length ? `its instances controls are ${names.join(", ")}` : "it has none (declare one with // @instances)"}.`,
+  );
+}
+
 export interface LiveInstanceBuffer {
   data: Float32Array;
   count: number;
+  /** Bumped by every `setLive`, so a host refilling the same array in place is uploaded again. */
+  version: number;
+}
+
+/** A string that changes whenever the GPU attribute layout of `layout` does. */
+export function instanceLayoutSignature(layout: InstanceLayout): string {
+  return `${layout.stride}:${layout.fields.map((f) => `${f.name}/${f.components}@${f.offset}`).join(",")}`;
 }
 
 interface GlInstanceSlot {
   vao: WebGLVertexArrayObject;
   vbo: WebGLBuffer;
+  /** The layout the VAO's attribute pointers were set up for. */
+  signature: string;
   capacityFloats: number;
   scratch?: Float32Array;
+  /** What the buffer holds now, so an unchanged value is not re-validated, re-packed or re-uploaded. */
+  uploaded?: { source: unknown; version: number; fallback: number; count: number };
 }
 
 /**
- * Per-context manager for WebGL2 instanced vertex arrays, interleaved buffers,
+ * Per-renderer manager for WebGL2 instanced vertex arrays, interleaved buffers,
  * and host-supplied `Float32Array` live buffers.
+ *
+ * Vertex arrays are keyed by control name and rebuilt when the control's
+ * layout changes (a recompiled source, or another effect using the same
+ * name), and the buffer is only uploaded when the value (by identity), the
+ * live buffer or the fallback count changes. Values mutated in place are not
+ * seen: pass a new array, or call {@link invalidate}.
  */
 export class InstanceStore {
   private live = new Map<string, LiveInstanceBuffer>();
   private slots = new Map<string, GlInstanceSlot>();
+  private liveVersion = 0;
 
   setLive(name: string, data: Float32Array | null, count?: number, stride?: number) {
     if (!data) {
@@ -327,7 +435,7 @@ export class InstanceStore {
         : stride && stride > 0
           ? Math.floor(data.length / stride)
           : data.length;
-    this.live.set(name, { data, count: inferred });
+    this.live.set(name, { data, count: inferred, version: ++this.liveVersion });
   }
 
   getLive(name: string): LiveInstanceBuffer | undefined {
@@ -338,23 +446,38 @@ export class InstanceStore {
     this.live.clear();
   }
 
+  /** Forgets what was uploaded, so the next `bind` uploads again (after mutating a value in place). */
+  invalidate() {
+    for (const slot of this.slots.values()) slot.uploaded = undefined;
+  }
+
   /**
-   * Binds the VAO for `controlName`, uploads instance data if needed, and returns
-   * the resolved instance count to draw.
+   * Binds the VAO for `controlName` (rebuilding it when `layout` differs from
+   * the one it was made for), uploads instance data when it changed, and
+   * returns the instance count to draw. `value` is the control's raw value:
+   * it is checked against the layout once per new value, and the control's
+   * default (no items) is used when it does not fit.
    */
   bind(
     gl: WebGL2RenderingContext,
     controlName: string,
     layout: InstanceLayout,
-    value: ControlValue | undefined,
+    value: ControlValue | Float32Array | undefined,
     fallbackCount: number,
   ): number {
+    const signature = instanceLayoutSignature(layout);
     let slot = this.slots.get(controlName);
+    if (slot && slot.signature !== signature) {
+      gl.deleteVertexArray(slot.vao);
+      gl.deleteBuffer(slot.vbo);
+      this.slots.delete(controlName);
+      slot = undefined;
+    }
     if (!slot) {
       const vao = gl.createVertexArray();
       const vbo = gl.createBuffer();
       if (!vao || !vbo) return 0;
-      slot = { vao, vbo, capacityFloats: 0 };
+      slot = { vao, vbo, signature, capacityFloats: 0 };
       this.slots.set(controlName, slot);
 
       gl.bindVertexArray(vao);
@@ -371,6 +494,13 @@ export class InstanceStore {
     }
 
     const live = this.live.get(controlName);
+    const source = live ?? value;
+    const version = live?.version ?? 0;
+    const prev = slot.uploaded;
+    if (prev && prev.source === source && prev.version === version && prev.fallback === fallbackCount) {
+      return prev.count;
+    }
+
     let data: Float32Array;
     let count: number;
     if (live) {
@@ -378,33 +508,8 @@ export class InstanceStore {
       count = Math.min(layout.max, Math.max(0, Math.min(live.count, maxFromData)));
       data = live.data;
     } else {
-      const packed = packInstanceItems(layout, value, slot.scratch);
-      slot.scratch = packed.data;
-      data = packed.data;
-      count = packed.count;
-      if (count === 0 && fallbackCount > 0) {
-        count = Math.min(layout.max, fallbackCount);
-        const needed = count * layout.stride;
-        if (needed > 0) {
-          if (!slot.scratch || slot.scratch.length < needed) {
-            slot.scratch = new Float32Array(needed);
-          }
-          for (let i = 0; i < count; i++) {
-            const base = i * layout.stride;
-            for (const field of layout.fields) {
-              if (field.components === 1) {
-                slot.scratch[base + field.offset] = field.default as number;
-              } else {
-                const def = field.default as number[];
-                for (let c = 0; c < field.components; c++) {
-                  slot.scratch[base + field.offset + c] = def[c] ?? 0;
-                }
-              }
-            }
-          }
-          data = slot.scratch;
-        }
-      }
+      ({ data, count } = instanceData(layout, value, fallbackCount, slot.scratch));
+      if (data !== value) slot.scratch = data;
     }
 
     const neededFloats = count * layout.stride;
@@ -417,9 +522,11 @@ export class InstanceStore {
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, view);
       }
     }
+    slot.uploaded = { source, version, fallback: fallbackCount, count };
     return count;
   }
 
+  /** Frees the vertex arrays and buffers (live buffers stay set, for the next program). */
   dispose(gl: WebGL2RenderingContext) {
     for (const slot of this.slots.values()) {
       gl.deleteVertexArray(slot.vao);
