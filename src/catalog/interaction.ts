@@ -692,34 +692,60 @@ export const sliderScrub: VectorEffect = {
   ],
   derived: (v) => {
     const { size, length } = fit(v.label, 200, 16);
-    return { size, length };
+    const rawValue = Number(v.value);
+    const controlled = Number.isFinite(rawValue) && rawValue >= 0;
+    const minVal = Number(v.min) || 0;
+    const maxVal = Math.max(minVal + 1, Number(v.max) || 400);
+    const clamped = controlled ? Math.min(maxVal, Math.max(minVal, rawValue)) : 0;
+    const knobX = controlled ? r1(SLIDER.x + SLIDER.w * ((clamped - minVal) / (maxVal - minVal))) : KNOB_FROM;
+    const fillW = r1(knobX - SLIDER.x);
+    return {
+      size,
+      length,
+      cursorDisplay: controlled ? "none" : "inline",
+      shownValue: controlled ? clamped : Number(v.from),
+      valFrom: controlled ? clamped : Number(v.from),
+      valTo: controlled ? clamped : Number(v.to),
+      knobStart: knobAt(knobX),
+      knobOver: knobAt(controlled ? knobX : KNOB_TO + 7),
+      knobUnder: knobAt(controlled ? knobX : KNOB_TO - 3),
+      knobEnd: knobAt(controlled ? knobX : KNOB_TO),
+      fillStart: fillW,
+      fillOver: controlled ? fillW : r1(KNOB_TO + 7 - SLIDER.x),
+      fillUnder: controlled ? fillW : r1(KNOB_TO - 3 - SLIDER.x),
+      fillEnd: controlled ? fillW : r1(KNOB_TO - SLIDER.x),
+      dotR: controlled ? 10 : 12,
+      haloR: controlled ? 11 : 20,
+      haloR2: controlled ? 11 : 26,
+      haloOp: controlled ? 0 : 0.22,
+    };
   },
   motion: ((): SvgMotion => {
     // The knob, its fill and (while held) the cursor move together.
-    const move = (from: number, to: number, delay: number, ms: number, withCursor: boolean): SvgAnimation[] => [
-      { id: "knob", step: 1, attrs: { transform: [knobAt(from), knobAt(to)] }, delay, ms, ease: "in-out" },
-      { id: "fill", step: 1, attrs: { width: [r1(from - SLIDER.x), r1(to - SLIDER.x)] }, delay, ms, ease: "in-out" },
-      ...(withCursor ? [{ id: "cursor", step: 1, attrs: { transform: [cursorAt(from + 2), cursorAt(to + 2)] }, delay, ms, ease: "in-out" } satisfies SvgAnimation] : []),
+    const move = (knobA: string, knobB: string, fillA: string, fillB: string, delay: number, ms: number, withCursor: boolean): SvgAnimation[] => [
+      { id: "knob", step: 1, attrs: { transform: [knobA, knobB] }, delay, ms, ease: "in-out" },
+      { id: "fill", step: 1, attrs: { width: [n(fillA), n(fillB)] }, delay, ms, ease: "in-out" },
+      ...(withCursor ? [{ id: "cursor", step: 1, attrs: { transform: [cursorAt(KNOB_FROM + 2), cursorAt(KNOB_TO + 7 + 2)] }, delay, ms, ease: "in-out" } satisfies SvgAnimation] : []),
     ];
     return {
-      svg: `<svg viewBox="0 0 360 160"><!-- {{label: text default='Number of results' label='Label'}} {{from: int min=0 max=99999 default=50 label='From value'}} {{to: int min=0 max=99999 default=306 label='To value'}} {{background: color default=#0B0F17 label='Background'}} {{accent: color default=#8B5CF6 label='Accent'}} {{track: color default=#272D3A label='Track'}} {{ink: color default=#F3F4F6 label='Text colour'}} --><rect width="360" height="160" fill="{{background}}"/><text x="${SLIDER.x}" y="58" textLength="{{length}}" lengthAdjust="spacingAndGlyphs" font-family="${SANS}" font-size="{{size}}" font-weight="600" fill="{{ink}}">{{label}}</text><text id="value" x="${SLIDER.x + SLIDER.w}" y="58" text-anchor="end" font-family="${SANS}" font-size="16" font-weight="700" fill="{{accent}}">{{from}}</text><rect x="${SLIDER.x}" y="${SLIDER.y - 3}" width="${SLIDER.w}" height="6" rx="3" fill="{{track}}"/><rect id="fill" x="${SLIDER.x}" y="${SLIDER.y - 3}" width="${r1(KNOB_FROM - SLIDER.x)}" height="6" rx="3" fill="{{accent}}"/><g id="knob" transform="${knobAt(KNOB_FROM)}"><circle id="halo" r="11" fill="{{accent}}" opacity="0"/><circle cy="1.5" r="11" fill="#000000" opacity="0.2"/><circle id="dot" r="10" fill="#FFFFFF" stroke="{{accent}}" stroke-width="3"/></g><g id="cursor" transform="${CURSOR_REST}"><path d="M0 0 L0 17 L4.6 12.8 L7.8 19.6 L10.6 18.3 L7.5 11.7 L13.4 11.4 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.3" stroke-linejoin="round"/></g></svg>`,
+      svg: `<svg viewBox="0 0 360 160"><!-- {{label: text default='Number of results' label='Label'}} {{from: int min=0 max=99999 default=50 label='From value'}} {{to: int min=0 max=99999 default=306 label='To value'}} {{min: int min=0 max=99999 default=0 label='Min'}} {{max: int min=1 max=99999 default=400 label='Max'}} {{value: int min=-1 max=99999 default=-1 label='Value (-1 for demo)'}} {{background: color default=#0B0F17 label='Background'}} {{accent: color default=#8B5CF6 label='Accent'}} {{track: color default=#272D3A label='Track'}} {{ink: color default=#F3F4F6 label='Text colour'}} --><rect width="360" height="160" fill="{{background}}"/><text x="${SLIDER.x}" y="58" textLength="{{length}}" lengthAdjust="spacingAndGlyphs" font-family="${SANS}" font-size="{{size}}" font-weight="600" fill="{{ink}}">{{label}}</text><text id="value" x="${SLIDER.x + SLIDER.w}" y="58" text-anchor="end" font-family="${SANS}" font-size="16" font-weight="700" fill="{{accent}}">{{shownValue}}</text><rect x="${SLIDER.x}" y="${SLIDER.y - 3}" width="${SLIDER.w}" height="6" rx="3" fill="{{track}}"/><rect id="fill" x="${SLIDER.x}" y="${SLIDER.y - 3}" width="{{fillStart}}" height="6" rx="3" fill="{{accent}}"/><g id="knob" transform="{{knobStart}}"><circle id="halo" r="11" fill="{{accent}}" opacity="0"/><circle cy="1.5" r="11" fill="#000000" opacity="0.2"/><circle id="dot" r="10" fill="#FFFFFF" stroke="{{accent}}" stroke-width="3"/></g><g id="cursor" display="{{cursorDisplay}}" transform="${CURSOR_REST}"><path d="M0 0 L0 17 L4.6 12.8 L7.8 19.6 L10.6 18.3 L7.5 11.7 L13.4 11.4 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.3" stroke-linejoin="round"/></g></svg>`,
       animate: [
         // One step that returns by itself: the cursor comes to the knob and grabs it.
         { id: "cursor", step: 1, attrs: { transform: [CURSOR_REST, cursorAt(KNOB_FROM + 2)] }, ms: 420, ease: "in-out" },
-        { id: "dot", step: 1, attrs: { r: [10, 12] }, delay: 420, ms: 120, ease: "out" },
-        { id: "halo", step: 1, attrs: { r: [11, 20], opacity: [0, 0.22] }, delay: 420, ms: 160, ease: "out" },
+        { id: "dot", step: 1, attrs: { r: [10, n("dotR")] }, delay: 420, ms: 120, ease: "out" },
+        { id: "halo", step: 1, attrs: { r: [11, n("haloR")], opacity: [0, n("haloOp")] }, delay: 420, ms: 160, ease: "out" },
         // Dragged a touch past, let go, it springs back and settles as the value counts.
-        ...move(KNOB_FROM, KNOB_TO + 7, 540, 1000, true),
-        { id: "value", step: 1, count: [n("from"), n("to")], delay: 540, ms: 1000, ease: "in-out" },
-        { id: "dot", step: 1, attrs: { r: [12, 10] }, delay: 1540, ms: 160, ease: "out" },
-        { id: "halo", step: 1, attrs: { r: [20, 26], opacity: [0.22, 0] }, delay: 1540, ms: 260, ease: "out" },
+        ...move("{{knobStart}}", "{{knobOver}}", "fillStart", "fillOver", 540, 1000, true),
+        { id: "value", step: 1, count: [n("valFrom"), n("valTo")], delay: 540, ms: 1000, ease: "in-out" },
+        { id: "dot", step: 1, attrs: { r: [n("dotR"), 10] }, delay: 1540, ms: 160, ease: "out" },
+        { id: "halo", step: 1, attrs: { r: [n("haloR"), n("haloR2")], opacity: [n("haloOp"), 0] }, delay: 1540, ms: 260, ease: "out" },
         snap("halo", "r", 11, 1900),
-        ...move(KNOB_TO + 7, KNOB_TO - 3, 1540, 170, false),
-        ...move(KNOB_TO - 3, KNOB_TO, 1710, 150, false),
+        ...move("{{knobOver}}", "{{knobUnder}}", "fillOver", "fillUnder", 1540, 170, false),
+        ...move("{{knobUnder}}", "{{knobEnd}}", "fillUnder", "fillEnd", 1710, 150, false),
         // Back to where it began: the cursor leaves and the knob glides home.
         { id: "cursor", step: 1, attrs: { transform: [cursorAt(KNOB_TO + 9), CURSOR_REST] }, delay: SCRUB_BACK, ms: 450, ease: "in-out" },
-        ...move(KNOB_TO, KNOB_FROM, SCRUB_BACK + 100, 600, false),
-        { id: "value", step: 1, count: [n("to"), n("from")], delay: SCRUB_BACK + 100, ms: 600, ease: "in-out" },
+        ...move("{{knobEnd}}", "{{knobStart}}", "fillEnd", "fillStart", SCRUB_BACK + 100, 600, false),
+        { id: "value", step: 1, count: [n("valTo"), n("valFrom")], delay: SCRUB_BACK + 100, ms: 600, ease: "in-out" },
       ],
     };
   })(),

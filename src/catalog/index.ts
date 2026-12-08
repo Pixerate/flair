@@ -27,6 +27,7 @@ import {
 } from "./query.js";
 import { didYouMean } from "../motion/params.js";
 import { metaOf, type EffectMeta } from "./meta.js";
+import { effectUi } from "./ui-hints.js";
 import { svgDuration } from "../vector/svg.js";
 import type { PipelinePass } from "../shader/pipeline.js";
 import type { LiveSource } from "../shader/textures.js";
@@ -264,10 +265,13 @@ export { controlSchema, controlsSchema, controlUnit, type JsonSchema, type Schem
 export { SCENE_TEMPLATES, sceneTemplate } from "./templates.js";
 export { PAINT_HINTS, PAINT_MAPS, PAINT_REPEATS, paintHint, type EffectPaintHint, type PaintMap, type PaintRepeat } from "./paint.js";
 export {
+  boundControlsOf,
   effectUi,
+  propControlsOf,
   UI_COLOR_ROLES,
   UI_HINTS,
   uiContentHash,
+  uiDescription,
   uiHint,
   uiFallback,
   uiValues,
@@ -279,10 +283,17 @@ export {
   type UiComponentContract,
   type UiComponentGroup,
   type UiDescriptor,
+  type UiEncoding,
   type UiEvent,
   type UiFallback,
   type UiInput,
+  type UiJoinPropBinding,
+  type UiParallelPropBinding,
   type UiPlatformTarget,
+  type UiProgressBinding,
+  type UiPropBinding,
+  type UiSlotPropBinding,
+  type UiStateBinding,
   type UiSizing,
   type UiStateField,
 } from "./ui-hints.js";
@@ -592,7 +603,14 @@ export function sanitizeEffectValues(
 /** Effects matching a query, in catalog order. */
 export function findEffects(query: EffectQuery = {}): EffectDefinition[] {
   const words = queryWords(query);
-  return EFFECTS.filter((e) => matchesQuery({ ...e, video: e.kind === "shader" ? e.video : undefined, role: e.kind === "camera" ? e.motion.role : undefined }, () => effectInputs(e), query, words));
+  return EFFECTS.filter((e) =>
+    matchesQuery(
+      { ...e, video: e.kind === "shader" ? e.video : undefined, role: e.kind === "camera" ? e.motion.role : undefined, ui: effectUi(e)?.ui },
+      () => effectInputs(e),
+      query,
+      words,
+    ),
+  );
 }
 
 /**

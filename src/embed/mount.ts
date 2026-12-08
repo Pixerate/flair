@@ -681,7 +681,18 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
   };
 }
 
-const KEYS: Record<string, string> = { " ": "Space", Spacebar: "Space", Enter: "Enter" };
+const KEYS: Record<string, string> = {
+  " ": "Space",
+  Spacebar: "Space",
+  Enter: "Enter",
+  Escape: "Escape",
+  ArrowLeft: "ArrowLeft",
+  ArrowRight: "ArrowRight",
+  ArrowUp: "ArrowUp",
+  ArrowDown: "ArrowDown",
+  Home: "Home",
+  End: "End",
+};
 
 /** Sets an element's role, name and value from a UI component's contract (a loader's `value` as 0–100%, absent while it cannot tell). */
 function describeUi(el: HTMLElement, hint: EffectUiHint, values: Record<string, ControlValue>, data: Record<string, unknown>, label: string | undefined) {
@@ -689,7 +700,26 @@ function describeUi(el: HTMLElement, hint: EffectUiHint, values: Record<string, 
   const a11y = contract.a11y;
   if (a11y?.role) el.setAttribute("role", a11y.role);
   if (a11y && Object.keys(a11y.keyboard ?? {}).length) el.tabIndex = 0;
-  const name = a11y?.labelFrom === "prop" ? values[hint.bindings.props.label ?? ""] : a11y?.labelFrom === "aria-label" ? label : undefined;
+  let name: unknown;
+  if (a11y?.labelFrom === "prop") {
+    const p = hint.bindings.props;
+    const key = typeof p.label === "string" ? p.label : typeof p.tip === "string" ? p.tip : typeof p.title === "string" ? p.title : "";
+    name = key ? values[key] : undefined;
+  } else if (a11y?.labelFrom === "aria-label") {
+    name = label;
+  } else if (a11y?.labelFrom === "content") {
+    name =
+      label ??
+      (typeof data.label === "string"
+        ? data.label
+        : typeof data.heading === "string"
+          ? data.heading
+          : typeof data.prompt === "string"
+            ? data.prompt
+            : data.value !== undefined
+              ? String(data.value)
+              : undefined);
+  }
   if (typeof name === "string" && name) el.setAttribute("aria-label", name);
   if (hint.bindings.progress) {
     const value = data.value;
@@ -699,12 +729,23 @@ function describeUi(el: HTMLElement, hint: EffectUiHint, values: Record<string, 
     else el.removeAttribute("aria-valuenow");
     return;
   }
-  const valueControl = hint.bindings.props.value;
+  if (hint.ui.implements === "stepper") {
+    const steps = Array.isArray(data.steps) ? data.steps : [];
+    const total = Math.max(1, steps.length || 4);
+    const currentCtrl = typeof hint.bindings.props.current === "string" ? hint.bindings.props.current : "";
+    const current = currentCtrl && typeof values[currentCtrl] === "number" ? (values[currentCtrl] as number) : total;
+    el.setAttribute("aria-valuemin", "0");
+    el.setAttribute("aria-valuemax", String(total));
+    el.setAttribute("aria-valuenow", String(current));
+    return;
+  }
+  const valueControl = typeof hint.bindings.props.value === "string" ? hint.bindings.props.value : undefined;
   if (valueControl !== undefined && typeof values[valueControl] === "number") {
-    const maxControl = hint.bindings.props.max;
+    const maxControl = typeof hint.bindings.props.max === "string" ? hint.bindings.props.max : undefined;
     const schemaMax = (contract.props?.properties as Record<string, { maximum?: number }> | undefined)?.value?.maximum;
     const max = maxControl !== undefined && typeof values[maxControl] === "number" ? values[maxControl] : (schemaMax ?? 100);
-    const unit = hint.bindings.props.unit !== undefined ? values[hint.bindings.props.unit] : undefined;
+    const unitControl = typeof hint.bindings.props.unit === "string" ? hint.bindings.props.unit : undefined;
+    const unit = unitControl !== undefined ? values[unitControl] : undefined;
     el.setAttribute("aria-valuemin", "0");
     el.setAttribute("aria-valuemax", String(max));
     el.setAttribute("aria-valuenow", String(values[valueControl]));
@@ -714,19 +755,21 @@ function describeUi(el: HTMLElement, hint: EffectUiHint, values: Record<string, 
 
 /**
  * A vector effect run as a UI component: typed data fills its bound
- * controls, a click-bound boolean state (a switch's `checked`) is shown,
- * flipped and reported through `onEvent`, its ARIA role, state and keys
- * are set from its contract, it plays once to its rest point
- * (`a11y.reducedMotionAt` of its play) and, under reduced motion, shows
- * that rest point still.
+ * controls, controlled state (`checked`, `open`, `value`) is shown,
+ * updated and reported through `onEvent`, its ARIA role, state and keys
+ * are set from its contract, continuous loaders loop when motion is allowed,
+ * and under reduced motion it shows `a11y.reducedMotionAt` still.
  */
 function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint, initial: Record<string, ControlValue>, options: MountOptions): MountedEffect {
   const contract = hint.ui.contract ?? {};
   const a11y = contract.a11y;
   const still = holdsStill(options.reducedMotion);
-  // The boolean state the effect's click steps flip, if it has one.
-  const [flag] = Object.entries(hint.bindings.state ?? {}).find(([, b]) => b.interaction === "click") ?? [];
-  const event = contract.state?.find((s) => s.name === flag)?.event;
+  const stateEntry = Object.entries(hint.bindings.state ?? {})[0];
+  const stateName = stateEntry?.[0];
+  const stateBinding = stateEntry?.[1];
+  const event = contract.state?.find((s) => s.name === stateName)?.event;
+  const actionEvent = !stateName ? contract.events?.[0]?.name : undefined;
+
   let base = initial;
   let data: Record<string, unknown> = {};
   let values = initial;
@@ -737,8 +780,16 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
     return input.state;
   };
   const given = fill(options.data ?? {});
-  const controlled = !!flag && options.state !== undefined && flag in options.state;
-  let on = flag ? Boolean((controlled ? options.state![flag] : given[flag]) ?? false) : false;
+  const controlled = !!stateName && options.state !== undefined && stateName in options.state;
+  let on = stateName && stateBinding?.interaction !== "scrub" ? Boolean((controlled ? options.state![stateName] : given[stateName]) ?? false) : false;
+  let numVal =
+    stateBinding?.interaction === "scrub"
+      ? Number((controlled ? options.state![stateName!] : given[stateName!]) ?? values[stateBinding.control] ?? 0)
+      : 0;
+  if (stateBinding?.interaction === "scrub") {
+    if (numVal < 0) numVal = Number(values[stateBinding.min ?? "min"] ?? 0);
+    values = { ...values, [stateBinding.control]: numVal };
+  }
   const emit = (name: string, detail: Record<string, JsonValue>) => options.onEvent?.(name, detail);
 
   let player: SvgPlayer;
@@ -748,57 +799,168 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
     if (still) player.settle();
   };
   const toggle = () => {
-    if (!flag) return;
+    if (!stateName || stateBinding?.interaction === "scrub") return;
     const next = !on;
     if (!controlled) {
       on = next;
-      step();
+      if (stateBinding?.interaction === "click" && stateBinding.mode === "dismiss") build();
+      else {
+        step();
+        describe();
+      }
+    }
+    if (event) emit(event, { [stateName]: next });
+  };
+  const setHover = (want: boolean) => {
+    if (!stateName || stateBinding?.interaction !== "hover") return;
+    if (want === on) return;
+    if (!controlled) {
+      on = want;
+      if (want) {
+        player.play();
+        if (still) player.settle();
+      } else {
+        build();
+      }
       describe();
     }
-    if (event) emit(event, { [flag]: next });
+    if (event) emit(event, { [stateName]: want });
+  };
+  const setScrub = (raw: number) => {
+    if (!stateName || stateBinding?.interaction !== "scrub") return;
+    const min = Number(values[stateBinding.min ?? "min"] ?? 0);
+    const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
+    const next = Math.min(max, Math.max(min, Math.round(raw)));
+    if (next === numVal) return;
+    if (!controlled) {
+      numVal = next;
+      values = { ...values, [stateBinding.control]: next };
+      build();
+    }
+    if (event) emit(event, { [stateName]: next });
   };
   const onKey = (e: KeyboardEvent) => {
     const action = a11y?.keyboard?.[KEYS[e.key] ?? e.key];
-    if (action !== "toggle") return;
-    e.preventDefault();
-    toggle();
+    if (!action) return;
+    if (action === "toggle") {
+      e.preventDefault();
+      toggle();
+    } else if (action === "dismiss" || action === "close") {
+      if (on) {
+        e.preventDefault();
+        if (stateBinding?.interaction === "hover") setHover(false);
+        else toggle();
+      }
+    } else if (action === "activate") {
+      e.preventDefault();
+      if (def.trigger === "click") player.advance();
+      else player.play();
+      if (still) player.settle();
+      if (actionEvent) emit(actionEvent, {});
+    } else if (stateBinding?.interaction === "scrub") {
+      e.preventDefault();
+      const min = Number(values[stateBinding.min ?? "min"] ?? 0);
+      const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
+      const delta = e.shiftKey ? 10 : 1;
+      if (action === "increment") setScrub(numVal + delta);
+      else if (action === "decrement") setScrub(numVal - delta);
+      else if (action === "min") setScrub(min);
+      else if (action === "max") setScrub(max);
+    }
   };
   /** The element's role, name, state and value, from the contract. */
   const describe = () => {
     const el = player.view.element;
     describeUi(el, hint, values, data, options.label);
-    if (flag) el.setAttribute("aria-checked", String(on));
+    if (stateBinding?.interaction === "scrub") {
+      const min = Number(values[stateBinding.min ?? "min"] ?? 0);
+      const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
+      el.setAttribute("aria-valuemin", String(min));
+      el.setAttribute("aria-valuemax", String(max));
+      el.setAttribute("aria-valuenow", String(numVal));
+    } else if (stateBinding?.interaction === "hover") {
+      el.setAttribute("aria-expanded", String(on));
+    } else if (stateName && stateBinding?.mode !== "dismiss") {
+      el.setAttribute(a11y?.role === "button" ? "aria-pressed" : "aria-checked", String(on));
+    }
   };
   const build = () => {
     player?.dispose();
     const motion = renderVectorEffect(def, values);
-    // Components play once to their rest point and stay there.
+    const loop = !still && (options.loop ?? (!def.trigger && Boolean(contract.motion)));
     const rest = Math.max(1, Math.round((a11y?.reducedMotionAt ?? 1) * (svgDuration(motion) + (def.hold ?? 600))));
+    const isScrub = stateBinding?.interaction === "scrub";
+    const isHover = stateBinding?.interaction === "hover";
+    const isDismiss = stateBinding?.interaction === "click" && stateBinding.mode === "dismiss";
+    const trigger = isScrub ? undefined : def.trigger;
     player = new SvgPlayer(host, motion, {
       hold: def.hold,
-      loop: options.loop ?? false,
-      duration: options.duration ?? rest,
+      loop,
+      ...(loop ? (options.duration !== undefined ? { duration: options.duration } : {}) : { duration: options.duration ?? rest }),
       ...(options.playOnEnter !== undefined ? { playOnEnter: options.playOnEnter } : {}),
-      ...(def.trigger ? { trigger: def.trigger } : {}),
-      // A component's clicks go through its state, so a controlled one changes only when the host says.
-      ...(flag
+      ...(trigger ? { trigger } : {}),
+      ...(stateName && !isScrub && !isHover
         ? {
             onTrigger: () => {
               toggle();
               return false;
             },
           }
-        : {}),
+        : actionEvent
+          ? {
+              onTrigger: () => {
+                emit(actionEvent, {});
+                return true;
+              },
+            }
+          : {}),
       autoplay: !still && (options.autoplay ?? true),
       pauseWhenHidden: options.pauseWhenHidden ?? true,
     });
-    if (options.className) player.view.element.className = options.className;
-    player.view.element.addEventListener("keydown", onKey);
-    if (flag && on) {
+    const el = player.view.element;
+    if (options.className) el.className = options.className;
+    el.addEventListener("keydown", onKey);
+    if (isHover) {
+      el.addEventListener("pointerenter", () => setHover(true));
+      el.addEventListener("pointerleave", () => setHover(false));
+      el.addEventListener("focusin", () => setHover(true));
+      el.addEventListener("focusout", () => setHover(false));
+    }
+    if (isScrub) {
+      const scrubFromPointer = (ev: PointerEvent) => {
+        const rect = el.getBoundingClientRect();
+        if (!rect.width) return;
+        const rel = (ev.clientX - rect.left) / rect.width;
+        // Track spans x=40..320 in a 360-wide viewBox.
+        const t = Math.min(1, Math.max(0, (rel - 40 / 360) / (280 / 360)));
+        const min = Number(values[stateBinding.min ?? "min"] ?? 0);
+        const max = Math.max(min + 1, Number(values[stateBinding.max ?? "max"] ?? 400));
+        setScrub(min + t * (max - min));
+      };
+      let dragging = false;
+      el.addEventListener("pointerdown", (ev) => {
+        dragging = true;
+        scrubFromPointer(ev);
+      });
+      el.addEventListener("pointermove", (ev) => {
+        if (dragging) scrubFromPointer(ev);
+      });
+      el.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+    }
+    if (isDismiss) {
+      if (on) {
+        player.advance();
+        player.settle();
+      }
+    } else if (stateName && !isScrub && on) {
       // Shown on from the start: the end of its first step, without playing it.
       player.advance();
       player.settle();
-    } else if (still && !def.trigger) player.settle();
+    } else if (still && !trigger) {
+      player.settle();
+    }
     describe();
   };
   build();
@@ -811,7 +973,8 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
       return player;
     },
     get state() {
-      return flag ? { [flag]: on } : {};
+      if (!stateName) return {};
+      return { [stateName]: stateBinding?.interaction === "scrub" ? numVal : on };
     },
     setSubject(subject) {
       const taken = subjectValues(def, subject).values;
@@ -825,16 +988,41 @@ function mountComponent(host: HTMLElement, def: VectorEffect, hint: EffectUiHint
       build();
     },
     setData(next) {
-      fill({ ...data, ...next });
+      const nextState = fill({ ...data, ...next });
+      if (stateBinding?.interaction === "scrub" && stateName && typeof nextState[stateName] === "number") {
+        numVal = nextState[stateName] as number;
+        values = { ...values, [stateBinding.control]: numVal };
+      }
       build();
     },
     setState(next) {
-      if (!flag || !(flag in next)) return;
-      const want = Boolean(next[flag]);
+      if (!stateName || !(stateName in next)) return;
+      if (stateBinding?.interaction === "scrub") {
+        if (typeof next[stateName] !== "number") return;
+        const want = next[stateName] as number;
+        if (want === numVal) return;
+        numVal = want;
+        values = { ...values, [stateBinding.control]: numVal };
+        build();
+        return;
+      }
+      const want = Boolean(next[stateName]);
       if (want === on) return;
       on = want;
-      step();
-      describe();
+      if (stateBinding?.interaction === "click" && stateBinding.mode === "dismiss") {
+        build();
+      } else if (stateBinding?.interaction === "hover") {
+        if (want) {
+          player.play();
+          if (still) player.settle();
+        } else {
+          build();
+        }
+        describe();
+      } else {
+        step();
+        describe();
+      }
     },
     play: () => player.play(),
     pause: () => player.pause(),

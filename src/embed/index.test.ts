@@ -213,4 +213,78 @@ describe("UI components", () => {
     expect(() => mountEffect(host, "gauge", { data: { values: "1,2" } })).toThrow(/has no prop "values"/);
     expect(() => mountEffect(host, "typewriter", { data: { value: 1 } })).toThrow(/"typewriter" is not offered as a UI component/);
   });
+
+  it("drives slider-scrub controlled state, keyboard stepping, and ARIA value attributes", () => {
+    const host = document.createElement("div");
+    const events: unknown[] = [];
+    const slider = mountEffect(host, "slider-scrub", {
+      data: { label: "Volume", min: 0, max: 100 },
+      state: { value: 40 },
+      onEvent: (name, detail) => events.push({ name, detail }),
+      reducedMotion: "always",
+    });
+    expect(slider.element.getAttribute("role")).toBe("slider");
+    expect(slider.element.getAttribute("aria-valuenow")).toBe("40");
+    expect(host.querySelector("#value")!.textContent).toBe("40");
+    slider.element.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(events).toEqual([{ name: "change", detail: { value: 41 } }]);
+    expect(slider.state).toEqual({ value: 40 });
+    slider.setState!({ value: 80 });
+    expect(slider.state).toEqual({ value: 80 });
+    expect(slider.element.getAttribute("aria-valuenow")).toBe("80");
+    expect(host.querySelector("#value")!.textContent).toBe("80");
+    slider.dispose();
+  });
+
+  it("drives tooltip-pop and toast-notification open state and copy-button events", () => {
+    const host = document.createElement("div");
+    const tipEvents: unknown[] = [];
+    const tip = mountEffect(host, "tooltip-pop", {
+      data: { tip: "Help text" },
+      state: { open: false },
+      onEvent: (name, detail) => tipEvents.push({ name, detail }),
+      reducedMotion: "always",
+    });
+    expect(tip.element.getAttribute("role")).toBe("tooltip");
+    expect(tip.element.getAttribute("aria-expanded")).toBe("false");
+    tip.element.dispatchEvent(new Event("pointerenter"));
+    expect(tipEvents).toEqual([{ name: "change", detail: { open: true } }]);
+    tip.setState!({ open: true });
+    expect(tip.element.getAttribute("aria-expanded")).toBe("true");
+    tip.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(tipEvents).toEqual([{ name: "change", detail: { open: true } }, { name: "change", detail: { open: false } }]);
+    tip.dispose();
+
+    const copyEvents: string[] = [];
+    const copy = mountEffect(host, "copy-button", {
+      data: { label: "Copy", doneText: "Copied!" },
+      onEvent: (name) => copyEvents.push(name),
+      reducedMotion: "always",
+    });
+    copy.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(copyEvents).toEqual(["copy"]);
+    copy.dispose();
+  });
+
+  it("loops continuous loaders when motion is allowed, and accepts structured data", () => {
+    const host = document.createElement("div");
+    const spin = mountEffect(host, "spinner", { label: "Loading", reducedMotion: "never" });
+    spin.player!.seek(spin.player!.duration);
+    expect(spin.player!.isPlaying).toBe(true);
+    spin.dispose();
+
+    const spinStill = mountEffect(host, "spinner", { label: "Loading", reducedMotion: "always" });
+    expect(spinStill.player!.isPlaying).toBe(false);
+    spinStill.dispose();
+
+    const stats = mountEffect(host, "stat-cards", {
+      data: { items: [{ value: "120+", label: "Regions" }, { value: "98%", label: "Uptime" }] },
+      reducedMotion: "always",
+    });
+    expect(host.textContent).toContain("Regions");
+    expect(host.textContent).toContain("Uptime");
+    stats.setData!({ items: [{ value: "250", label: "Markets" }] });
+    expect(host.textContent).toContain("Markets");
+    stats.dispose();
+  });
 });

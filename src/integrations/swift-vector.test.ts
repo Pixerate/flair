@@ -17,7 +17,8 @@ const bundle = () =>
 
 interface Api {
   ids(): string;
-  open(id: string, values: string, preset: string): string;
+  describe(id: string): string;
+  open(id: string, values: string, preset: string, data?: string): string;
   frame(handle: number, ms: number): string;
   layers(handle: number, ms: number): string;
 }
@@ -66,5 +67,19 @@ describe("the Swift vector player's JavaScript", () => {
     expect(layers[0]!.svg).not.toContain(">NEW<");
     expect(layers[2]!.svg).toContain(">NEW<");
     expect(`${layers[0]!.svg}${layers[2]!.svg}`).not.toContain("<image");
+  });
+
+  it("includes ui and uiBindings in describe() and accepts typed data in open()", () => {
+    const sandbox: { btoa: typeof btoa; FlairVector?: Api } = { btoa };
+    runInNewContext(readFileSync(OUT_FILE, "utf8"), sandbox);
+    const api = sandbox.FlairVector!;
+    const gaugeDesc = JSON.parse(api.describe("gauge")) as { ui?: { implements?: string; swiftReady?: boolean; contentHash?: string }; uiBindings?: { props?: Record<string, unknown> } };
+    expect(gaugeDesc.ui?.implements).toBe("gauge");
+    expect(gaugeDesc.ui?.swiftReady).toBe(true);
+    expect(gaugeDesc.ui?.contentHash).toMatch(/^[0-9a-f]{16}$/);
+    expect(gaugeDesc.uiBindings?.props).toHaveProperty("value", "value");
+
+    const opened = JSON.parse(api.open("gauge", "{}", "", JSON.stringify({ value: 88, max: 160, unit: " km/h", label: "Speed" }))) as { handle: number; duration: number };
+    expect(api.frame(opened.handle, opened.duration)).toContain("Speed");
   });
 });

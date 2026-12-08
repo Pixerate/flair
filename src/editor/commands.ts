@@ -96,6 +96,10 @@ const catalogFilters = {
   },
   transparent: { type: "boolean", description: "Only overlays (true), drawn over other content, or only effects that fill their frame (false)." },
   swiftReady: { type: "boolean", description: "Only effects available in the FlairEffects Swift/Metal package (true), or not (false)." },
+  ui: {
+    type: ["boolean", "string"],
+    description: "Only effects offered as UI components (true), not UI (false), or implementing a specific component type such as \"switch\" or \"gauge\".",
+  },
   output: {
     type: "string",
     enum: ["image", "video", "vector", "animation"],

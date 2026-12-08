@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { flairEffects } from "../integrations/effects.js";
-import { effectControls, effectMeta, getEffect, renderVectorEffect, UI_COLOR_ROLES, UI_HINTS, uiContentHash, uiFallback, uiHint, uiValues, type VectorEffect } from "./index.js";
+import { boundControlsOf, effectControls, effectMeta, findEffects, getEffect, propControlsOf, renderVectorEffect, UI_COLOR_ROLES, UI_HINTS, uiContentHash, uiFallback, uiHint, uiValues, type VectorEffect } from "./index.js";
 import { getEffectMeta } from "./lazy.js";
 import { effectUi } from "./ui-hints.js";
 
@@ -17,10 +17,14 @@ const ids = Object.keys(UI_HINTS);
 const vector = (id: string) => getEffect(id) as VectorEffect;
 
 describe("UI hints", () => {
-  it("are the pilot's three effects, the loaders that show progress and the XP bar", () => {
-    expect(ids.sort()).toEqual(["flame-loader", "gauge", "generating-field", "liquid-loader", "progress-bar", "slop-vat", "toggle-switch", "xp-bar"]);
+  it("covers the 33 UI components across interaction, loader, ui and data", () => {
+    expect(ids.length).toBe(33);
+    expect(findEffects({ ui: true }).map((e) => e.id).sort()).toEqual([...ids].sort());
+    expect(findEffects({ ui: "gauge" }).map((e) => e.id)).toEqual(["gauge"]);
+    expect(findEffects({ ui: "progress" }).map((e) => e.id).sort()).toEqual(["progress-bar", "progress-ring", "xp-bar"]);
     expect(uiHint("aurora")).toBeUndefined();
     expect(uiHint("constructor")).toBeUndefined();
+    expect(uiHint("card-fan")).toBeUndefined();
   });
 
   it.each(ids)("%s: its descriptor is a UiDescriptor and its bindings name real controls", (id) => {
@@ -38,7 +42,7 @@ describe("UI hints", () => {
       expect(controls.get(control)?.color, `${id}: ${role} → ${control}`).toBe(true);
     }
     expect(contract.colorRoles!.filter((r) => !(UI_COLOR_ROLES as readonly string[]).includes(r))).toEqual([]);
-    // Every prop fills a control, and every control a prop names exists.
+    // Every prop fills one or more controls, and every control a binding names exists.
     const props = (contract.props?.properties ?? {}) as Record<string, unknown>;
     const viaProgress = bindings.progress ? ["value"] : [];
     expect([...Object.keys(bindings.props), ...viaProgress].sort()).toEqual(Object.keys(props).sort());
@@ -46,39 +50,67 @@ describe("UI hints", () => {
       expect(["float", "int"]).toContain(controls.get(bindings.progress.control)?.type);
       if (bindings.progress.animate) expect(controls.get(bindings.progress.animate)?.type).toBe("bool");
     }
-    for (const control of Object.values(bindings.props)) expect(controls.has(control), `${id}: ${control}`).toBe(true);
+    for (const binding of Object.values(bindings.props)) {
+      for (const control of propControlsOf(binding)) expect(controls.has(control), `${id}: ${control}`).toBe(true);
+    }
+    for (const control of boundControlsOf(bindings)) expect(controls.has(control), `${id}: ${control}`).toBe(true);
     // Props are a JSON Schema the example's props meet; state is bound to an interaction the effect answers.
     const stateNames = (contract.state ?? []).map((s) => s.name);
     const exampleProps = Object.fromEntries(Object.entries(ui.example ?? {}).filter(([k]) => !stateNames.includes(k)));
     const validProps = ajv.compile(contract.props!);
     expect(validProps(exampleProps), JSON.stringify(validProps.errors)).toBe(true);
     for (const name of stateNames) {
-      expect(bindings.state?.[name]?.interaction).toBe(effect.kind === "vector" ? effect.trigger : undefined);
+      const sb = bindings.state?.[name];
+      expect(sb).toBeDefined();
+      if (sb?.interaction === "scrub") {
+        expect(controls.has(sb.control)).toBe(true);
+      } else {
+        expect(sb?.interaction).toBe(effect.kind === "vector" ? effect.trigger : undefined);
+      }
       const field = contract.state!.find((s) => s.name === name)!;
       expect(contract.events?.map((e) => e.name)).toContain(field.event);
     }
     expect(contract.a11y?.role).toBeTruthy();
     expect(contract.a11y?.reducedMotionAt).toBeGreaterThan(0);
-    expect(ui.platforms).toEqual(["react", "svelte", "html-page"]);
+    expect(ui.platforms).toEqual(ui.swiftReady ? ["react", "svelte", "html-page", "swiftui"] : ["react", "svelte", "html-page"]);
   });
 
   it("are left off effects that are not UI, and off an edited copy that lost a bound control", () => {
     expect(effectMeta(getEffect("aurora")!).ui).toBeUndefined();
-    expect(effectMeta(getEffect("checkbox")!).ui).toBeUndefined();
+    expect(effectMeta(getEffect("card-fan")!).ui).toBeUndefined();
     const gauge = vector("gauge");
     const edited: VectorEffect = { ...gauge, motion: { ...gauge.motion, svg: gauge.motion.svg.replace("{{needleColor: color default=#0F172A label='Needle'}}", "") } };
     expect(effectUi(edited)).toBeUndefined();
     expect(effectMeta(edited).ui).toBeUndefined();
   });
 
-  it("render from their examples", () => {
-    const words: Record<string, string[]> = { "toggle-switch": [], "progress-bar": ["Uploading"], gauge: ["Performance", "100"], "xp-bar": ["Experience", ">7<"] };
-    for (const id of ids.filter((i) => getEffect(i)!.kind === "vector" && i in words)) {
+  it("render every vector component from its example via both uiValues and renderVectorEffect({ data })", () => {
+    const words: Record<string, string[]> = {
+      "toggle-switch": [],
+      "progress-bar": ["Uploading"],
+      gauge: ["Performance", "100"],
+      "xp-bar": ["Experience", ">7<"],
+      checkbox: ["Remember me"],
+      "slider-scrub": ["Volume", "65"],
+      "tooltip-pop": ["Saved to your library"],
+      "toast-notification": ["Key generated", "Ready for remote calls"],
+      "copy-button": ["Copy", "Copied!"],
+      "press-button": ["Press me"],
+      "kpi-tile": ["Monthly revenue", "vs last month"],
+      "stat-cards": ["Jurisdictions", "Regulations tracked"],
+      leaderboard: ["Ava Stone", "Ben Ito"],
+      "step-progress": ["Cart", "Details"],
+      "insight-cards": ["AI ANALYSIS", "Critical concerns"],
+    };
+    for (const id of ids.filter((i) => getEffect(i)!.kind === "vector")) {
       const effect = vector(id);
-      const { values } = uiValues(effect, UI_HINTS[id]!.ui.example ?? {});
+      const example = UI_HINTS[id]!.ui.example ?? {};
+      const { values } = uiValues(effect, example);
       const motion = renderVectorEffect(effect, values);
+      const viaData = renderVectorEffect(effect, {}, { data: example });
       expect(motion.svg, id).not.toMatch(/\{\{/);
-      for (const word of words[id]!) expect(motion.svg, id).toContain(word);
+      expect(viaData.svg, id).toBe(motion.svg);
+      for (const word of words[id] ?? []) expect(motion.svg, id).toContain(word);
     }
   });
 });
@@ -100,6 +132,35 @@ describe("uiValues", () => {
     expect(() => uiValues(vector("progress-bar"), { value: 120 })).toThrow(/must be at most 100, not 120/);
     expect(() => uiValues(vector("toggle-switch"), { checked: "yes" })).toThrow(/"checked" must be a boolean/);
     expect(() => uiValues(getEffect("aurora")!, { value: 1 })).toThrow(/"aurora" is not offered as a UI component/);
+    expect(() => uiValues(vector("stat-cards"), { items: [] })).toThrow(/must have at least 1 item/);
+    expect(() => uiValues(vector("stat-cards"), { items: [{ value: "10" }] })).toThrow(/\[0\] is missing required property "label"/);
+    expect(() => uiValues(vector("sparkline"), { values: [1] })).toThrow(/must have at least 2 item/);
+    expect(() => uiValues(vector("insight-cards"), { items: [{ title: "A", extra: 1 }] })).toThrow(/\[0\] has unknown property "extra"/);
+  });
+
+  it("maps structured arrays and objects onto flat and slot controls", () => {
+    expect(uiValues(vector("stat-cards"), { items: [{ value: "4,800", label: "Users" }, { value: "98%", label: "Uptime" }] }).values).toEqual({
+      values: "4800,98%",
+      labels: "Users,Uptime",
+    });
+    expect(uiValues(vector("leaderboard"), { items: [{ name: "Ada", score: 100 }, { name: "Bob", score: 80 }] }).values).toEqual({
+      names: "Ada,Bob",
+      scores: "100,80",
+    });
+    expect(uiValues(vector("step-progress"), { steps: ["Plan", "Build", "Ship"], current: 2 }).values).toEqual({
+      labels: "Plan · Build · Ship",
+      current: 2,
+    });
+    expect(uiValues(vector("insight-cards"), { heading: "Findings", items: [{ title: "T1", source: "S1", body: "B1" }, { title: "T2", flagged: true }], more: 4 }).values).toEqual({
+      heading: "Findings",
+      count: 2,
+      flagged: 2,
+      title1: "T1",
+      source1: "S1",
+      body1: "B1",
+      title2: "T2",
+      more: 4,
+    });
   });
 });
 
@@ -149,14 +210,29 @@ describe("uiFallback", () => {
 describe("encodings", () => {
   it("say how to read every effect with a fallback: data channels name a prop, decoration names none", () => {
     const withFallback = ids.filter((id) => UI_HINTS[id]!.ui.fallback);
-    expect(withFallback.sort()).toEqual(["flame-loader", "gauge", "generating-field", "liquid-loader", "slop-vat"]);
+    expect(withFallback.sort()).toEqual([
+      "ai-prompt-bar",
+      "flame-loader",
+      "gauge",
+      "generating-field",
+      "insight-cards",
+      "kpi-tile",
+      "leaderboard",
+      "liquid-loader",
+      "number-ticker",
+      "slop-vat",
+      "sparkline",
+      "stat-cards",
+      "step-progress",
+    ]);
     for (const id of withFallback) {
       const { encodings, contract } = UI_HINTS[id]!.ui;
       const props = Object.keys((contract?.props?.properties ?? {}) as object);
       expect(encodings?.some((e) => !e.decoration), id).toBe(true);
       expect(encodings?.some((e) => e.decoration), id).toBe(true);
       for (const e of encodings!) {
-        expect(e.decoration ? e.field : props.includes(e.field!), `${id} · ${e.channel}`).toBe(e.decoration ? undefined : true);
+        const rootProp = e.field?.split(".")[0]?.replace(/\[\]$/, "");
+        expect(e.decoration ? e.field : props.includes(rootProp!), `${id} · ${e.channel}`).toBe(e.decoration ? undefined : true);
         expect(e.meaning, `${id} · ${e.channel}`).toMatch(/\.$/);
       }
     }

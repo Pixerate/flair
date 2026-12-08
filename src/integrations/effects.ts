@@ -55,7 +55,7 @@ import {
 import { cameraMoveControls, getCameraMove } from "../catalog/camera.js";
 import { DEFAULT_TEXT_TREATMENT, getTextTreatment, textTreatmentControls, textTreatmentPlan as flairTreatmentPlan } from "../catalog/treatment.js";
 import { getTimingEffect, timingControls, timingSample as flairTimingSample, MAX_TIMING_FRAMES } from "../catalog/timing.js";
-import { EFFECT_META, getEffectMeta, loadEffect, type EffectMeta, type UiBindings, type UiDescriptor } from "../catalog/lazy.js";
+import { boundControlsOf, EFFECT_META, getEffectMeta, loadEffect, type EffectMeta, type UiBindings, type UiDescriptor } from "../catalog/lazy.js";
 import { renderVectorEffect, type EffectDefinition, type ShaderEffect, type VectorEffect } from "../catalog/types.js";
 import { applyPrimitive } from "../motion/apply.js";
 import { getPrimitive, PRIMITIVES } from "../motion/library.js";
@@ -266,8 +266,7 @@ export function uiOf(plan: Plan): EffectUiFields {
   const { ui, uiBindings } = plan.meta;
   if (!ui || !uiBindings) return {};
   const controls = new Set(plan.controls.map((c) => c.name));
-  const named = [...Object.values(uiBindings.props), ...Object.values(uiBindings.colors)];
-  return named.every((name) => controls.has(name)) ? { ui, uiBindings } : {};
+  return boundControlsOf(uiBindings).every((name) => controls.has(name)) ? { ui, uiBindings } : {};
 }
 
 export function summaryOf(plan: Plan): FlairEffectSummary {
