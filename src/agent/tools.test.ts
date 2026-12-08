@@ -303,6 +303,83 @@ describe('layers through the scene tools', () => {
     expect((await issuesAfter({ effects: [{ type: 'glow', id: 'g', ids: ['card'] }] }))[0]).toMatch(/"effects" were replaced by "layers".*glow → \{ "effect": "glow-ring-pulse"/);
   });
 
+  it('discovers, authors and validates transition-push and transition-dip through scene tools', async () => {
+    const pushSearch = await applySceneTool(board, 'find_layer_effects', { transition: true, text: 'push' });
+    expect(pushSearch.ok).toBe(true);
+    const pushEffects = pushSearch.output.effects as { id: string; goesIn: string; presets?: string[]; controls: { name: string }[] }[];
+    const pushMeta = pushEffects.find((e) => e.id === 'transition-push');
+    expect(pushMeta).toBeDefined();
+    expect(pushMeta!.goesIn).toBe('transition');
+    expect(pushMeta!.presets).toEqual(['Push left', 'Slide up', 'Barn doors', 'Split up/down']);
+    expect(pushMeta!.controls.map((c) => c.name)).toContain('uMode');
+    expect(pushMeta!.controls.map((c) => c.name)).not.toContain('uFrom');
+
+    const dipSearch = await applySceneTool(board, 'find_layer_effects', { transition: true, text: 'dip' });
+    expect(dipSearch.ok).toBe(true);
+    const dipEffects = dipSearch.output.effects as { id: string; goesIn: string; presets?: string[]; controls: { name: string }[] }[];
+    const dipMeta = dipEffects.find((e) => e.id === 'transition-dip');
+    expect(dipMeta).toBeDefined();
+    expect(dipMeta!.goesIn).toBe('transition');
+    expect(dipMeta!.presets).toEqual(['Dip to black', 'Dip to white', 'Flash']);
+    expect(dipMeta!.controls.map((c) => c.name)).toContain('uHold');
+
+    // Author shots using transition-push and transition-dip and preview
+    const authored = await applySceneTool(board, 'batch_scene', {
+      steps: [
+        {
+          tool: 'update_shot',
+          params: {
+            shot: 2,
+            set: { transition: { effect: 'transition-push', ms: 600, preset: 'Barn doors', values: { uGap: 0.02 } } },
+          },
+        },
+        {
+          tool: 'insert_shots',
+          params: {
+            after: 2,
+            shots: [
+              {
+                caption: 'Shot 3',
+                camera: { x: 0, y: 0, width: 1200, height: 800 },
+                hold: 1200,
+                transition: { effect: 'transition-dip', ms: 500, preset: 'Dip to white', values: { uHold: 0.15 } },
+              },
+            ],
+          },
+        },
+        { tool: 'preview_scene' },
+      ],
+    });
+    expect(authored.ok).toBe(true);
+    if (authored.ok) {
+      expect(authored.issues).toEqual([]);
+      expect(authored.scene.shots[1]!.transition).toEqual({
+        effect: 'transition-push',
+        ms: 600,
+        preset: 'Barn doors',
+        values: { uGap: 0.02 },
+      });
+      expect(authored.scene.shots[2]!.transition).toEqual({
+        effect: 'transition-dip',
+        ms: 500,
+        preset: 'Dip to white',
+        values: { uHold: 0.15 },
+      });
+    }
+
+    // Refusals and bad arguments
+    expect((await issuesAfter({ layers: [{ effect: 'transition-push' }] }))[0]).toMatch(/is a transition: .*"transition": \{ "effect": "transition-push" \}/);
+    expect((await issuesAfter({ transition: { effect: 'transition-dip' } }))[0]).toMatch(/first shot has nothing to come from/);
+    expect((await issuesAfter({ transition: { effect: 'transition-push', preset: 'Barn door' } }, 2))[0]).toMatch(/has no preset "Barn door"; its presets are/);
+    expect((await issuesAfter({ transition: { effect: 'transition-push', values: { uMode: 9 } } }, 2))[0]).toMatch(/uMode takes a number from 0 to 3, not 9/);
+    expect((await issuesAfter({ transition: { effect: 'transition-dip', values: { uHold: 2 } } }, 2))[0]).toMatch(/uHold takes a number from 0 to 0\.8, not 2/);
+    expect((await issuesAfter({ transition: { effect: 'transition-push', values: { uMod: 1 } } }, 2))[0]).toMatch(/Did you mean "uMode"/);
+
+    // Schema-invalid tool input leaves scene untouched
+    const badSchema = await applySceneTool(board, 'update_shot', { shot: 0, set: { hold: 500 } });
+    expect(badSchema.ok).toBe(false);
+  });
+
   it('takes replicate commands and path behaviors, and says what is wrong with them', async () => {
     expect(
       await issuesAfter({

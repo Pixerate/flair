@@ -286,7 +286,7 @@ describe("catalog", () => {
 
   it("covers the image and transition effects, and samples a Lucide-style icon", () => {
     expect(PICTURE_EFFECTS.length).toBeGreaterThanOrEqual(50);
-    for (const id of ["image-duotone", "transition-wipe", "feature-morph", "time-echo", "hover-swap"]) {
+    for (const id of ["image-duotone", "transition-wipe", "transition-push", "transition-dip", "feature-morph", "time-echo", "hover-swap"]) {
       expect(PICTURE_EFFECTS.map((e) => e.id)).toContain(id);
     }
     const icon = atob(SAMPLE_IMAGES.icon.split(",")[1]!);
@@ -3880,5 +3880,27 @@ describe("magic effects", () => {
       expect(effectDefaults(effect).uImage, id).toBe(SAMPLE_IMAGES.cutout);
       expect(parseControls(effect.source).some((c) => c.name === "uKey"), id).toBe(true);
     }
+  });
+
+  it("offers everyday push, slide, split and dip-to-colour transitions", () => {
+    const push = getEffect("transition-push");
+    const dip = getEffect("transition-dip");
+    expect(push).toBeDefined();
+    expect(dip).toBeDefined();
+    expect(isTransitionEffect(push!)).toBe(true);
+    expect(isTransitionEffect(dip!)).toBe(true);
+    expect(push!.category).toBe("transition");
+    expect(dip!.category).toBe("transition");
+    expect(push!.presets?.map((p) => p.name)).toEqual(["Push left", "Slide up", "Barn doors", "Split up/down"]);
+    expect(dip!.presets?.map((p) => p.name)).toEqual(["Dip to black", "Dip to white", "Flash"]);
+
+    const pushControls = effectControls(push!).map((c) => c.name);
+    expect(pushControls).toEqual(
+      expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uMode", "uDirection", "uEase", "uMotionBlur", "uGap", "uGapColor"]),
+    );
+    const dipControls = effectControls(dip!).map((c) => c.name);
+    expect(dipControls).toEqual(
+      expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uColor", "uHold", "uCurve"]),
+    );
   });
 });

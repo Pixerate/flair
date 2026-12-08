@@ -509,6 +509,8 @@ public enum FlairCatalog {
         AnyFlairEffect(TransitionTwister()),
         AnyFlairEffect(TransitionLightLeak()),
         AnyFlairEffect(TransitionCrossZoom()),
+        AnyFlairEffect(TransitionPush()),
+        AnyFlairEffect(TransitionDip()),
     ]
 
     private static let byId: [String: AnyFlairEffect] = {
