@@ -181,7 +181,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/hologram": "hologram hologram-text hologram-projector",
   "shaders/horror": "vhs-tracking night-vision-cam signal-lost trail-cam ghost-apparition ectoplasm-wisps spirit-orbs eyes-in-the-dark creeping-dark shadow-hands",
   "shaders/horror-transitions": "transition-claw-slash transition-blood-wipe transition-shadow-swallow transition-static-cut transition-film-burn",
-  "shaders/image": "crt image-ripple image-glitch image-duotone image-halftone image-pixelate film-look transition-wipe transition-iris transition-block-dissolve transition-grid-wipe transition-glass-wipe transition-twister transition-light-leak transition-cross-zoom",
+  "shaders/image": "crt image-ripple image-glitch image-duotone image-halftone image-pixelate film-look transition-wipe transition-iris transition-block-dissolve transition-grid-wipe transition-glass-wipe transition-twister transition-light-leak transition-cross-zoom transition-push transition-dip",
   "shaders/impact": "shockwave ground-slam impact-frame meteor-strike screen-shake",
   "shaders/interaction": "click-ripple click-burst cursor-glow hover-liquid hover-reveal magnifier holo-card card-flip press-charge hover-swap",
   "shaders/iridescent": "neon-fluid molten-web iridescent-blobs neon-worms prism-burst neon-warp iridescent-text",
