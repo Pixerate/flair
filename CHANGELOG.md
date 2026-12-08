@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.151.0
+
+### Minor Changes
+
+- b0d49cb: Add everyday transition effects `transition-push` (push, slide over, slide away, and split/barn-door modes with direction, easing, motion blur, and optional gap line) and `transition-dip` (dip to colour, white, or flash curve with hold duration), and add `'push'` and `'dipToColor'` to the procedural `TransitionType` engine.
+
 ## 0.150.0
 
 ### Minor Changes
