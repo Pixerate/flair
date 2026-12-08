@@ -166,7 +166,7 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T09:51:45.584Z",
+    "addedAt": "2026-12-08T11:25:04.445Z",
     "commitHash": "",
     "order": 0
   },
@@ -312,7 +312,7 @@
     "video": "interactive",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T09:51:45.584Z",
+    "addedAt": "2026-12-08T11:25:04.445Z",
     "commitHash": "",
     "order": 0
   },
@@ -475,7 +475,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T09:51:45.584Z",
+    "addedAt": "2026-12-08T11:25:04.445Z",
     "commitHash": "",
     "order": 0
   },
@@ -638,7 +638,7 @@
     "animated": true,
     "duration": 6000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T09:51:45.584Z",
+    "addedAt": "2026-12-08T11:25:04.445Z",
     "commitHash": "",
     "order": 0
   },
@@ -775,7 +775,7 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T09:51:45.584Z",
+    "addedAt": "2026-12-08T11:25:04.445Z",
     "commitHash": "",
     "order": 0
   },
@@ -934,7 +934,7 @@
     "animated": true,
     "duration": 5000,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T09:51:45.584Z",
+    "addedAt": "2026-12-08T11:25:04.445Z",
     "commitHash": "",
     "order": 0
   },
@@ -1092,7 +1092,7 @@
     "video": "filter",
     "animated": true,
     "module": "shaders/magic",
-    "addedAt": "2026-12-08T09:51:45.584Z",
+    "addedAt": "2026-12-08T11:25:04.445Z",
     "commitHash": "",
     "order": 0
   },

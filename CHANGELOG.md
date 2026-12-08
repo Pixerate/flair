@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.149.1
+
+### Patch Changes
+
+- 7c02afc: `flair export metal` writes the Swift package's premultiplied-alpha tests (`testPremultipliedOutputForTransparentEffects`, `testFloatedEffectCountsAsTransparent`) instead of dropping them.
+
 ## 0.149.0
 
 ### Minor Changes
