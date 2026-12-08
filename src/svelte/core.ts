@@ -100,6 +100,8 @@ export interface VectorEffectByIdParams extends SvgPlayerParams {
   values?: Record<string, ControlValue>;
   /** A preset's name to start from. */
   preset?: string;
+  /** Typed component data (for UI-hinted vector effects); fills bound controls over `values`. */
+  data?: Readonly<Record<string, unknown>>;
   motion?: never;
 }
 
@@ -110,6 +112,7 @@ export interface SvgMotionParams extends SvgPlayerParams {
   id?: never;
   values?: never;
   preset?: never;
+  data?: never;
 }
 
 /** What `vectorEffect` and `vectorEffectStill` take: an effect by `id`, or a `motion`. */
@@ -136,17 +139,17 @@ type MotionCache = { key: string; effect: VectorEffectDefinition; motion: SvgMot
 
 function resolve(lookUp: LookUp, params: VectorEffectParams, cache?: { current?: MotionCache }): Resolved {
   if (params.motion) return { motion: params.motion, hold: params.hold, trigger: params.trigger, inline: params.inline, contain: params.contain };
-  const { id, values, preset } = params as VectorEffectByIdParams;
+  const { id, values, preset, data } = params as VectorEffectByIdParams;
   const effect = typeof id === "string" ? lookUp(id) : id;
   if (!effect || effect.kind !== "vector")
     throw new Error(
       `"${typeof id === "string" ? id : (effect?.id ?? id)}" is not a vector effect; pick one from findEffects({ kind: "vector" }), or pass a motion`,
     );
-  const key = JSON.stringify([preset ?? null, values ?? {}]);
+  const key = JSON.stringify([preset ?? null, values ?? {}, data ?? null]);
   let motion: SvgMotion;
   if (cache?.current && cache.current.effect === effect && cache.current.key === key) motion = cache.current.motion;
   else {
-    motion = renderVectorEffect(effect, effectDefaults(effect, { preset, values }));
+    motion = renderVectorEffect(effect, effectDefaults(effect, { preset, values }), data ? { data } : undefined);
     if (cache) cache.current = { key, effect, motion };
   }
   return {

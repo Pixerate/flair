@@ -20,6 +20,7 @@ import {
   normaliseTag,
   renderVectorEffect,
   sanitizeEffectValues,
+  uiFilterIssue,
   type EffectCategory,
   type EffectDefinition,
   type EffectInput,
@@ -1061,7 +1062,7 @@ export function parseChoices<T extends string>(flag: string, values: readonly st
 }
 
 /** The effects command's filters, checked. */
-export function effectQueryFromFlags(flags: { accepts?: readonly string[]; interaction?: readonly string[]; category?: string; kind?: string; search?: string; tag?: readonly string[]; transparent?: boolean; swift?: boolean }) {
+export function effectQueryFromFlags(flags: { accepts?: readonly string[]; interaction?: readonly string[]; category?: string; kind?: string; search?: string; tag?: readonly string[]; transparent?: boolean; swift?: boolean; ui?: boolean | string }) {
   const accepts = parseChoices<EffectInput>('--accepts', flags.accepts, EFFECT_INPUTS);
   const interaction = parseChoices<EffectInteraction>('--interaction', flags.interaction, EFFECT_INTERACTIONS);
   const tags = flags.tag?.length ? flags.tag.flatMap((t) => t.split(',')).map(normaliseTag).filter(Boolean) : undefined;
@@ -1073,6 +1074,8 @@ export function effectQueryFromFlags(flags: { accepts?: readonly string[]; inter
   if (flags.category && !(EFFECT_CATEGORIES as readonly string[]).includes(flags.category)) {
     throw new Error(`--category takes one of ${EFFECT_CATEGORIES.join(', ')}; not "${flags.category}".`);
   }
+  const uiIssue = uiFilterIssue(flags.ui, '--ui');
+  if (uiIssue) throw new Error(`${uiIssue} --ui on its own lists every UI component.`);
   if (flags.kind && !['shader', 'vector', 'camera', 'timing', 'text-treatment'].includes(flags.kind)) throw new Error(`--kind takes shader, vector, camera, timing or text-treatment; not "${flags.kind}".`);
   return {
     ...(accepts ? { accepts } : {}),
@@ -1083,6 +1086,7 @@ export function effectQueryFromFlags(flags: { accepts?: readonly string[]; inter
     ...(tags ? { tags } : {}),
     ...(flags.transparent !== undefined ? { transparent: flags.transparent } : {}),
     ...(flags.swift !== undefined ? { swiftReady: flags.swift } : {}),
+    ...(flags.ui !== undefined ? { ui: flags.ui } : {}),
   };
 }
 

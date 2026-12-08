@@ -19,6 +19,7 @@
  */
 
 import { parseControls, type ControlDef, type ControlValue } from "../shader/controls.js";
+import { SLIDER_TRACK } from "./slider-track.js";
 import { renderVectorEffect, vectorEffectControls, type EffectDefinition } from "./types.js";
 
 // ---------------------------------------------------------------------------
@@ -160,20 +161,66 @@ export interface UiFallback {
 // ---------------------------------------------------------------------------
 
 /**
+ * How a prop in typed `data` maps onto the effect's controls:
+ * - `string`: 1:1 scalar prop → control name.
+ * - `{ control, join }`: primitive array joined into one delimited text control.
+ * - `{ join, fields }`: object array unpacked into parallel delimited text controls.
+ * - `{ count?, flagged?, slots }`: object array mapped onto indexed slot controls (`title1`, `title2`…).
+ */
+export interface UiJoinPropBinding {
+  control: string;
+  join: string;
+}
+
+export interface UiParallelPropBinding {
+  join: string;
+  fields: Readonly<Record<string, string>>;
+}
+
+export interface UiSlotPropBinding {
+  count?: string;
+  flagged?: string;
+  slots: Readonly<Record<string, readonly string[]>>;
+}
+
+export type UiPropBinding = string | UiJoinPropBinding | UiParallelPropBinding | UiSlotPropBinding;
+
+export type UiStateBinding =
+  | {
+      interaction: "click";
+      /**
+       * `toggle` (default): each click step flips the state. `dismiss`: the
+       * one click step brings the component in and takes it away again (a
+       * toast), so open rests `openAt` ms into the step, where it is in view.
+       */
+      mode?: "toggle" | "dismiss";
+      /** With `mode: "dismiss"`: ms into the click step where an open component rests, fully in view. */
+      openAt?: number;
+    }
+  | { interaction: "hover" }
+  | {
+      interaction: "scrub";
+      control: string;
+      min?: string;
+      max?: string;
+      /** Where the track lies along the picture's x axis, in viewBox units: a pointer at `x` is `min`, at `x + width` is `max`. */
+      track?: { x: number; width: number };
+    };
+
+/**
  * How a {@link UiDescriptor} maps onto the effect's controls:
- * - `props`: prop (typed data) name → the control it fills, e.g. `{ value: "value", label: "label" }`.
+ * - `props`: prop (typed data) name → the control(s) it fills.
  * - `colors`: colour role → the colour control that draws it, e.g.
  *   `{ "track-on": "on", "track-off": "off", surface: "background" }`. Its keys are the
  *   contract's `colorRoles`, so a theme's tokens restyle the effect by role.
- * - `state`: controlled value → the interaction that changes it. `{ interaction: "click" }` is
- *   a boolean the effect's click steps flip: step 1 turns it on, step 2 off.
+ * - `state`: controlled value → the interaction that changes it (`click`, `hover`, or `scrub`).
  * - `progress`: for a loader, how its `value` prop shows real progress
  *   (see {@link UiProgressBinding}). Its `value` is not in `props`.
  */
 export interface UiBindings {
-  props: Readonly<Record<string, string>>;
+  props: Readonly<Record<string, UiPropBinding>>;
   colors: Readonly<Record<string, string>>;
-  state?: Readonly<Record<string, { interaction: "click" }>>;
+  state?: Readonly<Record<string, UiStateBinding>>;
   progress?: UiProgressBinding;
 }
 
@@ -200,6 +247,13 @@ export interface EffectUiHint {
    * along it is gives `spinner` instead.
    */
   fallback?: (props: Readonly<Record<string, JsonValue>>) => UiFallback;
+  /**
+   * Checks the props together (what one prop's schema cannot say, like a
+   * stepper's `current` against how many `steps` there are): a sentence
+   * saying what is wrong and what fits, or undefined. `defaults` are the
+   * effect's control values, for props left out. Flair's, like `bindings`.
+   */
+  check?: (input: Readonly<Record<string, unknown>>, defaults: Readonly<Record<string, ControlValue>>) => string | undefined;
 }
 
 /** A number written for people: up to two decimals, no trailing zeros. */
@@ -236,6 +290,65 @@ const LOADING = "Loading";
 
 /** Where Flair renders vector components: its React and Svelte wrappers, and any page with `mountEffect`. */
 const WEB: UiPlatformTarget[] = ["react", "svelte", "html-page"];
+/** Web platforms plus Swift (`FlairVectorEffects` / `FlairEditorEffects`). */
+const WEB_SWIFT: UiPlatformTarget[] = ["react", "svelte", "html-page", "swiftui"];
+
+/** A stepper as the baseline `progress`: completed steps over total steps, labelled by the active step. */
+function stepperAsProgress(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const steps = Array.isArray(props.steps) ? (props.steps as string[]) : [];
+  const total = Math.max(1, steps.length);
+  const current = typeof props.current === "number" ? Math.max(0, Math.min(total, props.current)) : total;
+  const percent = Math.round((current / total) * 100);
+  const active = steps[Math.min(total - 1, Math.max(0, current - 1))] ?? "Step";
+  return { implements: "progress", props: { value: percent, label: `${active} (${current}/${total})` } };
+}
+
+/** A KPI tile as a baseline `badge`: its label and formatted figure (a KPI has no scale, so no amount to show as progress). */
+function kpiAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const label = typeof props.label === "string" && props.label.trim() ? `${props.label.trim()}: ` : "";
+  const value = typeof props.value === "number" ? props.value : 0;
+  const prefix = typeof props.prefix === "string" ? props.prefix : "";
+  const suffix = typeof props.suffix === "string" ? props.suffix : "";
+  const figure = typeof props.decimals === "number" ? value.toFixed(props.decimals) : reading(value);
+  return { implements: "badge", props: { label: `${label}${prefix}${figure}${suffix}` } };
+}
+
+/** A number ticker as a baseline `badge` showing its formatted value. */
+function tickerAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  return { implements: "badge", props: { label: String(props.value ?? "") } };
+}
+
+/** An AI prompt bar as a baseline `badge` showing its agent and prompt. */
+function promptAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const agent = typeof props.agent === "string" && props.agent.trim() ? `${props.agent.trim()}: ` : "";
+  return { implements: "badge", props: { label: `${agent}${String(props.prompt ?? "")}` } };
+}
+
+/** Insight cards as a baseline `badge` showing heading and count. */
+function insightsAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const heading = typeof props.heading === "string" && props.heading.trim() ? props.heading.trim() : "Insights";
+  const count = Array.isArray(props.items) ? props.items.length : 0;
+  return { implements: "badge", props: { label: `${heading} (${count})` } };
+}
+
+/** Stat cards as a baseline `badge` joining the headline values and labels. */
+function statCardsAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const items = Array.isArray(props.items) ? (props.items as { value?: string; label?: string }[]) : [];
+  return { implements: "badge", props: { label: items.map((i) => `${i.value ?? ""} ${i.label ?? ""}`.trim()).join(" · ") } };
+}
+
+/** A sparkline as a baseline `badge` showing its latest value. */
+function sparklineAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const values = Array.isArray(props.values) ? (props.values as number[]) : [];
+  return { implements: "badge", props: { label: values.length ? reading(values[values.length - 1]!) : "" } };
+}
+
+/** A leaderboard as a baseline `badge` showing the leader and score. */
+function leaderboardAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const items = Array.isArray(props.items) ? (props.items as { name?: string; score?: number }[]) : [];
+  const top = [...items].sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
+  return { implements: "badge", props: { label: top ? `${top.name ?? ""}: ${top.score ?? 0}` : "Leaderboard" } };
+}
 
 /**
  * A loader's contract: a `value` prop of how far along the job is, 0–1, or
@@ -267,6 +380,7 @@ function loaderUi(colorRoles: string[], example: number | null, reading: LoaderR
       sizing: { mode: "fill" },
     },
     platforms,
+    ...(platforms.includes("swiftui") && { swiftReady: true }),
     example: { value: example },
     fallback: "progress",
     encodings: [
@@ -285,8 +399,57 @@ interface LoaderReading {
   decoration: string;
 }
 
+/** Shared contract builder for a click-toggled button (`menu-toggle`, `bookmark`). */
+function toggleButtonUi(colorRoles: string[], aspectRatio: number, exampleChecked: boolean, props: JsonSchemaDocument = { type: "object", properties: {}, additionalProperties: false }): Omit<UiDescriptor, "contentHash"> {
+  return {
+    implements: "toggle-button",
+    contract: {
+      props,
+      state: [{ name: "checked", schema: { type: "boolean" }, event: "change", description: "Whether the toggle is active." }],
+      events: [
+        {
+          name: "change",
+          payload: { type: "object", properties: { checked: { type: "boolean" } }, required: ["checked"] },
+          description: "The user toggled it; `checked` is the value asked for.",
+        },
+      ],
+      a11y: { role: "button", keyboard: { Space: "toggle", Enter: "toggle" }, labelFrom: "aria-label", reducedMotionAt: 1 },
+      colorRoles,
+      motion: false,
+      sizing: { mode: "intrinsic", aspectRatio },
+    },
+    platforms: WEB,
+    example: { checked: exampleChecked },
+  };
+}
+
+/** Shared contract builder for a stateless action button (`send-button`, `download-button`, `button-hover-fill`). */
+function actionButtonUi(
+  colorRoles: string[],
+  aspectRatio: number,
+  props: JsonSchemaDocument,
+  example: Record<string, JsonValue>,
+  labelFrom: "prop" | "aria-label" = "prop",
+): Omit<UiDescriptor, "contentHash"> {
+  return {
+    implements: "button",
+    contract: {
+      props,
+      state: [],
+      events: [{ name: "press", payload: { type: "object", properties: {}, additionalProperties: false }, description: "The user activated the button." }],
+      a11y: { role: "button", keyboard: { Space: "activate", Enter: "activate" }, labelFrom, reducedMotionAt: 1 },
+      colorRoles,
+      motion: false,
+      sizing: { mode: "intrinsic", aspectRatio },
+    },
+    platforms: WEB,
+    example,
+  };
+}
+
 /** Every catalog effect offered as a UI component, by id. */
 export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
+  // ── Interaction ──────────────────────────────────────────────────────────
   "toggle-switch": {
     ui: {
       implements: "switch",
@@ -314,6 +477,286 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
       state: { checked: { interaction: "click" } },
     },
   },
+  checkbox: {
+    ui: {
+      implements: "checkbox",
+      contract: {
+        props: {
+          type: "object",
+          properties: { label: { type: "string", description: "Label shown beside the checkbox; also its accessible name." } },
+          additionalProperties: false,
+        },
+        state: [{ name: "checked", schema: { type: "boolean" }, event: "change", description: "Whether the checkbox is checked." }],
+        events: [
+          {
+            name: "change",
+            payload: { type: "object", properties: { checked: { type: "boolean" } }, required: ["checked"] },
+            description: "The user toggled it; `checked` is the value asked for.",
+          },
+        ],
+        a11y: { role: "checkbox", keyboard: { Space: "toggle", Enter: "toggle" }, labelFrom: "prop", reducedMotionAt: 1 },
+        colorRoles: ["surface", "border", "accent", "accent-ink", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 320 / 120 },
+      },
+      platforms: WEB,
+      example: { label: "Remember me", checked: true },
+    },
+    bindings: {
+      props: { label: "label" },
+      colors: { surface: "background", border: "border", accent: "accent", "accent-ink": "tick", ink: "ink" },
+      state: { checked: { interaction: "click" } },
+    },
+  },
+  "slider-scrub": {
+    ui: {
+      implements: "slider",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            label: { type: "string", description: "Slider label; also its accessible name." },
+            min: { type: "integer", minimum: 0, description: "Minimum value (default 0)." },
+            max: { type: "integer", minimum: 1, description: "Maximum value (default 400)." },
+          },
+          additionalProperties: false,
+        },
+        state: [{ name: "value", schema: { type: "integer", minimum: 0 }, event: "change", description: "Current slider value." }],
+        events: [
+          {
+            name: "change",
+            payload: { type: "object", properties: { value: { type: "number" } }, required: ["value"] },
+            description: "The user scrubbed or stepped the slider; `value` is the requested number.",
+          },
+        ],
+        a11y: {
+          role: "slider",
+          keyboard: { ArrowLeft: "decrement", ArrowDown: "decrement", ArrowRight: "increment", ArrowUp: "increment", Home: "min", End: "max" },
+          labelFrom: "prop",
+          reducedMotionAt: 1,
+        },
+        colorRoles: ["surface", "accent", "track-off", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 360 / 160 },
+      },
+      platforms: WEB,
+      example: { label: "Volume", min: 0, max: 100, value: 65 },
+    },
+    bindings: {
+      props: { label: "label", min: "min", max: "max" },
+      colors: { surface: "background", accent: "accent", "track-off": "track", ink: "ink" },
+      state: { value: { interaction: "scrub", control: "value", min: "min", max: "max", track: { x: SLIDER_TRACK.x, width: SLIDER_TRACK.w } } },
+    },
+  },
+  "tooltip-pop": {
+    ui: {
+      implements: "tooltip",
+      contract: {
+        props: {
+          type: "object",
+          properties: { tip: { type: "string", description: "Tooltip text; also its accessible name." } },
+          additionalProperties: false,
+        },
+        state: [{ name: "open", schema: { type: "boolean" }, event: "change", description: "Whether the tooltip is open." }],
+        events: [
+          {
+            name: "change",
+            payload: { type: "object", properties: { open: { type: "boolean" } }, required: ["open"] },
+            description: "The user hovered, focused or dismissed the tooltip.",
+          },
+        ],
+        a11y: { role: "tooltip", keyboard: { Escape: "close" }, labelFrom: "prop", reducedMotionAt: 1 },
+        colorRoles: ["surface", "ink-muted", "accent", "surface-raised", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 320 / 180 },
+      },
+      platforms: WEB,
+      example: { tip: "Saved to your library", open: true },
+    },
+    bindings: {
+      props: { tip: "tip" },
+      colors: { surface: "background", "ink-muted": "badge", accent: "accent", "surface-raised": "bubble", ink: "tipInk" },
+      state: { open: { interaction: "hover" } },
+    },
+  },
+  "toast-notification": {
+    ui: {
+      implements: "toast",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            title: { type: "string", description: "Toast heading." },
+            message: { type: "string", description: "Toast body message." },
+            duration: { type: "number", minimum: 1, maximum: 5, description: "Seconds on screen when triggered standalone." },
+          },
+          additionalProperties: false,
+        },
+        state: [{ name: "open", schema: { type: "boolean" }, event: "change", description: "Whether the toast is visible." }],
+        events: [
+          {
+            name: "change",
+            payload: { type: "object", properties: { open: { type: "boolean" } }, required: ["open"] },
+            description: "The toast was dismissed or opened.",
+          },
+        ],
+        a11y: { role: "status", keyboard: { Escape: "dismiss" }, labelFrom: "prop", reducedMotionAt: 0.2 },
+        colorRoles: ["surface", "surface-raised", "accent", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 360 / 200 },
+      },
+      platforms: WEB,
+      example: { title: "Key generated", message: "Ready for remote calls", open: true },
+    },
+    bindings: {
+      props: { title: "title", message: "message", duration: "duration" },
+      colors: { surface: "background", "surface-raised": "card", accent: "accent", ink: "ink" },
+      // In by 340 ms, past its place and back by 540, its badge's tick drawn by 700: open rests there, before the timer runs down.
+      state: { open: { interaction: "click", mode: "dismiss", openAt: 720 } },
+    },
+  },
+  "copy-button": {
+    ui: {
+      implements: "copy-button",
+      group: "paradigm",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            label: { type: "string", description: "Idle button label; also its accessible name." },
+            doneText: { type: "string", description: "Confirmation label shown after copying." },
+          },
+          additionalProperties: false,
+        },
+        state: [],
+        events: [{ name: "copy", payload: { type: "object", properties: {}, additionalProperties: false }, description: "The user activated the copy button." }],
+        a11y: { role: "button", keyboard: { Space: "activate", Enter: "activate" }, labelFrom: "prop", reducedMotionAt: 1 },
+        colorRoles: ["surface", "surface-raised", "success", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 240 / 100 },
+      },
+      platforms: WEB,
+      example: { label: "Copy", doneText: "Copied!" },
+    },
+    bindings: {
+      props: { label: "label", doneText: "doneText" },
+      colors: { surface: "background", "surface-raised": "button", success: "success", ink: "ink" },
+    },
+  },
+  "press-button": {
+    ui: actionButtonUi(
+      ["surface", "accent", "accent-ink", "overlay", "border"],
+      320 / 140,
+      { type: "object", properties: { label: { type: "string", description: "Button label; also its accessible name." } }, additionalProperties: false },
+      { label: "Press me" },
+    ),
+    bindings: {
+      props: { label: "label" },
+      colors: { surface: "background", accent: "face", "accent-ink": "ink", overlay: "shadow", border: "inkColor" },
+    },
+  },
+  "like-button": {
+    ui: {
+      ...toggleButtonUi(
+        ["surface", "surface-raised", "border", "danger", "accent", "ink"],
+        240 / 120,
+        true,
+        { type: "object", properties: { count: { type: "integer", minimum: 0, maximum: 99999, description: "Initial like count." } }, additionalProperties: false },
+      ),
+      example: { count: 42, checked: true },
+    },
+    bindings: {
+      props: { count: "count" },
+      colors: { surface: "background", "surface-raised": "chip", border: "outline", danger: "heart", accent: "accent", ink: "ink" },
+      state: { checked: { interaction: "click" } },
+    },
+  },
+  "menu-toggle": {
+    ui: toggleButtonUi(["surface", "surface-raised", "accent", "ink", "accent-ink"], 1, false),
+    bindings: {
+      props: {},
+      colors: { surface: "background", "surface-raised": "button", accent: "active", ink: "ink", "accent-ink": "activeInk" },
+      state: { checked: { interaction: "click" } },
+    },
+  },
+  bookmark: {
+    ui: toggleButtonUi(["surface", "border", "accent"], 1, true),
+    bindings: {
+      props: {},
+      colors: { surface: "background", border: "outline", accent: "fill" },
+      state: { checked: { interaction: "click" } },
+    },
+  },
+  "send-button": {
+    ui: actionButtonUi(
+      ["surface", "accent", "success", "accent-ink"],
+      240 / 100,
+      {
+        type: "object",
+        properties: {
+          label: { type: "string", description: "Idle button label; also its accessible name." },
+          doneText: { type: "string", description: "Confirmation label shown after sending." },
+        },
+        additionalProperties: false,
+      },
+      { label: "Send", doneText: "Sent" },
+    ),
+    bindings: {
+      props: { label: "label", doneText: "doneText" },
+      colors: { surface: "background", accent: "button", success: "success", "accent-ink": "ink" },
+    },
+  },
+  "download-button": {
+    ui: actionButtonUi(
+      ["surface", "accent", "success", "accent-ink", "track-off", "track-on"],
+      1,
+      { type: "object", properties: {}, additionalProperties: false },
+      {},
+      "aria-label",
+    ),
+    bindings: {
+      props: {},
+      colors: { surface: "background", accent: "button", success: "success", "accent-ink": "ink", "track-off": "track", "track-on": "progress" },
+    },
+  },
+  "link-hover": {
+    ui: {
+      implements: "link",
+      contract: {
+        props: {
+          type: "object",
+          properties: { label: { type: "string", description: "Link text; also its accessible name." } },
+          additionalProperties: false,
+        },
+        state: [],
+        events: [{ name: "press", payload: { type: "object", properties: {}, additionalProperties: false }, description: "The user activated the link." }],
+        a11y: { role: "link", keyboard: { Enter: "activate" }, labelFrom: "prop", reducedMotionAt: 1 },
+        colorRoles: ["surface", "ink", "accent"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 320 / 100 },
+      },
+      platforms: WEB,
+      example: { label: "Read the docs" },
+    },
+    bindings: {
+      props: { label: "text" },
+      colors: { surface: "background", ink: "ink", accent: "hover" },
+    },
+  },
+  "button-hover-fill": {
+    ui: actionButtonUi(
+      ["surface", "surface-raised", "accent"],
+      320 / 120,
+      { type: "object", properties: { label: { type: "string", description: "Button label; also its accessible name." } }, additionalProperties: false },
+      { label: "Get started" },
+    ),
+    bindings: {
+      props: { label: "label" },
+      colors: { surface: "background", "surface-raised": "surface", accent: "accent" },
+    },
+  },
+
+  // ── Loaders ──────────────────────────────────────────────────────────────
   "progress-bar": {
     ui: {
       implements: "progress",
@@ -335,10 +778,34 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
         motion: false,
         sizing: { mode: "intrinsic", aspectRatio: 260 / 64 },
       },
-      platforms: WEB,
+      platforms: WEB_SWIFT,
+      swiftReady: true,
       example: { value: 68, label: "Uploading" },
     },
     bindings: { props: { value: "value", label: "label" }, colors: { accent: "accent", "track-off": "track", ink: "ink" } },
+  },
+  "progress-ring": {
+    ui: {
+      implements: "progress",
+      contract: {
+        props: {
+          type: "object",
+          properties: { value: { type: "number", minimum: 0, maximum: 100, description: "Percent done." } },
+          required: ["value"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "progressbar", keyboard: {}, labelFrom: "aria-label", reducedMotionAt: 1 },
+        colorRoles: ["accent", "track-off", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 1 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: { value: 72 },
+    },
+    bindings: { props: { value: "value" }, colors: { accent: "accent", "track-off": "track", ink: "text" } },
   },
   "xp-bar": {
     ui: {
@@ -362,51 +829,89 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
         motion: false,
         sizing: { mode: "intrinsic", aspectRatio: 320 / 76 },
       },
-      platforms: WEB,
+      platforms: WEB_SWIFT,
+      swiftReady: true,
       example: { value: 80, label: "Experience", level: 7 },
     },
     bindings: { props: { value: "value", label: "label", level: "level" }, colors: { accent: "bar", "track-off": "track", surface: "panel", ink: "ink" } },
   },
-  gauge: {
+  "step-progress": {
     ui: {
-      implements: "gauge",
-      group: "data-visual",
+      implements: "stepper",
+      group: "paradigm",
       contract: {
         props: {
           type: "object",
           properties: {
-            value: { type: "number", minimum: 0, description: "The reading." },
-            max: { type: "number", exclusiveMinimum: 0, description: "The scale's maximum (default 100)." },
-            unit: { type: "string", description: 'Written after the reading, e.g. "%" or " km/h".' },
-            label: { type: "string", description: "What it measures; also its accessible name." },
+            steps: { type: "array", minItems: 1, maxItems: 4, items: { type: "string" }, description: "Ordered step labels (1 to 4)." },
+            current: { type: "integer", minimum: 0, maximum: 4, description: "Number of completed steps (0–4)." },
           },
-          required: ["value"],
+          required: ["steps"],
           additionalProperties: false,
         },
         state: [],
         events: [],
-        a11y: { role: "meter", keyboard: {}, labelFrom: "prop", reducedMotionAt: 1 },
-        colorRoles: ["success", "warning", "danger", "accent", "surface", "ink"],
+        a11y: { role: "progressbar", keyboard: {}, labelFrom: "content", reducedMotionAt: 0.65 },
+        colorRoles: ["accent", "track-off", "surface", "ink"],
         motion: false,
-        sizing: { mode: "intrinsic", aspectRatio: 24 / 17 },
+        sizing: { mode: "intrinsic", aspectRatio: 300 / 96 },
       },
-      platforms: WEB,
-      example: { value: 72, max: 100, unit: "%", label: "Performance" },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: { steps: ["Cart", "Details", "Payment", "Done"], current: 3 },
       fallback: "progress",
       encodings: [
-        { channel: "Needle angle", field: "value", meaning: "How far the reading is along the scale: 0 on the left, the scale's maximum on the right." },
-        { channel: "Number on the right", field: "max", meaning: "The scale's maximum (100 when not given)." },
-        { channel: "Reading under the dial", field: "value", meaning: "The value written out, with its unit." },
-        { channel: "Caption", field: "label", meaning: "What the gauge measures." },
-        { channel: "Green, amber and red bands", meaning: "Fixed shares of the scale (amber from 60%, red from 85%), not limits from the data; a reading in the red is not a judgement unless the scale was chosen to make it one.", decoration: true },
-        { channel: "Needle sweep and count-up", meaning: "The needle swings past the value and settles, and the reading counts up; only where they come to rest shows the value.", decoration: true },
+        { channel: "Filled circles and checks", field: "current", meaning: "Steps up to the current count are filled and checked." },
+        { channel: "Step captions", field: "steps", meaning: "The name of each step in order." },
+        { channel: "Sequential fill-in", meaning: "Each step and connector fills in turn; only where it stops shows the current step.", decoration: true },
       ],
     },
     bindings: {
-      props: { value: "value", max: "max", unit: "unit", label: "label" },
-      colors: { success: "low", warning: "mid", danger: "high", accent: "needleColor", surface: "hub", ink: "ink" },
+      props: { steps: { control: "labels", join: " · " }, current: "current" },
+      colors: { accent: "accent", "track-off": "track", surface: "card", ink: "ink" },
     },
-    fallback: gaugeAsProgress,
+    fallback: stepperAsProgress,
+    check: (input, defaults) => {
+      if (typeof input.current !== "number") return undefined;
+      const steps = Array.isArray(input.steps) ? input.steps.length : String(defaults.labels ?? "").split("·").length;
+      return input.current > steps ? `"step-progress"'s "current" is ${input.current}, but there are only ${steps} step(s); give at most ${steps}, or more "steps".` : undefined;
+    },
+  },
+  "skeleton-shimmer": {
+    ui: {
+      implements: "skeleton",
+      contract: {
+        props: { type: "object", properties: {}, additionalProperties: false },
+        state: [],
+        events: [],
+        a11y: { role: "status", keyboard: {}, labelFrom: "aria-label", reducedMotionAt: 0.5 },
+        colorRoles: ["surface", "track-off", "surface-raised"],
+        motion: true,
+        sizing: { mode: "intrinsic", aspectRatio: 240 / 172 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: {},
+    },
+    bindings: { props: {}, colors: { surface: "card", "track-off": "bone", "surface-raised": "shine" } },
+  },
+  spinner: {
+    ui: {
+      implements: "spinner",
+      contract: {
+        props: { type: "object", properties: {}, additionalProperties: false },
+        state: [],
+        events: [],
+        a11y: { role: "progressbar", keyboard: {}, labelFrom: "aria-label", reducedMotionAt: 0.5 },
+        colorRoles: ["accent", "track-off"],
+        motion: true,
+        sizing: { mode: "intrinsic", aspectRatio: 1 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: {},
+    },
+    bindings: { props: {}, colors: { accent: "accent", "track-off": "track" } },
   },
   "liquid-loader": {
     ui: loaderUi(["accent", "track-off", "border"], 0.6, {
@@ -439,26 +944,486 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
     fallback: loaderAsProgress,
   },
   "slop-vat": {
-    ui: loaderUi(["accent", "surface", "ink"], 0.4, {
-      channel: "Slop level",
-      meaning: "How far along the job is: an empty vat at the start, full at the end.",
-      decorationChannel: "Bubbles, lobes and drips",
-      decoration: "The bubbling, the bobbing lobes and the nozzle dripping into the puddle are motion only; read the level of the slop.",
-    }),
+    ui: loaderUi(
+      ["accent", "surface", "ink"],
+      0.4,
+      {
+        channel: "Slop level",
+        meaning: "How far along the job is: an empty vat at the start, full at the end.",
+        decorationChannel: "Bubbles, lobes and drips",
+        decoration: "The bubbling, the bobbing lobes and the nozzle dripping into the puddle are motion only; read the level of the slop.",
+      },
+      // A vector loader: Swift's FlairVectorEngine takes its typed data (`dataJson`) and maps `value` onto its level. The shader loaders
+      // stay web-only, as nothing on the Swift side maps `value` onto their uProgress / uAnimate.
+      WEB_SWIFT,
+    ),
     bindings: { props: {}, colors: { accent: "slop", surface: "vat", ink: "inkColor" }, progress: { control: "level", animate: "animate" } },
     fallback: loaderAsProgress,
   },
+
+  // ── UI ───────────────────────────────────────────────────────────────────
+  "number-ticker": {
+    ui: {
+      implements: "number-ticker",
+      group: "paradigm",
+      contract: {
+        props: {
+          type: "object",
+          properties: { value: { type: ["string", "number"], description: "Formatted value to roll up to (e.g. \"$12,480\", \"98.6%\", 1024)." } },
+          required: ["value"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "status", keyboard: {}, labelFrom: "content", reducedMotionAt: 1 },
+        colorRoles: ["ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 320 / 100 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: { value: "$12,480" },
+      fallback: "badge",
+      encodings: [
+        { channel: "Digits", field: "value", meaning: "The formatted value shown once the odometer stops." },
+        { channel: "Digit roll", meaning: "Each digit spins up like an odometer before settling; only the final reading is data.", decoration: true },
+      ],
+    },
+    bindings: { props: { value: "value" }, colors: { ink: "ink" } },
+    fallback: tickerAsBadge,
+  },
+  "animated-badge": {
+    ui: {
+      implements: "badge",
+      contract: {
+        props: {
+          type: "object",
+          properties: { label: { type: "string", description: "Badge text; also its accessible name." } },
+          required: ["label"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "status", keyboard: {}, labelFrom: "prop", reducedMotionAt: 1 },
+        colorRoles: ["accent", "focus", "accent-ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 160 / 64 },
+      },
+      platforms: WEB,
+      example: { label: "New" },
+    },
+    bindings: { props: { label: "label" }, colors: { accent: "colorA", focus: "colorB", "accent-ink": "ink" } },
+  },
+  "ai-prompt-bar": {
+    ui: {
+      implements: "ai-prompt-bar",
+      group: "paradigm",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            prompt: { type: "string", description: "Request text typed into the prompt field." },
+            placeholder: { type: "string", description: "Hint shown before typing begins." },
+            agent: { type: "string", description: "Agent chip label." },
+            action: { type: "string", description: "Action chip label." },
+          },
+          required: ["prompt"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "region", keyboard: {}, labelFrom: "content", reducedMotionAt: 0.65 },
+        colorRoles: ["surface", "surface-raised", "track-off", "ink", "ink-muted", "accent", "focus"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 400 / 160 },
+      },
+      platforms: WEB,
+      example: { prompt: "Summarise this quarter's customer feedback", placeholder: "Ask a question…", agent: "Insights", action: "Search" },
+      fallback: "badge",
+      encodings: [
+        { channel: "Typed request", field: "prompt", meaning: "The prompt submitted to the assistant." },
+        { channel: "Placeholder", field: "placeholder", meaning: "The empty-field hint shown before typing begins." },
+        { channel: "Agent chip", field: "agent", meaning: "Which agent handles the request." },
+        { channel: "Action chip", field: "action", meaning: "The mode or tool the assistant runs." },
+        { channel: "Border beams and shimmer", meaning: "The chasing beams, button ripple and shimmer are motion and style only.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: { prompt: "prompt", placeholder: "placeholder", agent: "agent", action: "action" },
+      colors: { surface: "background", "surface-raised": "panel", "track-off": "field", ink: "text", "ink-muted": "ink", accent: "accent", focus: "accent2" },
+    },
+    fallback: promptAsBadge,
+  },
+  "insight-cards": {
+    ui: {
+      implements: "insight-cards",
+      group: "paradigm",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            heading: { type: "string", description: "Panel heading." },
+            items: {
+              type: "array",
+              minItems: 1,
+              maxItems: 3,
+              items: {
+                type: "object",
+                properties: {
+                  title: { type: "string" },
+                  source: { type: "string" },
+                  body: { type: "string" },
+                  flagged: { type: "boolean" },
+                },
+                required: ["title"],
+                additionalProperties: false,
+              },
+              description: "One to three finding cards.",
+            },
+            more: { type: "integer", minimum: 0, maximum: 99, description: "Count shown in the +n overflow pill (0 hides it)." },
+          },
+          required: ["items"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "region", keyboard: {}, labelFrom: "content", reducedMotionAt: 0.85 },
+        colorRoles: ["surface", "surface-raised", "ink", "accent", "danger"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 400 / 250 },
+      },
+      platforms: WEB,
+      example: {
+        heading: "AI Analysis",
+        items: [
+          { title: "Critical concerns", source: "Federal Decree-Law No. 42", body: "These laws have run into unexpected challenges during implementation.", flagged: true },
+          { title: "Propose deregulation", source: "Federal Law on Mental Health", body: "Several regulations were found to be out of date." },
+        ],
+        more: 3,
+      },
+      fallback: "badge",
+      encodings: [
+        { channel: "Panel heading", field: "heading", meaning: "The title of the analysis panel." },
+        { channel: "Card title", field: "items[].title", meaning: "Each finding's headline." },
+        { channel: "Source link", field: "items[].source", meaning: "The document or source each finding cites." },
+        { channel: "Summary text", field: "items[].body", meaning: "The finding's short explanation." },
+        { channel: "Red highlight and border", field: "items[].flagged", meaning: "Marks the flagged finding that needs attention." },
+        { channel: "Overflow pill", field: "more", meaning: "How many additional findings are collapsed." },
+        { channel: "Skeleton shimmer and pulse", meaning: "The loading shimmer and pulsing border are motion only.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: {
+        heading: "heading",
+        more: "more",
+        items: {
+          count: "count",
+          flagged: "flagged",
+          slots: {
+            title: ["title1", "title2", "title3"],
+            source: ["source1", "source2", "source3"],
+            body: ["body1", "body2", "body3"],
+          },
+        },
+      },
+      colors: { surface: "background", "surface-raised": "panel", ink: "ink", accent: "accent", danger: "alert" },
+    },
+    fallback: insightsAsBadge,
+  },
+
+  // ── Data ─────────────────────────────────────────────────────────────────
+  gauge: {
+    ui: {
+      implements: "gauge",
+      group: "data-visual",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            value: { type: "number", minimum: 0, description: "The reading." },
+            max: { type: "number", exclusiveMinimum: 0, description: "The scale's maximum (default 100)." },
+            unit: { type: "string", description: 'Written after the reading, e.g. "%" or " km/h".' },
+            label: { type: "string", description: "What it measures; also its accessible name." },
+          },
+          required: ["value"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "meter", keyboard: {}, labelFrom: "prop", reducedMotionAt: 1 },
+        colorRoles: ["success", "warning", "danger", "accent", "surface", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 24 / 17 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: { value: 72, max: 100, unit: "%", label: "Performance" },
+      fallback: "progress",
+      encodings: [
+        { channel: "Needle angle", field: "value", meaning: "How far the reading is along the scale: 0 on the left, the scale's maximum on the right." },
+        { channel: "Number on the right", field: "max", meaning: "The scale's maximum (100 when not given)." },
+        { channel: "Reading under the dial", field: "value", meaning: "The value written out, with its unit." },
+        { channel: "Caption", field: "label", meaning: "What the gauge measures." },
+        { channel: "Green, amber and red bands", meaning: "Fixed shares of the scale (amber from 60%, red from 85%), not limits from the data; a reading in the red is not a judgement unless the scale was chosen to make it one.", decoration: true },
+        { channel: "Needle sweep and count-up", meaning: "The needle swings past the value and settles, and the reading counts up; only where they come to rest shows the value.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: { value: "value", max: "max", unit: "unit", label: "label" },
+      colors: { success: "low", warning: "mid", danger: "high", accent: "needleColor", surface: "hub", ink: "ink" },
+    },
+    fallback: gaugeAsProgress,
+  },
+  "kpi-tile": {
+    ui: {
+      implements: "kpi-tile",
+      group: "data-visual",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            label: { type: "string", description: "Metric title." },
+            value: { type: "number", minimum: 0, maximum: 1000000, description: "Headline figure." },
+            decimals: { type: "integer", minimum: 0, maximum: 3, description: "Decimal places." },
+            prefix: { type: "string", description: "Prefix before the figure, e.g. \"$\"." },
+            suffix: { type: "string", description: "Suffix after the figure, e.g. \"k\" or \"%\"." },
+            delta: { type: "number", minimum: -100, maximum: 100, description: "Percent change." },
+            caption: { type: "string", description: "Comparison caption." },
+            trend: { type: "array", minItems: 2, maxItems: 24, items: { type: "number" }, description: "Mini sparkline values." },
+          },
+          required: ["label", "value"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "figure", keyboard: {}, labelFrom: "content", reducedMotionAt: 1 },
+        colorRoles: ["surface", "ink", "accent", "success", "danger"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 240 / 140 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: { label: "Monthly revenue", value: 48.2, decimals: 1, prefix: "$", suffix: "k", delta: 12.4, caption: "vs last month", trend: [3, 4, 3.5, 5, 4.8, 6, 7.2] },
+      fallback: "badge",
+      encodings: [
+        { channel: "Metric title", field: "label", meaning: "What the KPI measures." },
+        { channel: "Headline figure", field: "value", meaning: "The current value, formatted with prefix, decimals and suffix." },
+        { channel: "Delta arrow and percent", field: "delta", meaning: "Direction and size of change; green when positive, red when negative." },
+        { channel: "Comparison caption", field: "caption", meaning: "The period or baseline the delta compares against." },
+        { channel: "Mini sparkline", field: "trend", meaning: "Recent values over time, scaled to the mini chart's height." },
+        { channel: "Count-up and line draw", meaning: "The figure counting up and the line drawing in are entrance motion only.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: { label: "label", value: "value", decimals: "decimals", prefix: "prefix", suffix: "suffix", delta: "delta", caption: "caption", trend: { control: "trend", join: "," } },
+      colors: { surface: "card", ink: "ink", accent: "accent", success: "up", danger: "down" },
+    },
+    fallback: kpiAsBadge,
+  },
+  "stat-cards": {
+    ui: {
+      implements: "stat-cards",
+      group: "data-visual",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            items: {
+              type: "array",
+              minItems: 1,
+              maxItems: 6,
+              items: {
+                type: "object",
+                properties: {
+                  value: { type: "string" },
+                  label: { type: "string" },
+                },
+                required: ["value", "label"],
+                additionalProperties: false,
+              },
+              description: "One to six headline stats.",
+            },
+          },
+          required: ["items"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "region", keyboard: {}, labelFrom: "content", reducedMotionAt: 0.85 },
+        colorRoles: ["surface", "surface-raised", "accent", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 400 / 240 },
+      },
+      platforms: WEB,
+      example: {
+        items: [
+          { value: "120+", label: "Jurisdictions" },
+          { value: "4800", label: "Regulations tracked" },
+          { value: "98%", label: "Accuracy" },
+          { value: "15 min", label: "Alert time" },
+        ],
+      },
+      fallback: "badge",
+      encodings: [
+        { channel: "Headline value", field: "items[].value", meaning: "Each card's metric, keeping any prefix or suffix." },
+        { channel: "Card label", field: "items[].label", meaning: "What each card's metric represents." },
+        { channel: "Card glow and top edge", meaning: "The accent sweep, ring flash and status dot are emphasis and motion only.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: { items: { join: ",", fields: { value: "values", label: "labels" } } },
+      colors: { surface: "background", "surface-raised": "card", accent: "accent", ink: "ink" },
+    },
+    fallback: statCardsAsBadge,
+  },
+  sparkline: {
+    ui: {
+      implements: "sparkline",
+      group: "data-visual",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            values: { type: "array", minItems: 2, maxItems: 32, items: { type: "number" }, description: "Ordered series values." },
+          },
+          required: ["values"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "img", keyboard: {}, labelFrom: "content", reducedMotionAt: 0.7 },
+        colorRoles: ["accent", "ink"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 120 / 32 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: { values: [4, 6, 5, 8, 7, 10, 9, 13] },
+      fallback: "badge",
+      encodings: [
+        { channel: "Line height", field: "values", meaning: "Each point's vertical position from left to right, scaled between the series minimum and maximum." },
+        { channel: "End readout", field: "values", meaning: "The latest value in the series." },
+        { channel: "Area gradient and pulsing dot", meaning: "The gradient fill under the curve and the pulsing tip dot are emphasis only.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: { values: { control: "values", join: "," } },
+      colors: { accent: "accent", ink: "ink" },
+    },
+    fallback: sparklineAsBadge,
+  },
+  leaderboard: {
+    ui: {
+      implements: "leaderboard",
+      group: "data-visual",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            items: {
+              type: "array",
+              minItems: 1,
+              maxItems: 6,
+              items: {
+                type: "object",
+                properties: {
+                  name: { type: "string" },
+                  score: { type: "number" },
+                },
+                required: ["name", "score"],
+                additionalProperties: false,
+              },
+              description: "One to six ranked entries.",
+            },
+          },
+          required: ["items"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "region", keyboard: {}, labelFrom: "content", reducedMotionAt: 0.85 },
+        colorRoles: ["surface-raised", "ink", "accent"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 260 / 214 },
+      },
+      platforms: WEB_SWIFT,
+      swiftReady: true,
+      example: {
+        items: [
+          { name: "Ava Stone", score: 870 },
+          { name: "Ben Ito", score: 980 },
+          { name: "Cleo Park", score: 640 },
+        ],
+      },
+      fallback: "badge",
+      encodings: [
+        { channel: "Row order and rank", field: "items[].score", meaning: "Rows are sorted highest score first, with rank 1 at the top." },
+        { channel: "Entry name", field: "items[].name", meaning: "The participant's name and initials avatar." },
+        { channel: "Score readout", field: "items[].score", meaning: "Each participant's numeric score." },
+        { channel: "Winner crown and ring", meaning: "The gold highlight and pulsing ring mark first place; avatar colours are categorical.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: { items: { join: ",", fields: { name: "names", score: "scores" } } },
+      colors: { "surface-raised": "card", ink: "ink", accent: "accent" },
+    },
+    fallback: leaderboardAsBadge,
+  },
 };
+
+/** The UI component types catalog effects implement (their `ui.implements`), sorted: what a `ui` query filter takes. */
+export function uiComponentTypes(): string[] {
+  return [...new Set(Object.values(UI_HINTS).map((h) => h.ui.implements))].sort();
+}
+
+/**
+ * Why `ui` is not a filter a catalog query takes (`true`, `false`, or a type
+ * from {@link uiComponentTypes}), as a sentence listing the types, or
+ * undefined when it is. `name` is what the filter is called where it was given.
+ */
+export function uiFilterIssue(ui: unknown, name = "ui"): string | undefined {
+  if (ui === undefined || typeof ui === "boolean") return undefined;
+  const types = uiComponentTypes();
+  if (typeof ui === "string" && types.includes(ui)) return undefined;
+  return `${name} takes true (every UI component), false (no UI) or a component type an effect implements: ${types.join(", ")}; not ${JSON.stringify(ui)}.`;
+}
 
 /** The UI hint for a catalog effect id, if it has one. */
 export function uiHint(id: string): EffectUiHint | undefined {
   return Object.hasOwn(UI_HINTS, id) ? UI_HINTS[id] : undefined;
 }
 
+/** The control names referenced by one prop binding. */
+export function propControlsOf(binding: UiPropBinding): string[] {
+  if (typeof binding === "string") return [binding];
+  if ("control" in binding) return [binding.control];
+  if ("fields" in binding) return Object.values(binding.fields);
+  return [...(binding.count ? [binding.count] : []), ...(binding.flagged ? [binding.flagged] : []), ...Object.values(binding.slots).flat()];
+}
+
+/** Every control name referenced anywhere in `bindings`. */
+export function boundControlsOf(bindings: UiBindings): string[] {
+  const names = new Set<string>();
+  for (const b of Object.values(bindings.props)) for (const name of propControlsOf(b)) names.add(name);
+  for (const name of Object.values(bindings.colors)) names.add(name);
+  for (const s of Object.values(bindings.state ?? {})) {
+    if (s.interaction === "scrub") {
+      names.add(s.control);
+      if (s.min) names.add(s.min);
+      if (s.max) names.add(s.max);
+    }
+  }
+  if (bindings.progress) {
+    names.add(bindings.progress.control);
+    if (bindings.progress.animate) names.add(bindings.progress.animate);
+  }
+  return [...names];
+}
+
 /**
- * The UI hint that applies to `effect`: a vector effect with a hinted id
- * whose controls are still the ones its bindings name (an edited copy may
- * have lost some). Undefined otherwise.
+ * The UI hint that applies to `effect`: a vector or shader effect with a
+ * hinted id whose controls are still the ones its bindings name (an edited
+ * copy may have lost some). Undefined otherwise.
  */
 export function effectUi(effect: EffectDefinition, controls?: readonly ControlDef[]): EffectUiHint | undefined {
   if (effect.kind !== "vector" && effect.kind !== "shader") return undefined;
@@ -466,9 +1431,19 @@ export function effectUi(effect: EffectDefinition, controls?: readonly ControlDe
   if (!hint) return undefined;
   const byName = new Map((controls ?? (effect.kind === "shader" ? parseControls(effect.source) : vectorEffectControls(effect))).map((c) => [c.name, c]));
   const { props, colors, state, progress } = hint.bindings;
-  if (!Object.values(props).every((name) => byName.has(name))) return undefined;
+  if (!Object.values(props).every((b) => propControlsOf(b).every((name) => byName.has(name)))) return undefined;
   if (!Object.values(colors).every((name) => byName.get(name)?.color)) return undefined;
-  if (state && Object.values(state).some((s) => s.interaction === "click") && (effect.kind !== "vector" || effect.trigger !== "click")) return undefined;
+  if (state) {
+    for (const s of Object.values(state)) {
+      if (s.interaction === "click" && (effect.kind !== "vector" || effect.trigger !== "click")) return undefined;
+      if (s.interaction === "hover" && (effect.kind !== "vector" || effect.trigger !== "hover")) return undefined;
+      if (s.interaction === "scrub") {
+        if (!byName.has(s.control)) return undefined;
+        if (s.min && !byName.has(s.min)) return undefined;
+        if (s.max && !byName.has(s.max)) return undefined;
+      }
+    }
+  }
   if (progress) {
     const level = byName.get(progress.control);
     if (!level || (level.type !== "float" && level.type !== "int")) return undefined;
@@ -496,30 +1471,101 @@ export interface UiInput {
 const typeOf = (v: unknown) => (Array.isArray(v) ? "array" : v === null ? "null" : typeof v);
 
 /** Why `value` does not fit `schema` (the subset the hints use), or undefined when it does. */
-function misfit(value: unknown, schema: JsonSchemaDocument | undefined): string | undefined {
+function misfit(value: unknown, schema: JsonSchemaDocument | undefined, path = ""): string | undefined {
   if (!schema) return undefined;
+  const at = (msg: string) => (path ? `${path} ${msg}` : msg);
   const type = schema.type;
   if (Array.isArray(type)) {
-    const fits = type.some((t) => misfit(value, { ...schema, type: t }) === undefined);
+    const fits = type.some((t) => misfit(value, { ...schema, type: t }, path) === undefined);
     if (fits) return undefined;
-    if (!type.some((t) => (t === "integer" || t === "number" ? typeof value === "number" : typeOf(value) === t))) return `must be ${type.map((t) => (t === "null" ? "null" : t === "integer" ? "an integer" : `a ${String(t)}`)).join(" or ")}, not ${JSON.stringify(value)}`;
-    return misfit(value, { ...schema, type: typeOf(value) === "number" ? (type.includes("integer") ? "integer" : "number") : typeOf(value) });
+    if (!type.some((t) => (t === "integer" || t === "number" ? typeof value === "number" : typeOf(value) === t))) {
+      return at(`must be ${type.map((t) => (t === "null" ? "null" : t === "integer" ? "an integer" : `a ${String(t)}`)).join(" or ")}, not ${JSON.stringify(value)}`);
+    }
+    return misfit(value, { ...schema, type: typeOf(value) === "number" ? (type.includes("integer") ? "integer" : "number") : typeOf(value) }, path);
   }
   const wrong =
     type === "integer" ? !Number.isInteger(value) : type === "number" ? typeof value !== "number" || !Number.isFinite(value) : typeof type === "string" && typeOf(value) !== type;
-  if (wrong) return `must be ${type === "integer" ? "an integer" : `a ${String(type)}`}, not ${JSON.stringify(value)}`;
+  if (wrong) return at(`must be ${type === "integer" ? "an integer" : `a ${String(type)}`}, not ${JSON.stringify(value)}`);
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value as JsonValue)) {
+    return at(`must be one of ${schema.enum.map((v) => JSON.stringify(v)).join(", ")}, not ${JSON.stringify(value)}`);
+  }
   if (typeof value === "number") {
-    if (typeof schema.minimum === "number" && value < schema.minimum) return `must be at least ${schema.minimum}, not ${value}`;
-    if (typeof schema.maximum === "number" && value > schema.maximum) return `must be at most ${schema.maximum}, not ${value}`;
-    if (typeof schema.exclusiveMinimum === "number" && value <= schema.exclusiveMinimum) return `must be more than ${schema.exclusiveMinimum}, not ${value}`;
+    if (typeof schema.minimum === "number" && value < schema.minimum) return at(`must be at least ${schema.minimum}, not ${value}`);
+    if (typeof schema.maximum === "number" && value > schema.maximum) return at(`must be at most ${schema.maximum}, not ${value}`);
+    if (typeof schema.exclusiveMinimum === "number" && value <= schema.exclusiveMinimum) return at(`must be more than ${schema.exclusiveMinimum}, not ${value}`);
+  }
+  if (typeof value === "string") {
+    if (typeof schema.minLength === "number" && value.length < schema.minLength) return at(`must have at least ${schema.minLength} character(s)`);
+    if (typeof schema.maxLength === "number" && value.length > schema.maxLength) return at(`must have at most ${schema.maxLength} character(s)`);
+  }
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) return at(`must have at least ${schema.minItems} item(s), not ${value.length}`);
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) return at(`must have at most ${schema.maxItems} item(s), not ${value.length}`);
+    const itemSchema = schema.items && typeof schema.items === "object" && !Array.isArray(schema.items) ? (schema.items as JsonSchemaDocument) : undefined;
+    if (itemSchema) {
+      for (let i = 0; i < value.length; i++) {
+        const err = misfit(value[i], itemSchema, `${path}[${i}]`);
+        if (err) return err;
+      }
+    }
+  }
+  if (type === "object" && value && typeof value === "object" && !Array.isArray(value)) {
+    const obj = value as Record<string, unknown>;
+    const required = Array.isArray(schema.required) ? (schema.required as string[]) : [];
+    for (const req of required) {
+      if (!Object.hasOwn(obj, req) || obj[req] === undefined) return at(`is missing required property "${req}"`);
+    }
+    const props = schema.properties && typeof schema.properties === "object" && !Array.isArray(schema.properties) ? (schema.properties as Record<string, JsonSchemaDocument>) : undefined;
+    for (const [k, v] of Object.entries(obj)) {
+      if (v === undefined) continue;
+      if (props && Object.hasOwn(props, k)) {
+        const err = misfit(v, props[k], path ? `${path}.${k}` : `.${k}`);
+        if (err) return err;
+      } else if (schema.additionalProperties === false) {
+        return at(`has unknown property "${k}"`);
+      }
+    }
   }
   return undefined;
 }
 
 /**
- * A component's typed input as control values: each prop fills the control
+ * Items joined into one delimited text control. The effect splits that text
+ * on the delimiter (without its spaces: " · " splits on "·"), so an item that
+ * contains it would come apart: refused with a sentence naming where, rather
+ * than changed. `where(i)` names item `i` (`items[1].value`).
+ */
+function joinItems(effectId: string, items: readonly unknown[], join: string, control: string, where: (i: number) => string): string {
+  const mark = join.trim() || join;
+  const texts = items.map((item) => String(item ?? ""));
+  const bad = mark ? texts.findIndex((t) => t.includes(mark)) : -1;
+  if (bad >= 0) {
+    throw new Error(
+      `"${effectId}"'s ${where(bad)} is ${JSON.stringify(texts[bad])}, which contains ${JSON.stringify(mark)}: that character separates the items of its "${control}" control, so it cannot be in one; write it without ${JSON.stringify(mark)}${mark === "," ? ' (like "4800" or "4.8k" for "4,800")' : ""}.`,
+    );
+  }
+  return texts.join(join);
+}
+
+/** The effect's control defaults, by name. */
+function controlDefaults(controls: readonly Pick<ControlDef, "name" | "default">[]): Record<string, ControlValue> {
+  return Object.fromEntries(controls.map((c) => [c.name, c.default]));
+}
+
+/**
+ * Why a scrubbed value does not fit its range (`min` must be below `max`, and
+ * the value between them), as a sentence, or undefined when it does.
+ */
+export function scrubRangeIssue(effectId: string, name: string, value: number | undefined, min: number, max: number): string | undefined {
+  if (!(min < max)) return `"${effectId}"'s "min" (${min}) must be less than its "max" (${max}).`;
+  if (value !== undefined && (value < min || value > max)) return `"${effectId}"'s "${name}" is ${value}, outside its range; give a number from ${min} to ${max} (its "min" and "max").`;
+  return undefined;
+}
+
+/**
+ * A component's typed input as control values: each prop fills the control(s)
  * its binding names (a loader's `value`, 0–1 or `null`, through its
- * progress binding), and controlled state (`checked`) comes back apart.
+ * progress binding), and controlled state (`checked`, `open`, `value`) comes back apart.
  * Props left out keep the effect's own values. Throws a sentence naming what
  * does not fit (an unknown prop, a wrong type, a value out of range) and
  * what the effect takes.
@@ -535,6 +1581,8 @@ export function uiValues(effect: EffectDefinition, input: Readonly<Record<string
   if (!hint) throw new Error(`"${effect.id}" is not offered as a UI component, so it takes no typed data; give it control values instead (UI_HINTS lists the effects that are).`);
   const props = (hint.ui.contract?.props?.properties ?? {}) as Record<string, JsonSchemaDocument>;
   const stateFields = hint.ui.contract?.state ?? [];
+  const controls = effect.kind === "shader" ? parseControls(effect.source) : effect.kind === "vector" ? vectorEffectControls(effect) : [];
+  const controlType = new Map(controls.map((c) => [c.name, c.type]));
   const out: UiInput = { values: {}, state: {} };
   for (const [name, value] of Object.entries(input)) {
     if (value === undefined) continue;
@@ -545,10 +1593,62 @@ export function uiValues(effect: EffectDefinition, input: Readonly<Record<string
     }
     const why = misfit(value, field ? field.schema : props[name]);
     if (why) throw new Error(`"${effect.id}"'s "${name}" ${why}.`);
-    if (field) out.state[name] = value as JsonValue;
-    else if (name === "value" && hint.bindings.progress) Object.assign(out.values, progressValues(effect, hint.bindings.progress, value as number | null));
-    else out.values[hint.bindings.props[name]!] = value as ControlValue;
+    if (field) {
+      out.state[name] = value as JsonValue;
+      const stateBinding = hint.bindings.state?.[name];
+      if (stateBinding?.interaction === "scrub") out.values[stateBinding.control] = value as ControlValue;
+    } else if (name === "value" && hint.bindings.progress) {
+      Object.assign(out.values, progressValues(effect, hint.bindings.progress, value as number | null));
+    } else {
+      const binding = hint.bindings.props[name]!;
+      if (typeof binding === "string") {
+        out.values[binding] = (controlType.get(binding) === "text" && typeof value === "number" ? String(value) : value) as ControlValue;
+      } else if ("control" in binding) {
+        out.values[binding.control] = joinItems(effect.id, value as unknown[], binding.join, binding.control, (i) => `${name}[${i}]`);
+      } else if ("fields" in binding) {
+        const arr = value as Record<string, unknown>[];
+        for (const [fieldKey, controlName] of Object.entries(binding.fields)) {
+          out.values[controlName] = joinItems(
+            effect.id,
+            arr.map((item) => item[fieldKey]),
+            binding.join,
+            controlName,
+            (i) => `${name}[${i}].${fieldKey}`,
+          );
+        }
+      } else {
+        const arr = value as Record<string, unknown>[];
+        if (binding.count) out.values[binding.count] = arr.length;
+        if (binding.flagged) {
+          const flagged = arr.flatMap((item, i) => (item.flagged === true ? [i] : []));
+          if (flagged.length > 1) {
+            throw new Error(`"${effect.id}"'s "${name}" flags ${flagged.length} items (${flagged.map((i) => `${name}[${i}]`).join(", ")}), but it can mark only one; set "flagged": true on at most one item.`);
+          }
+          out.values[binding.flagged] = flagged.length ? flagged[0]! + 1 : 0;
+        }
+        // Every slot is written: a field an item leaves out (and every slot past the last item) is blank, not the effect's demo copy.
+        for (const [fieldKey, slotControls] of Object.entries(binding.slots)) {
+          for (let i = 0; i < slotControls.length; i++) {
+            const field = i < arr.length ? arr[i]![fieldKey] : undefined;
+            out.values[slotControls[i]!] = field === undefined || field === null ? "" : String(field);
+          }
+        }
+      }
+    }
   }
+  const defaults = controlDefaults(controls);
+  for (const [name, binding] of Object.entries(hint.bindings.state ?? {})) {
+    if (binding.interaction !== "scrub") continue;
+    const at = (prop: string | undefined, fallback: number) => {
+      const v = prop === undefined ? undefined : (out.values[prop] ?? defaults[prop]);
+      return typeof v === "number" ? v : fallback;
+    };
+    const given = input[name];
+    const why = scrubRangeIssue(effect.id, name, typeof given === "number" ? given : undefined, at(binding.min, 0), at(binding.max, 1));
+    if (why) throw new Error(why);
+  }
+  const why = hint.check?.(input, defaults);
+  if (why) throw new Error(why);
   return out;
 }
 
@@ -577,6 +1677,23 @@ export function uiFallback(effect: EffectDefinition, input: Readonly<Record<stri
 // Content hashes
 // ---------------------------------------------------------------------------
 
+/** UTF-8 bytes of `text`, without relying on `TextEncoder` (absent in JavaScriptCore). */
+function utf8Bytes(text: string): Uint8Array | number[] {
+  if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(text);
+  const out: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    let c = text.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length) {
+      const lo = text.charCodeAt(++i);
+      c = 0x10000 + ((c - 0xd800) << 10) + (lo - 0xdc00);
+      out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+    } else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+  }
+  return out;
+}
+
 /** FNV-1a, 64 bits, as 16 hex digits: small, synchronous and the same everywhere. */
 function fnv1a64(text: string): string {
   // Four 16-bit limbs, so it needs neither BigInt nor a library.
@@ -584,7 +1701,7 @@ function fnv1a64(text: string): string {
   let h1 = 0x8422;
   let h2 = 0x9ce4;
   let h3 = 0xcbf2;
-  for (const b of new TextEncoder().encode(text)) {
+  for (const b of utf8Bytes(text)) {
     h0 ^= b;
     // × the FNV prime, 2^40 + 0x1b3.
     const t0 = h0 * 0x1b3;

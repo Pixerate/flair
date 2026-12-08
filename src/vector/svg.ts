@@ -489,6 +489,8 @@ export class SvgPlayer {
   private direction = 1;
   /** With a click trigger: when each click came, in ms of playback. */
   private clicks: number[] = [];
+  /** With a click trigger: where the latest step rests instead of its end (see `advance`), in ms of playback. */
+  private restAt?: number;
   private readonly hideWhenPaused: boolean;
   private speed: number;
   private time = 0;
@@ -605,6 +607,7 @@ export class SvgPlayer {
   /** Stops playback, rewinds to `0 ms`, and hides the view if `hideWhenPaused` is enabled. */
   reset(): void {
     this.playing = false;
+    this.restAt = undefined;
     this.wasPlayingBeforeHidden = false;
     this.seek(0);
     if (this.hideWhenPaused) this.view.element.style.visibility = "hidden";
@@ -659,8 +662,11 @@ export class SvgPlayer {
    * Plays the picture's next step (what a click trigger does): steps 1, 2, …
    * in turn, then step 1 again, so a picture whose last step leads back to
    * how it started toggles; one with no steps plays again from the start.
+   * With `restAt`, the step stops that many ms in rather than at its end (a
+   * toast whose one step comes in and goes away again, held open in view),
+   * and `settle()` jumps there.
    */
-  advance(): void {
+  advance(restAt?: number): void {
     const last = Math.max(0, ...(this.motion.animate ?? []).map((a) => a.step ?? 0));
     if (last === 0) {
       this.clicks = [];
@@ -670,6 +676,7 @@ export class SvgPlayer {
       // Only the clicks of the current round count, so each round starts from how the last ended.
       this.steps = this.clicks.slice(Math.floor((this.clicks.length - 1) / last) * last);
     }
+    this.restAt = restAt !== undefined && Number.isFinite(restAt) ? this.time + Math.max(0, restAt) : undefined;
     this.view.draw(this.time, this.steps);
     this.play();
   }
@@ -682,7 +689,7 @@ export class SvgPlayer {
   settle(): void {
     this.playing = false;
     if (this.trigger === "click") {
-      this.time = Math.max(this.time, svgDuration(this.motion, this.steps));
+      this.time = Math.max(this.time, this.restAt ?? svgDuration(this.motion, this.steps));
       this.view.draw(this.time, this.steps);
     } else this.seek(this.length);
   }
@@ -746,7 +753,7 @@ export class SvgPlayer {
       this.last = now;
       if (this.trigger === "click") {
         // Rest once the latest step is over, until the next click.
-        const end = svgDuration(this.motion, this.steps);
+        const end = this.restAt ?? svgDuration(this.motion, this.steps);
         this.time = Math.min(this.time + dt, Math.max(end, this.time));
         this.view.draw(this.time, this.steps);
         if (this.time >= end) this.playing = false;
