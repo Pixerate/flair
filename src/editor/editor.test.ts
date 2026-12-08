@@ -730,4 +730,26 @@ describe("tool registry", () => {
     expect(misspelt.isError).toBe(true);
     expect((misspelt.content[0] as { type: "text"; text: string }).text).toContain("magic");
   });
+
+  it("loads transition-push and transition-dip, applies presets, and refuses out-of-bounds values", async () => {
+    const { createEffectToolRegistry } = await import("./agent.js");
+    const editor = createEffectEditor({ from: "transition-push" });
+    const registry = createEffectToolRegistry(editor);
+
+    const presetRes = await registry.callTool("run_command", { id: "preset.apply", params: { name: "Barn doors" } });
+    expect(presetRes.isError).toBeFalsy();
+    expect(editor.document.values.uMode).toBe(3);
+
+    const badVal = await registry.callTool("run_command", { id: "values.set", params: { name: "uMode", value: 9 } });
+    expect(badVal.isError).toBe(true);
+
+    const loadDip = await registry.callTool("run_command", { id: "effect.load", params: { id: "transition-dip" } });
+    expect(loadDip.isError).toBeFalsy();
+    const dipPreset = await registry.callTool("run_command", { id: "preset.apply", params: { name: "Flash" } });
+    expect(dipPreset.isError).toBeFalsy();
+    expect(editor.document.values.uCurve).toBe(2);
+
+    const badHold = await registry.callTool("run_command", { id: "values.set", params: { name: "uHold", value: 2 } });
+    expect(badHold.isError).toBe(true);
+  });
 });

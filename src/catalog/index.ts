@@ -48,6 +48,8 @@ import {
   imageHalftone,
   imagePixelate,
   imageRipple,
+  transitionDip,
+  transitionPush,
   transitions,
 } from "./shaders/image.js";
 import { blackHole, bokeh, godRays, ledNet, lightRibbons, lightStrandText, lightWaves, nebula, neonRipple, sparkles, starfield, tarotReveal } from "./shaders/light.js";
@@ -401,6 +403,8 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ...horrorTransitions,
   ...hauntedShaders,
   ...transitions,
+  transitionPush,
+  transitionDip,
 ];
 
 /** Every effect in the catalog, shaders first, grouped by category. */
