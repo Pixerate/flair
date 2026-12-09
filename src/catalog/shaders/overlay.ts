@@ -698,6 +698,123 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+export const neonSquareDrift: ShaderEffect = {
+  kind: "shader",
+  id: "neon-square-drift",
+  name: "Neon square drift",
+  description:
+    "Glowing 3D-tilted rounded-square outlines and soft bokeh chips drifting upward across depth planes, in ice blue, violet and orchid pink.",
+  category: "overlay",
+  tags: ["overlay", "neon", "squares", "particles", "bokeh", "glow", "3d", "ambient", "hero"],
+  transparent: true,
+  rest: 1.5,
+  source: glsl(
+    `// Neon square drift: 3D-tilted glowing neon rounded-square outlines and soft bokeh chips drifting in depth.
+uniform int uCount;             // @control min=1 max=32 default=11 label="Squares"
+uniform float uSpeed;           // @control min=0 max=3 default=0.65 label="Drift speed"
+uniform float uSize;            // @control min=0.01 max=0.12 default=0.025 label="Base size"
+uniform float uDrift;           // @control min=-1 max=1 default=0.22 label="Upward drift"
+uniform float uTilt;            // @control min=0 max=1 default=0.45 label="3D tumble"
+uniform float uGlow;            // @control min=0 max=2 default=1.2 label="Glow"
+uniform float uFloorGlow;       // @control min=0 max=1 default=0.32 label="Floor haze"
+uniform vec3 uColorA;           // @control color default=#93C5FD label="Ice blue"
+uniform vec3 uColorB;           // @control color default=#A78BFA label="Violet"
+uniform vec3 uColorC;           // @control color default=#E879F9 label="Orchid pink"
+uniform vec3 uBackground;       // @control color default=#08060E label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"`,
+    HASH,
+    OVER,
+    `float roundBoxSd(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+vec3 pickTint(float t) {
+  if (t < 0.42) return mix(uColorA, uColorB, t / 0.42);
+  if (t < 0.78) return mix(uColorB, uColorC, (t - 0.42) / 0.36);
+  return mix(uColorC, uColorA, (t - 0.78) / 0.22);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+  float tSec = iTime * uSpeed;
+  float px = 1.0 / iResolution.y;
+
+  vec4 acc = vec4(0.0);
+
+  if (uFloorGlow > 0.001 && uv.y < 0.28) {
+    float floorFade = smoothstep(0.28, 0.0, uv.y) * uFloorGlow;
+    float spread = exp(-p.x * p.x * 2.5);
+    vec3 hazeCol = mix(uColorB, uColorA, 0.28) * 0.48;
+    acc = over(acc, hazeCol, clamp(floorFade * (0.28 + 0.55 * spread), 0.0, 1.0));
+  }
+
+  int total = clamp(uCount, 1, 32);
+  for (int i = 0; i < 32; i++) {
+    if (i >= total) break;
+    float fi = float(i);
+    vec2 r1 = hash22(vec2(fi * 3.17 + 1.1, fi * 7.43 + 2.3));
+    vec2 r2 = hash22(vec2(fi * 5.71 + 4.7, fi * 2.13 + 9.1));
+    float r1x = r1.x;
+    float depth = mix(0.25, 1.0, r1x);
+    float speedMul = mix(0.35, 1.15, depth);
+    vec2 origin = vec2((r1.y - 0.5) * aspect * 0.9, (r2.x - 0.42) * 0.84);
+    vec2 driftVec = vec2((r2.y - 0.5) * 0.14, uDrift * 0.26) * tSec * speedMul;
+    vec2 wobble = vec2(sin(tSec * 0.85 + fi * 1.7), cos(tSec * 0.72 + fi * 2.3)) * 0.02 * depth;
+
+    vec2 center = origin + driftVec + wobble;
+    float wrapX = aspect * 0.56;
+    float wrapY = 0.56;
+    center.x = mod(center.x + wrapX, 2.0 * wrapX) - wrapX;
+    center.y = mod(center.y + wrapY, 2.0 * wrapY) - wrapY;
+
+    float sz = uSize * mix(0.42, 1.38, depth * depth);
+    vec2 rel = p - center;
+    float reach = sz * 4.5 + px * 8.0;
+    if (abs(rel.x) > reach || abs(rel.y) > reach) continue;
+
+    float r3 = hash12(vec2(fi * 11.3, fi * 1.97));
+    float ang = r3 * 6.28318 + tSec * (0.2 + 0.35 * r2.y) * (r1.y > 0.5 ? 1.0 : -1.0);
+    float ca = cos(ang);
+    float sa = sin(ang);
+    vec2 q = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
+
+    float tumble = mix(1.0, max(0.72, abs(cos(tSec * 0.7 + fi * 1.9))), uTilt);
+    q.y /= tumble;
+
+    float rad = sz * 0.24;
+    float d = roundBoxSd(q, vec2(sz * 0.5), rad);
+
+    float softness = px * (1.6 + (1.0 - depth) * 6.5);
+    float rimWidth = sz * 0.12 + px * 1.1;
+    float rim = smoothstep(rimWidth + softness, max(0.0, rimWidth - softness), abs(d));
+    float fill = smoothstep(softness, -softness, d) * mix(0.32, 0.42, depth);
+    float halo = exp(-max(d, 0.0) / (sz * 0.65)) * 0.52 * uGlow * depth;
+
+    float twinkle = 0.72 + 0.28 * sin(tSec * (1.0 + r3 * 1.2) + fi * 2.1);
+    float alpha = clamp((rim * 0.94 + fill + halo) * twinkle * mix(0.45, 1.0, depth), 0.0, 1.0);
+
+    vec3 tint = pickTint(fract(fi * 0.29 + r3 * 0.35));
+    vec3 coreCol = mix(tint, vec3(0.95, 0.97, 1.0), (rim * 0.68 + fill * 0.35) * depth);
+    acc = over(acc, coreCol, alpha);
+  }
+
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(acc.rgb + uBackground * bgA * (1.0 - acc.a), acc.a + bgA * (1.0 - acc.a));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+    { name: "Cyber cyan", values: { uColorA: [0.13, 0.83, 0.93], uColorB: [0.22, 0.74, 0.97], uColorC: [0.51, 0.55, 0.97], uCount: 16 } },
+    { name: "Warm ember", values: { uColorA: [0.98, 0.75, 0.14], uColorB: [0.98, 0.45, 0.09], uColorC: [0.94, 0.27, 0.27], uFloorGlow: 0.2 } },
+    { name: "Sparse", values: { uCount: 6, uSize: 0.022, uSpeed: 0.4 } },
+  ],
+};
+
 export const overlayEffects: ShaderEffect[] = [
   rainOnGlass,
   snowfall,
@@ -710,4 +827,5 @@ export const overlayEffects: ShaderEffect[] = [
   glareSweep,
   frostCreep,
   pixelSpeckles,
+  neonSquareDrift,
 ];

@@ -2507,8 +2507,8 @@ describe("scroll effects", () => {
 
 describe("ui effects", () => {
   const ui = findEffects({ category: "ui" });
-  const shaders = ["border-beam", "gradient-border", "meteors", "background-beams", "grid-spotlight", "dot-grid", "glass-card", "liquid-glass", "noise-grain-bg", "dichroic-glass", "metal-card", "card-spotlight", "agent-working-border", "change-pulse"];
-  const vectors = ["marquee", "number-ticker", "animated-badge", "app-window", "swipe-stack", "pack-opening", "ai-prompt-bar", "insight-cards", "detail-panel", "logo-cloud"];
+  const shaders = ["border-beam", "gradient-border", "meteors", "background-beams", "grid-spotlight", "dot-grid", "glass-card", "liquid-glass", "noise-grain-bg", "dichroic-glass", "metal-card", "card-spotlight", "agent-working-border", "change-pulse", "arcane-block-transform"];
+  const vectors = ["marquee", "number-ticker", "animated-badge", "app-window", "swipe-stack", "pack-opening", "ai-prompt-bar", "insight-cards", "detail-panel", "logo-cloud", "bubble-menu"];
   const render = (id: string, values: Record<string, unknown> = {}) => {
     const effect = getEffect(id)!;
     if (effect.kind !== "vector") throw new Error("vector expected");
@@ -2536,7 +2536,7 @@ describe("ui effects", () => {
   });
 
   it("prefixes every vector id with the effect's name", () => {
-    for (const [id, prefix] of [["marquee", "marquee"], ["number-ticker", "numberTicker"], ["animated-badge", "animatedBadge"], ["swipe-stack", "swipeStack"], ["pack-opening", "packOpening"], ["ai-prompt-bar", "aiPromptBar"], ["insight-cards", "insightCards"], ["detail-panel", "detailPanel"], ["logo-cloud", "logoCloud"]] as const)
+    for (const [id, prefix] of [["marquee", "marquee"], ["number-ticker", "numberTicker"], ["animated-badge", "animatedBadge"], ["swipe-stack", "swipeStack"], ["pack-opening", "packOpening"], ["ai-prompt-bar", "aiPromptBar"], ["insight-cards", "insightCards"], ["detail-panel", "detailPanel"], ["logo-cloud", "logoCloud"], ["bubble-menu", "bubbleMenu"]] as const)
       for (const [, name] of render(id).svg.matchAll(/\sid="([^"]+)"/g)) expect(name, id).toMatch(new RegExp(`^${prefix}`));
   });
 
@@ -3978,9 +3978,11 @@ describe("magic effects", () => {
     "energy-blast",
     "invisibility-shimmer",
     "power-aura",
+    "neon-splash-burst",
+    "comet-wand-sweep",
   ];
 
-  it("places magic under Particles & FX and returns all 7 effects with the magic tag", () => {
+  it("places magic under Particles & FX and returns all 9 effects with the magic tag", () => {
     expect(categoryGroup("magic").name).toBe("Particles & FX");
     const found = findEffects({ category: "magic" });
     expect(found.map((e) => e.id)).toEqual(MAGIC_IDS);
@@ -4058,5 +4060,25 @@ describe("magic effects", () => {
     expect(dipControls).toEqual(
       expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uColor", "uHold", "uCurve"]),
     );
+  });
+
+  it("defines Swash-inspired overlays, magic splash/comet and block transform cleanly", () => {
+    const drift = getEffect("neon-square-drift") as ShaderEffect;
+    expect(drift).toMatchObject({ category: "overlay", transparent: true });
+    expect(effectDefaults(drift).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(drift, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+
+    const splash = getEffect("neon-splash-burst") as ShaderEffect;
+    expect(splash).toMatchObject({ category: "magic", transparent: true, video: "none" });
+    expect(effectDefaults(splash).uSubject).toBe(textImage("S"));
+    expect(effectControls(splash).map((c) => c.name)).toEqual(expect.arrayContaining(["uSubject", "uAnimate", "uProgress"]));
+
+    const comet = getEffect("comet-wand-sweep") as ShaderEffect;
+    expect(comet).toMatchObject({ category: "magic", transparent: true });
+    expect(effectControls(comet).map((c) => c.name)).toEqual(expect.arrayContaining(["uAnimate", "uProgress"]));
+
+    const block = getEffect("arcane-block-transform") as ShaderEffect;
+    expect(block).toMatchObject({ category: "ui", transparent: true });
+    expect(effectDefaults(block, { preset: "With background" }).uBackgroundAlpha).toBe(1);
   });
 });

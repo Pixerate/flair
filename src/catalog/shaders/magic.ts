@@ -1,5 +1,5 @@
 import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
-import { SAMPLE_IMAGES } from "../images.js";
+import { SAMPLE_IMAGES, textImage } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
 
@@ -643,6 +643,388 @@ ${BACKDROP_CONTROLS}`,
   ],
 };
 
+export const neonSplashBurst: ShaderEffect = {
+  kind: "shader",
+  id: "neon-splash-burst",
+  name: "Neon splash burst",
+  description:
+    "A two-tone neon cutout or monogram that erupts along a chosen angle into swirling plasma wisps and tumbling glowing square shards.",
+  category: "magic",
+  video: "none",
+  transparent: true,
+  loop: 2.2,
+  rest: 0.55,
+  tags: ["magic", "splash", "burst", "reveal", "logo", "text", "particles", "plasma", "cutout", "overlay"],
+  source: glsl(
+    `// Neon splash burst: a glowing two-tone neon cutout/monogram that erupts into luminous swirling plasma wisps and tumbling square shards.
+uniform sampler2D uSubject;     // @control filter=linear wrap=clamp default=${textImage("S")} label="Subject"
+uniform bool uAnimate;          // @control default=true label="Animate"
+uniform float uProgress;        // @control min=0 max=1 default=0.35 label="Burst progress"
+uniform vec3 uTopColor;         // @control color default=#F43F9E label="Top colour"
+uniform vec3 uMidColor;         // @control color default=#9D5CFF label="Middle colour"
+uniform vec3 uBotColor;         // @control color default=#38BDF8 label="Bottom colour"
+uniform float uAngle;           // @control min=-180 max=180 default=42 unit=degrees label="Burst angle"
+uniform float uForce;           // @control min=0.2 max=2.5 default=1.45 label="Burst reach"
+uniform float uSplash;          // @control min=0 max=2 default=1.25 label="Plasma swirl"
+uniform int uShards;            // @control min=0 max=24 default=16 label="Square shards"
+uniform float uGlow;            // @control min=0 max=2 default=1.25 label="Glow"
+uniform vec3 uBackground;       // @control color default=#090710 label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"`,
+    HASH,
+    NOISE,
+    `float roundBoxSd(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+vec4 over(vec4 acc, vec3 c, float a) {
+  float ca = clamp(a, 0.0, 1.0);
+  return vec4(acc.rgb * (1.0 - ca) + c * ca, acc.a * (1.0 - ca) + ca);
+}
+
+vec3 neonGrad(float y) {
+  float t = clamp(y, 0.0, 1.0);
+  if (t < 0.5) return mix(uBotColor, uMidColor, t * 2.0);
+  return mix(uMidColor, uTopColor, (t - 0.5) * 2.0);
+}
+
+float sampleSubjectAlpha(vec2 uv, vec2 sz) {
+  if (sz.x < 4.0 && sz.y < 4.0) {
+    vec2 p = (uv - 0.5) * 2.0;
+    float r1 = length(p - vec2(0.0, 0.24));
+    float r2 = length(p - vec2(0.0, -0.24));
+    float ring1 = smoothstep(0.09, 0.02, abs(r1 - 0.26)) * step(-0.2, p.y);
+    float ring2 = smoothstep(0.09, 0.02, abs(r2 - 0.26)) * step(p.y, 0.2);
+    return clamp(ring1 + ring2, 0.0, 1.0);
+  }
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
+  return texture(uSubject, uv).a;
+}
+
+vec2 subjectFitUv(vec2 uv, vec2 sz) {
+  float canvasAspect = iResolution.x / max(iResolution.y, 1.0);
+  float texAspect = sz.x > 3.0 ? sz.x / max(sz.y, 1.0) : 1.0;
+  vec2 q = uv - 0.5;
+  q.x *= canvasAspect / texAspect;
+  q *= 1.38;
+  return q + 0.5;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+  vec2 texSz = vec2(textureSize(uSubject, 0));
+
+  float prog = uAnimate ? smoothstep(0.0, 0.88, fract(iTime / 2.2)) : clamp(uProgress, 0.0, 1.0);
+  float burst = smoothstep(0.06, 0.98, prog);
+  float rad = radians(uAngle);
+  vec2 dir = vec2(cos(rad), sin(rad));
+  vec2 perp = vec2(-dir.y, dir.x);
+
+  vec2 suv = subjectFitUv(uv, texSz);
+
+  float dissolve = smoothstep(0.14, 0.72, prog);
+  float intact = 1.0 - dissolve;
+  vec4 acc = vec4(0.0);
+
+  if (intact > 0.002 && suv.x > -0.035 && suv.x < 1.035 && suv.y > -0.035 && suv.y < 1.035) {
+    float px = 1.6 / min(iResolution.x, iResolution.y);
+    float aCenter = sampleSubjectAlpha(suv, texSz);
+    float aGradX = sampleSubjectAlpha(suv + vec2(px, 0.0), texSz) - sampleSubjectAlpha(suv - vec2(px, 0.0), texSz);
+    float aGradY = sampleSubjectAlpha(suv + vec2(0.0, px), texSz) - sampleSubjectAlpha(suv - vec2(0.0, px), texSz);
+    float edge = clamp(length(vec2(aGradX, aGradY)) * 1.5, 0.0, 1.0);
+
+    float halo = 0.0;
+    for (int k = 0; k < 4; k++) {
+      float ang = float(k) * 1.570796 + 0.392699;
+      vec2 off = vec2(cos(ang), sin(ang)) * 0.024;
+      halo += sampleSubjectAlpha(suv + off, texSz);
+    }
+    halo = (halo + aCenter) / 5.0;
+
+    vec3 monoTint = neonGrad(uv.y * 1.38 - 0.2);
+    vec3 monoCol = mix(monoTint * 0.78, vec3(0.98, 0.96, 1.0), clamp(edge * 0.92 + 0.18 * aCenter, 0.0, 1.0));
+    acc = over(acc, monoTint, halo * 0.68 * uGlow * intact);
+    acc = over(acc, monoCol, clamp(aCenter * 0.72 + edge * 0.98, 0.0, 1.0) * intact);
+  }
+
+  float maxShift = burst * uForce * 0.34;
+  float swirlPad = 0.21 * burst;
+  vec2 plasmaLo = min(vec2(0.0), dir * maxShift) - swirlPad;
+  vec2 plasmaHi = max(vec2(1.0), vec2(1.0) + dir * maxShift) + swirlPad;
+  if (burst > 0.005 && uSplash > 0.001 && suv.x >= plasmaLo.x && suv.x <= plasmaHi.x && suv.y >= plasmaLo.y && suv.y <= plasmaHi.y) {
+    float splashAcc = 0.0;
+    float ridgeAcc = 0.0;
+    float colorBias = 0.0;
+    mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+
+    for (int s = 0; s < 4; s++) {
+      float fs = float(s) / 3.0;
+      float travel = burst * uForce * (0.04 + 0.42 * fs);
+      vec2 samplePos = suv - dir * travel * 0.72;
+      if (samplePos.x < -swirlPad || samplePos.x > 1.0 + swirlPad || samplePos.y < -swirlPad || samplePos.y > 1.0 + swirlPad) continue;
+
+      vec2 q0 = samplePos * 4.8 + vec2(0.0, -prog * 1.8) + fs * 1.2;
+      float v0 = vnoise(q0);
+      vec2 q1 = turn * q0 * 2.02 + vec2(3.1, -prog * 0.7) + fs * 0.8;
+      float v1 = vnoise(q1);
+      vec2 q2 = turn * q1 * 2.02 + 17.0;
+      float v2 = vnoise(q2);
+      float n1 = 0.62 * v0 + 0.38 * v1;
+      float n2 = 0.55 * v1 + 0.45 * v2;
+      vec2 swirl = perp * ((n1 - 0.48) * 0.36 * burst) + dir * ((n2 - 0.5) * 0.18 * burst);
+
+      float srcA = sampleSubjectAlpha(samplePos + swirl, texSz);
+      if (srcA <= 0.001) continue;
+      float filament = pow(smoothstep(0.22, 0.78, n2), 1.35) * (0.45 + 0.55 * abs(sin(n1 * 16.0)));
+      float weight = (1.0 - fs * 0.42) * smoothstep(0.02, 0.26, burst);
+
+      splashAcc += srcA * filament * weight * 0.805;
+      ridgeAcc += srcA * pow(filament, 1.8) * weight * 1.26;
+      colorBias += srcA * fs * weight * 1.75;
+    }
+
+    if (splashAcc > 0.001) {
+      float fadeTail = 1.0 - smoothstep(0.8, 1.0, prog) * 0.35;
+      float plasmaA = clamp(splashAcc * uSplash * fadeTail, 0.0, 1.0);
+      vec3 basePlasma = neonGrad(uv.y * 1.32 - 0.12 + colorBias * 0.14);
+      vec3 brightPlasma = mix(basePlasma * 1.18, vec3(0.98, 0.92, 1.0), clamp(ridgeAcc * 0.82, 0.0, 0.92));
+      acc = over(acc, clamp(brightPlasma, 0.0, 1.0), plasmaA);
+    }
+  }
+
+  int shardTotal = clamp(uShards, 0, 24);
+  vec2 maxLaunch = dir * (burst * uForce * 0.72);
+  float shardPad = 0.38 + 0.18 * burst;
+  vec2 shardLo = min(vec2(0.0), maxLaunch) - shardPad;
+  vec2 shardHi = max(vec2(0.0), maxLaunch) + shardPad;
+  if (shardTotal > 0 && p.x >= shardLo.x && p.x <= shardHi.x && p.y >= shardLo.y && p.y <= shardHi.y) {
+    float pix = 1.0 / iResolution.y;
+    float pulse = 0.88 + 0.28 * sin(prog * 3.14159);
+    float life = 1.0 - smoothstep(0.78, 1.0, prog) * 0.4;
+    for (int i = 0; i < 24; i++) {
+      if (i >= shardTotal) break;
+      float fi = float(i);
+      vec2 r1 = hash22(vec2(fi * 4.31 + 1.7, fi * 8.19 + 0.9));
+      vec2 r2 = hash22(vec2(fi * 6.73 + 3.3, fi * 2.41 + 5.7));
+
+      vec2 basePos = vec2((r1.x - 0.36) * 0.42, (r1.y - 0.5) * 0.46);
+      float launch = burst * uForce * (0.22 + 0.48 * r2.x);
+      vec2 shardCenter = basePos + dir * launch + perp * ((r2.y - 0.5) * 0.34 * burst);
+
+      float sz = mix(0.014, 0.04, r2.y) * pulse;
+      vec2 rel = p - shardCenter;
+      float reach = sz * 4.3 + pix * 4.0;
+      if (abs(rel.x) > reach || abs(rel.y) > reach) continue;
+
+      float ang = r2.x * 6.28318 + prog * (2.2 + 2.8 * r1.x);
+      float ca = cos(ang);
+      float sa = sin(ang);
+      vec2 q = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
+
+      float d = roundBoxSd(q, vec2(sz * 0.5), sz * 0.24);
+      float rim = smoothstep(sz * 0.15 + pix * 2.0, 0.0, abs(d));
+      float fill = smoothstep(pix * 2.0, -pix * 2.0, d) * 0.42;
+      float glow = exp(-max(d, 0.0) / (sz * 0.58)) * 0.54 * uGlow;
+
+      vec3 shardCol = mix(neonGrad(0.18 + 0.72 * r1.y), vec3(0.96, 0.98, 1.0), rim * 0.65 + fill * 0.25);
+      acc = over(acc, shardCol, clamp((rim + fill + glow) * life, 0.0, 1.0));
+    }
+  }
+
+  if (uv.y < 0.18) {
+    float floorFade = smoothstep(0.18, 0.0, uv.y) * 0.34 * (1.0 - dissolve * 0.6);
+    float xSpread = exp(-p.x * p.x * 8.0);
+    acc = over(acc, mix(uBotColor, uMidColor, 0.35), floorFade * xSpread);
+  }
+
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(acc.rgb + uBackground * bgA * (1.0 - acc.a), acc.a + bgA * (1.0 - acc.a));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+    { name: "Solar flare", values: { uTopColor: [1, 0.85, 0.28], uMidColor: [1, 0.42, 0.12], uBotColor: [0.94, 0.18, 0.32] } },
+    { name: "Ice shatter", values: { uTopColor: [0.88, 0.97, 1], uMidColor: [0.22, 0.74, 0.97], uBotColor: [0.39, 0.4, 0.95], uShards: 22 } },
+    { name: "Mid-splash", values: { uAnimate: false, uProgress: 0.42 } },
+  ],
+};
+
+export const cometWandSweep: ShaderEffect = {
+  kind: "shader",
+  id: "comet-wand-sweep",
+  name: "Comet wand sweep",
+  description:
+    "Twin interwoven magenta and cyan light ribbons arcing across the frame like a spell wand, leaving twinkling square sparkles in their wake.",
+  category: "magic",
+  transparent: true,
+  loop: 1.6,
+  rest: 0.7,
+  tags: ["magic", "comet", "wand", "sweep", "ribbon", "sparkle", "ai", "overlay", "one-shot"],
+  source: glsl(
+    `// Comet wand sweep: continuous twin interwoven magenta and cyan light ribbons arcing across content with twinkling square sparkles in their wake.
+uniform bool uAnimate;          // @control default=true label="Animate"
+uniform float uProgress;        // @control min=0 max=1 default=0.45 label="Sweep progress"
+uniform float uY;               // @control min=0.1 max=0.9 default=0.33 label="Vertical center"
+uniform float uArch;            // @control min=-0.3 max=0.3 default=0.11 label="Wave arch"
+uniform float uTilt;            // @control min=-0.3 max=0.3 default=0.18 label="Slope"
+uniform float uThickness;       // @control min=0.004 max=0.05 default=0.016 label="Beam thickness"
+uniform float uTail;            // @control min=0.15 max=1.2 default=0.68 label="Tail length"
+uniform vec3 uCoreColor;        // @control color default=#FF4FD8 label="Magenta ribbon"
+uniform vec3 uCyanColor;        // @control color default=#38BDF8 label="Cyan companion"
+uniform vec3 uVioletColor;      // @control color default=#A855F7 label="Violet glow"
+uniform int uSparkles;          // @control min=0 max=28 default=24 label="Wake sparkles"
+uniform float uGlow;            // @control min=0 max=2 default=1.35 label="Glow"
+uniform vec3 uBackground;       // @control color default=#111319 label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"`,
+    HASH,
+    `float roundBoxSd(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+vec4 over(vec4 acc, vec3 c, float a) {
+  float ca = clamp(a, 0.0, 1.0);
+  return vec4(acc.rgb * (1.0 - ca) + c * ca, acc.a * (1.0 - ca) + ca);
+}
+
+float waveY(float x) {
+  return uY + (x - 0.5) * uTilt + sin(x * 4.8 - 0.55) * uArch;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / max(iResolution.y, 1.0);
+  vec2 pAspect = vec2(uv.x * aspect, uv.y);
+  float prog = uAnimate ? smoothstep(0.0, 0.92, fract(iTime / 1.4)) : clamp(uProgress, 0.0, 1.0);
+
+  float headX = mix(0.16, 1.52, prog);
+  float tailX = headX - uTail;
+
+  vec4 acc = vec4(0.0);
+  float loX = min(tailX, headX);
+  float hiX = max(tailX, headX);
+  float spanX = max(headX - tailX, 1e-4);
+  float haloReach = max(uThickness * 26.0, 0.055);
+  float xc = clamp(uv.x, loX, hiX);
+  float baseBandY = uY + (xc - 0.5) * uTilt;
+  float localYSpan = abs(uArch) * 1.45 + haloReach + abs(uv.x - xc) * abs(uTilt);
+  if (
+    pAspect.x >= loX * aspect - haloReach &&
+    pAspect.x <= hiX * aspect + haloReach &&
+    abs(uv.y - baseBandY) <= localYSpan
+  ) {
+    float y1c = waveY(xc);
+    float dy1 = uTilt + 4.8 * cos(xc * 4.8 - 0.55) * uArch;
+    vec2 t1 = vec2(aspect, dy1);
+    vec2 diff1 = pAspect - vec2(xc * aspect, y1c);
+    float x1 = clamp(xc + dot(diff1, t1) / dot(t1, t1), loX, hiX);
+    vec2 diff1p = pAspect - vec2(x1 * aspect, waveY(x1));
+    float d1cSq = dot(diff1, diff1);
+    float d1pSq = dot(diff1p, diff1p);
+    float minD1 = sqrt(min(d1cSq, d1pSq));
+    float bestS1 = clamp(((d1pSq < d1cSq ? x1 : xc) - tailX) / spanX, 0.0, 1.0);
+
+    float phase2c = xc * 8.5 + prog * 2.5;
+    float y2c = y1c + sin(phase2c) * (uArch * 0.36);
+    float dy2 = dy1 + 8.5 * cos(phase2c) * (uArch * 0.36);
+    vec2 t2 = vec2(aspect, dy2);
+    vec2 diff2 = pAspect - vec2(xc * aspect, y2c);
+    float x2 = clamp(xc + dot(diff2, t2) / dot(t2, t2), loX, hiX);
+    float y2p = waveY(x2) + sin(x2 * 8.5 + prog * 2.5) * (uArch * 0.36);
+    vec2 diff2p = pAspect - vec2(x2 * aspect, y2p);
+    float d2cSq = dot(diff2, diff2);
+    float d2pSq = dot(diff2p, diff2p);
+    float minD2 = sqrt(min(d2cSq, d2pSq));
+    float bestS2 = clamp(((d2pSq < d2cSq ? x2 : xc) - tailX) / spanX, 0.0, 1.0);
+
+    float taper1 = smoothstep(0.0, 0.42, bestS1) * smoothstep(1.0, 0.9, bestS1 * 0.92);
+    float w1 = uThickness * (0.28 + 1.05 * taper1);
+    float core1 = exp(-pow(minD1 / max(w1 * 0.65, 0.002), 2.0));
+    float halo1 = exp(-minD1 / max(w1 * 3.8, 0.01)) * 0.82 * taper1;
+
+    float taper2 = smoothstep(0.08, 0.52, bestS2) * smoothstep(1.0, 0.88, bestS2 * 0.94);
+    float w2 = uThickness * 0.72 * (0.28 + 0.95 * taper2);
+    float core2 = exp(-pow(minD2 / max(w2 * 0.62, 0.002), 2.0));
+    float halo2 = exp(-minD2 / max(w2 * 3.4, 0.01)) * 0.72 * taper2;
+
+    vec2 headPos = vec2(headX * aspect, waveY(headX));
+    float dHead = length(pAspect - headPos);
+    float headFlash = exp(-dHead / (uThickness * 3.8)) * smoothstep(1.3, 0.95, headX);
+
+    acc = over(acc, uVioletColor, clamp(halo1 * 0.78 * uGlow, 0.0, 1.0));
+    acc = over(acc, mix(uCoreColor, vec3(1.0, 0.94, 0.99), core1 * 0.84), clamp(core1 * taper1 * 1.25, 0.0, 1.0));
+
+    acc = over(acc, uCyanColor, clamp(halo2 * 0.76 * uGlow, 0.0, 1.0));
+    acc = over(acc, mix(uCyanColor, vec3(0.92, 0.99, 1.0), core2 * 0.82), clamp(core2 * taper2 * 1.15, 0.0, 1.0));
+
+    acc = over(acc, mix(uCyanColor, vec3(1.0), 0.72), headFlash * 0.88);
+  }
+
+  int nSpark = clamp(uSparkles, 0, 28);
+  float px = 1.0 / iResolution.y;
+  float sparkBandY = uY + (clamp(uv.x, 0.0, 1.0) - 0.5) * uTilt;
+  if (nSpark > 0 && headX > 0.05 && uv.x <= min(headX + 0.22, 1.18) && abs(uv.y - sparkBandY) <= abs(uArch) + 0.48) {
+    float maxReach = 0.038 * 4.8 + px * 4.0;
+    for (int i = 0; i < 28; i++) {
+      if (i >= nSpark) break;
+      float fi = float(i);
+      vec2 r1 = hash22(vec2(fi * 4.17 + 2.1, fi * 7.83 + 1.4));
+
+      float sx = mix(0.05, 0.96, r1.x);
+      float trigger = smoothstep(sx, sx + 0.16, headX);
+      if (trigger <= 0.005) continue;
+
+      float spX = sx + (r1.y - 0.5) * 0.09;
+      float relX = (uv.x - spX) * aspect;
+      if (abs(relX) > maxReach) continue;
+
+      vec2 r2 = hash22(vec2(fi * 3.37 + 5.2, fi * 9.11 + 0.7));
+      float sz = mix(0.015, 0.038, r2.y);
+      float spReach = sz * 4.8 + px * 4.0;
+      if (abs(relX) > spReach) continue;
+
+      float age = max(0.0, headX - sx);
+      float spY = waveY(sx) + (r2.x - 0.5) * 0.38 + age * (r2.x - 0.45) * 0.16;
+      float relY = uv.y - spY;
+      if (abs(relY) > spReach) continue;
+
+      float fade = trigger * exp(-age * 1.15);
+      vec2 rel = vec2(relX, relY);
+      float ang = r2.y * 6.28318 + age * 2.2;
+      float ca = cos(ang);
+      float sa = sin(ang);
+      vec2 q = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
+
+      float sd = roundBoxSd(q, vec2(sz * 0.5), sz * 0.28);
+      float sRim = smoothstep(sz * 0.22 + px * 1.5, 0.0, abs(sd));
+      float sFill = smoothstep(px * 1.8, -px * 1.8, sd) * 0.55;
+      float sGlow = exp(-max(sd, 0.0) / (sz * 0.7)) * 0.65;
+      float twinkle = 0.65 + 0.35 * sin(age * 14.0 + fi * 2.3);
+
+      vec3 spCol = r1.y > 0.42 ? mix(uCoreColor, uVioletColor, r2.x) : uCyanColor;
+      spCol = mix(spCol, vec3(0.96, 0.98, 1.0), sRim * 0.65 + sFill * 0.3);
+      acc = over(acc, spCol, clamp((sRim + sFill + sGlow) * fade * twinkle, 0.0, 1.0));
+    }
+  }
+
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(acc.rgb + uBackground * bgA * (1.0 - acc.a), acc.a + bgA * (1.0 - acc.a));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+    { name: "Arcane ice", values: { uCoreColor: [0.49, 0.83, 0.99], uCyanColor: [0.65, 0.95, 0.99], uVioletColor: [0.39, 0.4, 0.95] } },
+    { name: "Gold wand", values: { uCoreColor: [1, 0.82, 0.28], uCyanColor: [1, 0.95, 0.75], uVioletColor: [0.98, 0.45, 0.09] } },
+    { name: "Flat beam", values: { uArch: 0, uTilt: 0, uY: 0.5 } },
+  ],
+};
+
 export const magicShaders: ShaderEffect[] = [
   magicPortal,
   forceField,
@@ -651,4 +1033,6 @@ export const magicShaders: ShaderEffect[] = [
   energyBlast,
   invisibilityShimmer,
   powerAura,
+  neonSplashBurst,
+  cometWandSweep,
 ];

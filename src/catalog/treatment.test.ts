@@ -560,4 +560,20 @@ describe("follow-up treatments and layer capabilities", () => {
     const plan = textTreatmentPlan(e, { stage: "landed", time: 1500, target: { lines: [lines[0]!], caret } });
     expect(plan.layers.some((l) => l.source === "frost")).toBe(true);
   });
+
+  it("comet-sweep draws dual ribbons and sparkles while checking and an outline beam with frost on landing", () => {
+    const e = getTextTreatment("comet-sweep")!;
+    const checking = textTreatmentPlan(e, { stage: "checking", time: 280, target: { lines: [lines[0]!], caret } });
+    expect(checking.layers.filter((l) => l.source === "ribbon")).toHaveLength(2);
+    expect(checking.layers.some((l) => l.source === "sparkles")).toBe(true);
+
+    const dark = textTreatmentPlan(e, { stage: "checking", time: 280, target: { lines: [lines[0]!], caret }, preset: "Dark theme" });
+    expect(dark.layers.filter((l) => l.source === "ribbon").every((l) => l.blend === "screen")).toBe(true);
+
+    const landedEarly = textTreatmentPlan(e, { stage: "landed", time: 520, target: { lines: [lines[0]!], caret } });
+    expect(landedEarly.layers.some((l) => l.source === "ribbon")).toBe(true);
+    expect(landedEarly.layers.some((l) => l.source === "sparkles")).toBe(true);
+    const landedFrost = textTreatmentPlan(e, { stage: "landed", time: 900, target: { lines: [lines[0]!], caret } });
+    expect(landedFrost.layers.some((l) => l.source === "frost")).toBe(true);
+  });
 });

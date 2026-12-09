@@ -1009,4 +1009,51 @@ export const logoCloud: VectorEffect = {
   })(),
 };
 
-export const uiEffects: VectorEffect[] = [marquee, numberTicker, animatedBadge, swipeStack, packOpening, aiPromptBar, insightCards, detailPanel, logoCloud];
+export const bubbleMenu: VectorEffect = {
+  kind: "vector",
+  id: "bubble-menu",
+  name: "Bubble menu",
+  description: "A floating contextual formatting and AI toolbar popping up over selected text: a cursor clicks its sparkle action and a shimmer styles the phrase.",
+  category: "ui",
+  tags: ["ui", "toolbar", "popover", "menu", "formatting", "ai", "editor", "markdown", "cursor", "product-demo"],
+  hold: 900,
+  presets: [
+    { name: "Dark", values: { background: [0.07, 0.08, 0.11], surface: [0.11, 0.13, 0.18], ink: [0.95, 0.96, 0.98] } },
+    { name: "Light", values: { background: [0.97, 0.98, 0.99], surface: [0.12, 0.14, 0.19], ink: [0.09, 0.11, 0.16], accent: [0.39, 0.4, 0.95] } },
+    { name: "Over the page", values: { backdrop: false } },
+  ],
+  derived: (v) => {
+    const phrase = fitText(v.phrase, 320, 18);
+    const action = fitText(v.action, 28, 13.5);
+    return {
+      backdropOpacity: v.backdrop ? 1 : 0,
+      phraseSize: phrase.size,
+      phraseLen: phrase.length,
+      actionSize: action.size,
+      actionLen: action.length,
+    };
+  },
+  motion: {
+    svg: `<svg viewBox="0 0 480 240" font-family="${SANS}"><!-- {{phrase: text default='Contextual formatting overlay' label='Selected phrase'}} {{action: text default='AI' label='Action chip'}} {{background: color default=#12141C label='Background'}} {{backdrop: bool default=true label='Background'}} {{surface: color default=#1D202C label='Menu surface'}} {{ink: color default=#F1F5F9 label='Text colour'}} {{accent: color default=#38BDF8 label='Accent'}} {{sparkle: color default=#F472B6 label='Sparkle'}} --><defs><linearGradient id="bubbleMenuShineGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="0.5" stop-color="{{accent}}" stop-opacity="0.65"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><clipPath id="bubbleMenuPhraseClip"><rect x="64" y="166" width="352" height="36" rx="6"/></clipPath><filter id="bubbleMenuDrop" x="-15%" y="-25%" width="130%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.5"/></filter></defs><g opacity="{{backdropOpacity}}"><rect width="480" height="240" fill="{{background}}"/></g><rect x="48" y="158" width="384" height="52" rx="8" fill="none" stroke="{{accent}}" stroke-opacity="0.28" stroke-width="1.2"/><rect id="bubbleMenuSelection" x="64" y="168" width="0" height="32" rx="6" fill="{{accent}}" fill-opacity="0.18" stroke="{{accent}}" stroke-opacity="0.55" stroke-width="1"/><text x="240" y="190" text-anchor="middle" textLength="{{phraseLen}}" lengthAdjust="spacingAndGlyphs" font-size="{{phraseSize}}" font-weight="500" fill="{{ink}}">{{phrase}}</text><g clip-path="url(#bubbleMenuPhraseClip)"><rect id="bubbleMenuSweep" x="-90" y="164" width="84" height="40" fill="url(#bubbleMenuShineGrad)" opacity="0" transform="translate(0 0)"/></g><g id="bubbleMenuPopover" transform="translate(240 150) scale(0.86)" opacity="0"><g transform="translate(-240 -150)"><g filter="url(#bubbleMenuDrop)"><path d="M108 42 H372 A14 14 0 0 1 386 56 V126 A14 14 0 0 1 372 140 H248 L240 150 L232 140 H108 A14 14 0 0 1 94 126 V56 A14 14 0 0 1 108 42 Z" fill="{{surface}}" stroke="{{ink}}" stroke-opacity="0.14" stroke-width="1.2"/></g><g font-size="15" font-weight="600" fill="#F1F5F9" text-anchor="middle"><text x="122" y="76" font-weight="800">B</text><text x="156" y="76" font-style="italic" font-family="Georgia, serif">I</text><text x="190" y="76" text-decoration="underline">U</text><text x="228" y="76" font-size="13" font-family="ui-monospace, monospace">&lt;/&gt;</text><text x="266" y="76" text-decoration="line-through">S</text><rect id="bubbleMenuLinkPill" x="286" y="54" width="34" height="30" rx="7" fill="{{accent}}" fill-opacity="0" stroke="#F1F5F9" stroke-opacity="0.18" stroke-width="1"/><path d="M298 73 L303 68 A4 4 0 0 1 309 74 L305 78 M308 65 L303 70 A4 4 0 0 1 297 64 L301 60" fill="none" stroke="#F1F5F9" stroke-width="1.7" stroke-linecap="round"/><g id="bubbleMenuAiChip" transform="translate(346 69) scale(1)"><rect id="bubbleMenuAiBg" x="-20" y="-15" width="40" height="30" rx="7" fill="{{accent}}" fill-opacity="0.18" stroke="{{accent}}" stroke-opacity="0.45" stroke-width="1"/><text x="0" y="5" textLength="{{actionLen}}" lengthAdjust="spacingAndGlyphs" font-size="{{actionSize}}" font-weight="700" fill="#F1F5F9">{{action}}</text></g></g><g font-size="12.5" fill="#F1F5F9" fill-opacity="0.82"><rect x="112" y="100" width="36" height="24" rx="6" fill="#F1F5F9" fill-opacity="0.06"/><text x="130" y="116" text-anchor="middle">H2</text><rect x="158" y="100" width="46" height="24" rx="6" fill="#F1F5F9" fill-opacity="0.06"/><text x="181" y="116" text-anchor="middle">Code</text><rect x="214" y="100" width="46" height="24" rx="6" fill="#F1F5F9" fill-opacity="0.06"/><text x="237" y="116" text-anchor="middle">Link</text><rect x="270" y="100" width="54" height="24" rx="6" fill="#F1F5F9" fill-opacity="0.06"/><text x="297" y="116" text-anchor="middle">Table</text><g id="bubbleMenuSparkBtn" transform="translate(352 112) scale(1)"><rect x="-18" y="-14" width="36" height="28" rx="7" fill="{{accent}}" fill-opacity="0.3" stroke="{{accent}}" stroke-width="1.2"/><path d="M0 -8 C1 -2 2 -1 8 0 C2 1 1 2 0 8 C-1 2 -2 1 -8 0 C-2 -1 -1 -2 0 -8Z" fill="#F1F5F9"/></g></g><circle id="bubbleMenuPulse" cx="346" cy="69" r="10" fill="none" stroke="{{accent}}" stroke-width="2" opacity="0"/></g></g><path id="bubbleMenuSpark1" d="M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z" fill="{{sparkle}}" transform="translate(356 46) scale(0)" opacity="0"/><path id="bubbleMenuSpark2" d="M0 -6 L1.5 -1.5 L6 0 L1.5 1.5 L0 6 L-1.5 1.5 L-6 0 L-1.5 -1.5 Z" fill="{{accent}}" transform="translate(394 176) scale(0)" opacity="0"/><g id="bubbleMenuCursor" transform="translate(256 172)" opacity="0"><path d="M0 0 L0 18 L4.5 13.8 L8 21 L10.6 19.8 L7 12.6 L13 12.6 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.4" stroke-linejoin="round"/></g></svg>`,
+    animate: [
+      { id: "bubbleMenuSelection", attrs: { width: [0, 352] }, ms: 340, ease: "out" },
+      { id: "bubbleMenuPopover", attrs: { opacity: [0, 1], transform: ["translate(240 150) scale(0.86)", "translate(240 150) scale(1)"] }, delay: 140, ms: 360, ease: { spring: { stiffness: 280, damping: 20 } } },
+      { id: "bubbleMenuCursor", attrs: { opacity: [0, 1], transform: ["translate(256 172)", "translate(344 74)"] }, delay: 260, ms: 480, ease: "in-out" },
+      { id: "bubbleMenuAiBg", attrs: { "fill-opacity": [0.18, 0.72] }, delay: 720, ms: 160, ease: "out" },
+      { id: "bubbleMenuAiChip", attrs: { transform: ["translate(346 69) scale(1)", "translate(346 69) scale(0.92)"] }, delay: 760, ms: 100, ease: "out" },
+      { id: "bubbleMenuAiChip", attrs: { transform: ["translate(346 69) scale(0.92)", "translate(346 69) scale(1)"] }, delay: 860, ms: 150, ease: "out" },
+      { id: "bubbleMenuPulse", attrs: { r: [10, 30], opacity: [0.85, 0] }, delay: 800, ms: 440, ease: "out" },
+      { id: "bubbleMenuSweep", attrs: { opacity: [0, 0.9], transform: ["translate(0 0)", "translate(520 0)"] }, delay: 840, ms: 480, ease: "in-out" },
+      { id: "bubbleMenuSweep", attrs: { opacity: [0.9, 0] }, delay: 1140, ms: 180, ease: "linear" },
+      { id: "bubbleMenuSpark1", attrs: { opacity: [0, 1], transform: ["translate(356 46) scale(0)", "translate(356 46) scale(1.1)"] }, delay: 820, ms: 220, ease: "out" },
+      { id: "bubbleMenuSpark1", attrs: { opacity: [1, 0], transform: ["translate(356 46) scale(1.1)", "translate(356 46) scale(0)"] }, delay: 1100, ms: 260, ease: "in-out" },
+      { id: "bubbleMenuSpark2", attrs: { opacity: [0, 1], transform: ["translate(394 176) scale(0)", "translate(394 176) scale(1)"] }, delay: 1060, ms: 200, ease: "out" },
+      { id: "bubbleMenuSpark2", attrs: { opacity: [1, 0], transform: ["translate(394 176) scale(1)", "translate(394 176) scale(0)"] }, delay: 1320, ms: 240, ease: "in-out" },
+      { id: "bubbleMenuPopover", attrs: { opacity: [1, 0], transform: ["translate(240 150) scale(1)", "translate(240 150) scale(0.92)"] }, delay: 1560, ms: 260, ease: "in-out" },
+      { id: "bubbleMenuCursor", attrs: { opacity: [1, 0] }, delay: 1560, ms: 200, ease: "linear" },
+      { id: "bubbleMenuSelection", attrs: { "fill-opacity": [0.18, 0.04], "stroke-opacity": [0.55, 0] }, delay: 1560, ms: 260, ease: "linear" },
+    ],
+  },
+};
+
+export const uiEffects: VectorEffect[] = [marquee, numberTicker, animatedBadge, swipeStack, packOpening, aiPromptBar, insightCards, detailPanel, logoCloud, bubbleMenu];

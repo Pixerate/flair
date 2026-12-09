@@ -2209,6 +2209,164 @@ export const caretGlow: TextTreatmentEffect = {
   ],
 };
 
+/** Primary and companion S-wave curves for {@link cometSweep} across the range box. */
+const COMET_PRIMARY: readonly (readonly [number, number])[] = [
+  [0, 0.78],
+  [0.22, 0.88],
+  [0.38, 0.22],
+  [0.55, 0.34],
+  [0.72, 0.46],
+  [0.86, 0.16],
+  [1, 0.28],
+];
+
+const COMET_COMPANION: readonly (readonly [number, number])[] = [
+  [0, 0.62],
+  [0.2, 0.24],
+  [0.4, 0.82],
+  [0.58, 0.56],
+  [0.76, 0.3],
+  [0.88, 0.58],
+  [1, 0.38],
+];
+
+/**
+ * Comet sweep: twin interwoven neon ribbons sweep across the range while
+ * checking, shedding sparkles; when the edit lands, a lit outline beam and
+ * frost sparkle round what changed.
+ */
+export const cometSweep: TextTreatmentEffect = {
+  kind: "text-treatment",
+  id: "comet-sweep",
+  name: "Comet sweep",
+  description: "Twin glowing comet ribbons arc across the phrase being checked, shedding sparkles, and a lit beam traces round what changed in a puff of frost when the edit lands.",
+  category: "treatment",
+  tags: ["agent", "writing", "edit", "comet", "wand", "sweep", "ribbon", "sparkle", "outline", "glow", "ai"],
+  controls: [
+    ...commonControls("#FF4FD8", { checkMs: 620, landMs: 1200 }),
+    colorControl("accent", "#38BDF8", "Companion colour"),
+    numberControl("ribbonWidth", 0.16, 0.05, 0.4, "Ribbon width", 0.01),
+    numberControl("sparkles", 14, 0, 36, "Sparkles", 1),
+    { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
+  ],
+  stages: withDarkTheme({
+    caret: caretStage({ glow: 4 }),
+    thinking: thinkingStage({ glow: 4 }),
+    checking: {
+      duration: "{{checkMs}}",
+      perPixel: 0.9,
+      reduced: { at: 0.5, fade: "in-out" },
+      layers: [
+        {
+          type: "ribbon",
+          anchor: "range",
+          points: COMET_PRIMARY,
+          width: "{{ribbonWidth}}",
+          taper: 0.2,
+          endTaper: 0.12,
+          glow: 0.14,
+          windowColors: true,
+          colorStops: [[0, "{{color}}", 0], [0.65, "{{color}}", 0.9], [1, "#ffffff", 1]],
+          reveal: track([[0, 0.08], [0.78, 1]], "ease-out"),
+          erase: track([[0.22, 0], [1, 0.96]], "ease-in"),
+        },
+        {
+          type: "ribbon",
+          anchor: "range",
+          points: COMET_COMPANION,
+          width: 0.11,
+          taper: 0.2,
+          endTaper: 0.12,
+          glow: 0.12,
+          windowColors: true,
+          colorStops: [[0, "{{accent}}", 0], [0.65, "{{accent}}", 0.85], [1, "#ffffff", 1]],
+          reveal: track([[0, 0.05], [0.82, 1]], "ease-out"),
+          erase: track([[0.26, 0], [1, 0.96]], "ease-in"),
+        },
+        {
+          type: "sparkles",
+          anchor: "range",
+          points: COMET_PRIMARY,
+          color: "{{accent}}",
+          alpha: 0.9,
+          glow: 0.08,
+          count: "{{sparkles}}",
+          spread: 0.45,
+          drift: 0.25,
+          size: 0.09,
+          reveal: track([[0, 0.08], [0.78, 1]], "ease-out"),
+          opacity: track([[0, 1], [0.65, 1], [1, 0]]),
+        },
+      ],
+    },
+    selecting: {
+      duration: "{{selectMs}}",
+      layers: [{ type: "fill", padX: 3, padY: 1, radius: 4, alpha: 0.2, reveal: track([[0, 0], [1, 1]], "ease-out") }, ...caretLayers({ glow: 4 })],
+    },
+    typing: {
+      duration: 1060,
+      loop: true,
+      layers: [
+        { type: "cover" },
+        { type: "fill", z: "above", padX: 1, alpha: 0.12, radius: 3 },
+        { type: "ghost" },
+        { type: "halo", size: 1.2, alpha: 0.4 },
+        ...caretLayers({ glow: 4 }),
+      ],
+    },
+    landed: {
+      duration: "{{landMs}}",
+      reduced: { at: 0.45, fade: "out" },
+      layers: [
+        { type: "fill", padX: 4, padY: 2, radius: 5, alpha: 0.16, opacity: holdThenFade(0.55) },
+        { type: "fill", padX: 4, padY: 2, radius: 5, stroke: 1.5, alpha: 0.45, opacity: holdThenFade(0.5) },
+        {
+          type: "ribbon",
+          outline: { radius: 5, padX: 4, padY: 2 },
+          width: 0.13,
+          taper: 0.25,
+          glow: 0.16,
+          windowColors: true,
+          colorStops: [[0, "{{accent}}", 0], [0.6, "{{color}}", 0.9], [1, "#ffffff", 1]],
+          reveal: track([[0, 0.06], [0.65, 1]], "ease-out"),
+          erase: track([[0.2, 0], [0.88, 0.98]], "ease-in"),
+        },
+        {
+          type: "sparkles",
+          outline: { radius: 5, padX: 4, padY: 2 },
+          color: "{{accent}}",
+          alpha: 0.9,
+          glow: 0.08,
+          count: "{{sparkles}}",
+          spread: 0.42,
+          drift: 0.24,
+          size: 0.09,
+          reveal: track([[0, 0.1], [0.65, 1]], "ease-out"),
+          opacity: track([[0, 1], [0.6, 1], [1, 0]]),
+        },
+        {
+          type: "frost",
+          outline: { radius: 5, padX: 4, padY: 2 },
+          color: "{{color}}",
+          alpha: 0.85,
+          glow: 0.1,
+          count: 24,
+          spread: 0.18,
+          drift: 0.22,
+          size: 0.08,
+          erase: track([[0.45, 0], [1, 1]], "ease-in"),
+        },
+      ],
+    },
+  }),
+  presets: [
+    { name: "Swash neon", values: { color: [1, 79 / 255, 216 / 255], accent: [56 / 255, 189 / 255, 248 / 255] } },
+    { name: "Arcane blue", values: { color: [56 / 255, 189 / 255, 248 / 255], accent: [129 / 255, 140 / 255, 248 / 255] } },
+    { name: "Solar flare", values: { color: [245 / 255, 158 / 255, 11 / 255], accent: [251 / 255, 113 / 255, 133 / 255] } },
+    { name: "Dark theme", values: { darkTheme: true, color: [244 / 255, 114 / 255, 182 / 255], accent: [125 / 255, 211 / 255, 252 / 255] } },
+  ],
+};
+
 /** The catalog's text treatments, the default first. */
 export const textTreatments: readonly TextTreatmentEffect[] = [
   softSweep,
@@ -2227,6 +2385,7 @@ export const textTreatments: readonly TextTreatmentEffect[] = [
   karaokeWipe,
   focusDim,
   caretGlow,
+  cometSweep,
 ];
 
 /** A catalog text treatment by id, or undefined. */
