@@ -717,9 +717,9 @@ describe("tool registry", () => {
     };
 
     const byCat = await search({ category: "magic" });
-    expect(byCat.total).toBe(7);
+    expect(byCat.total).toBe(9);
     expect(byCat.effects.map((m) => m.id)).toEqual(
-      expect.arrayContaining(["magic-portal", "force-field", "teleport", "disintegrate", "energy-blast", "invisibility-shimmer", "power-aura"]),
+      expect.arrayContaining(["magic-portal", "force-field", "teleport", "disintegrate", "energy-blast", "invisibility-shimmer", "power-aura", "neon-splash-burst", "comet-wand-sweep"]),
     );
 
     expect((await search({ text: "portal" })).effects.map((m) => m.id)).toContain("magic-portal");

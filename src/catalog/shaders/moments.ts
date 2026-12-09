@@ -463,4 +463,149 @@ uniform bool uDemo;            // @control default=true label="Demo when idle"`,
   ],
 };
 
-export const momentShaders: ShaderEffect[] = [denoiseReveal, generatingField, agentWorkingBorder, changePulse, cardCompleteBurst, dragoverAttract];
+export const arcaneBlockTransform: ShaderEffect = {
+  kind: "shader",
+  id: "arcane-block-transform",
+  name: "Arcane block transform",
+  description:
+    "A rounded region flashes with a diagonal conversion sheen, a lit callout bar and racing border glints while glowing square sparkles pop off its edges.",
+  category: "ui",
+  tags: ["ui", "ai", "agent", "magic", "callout", "border", "highlight", "sparkle", "overlay", "one-shot"],
+  transparent: true,
+  loop: 2.2,
+  rest: 1.1,
+  source: glsl(
+    `// Arcane block transform: a glowing rounded-rect border and callout bar trace around a UI block with an interior light sweep and bursting square sparkles.
+uniform bool uAnimate;          // @control default=true label="Animate"
+uniform float uProgress;        // @control min=0 max=1 default=0.55 label="Progress"
+uniform vec2 uBoxSize;          // @control min=0.1 max=1 default=0.86,0.56 label="Box size"
+uniform vec2 uBoxOffset;        // @control min=-0.5 max=0.5 default=0.0,-0.13 label="Box offset"
+uniform float uRadius;          // @control min=0 max=40 default=10 label="Corner radius (px)"
+uniform float uLineWidth;       // @control min=0.5 max=6 default=1.8 label="Border width (px)"
+uniform vec3 uPrimary;          // @control color default=#38BDF8 label="Primary glow"
+uniform vec3 uSecondary;        // @control color default=#818CF8 label="Secondary glow"
+uniform vec3 uAccent;           // @control color default=#F472B6 label="Sparkle accent"
+uniform float uSweep;           // @control min=0 max=1.5 default=0.95 label="Interior sweep"
+uniform int uParticles;         // @control min=0 max=28 default=24 label="Burst squares"
+uniform vec3 uBackground;       // @control color default=#101218 label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"`,
+    HASH,
+    OVER,
+    BOX,
+    `vec2 boxPerimeterPoint(float s, vec2 b) {
+  float perim = 4.0 * (b.x + b.y);
+  float d = fract(s) * perim;
+  if (d < 2.0 * b.x) return vec2(-b.x + d, b.y);
+  d -= 2.0 * b.x;
+  if (d < 2.0 * b.y) return vec2(b.x, b.y - d);
+  d -= 2.0 * b.y;
+  if (d < 2.0 * b.x) return vec2(b.x - d, -b.y);
+  d -= 2.0 * b.x;
+  return vec2(-b.x, -b.y + d);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  float prog = uAnimate ? smoothstep(0.0, 0.9, fract(iTime / 2.2)) : clamp(uProgress, 0.0, 1.0);
+
+  vec2 center = (0.5 + uBoxOffset) * iResolution.xy;
+  vec2 p = fragCoord - center;
+  vec2 b = max(0.5 * uBoxSize * iResolution.xy, vec2(8.0));
+  float rad = min(uRadius, min(b.x, b.y));
+  float d = boxSd(p, b, rad);
+
+  float inside = smoothstep(1.2, -1.2, d);
+  float line = smoothstep(uLineWidth, max(0.0, uLineWidth - 1.1), abs(d));
+
+  float appear = smoothstep(0.18, 0.4, prog);
+  float flash = sin(smoothstep(0.24, 0.62, prog) * 3.14159);
+  float borderAlpha = appear * (0.55 + 0.45 * flash);
+
+  vec4 acc = vec4(0.0);
+  if (inside > 0.001 && appear > 0.001) {
+    vec2 localUv = (p / (2.0 * b)) + 0.5;
+    float sweepT = smoothstep(0.26, 0.60, prog);
+    float sweepPos = mix(-0.35, 1.35, sweepT);
+    float diag = localUv.x * 0.78 + (1.0 - localUv.y) * 0.35;
+    float wedge = smoothstep(0.22, 0.0, diag - sweepPos) * smoothstep(-0.38, 0.0, diag - sweepPos);
+    float sweepEnvelope = sin(sweepT * 3.14159);
+    float fillTint = appear * (0.12 + 0.18 * flash) + wedge * sweepEnvelope * 0.45 * uSweep;
+
+    float leftBar = smoothstep(1.5, -0.5, p.x - (-b.x + 4.5)) * inside * appear;
+    vec3 fillCol = mix(uPrimary * 0.45, uPrimary * 1.05 + vec3(0.12), wedge * sweepEnvelope);
+    acc = over(acc, fillCol, clamp(inside * fillTint, 0.0, 1.0));
+    if (leftBar > 0.001) {
+      acc = over(acc, mix(uPrimary, vec3(0.88, 0.96, 1.0), 0.35), clamp(leftBar * (0.75 + 0.25 * flash), 0.0, 1.0));
+    }
+  }
+
+  if (abs(d) < 48.0 && borderAlpha > 0.001) {
+    float halo = exp(-abs(d) / 7.5);
+    acc = over(acc, mix(uPrimary, uSecondary, 0.3), clamp(halo * 0.34 * borderAlpha, 0.0, 1.0));
+  }
+
+  if (line > 0.001 && appear > 0.001) {
+    float angleNorm = fract(atan(p.y / b.y, p.x / b.x) / 6.28318 + 0.5);
+    float headA = fract(prog * 1.1);
+    float headB = fract(headA + 0.5);
+    float beam = max(
+      smoothstep(0.28, 0.0, fract(headA - angleNorm)),
+      smoothstep(0.28, 0.0, fract(headB - angleNorm))
+    ) * appear;
+    vec3 borderCol = mix(uPrimary * 0.85, vec3(0.92, 0.97, 1.0), beam * 0.55);
+    acc = over(acc, borderCol, clamp(line * borderAlpha + beam * line * 0.4, 0.0, 1.0));
+  }
+
+  float burstT = smoothstep(0.32, 1.0, prog);
+  if (burstT > 0.005 && d > -45.0 && d < 120.0) {
+    int nPart = clamp(uParticles, 0, 28);
+    for (int i = 0; i < 28; i++) {
+      if (i >= nPart) break;
+      float fi = float(i);
+      vec2 r1 = hash22(vec2(fi * 3.91 + 1.3, fi * 7.13 + 2.7));
+      vec2 r2 = hash22(vec2(fi * 5.23 + 4.1, fi * 1.87 + 6.9));
+
+      float delay = r1.x * 0.26;
+      float lt = clamp((burstT - delay) / max(1.0 - delay, 0.01), 0.0, 1.0);
+      if (lt <= 0.001) continue;
+
+      vec2 edgePt = boxPerimeterPoint(r1.y, b);
+      vec2 outDir = normalize(edgePt + vec2(0.001));
+      float push = (10.0 + 44.0 * r2.x) * (1.0 - (1.0 - lt) * (1.0 - lt));
+      vec2 partPos = edgePt + outDir * push + vec2((r2.y - 0.5) * 24.0 * lt, (r1.x - 0.3) * 16.0 * lt);
+
+      vec2 rel = p - partPos;
+      if (abs(rel.x) > 30.0 || abs(rel.y) > 30.0) continue;
+
+      float ang = r2.x * 6.28318 + lt * 2.1;
+      float ca = cos(ang);
+      float sa = sin(ang);
+      vec2 q = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
+
+      float sz = mix(3.5, 9.5, r2.y) * smoothstep(0.0, 0.14, lt);
+      float sd = boxSd(q, vec2(sz * 0.5), sz * 0.28);
+      float pRim = smoothstep(1.5, 0.0, abs(sd));
+      float pFill = smoothstep(1.2, -1.2, sd) * 0.62;
+      float pGlow = exp(-max(sd, 0.0) / 4.2) * 0.45;
+      float fade = 1.0 - smoothstep(0.68, 1.0, lt) * 0.62;
+
+      vec3 pCol = r1.x > 0.86 ? uAccent : mix(uPrimary, uSecondary, r2.y * 0.55);
+      pCol = mix(pCol, vec3(0.94, 0.98, 1.0), pRim * 0.6 + pFill * 0.3);
+      acc = over(acc, pCol, clamp((pRim + pFill + pGlow) * fade, 0.0, 1.0));
+    }
+  }
+
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(acc.rgb + uBackground * bgA * (1.0 - acc.a), acc.a + bgA * (1.0 - acc.a));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "Callout blue", values: { uPrimary: [0.22, 0.74, 0.97], uSecondary: [0.51, 0.55, 0.97] } },
+    { name: "Arcane violet", values: { uPrimary: [0.66, 0.33, 0.97], uSecondary: [0.96, 0.45, 0.71], uAccent: [0.22, 0.74, 0.97] } },
+    { name: "Emerald check", values: { uPrimary: [0.2, 0.83, 0.6], uSecondary: [0.13, 0.83, 0.93], uAccent: [0.98, 0.8, 0.08] } },
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+  ],
+};
+
+export const momentShaders: ShaderEffect[] = [denoiseReveal, generatingField, agentWorkingBorder, changePulse, cardCompleteBurst, dragoverAttract, arcaneBlockTransform];
