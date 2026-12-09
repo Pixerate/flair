@@ -2180,86 +2180,87 @@ public struct PowerAura: FlairEffect, Codable, Sendable, Equatable {
 }
 
 /// **Neon splash burst** (`neon-splash-burst`, category: `magic`).
-/// A two-tone neon cutout or monogram that erupts along a chosen angle into swirling plasma wisps and tumbling glowing square shards.
+/// A glowing neon mark or word ignites on a dark stage and erupts into curling pink, violet and cyan liquid-light ribbons, spray and tumbling neon shards.
 public struct NeonSplashBurst: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "neon-splash-burst"
     public static let effectName = "Neon splash burst"
     public static let category = "magic"
-    public static let effectDescription = "A two-tone neon cutout or monogram that erupts along a chosen angle into swirling plasma wisps and tumbling glowing square shards."
-    public static let tags: [String] = ["magic", "splash", "burst", "reveal", "logo", "text", "particles", "plasma", "cutout", "overlay"]
+    public static let effectDescription = "A glowing neon mark or word ignites on a dark stage and erupts into curling pink, violet and cyan liquid-light ribbons, spray and tumbling neon shards."
+    public static let tags: [String] = ["magic", "splash", "neon", "burst", "reveal", "monogram", "logo", "dissolve"]
     public static let phase: Int = 2
     public static let functionName = "flair_neon_splash_burst_frag"
     public static let uniformByteLength: Int = 1088
-    public static let isTransparent: Bool = true
-    public static let loopDuration: Double? = 2.2
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = 3.4
     public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uSubject", property: "subject", type: .sampler2D, label: "Subject", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
-        FlairControlDescriptor(name: "uAnimate", property: "animate", type: .bool, label: "Animate", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uSubject", property: "subject", type: .sampler2D, label: "Subject", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .clamp),
+        FlairControlDescriptor(name: "uSize", property: "size", type: .float, label: "Size", min: 0.25, max: 0.95, step: 0.0035),
+        FlairControlDescriptor(name: "uAnimate", property: "animate", type: .bool, label: "Auto burst", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uProgress", property: "progress", type: .float, label: "Burst progress", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTopColor", property: "topColor", type: .vec3, label: "Top colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uMidColor", property: "midColor", type: .vec3, label: "Middle colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBotColor", property: "botColor", type: .vec3, label: "Bottom colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uAngle", property: "angle", type: .float, label: "Burst angle", min: -180.0, max: 180.0, step: 1.8, unit: "degrees"),
-        FlairControlDescriptor(name: "uForce", property: "force", type: .float, label: "Burst reach", min: 0.2, max: 2.5, step: 0.0115),
-        FlairControlDescriptor(name: "uSplash", property: "splash", type: .float, label: "Plasma swirl", min: 0.0, max: 2.0, step: 0.01),
-        FlairControlDescriptor(name: "uShards", property: "shards", type: .int, label: "Square shards", min: 0.0, max: 24.0, step: 1.0),
-        FlairControlDescriptor(name: "uGlow", property: "glow", type: .float, label: "Glow", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uAngle", property: "angle", type: .float, label: "Burst angle", min: 0.0, max: 360.0, step: 1.8, unit: "degrees"),
+        FlairControlDescriptor(name: "uSplash", property: "splash", type: .float, label: "Splash reach", min: 0.2, max: 2.0, step: 0.009),
+        FlairControlDescriptor(name: "uGlow", property: "glow", type: .float, label: "Neon glow", min: 0.2, max: 2.5, step: 0.0115),
+        FlairControlDescriptor(name: "uShards", property: "shards", type: .float, label: "Square shards", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Hot pink", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Arcane violet", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uColorC", property: "colorC", type: .vec3, label: "Electric cyan", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uBackgroundAlpha", property: "backgroundAlpha", type: .float, label: "Background opacity", min: 0.0, max: 1.0, step: 0.005),
     ]
     public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uSubject", property: "subject", type: .sampler2D, binding: 1, filter: .linear, wrap: .clamp),
+        FlairSamplerBinding(name: "uSubject", property: "subject", type: .sampler2D, binding: 1, filter: .mipmap, wrap: .clamp),
     ]
     public static let presets: [String: NeonSplashBurst] = {
         var map: [String: NeonSplashBurst] = [:]
-        do { var p = NeonSplashBurst(); p.backgroundAlpha = 1.0; map["With background"] = p }
-        do { var p = NeonSplashBurst(); p.topColor = flairVec3(1.0, 0.85, 0.28); p.midColor = flairVec3(1.0, 0.42, 0.12); p.botColor = flairVec3(0.94, 0.18, 0.32); map["Solar flare"] = p }
-        do { var p = NeonSplashBurst(); p.topColor = flairVec3(0.88, 0.97, 1.0); p.midColor = flairVec3(0.22, 0.74, 0.97); p.botColor = flairVec3(0.39, 0.4, 0.95); p.shards = 22; map["Ice shatter"] = p }
-        do { var p = NeonSplashBurst(); p.animate = false; p.progress = 0.42; map["Mid-splash"] = p }
+        do { var p = NeonSplashBurst(); p.subject = .text("MAGIC"); p.size = 0.72; map["Magic word"] = p }
+        do { var p = NeonSplashBurst(); p.subject = .sample(.heart); p.angle = 52.0; p.colorA = flairVec3(1.0, 0.25, 0.55); p.colorB = flairVec3(1.0, 0.5, 0.2); p.colorC = flairVec3(1.0, 0.85, 0.35); map["Heart burst"] = p }
+        do { var p = NeonSplashBurst(); p.angle = 142.0; p.colorA = flairVec3(0.22, 0.95, 1.0); p.colorB = flairVec3(0.35, 0.52, 1.0); p.colorC = flairVec3(0.68, 0.38, 1.0); map["Arcane cyan"] = p }
+        do { var p = NeonSplashBurst(); p.angle = 65.0; p.splash = 1.25; p.colorA = flairVec3(1.0, 0.72, 0.18); p.colorB = flairVec3(1.0, 0.33, 0.18); p.colorC = flairVec3(1.0, 0.93, 0.55); map["Solar flare"] = p }
+        do { var p = NeonSplashBurst(); p.backgroundAlpha = 0.0; map["Transparent"] = p }
         return map
     }()
 
     /// Subject (`uSubject`).
     public var subject: FlairTextureInput = .text("S")
-    /// Animate (`uAnimate`).
+    /// Size (`uSize`).
+    public var size: Float = 0.68
+    /// Auto burst (`uAnimate`).
     public var animate: Bool = true
     /// Burst progress (`uProgress`).
-    public var progress: Float = 0.35
-    /// Top colour (`uTopColor`).
-    public var topColor: SIMD3<Float> = flairVec3(0.956863, 0.247059, 0.619608)
-    /// Middle colour (`uMidColor`).
-    public var midColor: SIMD3<Float> = flairVec3(0.615686, 0.360784, 1.0)
-    /// Bottom colour (`uBotColor`).
-    public var botColor: SIMD3<Float> = flairVec3(0.219608, 0.741176, 0.972549)
+    public var progress: Float = 0.38
     /// Burst angle (`uAngle`).
-    public var angle: Float = 42.0
-    /// Burst reach (`uForce`).
-    public var force: Float = 1.45
-    /// Plasma swirl (`uSplash`).
-    public var splash: Float = 1.25
+    public var angle: Float = 38.0
+    /// Splash reach (`uSplash`).
+    public var splash: Float = 1.0
+    /// Neon glow (`uGlow`).
+    public var glow: Float = 1.3
     /// Square shards (`uShards`).
-    public var shards: Int32 = 16
-    /// Glow (`uGlow`).
-    public var glow: Float = 1.25
+    public var shards: Float = 0.75
+    /// Hot pink (`uColorA`).
+    public var colorA: SIMD3<Float> = flairVec3(1.0, 0.164706, 0.658824)
+    /// Arcane violet (`uColorB`).
+    public var colorB: SIMD3<Float> = flairVec3(0.576471, 0.25098, 1.0)
+    /// Electric cyan (`uColorC`).
+    public var colorC: SIMD3<Float> = flairVec3(0.078431, 0.784314, 1.0)
     /// Background (`uBackground`).
     public var background: SIMD3<Float> = flairVec3(0.035294, 0.027451, 0.062745)
     /// Background opacity (`uBackgroundAlpha`).
-    public var backgroundAlpha: Float = 0.0
+    public var backgroundAlpha: Float = 1.0
 
     public init() {}
 
     public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
         state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeBool(animate, to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(progress, min: 0.0, max: 1.0), to: buffer, at: 996)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(topColor, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(midColor, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(botColor, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(angle, min: -180.0, max: 180.0), to: buffer, at: 1052)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(force, min: 0.2, max: 2.5), to: buffer, at: 1056)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(splash, min: 0.0, max: 2.0), to: buffer, at: 1060)
-        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(shards, min: 0, max: 24), to: buffer, at: 1064)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(glow, min: 0.0, max: 2.0), to: buffer, at: 1068)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(size, min: 0.25, max: 0.95), to: buffer, at: 992)
+        FlairUniformEncoder.writeBool(animate, to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(progress, min: 0.0, max: 1.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(angle, min: 0.0, max: 360.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(splash, min: 0.2, max: 2.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(glow, min: 0.2, max: 2.5), to: buffer, at: 1012)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shards, min: 0.0, max: 1.0), to: buffer, at: 1016)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorA, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorB, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorC, min: 0.0, max: 1.0), to: buffer, at: 1056)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(background, min: 0.0, max: 1.0), to: buffer, at: 1072)
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backgroundAlpha, min: 0.0, max: 1.0), to: buffer, at: 1084)
     }
@@ -2281,33 +2282,33 @@ public struct NeonSplashBurst: FlairEffect, Codable, Sendable, Equatable {
     public init(from decoder: Decoder) throws {
         let bag = try FlairJSONBag(from: decoder)
         self.subject = bag.decodeTexture("uSubject", "subject", default: .text("S"), fit: .contain, margin: 0.1)
+        self.size = bag.decodeFloat("uSize", "size", default: 0.68, min: 0.25, max: 0.95)
         self.animate = bag.decodeBool("uAnimate", "animate", default: true)
-        self.progress = bag.decodeFloat("uProgress", "progress", default: 0.35, min: 0.0, max: 1.0)
-        self.topColor = bag.decodeVec3("uTopColor", "topColor", default: flairVec3(0.956863, 0.247059, 0.619608), isColor: true)
-        self.midColor = bag.decodeVec3("uMidColor", "midColor", default: flairVec3(0.615686, 0.360784, 1.0), isColor: true)
-        self.botColor = bag.decodeVec3("uBotColor", "botColor", default: flairVec3(0.219608, 0.741176, 0.972549), isColor: true)
-        self.angle = bag.decodeFloat("uAngle", "angle", default: 42.0, min: -180.0, max: 180.0)
-        self.force = bag.decodeFloat("uForce", "force", default: 1.45, min: 0.2, max: 2.5)
-        self.splash = bag.decodeFloat("uSplash", "splash", default: 1.25, min: 0.0, max: 2.0)
-        self.shards = bag.decodeInt("uShards", "shards", default: 16, min: 0, max: 24)
-        self.glow = bag.decodeFloat("uGlow", "glow", default: 1.25, min: 0.0, max: 2.0)
+        self.progress = bag.decodeFloat("uProgress", "progress", default: 0.38, min: 0.0, max: 1.0)
+        self.angle = bag.decodeFloat("uAngle", "angle", default: 38.0, min: 0.0, max: 360.0)
+        self.splash = bag.decodeFloat("uSplash", "splash", default: 1.0, min: 0.2, max: 2.0)
+        self.glow = bag.decodeFloat("uGlow", "glow", default: 1.3, min: 0.2, max: 2.5)
+        self.shards = bag.decodeFloat("uShards", "shards", default: 0.75, min: 0.0, max: 1.0)
+        self.colorA = bag.decodeVec3("uColorA", "colorA", default: flairVec3(1.0, 0.164706, 0.658824), isColor: true)
+        self.colorB = bag.decodeVec3("uColorB", "colorB", default: flairVec3(0.576471, 0.25098, 1.0), isColor: true)
+        self.colorC = bag.decodeVec3("uColorC", "colorC", default: flairVec3(0.078431, 0.784314, 1.0), isColor: true)
         self.background = bag.decodeVec3("uBackground", "background", default: flairVec3(0.035294, 0.027451, 0.062745), isColor: true)
-        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 0.0, min: 0.0, max: 1.0)
+        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 1.0, min: 0.0, max: 1.0)
     }
 
     public func encode(to encoder: Encoder) throws {
         var bag = FlairJSONBag()
         bag.encodeTexture(self.subject, for: "uSubject")
+        bag.encodeFloat(self.size, for: "uSize")
         bag.encodeBool(self.animate, for: "uAnimate")
         bag.encodeFloat(self.progress, for: "uProgress")
-        bag.encodeVec3(self.topColor, for: "uTopColor")
-        bag.encodeVec3(self.midColor, for: "uMidColor")
-        bag.encodeVec3(self.botColor, for: "uBotColor")
         bag.encodeFloat(self.angle, for: "uAngle")
-        bag.encodeFloat(self.force, for: "uForce")
         bag.encodeFloat(self.splash, for: "uSplash")
-        bag.encodeInt(self.shards, for: "uShards")
         bag.encodeFloat(self.glow, for: "uGlow")
+        bag.encodeFloat(self.shards, for: "uShards")
+        bag.encodeVec3(self.colorA, for: "uColorA")
+        bag.encodeVec3(self.colorB, for: "uColorB")
+        bag.encodeVec3(self.colorC, for: "uColorC")
         bag.encodeVec3(self.background, for: "uBackground")
         bag.encodeFloat(self.backgroundAlpha, for: "uBackgroundAlpha")
         try bag.encode(to: encoder)

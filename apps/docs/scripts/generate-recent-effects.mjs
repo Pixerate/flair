@@ -9,6 +9,7 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '../../..');
 const META_PATH = path.resolve(ROOT_DIR, 'src/catalog/meta.generated.json');
 const OUTPUT_PATH = path.resolve(__dirname, '../src/data/recent-effects.generated.json');
+const EXEC_OPTS = { cwd: ROOT_DIR, maxBuffer: 64 * 1024 * 1024 };
 
 function generateRecentEffects() {
   console.log('Generating dynamic recent effects list from git history...');
@@ -23,7 +24,7 @@ function generateRecentEffects() {
   // A shallow clone (CI and hosted builds often fetch one commit) makes every effect look added at once,
   // which would list the catalog's last 20 instead of its newest: keep the list committed with the source.
   try {
-    if (execSync('git rev-parse --is-shallow-repository', { cwd: ROOT_DIR }).toString().trim() === 'true') {
+    if (execSync('git rev-parse --is-shallow-repository', EXEC_OPTS).toString().trim() === 'true') {
       console.warn('Shallow git history: keeping the committed recent effects list.');
       return;
     }
@@ -33,7 +34,7 @@ function generateRecentEffects() {
 
   let hashes = [];
   try {
-    hashes = execSync('git log --format="%H" -- src/catalog/meta.generated.json', { cwd: ROOT_DIR })
+    hashes = execSync('git log --format="%H" -- src/catalog/meta.generated.json', EXEC_OPTS)
       .toString()
       .trim()
       .split('\n')
@@ -56,8 +57,8 @@ function generateRecentEffects() {
 
   for (const hash of commitsOldestFirst) {
     try {
-      const date = execSync(`git show -s --format="%aI" ${hash}`, { cwd: ROOT_DIR }).toString().trim();
-      const content = execSync(`git show ${hash}:src/catalog/meta.generated.json`, { cwd: ROOT_DIR }).toString();
+      const date = execSync(`git show -s --format="%aI" ${hash}`, EXEC_OPTS).toString().trim();
+      const content = execSync(`git show ${hash}:src/catalog/meta.generated.json`, EXEC_OPTS).toString();
       const lines = content.split('\n');
 
       for (const line of lines) {
@@ -71,7 +72,10 @@ function generateRecentEffects() {
         }
       }
     } catch (e) {
-      // Continue if commit read fails
+      const msg = String(e?.stderr || e?.message || '');
+      if (!msg.includes('does not exist in') && !msg.includes('exists on disk, but not in')) {
+        console.warn(`Warning reading commit ${hash}: ${msg.trim()}`);
+      }
     }
   }
 
