@@ -643,213 +643,280 @@ ${BACKDROP_CONTROLS}`,
   ],
 };
 
+const SWASH_MONOGRAM = textImage("S", {
+  width: 512,
+  height: 512,
+  font: "Georgia, 'Palatino Linotype', 'Times New Roman', serif",
+  weight: 700,
+});
+
 export const neonSplashBurst: ShaderEffect = {
   kind: "shader",
   id: "neon-splash-burst",
   name: "Neon splash burst",
   description:
-    "A two-tone neon cutout or monogram that erupts along a chosen angle into swirling plasma wisps and tumbling glowing square shards.",
+    "A glowing neon mark or word ignites on a dark stage and erupts into curling pink, violet and cyan liquid-light ribbons, spray and tumbling neon shards.",
   category: "magic",
   video: "none",
-  transparent: true,
-  loop: 2.2,
-  rest: 0.55,
-  tags: ["magic", "splash", "burst", "reveal", "logo", "text", "particles", "plasma", "cutout", "overlay"],
+  loop: 3.4,
+  rest: 1.35,
+  tags: ["magic", "splash", "neon", "burst", "reveal", "monogram", "logo", "dissolve"],
   source: glsl(
-    `// Neon splash burst: a glowing two-tone neon cutout/monogram that erupts into luminous swirling plasma wisps and tumbling square shards.
-uniform sampler2D uSubject;     // @control filter=linear wrap=clamp default=${textImage("S")} label="Subject"
-uniform bool uAnimate;          // @control default=true label="Animate"
-uniform float uProgress;        // @control min=0 max=1 default=0.35 label="Burst progress"
-uniform vec3 uTopColor;         // @control color default=#F43F9E label="Top colour"
-uniform vec3 uMidColor;         // @control color default=#9D5CFF label="Middle colour"
-uniform vec3 uBotColor;         // @control color default=#38BDF8 label="Bottom colour"
-uniform float uAngle;           // @control min=-180 max=180 default=42 unit=degrees label="Burst angle"
-uniform float uForce;           // @control min=0.2 max=2.5 default=1.45 label="Burst reach"
-uniform float uSplash;          // @control min=0 max=2 default=1.25 label="Plasma swirl"
-uniform int uShards;            // @control min=0 max=24 default=16 label="Square shards"
-uniform float uGlow;            // @control min=0 max=2 default=1.25 label="Glow"
-uniform vec3 uBackground;       // @control color default=#090710 label="Background"
-uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"`,
+    `// Neon splash burst: a glowing neon mark or word ignites and erupts along a chosen angle into additive pink, violet and cyan liquid-light ribbons, spray and tumbling shards.
+uniform sampler2D uSubject;     // @control filter=mipmap wrap=clamp default=${SWASH_MONOGRAM} label="Subject"
+uniform float uSize;            // @control min=0.25 max=0.95 default=0.68 label="Size"
+uniform bool uAnimate;          // @control default=true label="Auto burst"
+uniform float uProgress;        // @control min=0 max=1 default=0.38 label="Burst progress"
+uniform float uAngle;           // @control min=0 max=360 default=38 unit=degrees label="Burst angle"
+uniform float uSplash;          // @control min=0.2 max=2 default=1.0 label="Splash reach"
+uniform float uGlow;            // @control min=0.2 max=2.5 default=1.3 label="Neon glow"
+uniform float uShards;          // @control min=0 max=1 default=0.75 label="Square shards"
+uniform vec3 uColorA;           // @control color default=#FF2AA8 label="Hot pink"
+uniform vec3 uColorB;           // @control color default=#9340FF label="Arcane violet"
+uniform vec3 uColorC;           // @control color default=#14C8FF label="Electric cyan"
+uniform vec3 uBackground;       // @control color default=#090710 label="Background"`,
     HASH,
     NOISE,
-    `float roundBoxSd(vec2 p, vec2 b, float r) {
+    `const vec2 NSB_HALO4[4] = vec2[4](
+  vec2(0.70711, 0.70711),
+  vec2(-0.70711, 0.70711),
+  vec2(-0.70711, -0.70711),
+  vec2(0.70711, -0.70711)
+);
+
+float roundBoxSd(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-vec4 over(vec4 acc, vec3 c, float a) {
-  float ca = clamp(a, 0.0, 1.0);
-  return vec4(acc.rgb * (1.0 - ca) + c * ca, acc.a * (1.0 - ca) + ca);
+vec3 neonGrad(float t) {
+  float s = clamp(t, 0.0, 1.0);
+  if (s < 0.5) return mix(uColorC, uColorB, s * 2.0);
+  return mix(uColorB, uColorA, (s - 0.5) * 2.0);
 }
 
-vec3 neonGrad(float y) {
-  float t = clamp(y, 0.0, 1.0);
-  if (t < 0.5) return mix(uBotColor, uMidColor, t * 2.0);
-  return mix(uMidColor, uTopColor, (t - 0.5) * 2.0);
+float nsbFbm(vec2 q, float drift) {
+  mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+  vec2 q0 = q + vec2(0.0, -drift);
+  float v0 = vnoise(q0);
+  vec2 q1 = turn * q0 * 2.07 + vec2(3.1, -drift * 0.45);
+  float v1 = vnoise(q1);
+  return 0.64 * v0 + 0.36 * v1;
 }
 
-float sampleSubjectAlpha(vec2 uv, vec2 sz) {
-  if (sz.x < 4.0 && sz.y < 4.0) {
-    vec2 p = (uv - 0.5) * 2.0;
-    float r1 = length(p - vec2(0.0, 0.24));
-    float r2 = length(p - vec2(0.0, -0.24));
-    float ring1 = smoothstep(0.09, 0.02, abs(r1 - 0.26)) * step(-0.2, p.y);
-    float ring2 = smoothstep(0.09, 0.02, abs(r2 - 0.26)) * step(p.y, 0.2);
-    return clamp(ring1 + ring2, 0.0, 1.0);
+float subjectAt(vec2 q, float blur, vec2 fitBox, float mipScale, bool hasTex) {
+  if (!hasTex) {
+    vec2 nq = q / max(fitBox.y, 0.01);
+    float r1 = length(nq - vec2(0.0, 0.21));
+    float r2 = length(nq - vec2(0.0, -0.21));
+    float b = max(blur, 0.008) * 1.5;
+    float s1 = smoothstep(0.08, 0.08 - b, abs(r1 - 0.23)) * step(-0.18, nq.y);
+    float s2 = smoothstep(0.08, 0.08 - b, abs(r2 - 0.23)) * step(nq.y, 0.18);
+    return clamp(s1 + s2, 0.0, 1.0);
   }
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
-  return texture(uSubject, uv).a;
-}
-
-vec2 subjectFitUv(vec2 uv, vec2 sz) {
-  float canvasAspect = iResolution.x / max(iResolution.y, 1.0);
-  float texAspect = sz.x > 3.0 ? sz.x / max(sz.y, 1.0) : 1.0;
-  vec2 q = uv - 0.5;
-  q.x *= canvasAspect / texAspect;
-  q *= 1.38;
-  return q + 0.5;
+  vec2 suv = q / fitBox + 0.5;
+  if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) return 0.0;
+  float lod = clamp(log2(max(blur * mipScale, 1.0)), 0.0, 6.0);
+  return textureLod(uSubject, suv, lod).a;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 uv = fragCoord / iResolution.xy;
   float aspect = iResolution.x / max(iResolution.y, 1.0);
+  float px = 1.0 / max(iResolution.y, 1.0);
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-  vec2 texSz = vec2(textureSize(uSubject, 0));
 
-  float prog = uAnimate ? smoothstep(0.0, 0.88, fract(iTime / 2.2)) : clamp(uProgress, 0.0, 1.0);
-  float burst = smoothstep(0.06, 0.98, prog);
+  vec2 texSz = vec2(textureSize(uSubject, 0));
+  bool hasTex = texSz.x > 3.0;
+  float texAspect = hasTex ? texSz.x / max(texSz.y, 1.0) : 1.0;
+  float fitH = min(uSize, (aspect * uSize) / max(texAspect, 0.01));
+  vec2 fitBox = vec2(fitH * texAspect, fitH);
+  vec2 fitHalf = 0.5 * fitBox;
+  float mipScale = hasTex ? texSz.y / max(fitH, 0.01) : 1.0;
+
+  float cyc = uAnimate ? fract(iTime / 3.4) : 0.35;
+  float ignite = uAnimate ? smoothstep(0.0, 0.11, cyc) : 1.0;
+  float burst = uAnimate ? clamp((cyc - 0.22) / 0.68, 0.0, 1.0) : clamp(uProgress, 0.0, 1.0);
+
   float rad = radians(uAngle);
   vec2 dir = vec2(cos(rad), sin(rad));
   vec2 perp = vec2(-dir.y, dir.x);
+  float along = dot(p, dir);
+  float across = dot(p, perp);
 
-  vec2 suv = subjectFitUv(uv, texSz);
+  float span = abs(fitHalf.x * dir.x) + abs(fitHalf.y * dir.y) + 0.06;
+  float front = mix(-span, span + 0.18, smoothstep(0.0, 0.72, burst));
+  float frontWarp = (nsbFbm(p * 6.5, burst * 1.4) - 0.5) * 0.16;
+  float waveDist = (along + frontWarp) - front;
 
-  float dissolve = smoothstep(0.14, 0.72, prog);
-  float intact = 1.0 - dissolve;
-  vec4 acc = vec4(0.0);
+  float keepMask = burst <= 0.001 ? 1.0 : smoothstep(-0.045, 0.045, waveDist);
+  float activeWave = smoothstep(0.0, 0.07, burst) * (1.0 - smoothstep(0.68, 0.90, burst));
+  float frontFlare = exp(-pow(waveDist / 0.032, 2.0)) * activeWave;
 
-  if (intact > 0.002 && suv.x > -0.035 && suv.x < 1.035 && suv.y > -0.035 && suv.y < 1.035) {
-    float px = 1.6 / min(iResolution.x, iResolution.y);
-    float aCenter = sampleSubjectAlpha(suv, texSz);
-    float aGradX = sampleSubjectAlpha(suv + vec2(px, 0.0), texSz) - sampleSubjectAlpha(suv - vec2(px, 0.0), texSz);
-    float aGradY = sampleSubjectAlpha(suv + vec2(0.0, px), texSz) - sampleSubjectAlpha(suv - vec2(0.0, px), texSz);
-    float edge = clamp(length(vec2(aGradX, aGradY)) * 1.5, 0.0, 1.0);
+  vec3 light = vec3(0.0);
 
-    float halo = 0.0;
+  // Stage pool beneath the active mark/burst (stays centred so alpha keys cleanly).
+  float activity = mix(0.45, 1.0, ignite) * (1.0 - smoothstep(0.88, 0.995, burst) * 0.72);
+  float stageHalo = exp(-dot(p * vec2(0.7, 1.25), p * vec2(0.7, 1.25)) * 6.5) * 0.15 * activity;
+  light += mix(uColorB, uColorC, 0.35) * stageHalo;
+
+  float haloPad = 0.08;
+  if (ignite > 0.002 && (keepMask > 0.002 || frontFlare > 0.01) && abs(p.x) < fitHalf.x + haloPad && abs(p.y) < fitHalf.y + haloPad) {
+    float aRaw = subjectAt(p, px * 1.0, fitBox, mipScale, hasTex);
+    float aSoft = subjectAt(p, px * 4.5, fitBox, mipScale, hasTex);
+
+    float eps = max(px * 1.6, 0.0022);
+    float gx = subjectAt(p + vec2(eps, 0.0), px * 1.1, fitBox, mipScale, hasTex) - aRaw;
+    float gy = subjectAt(p + vec2(0.0, eps), px * 1.1, fitBox, mipScale, hasTex) - aRaw;
+    float gradEdge = clamp(length(vec2(gx, gy)) * 2.2, 0.0, 1.0);
+    float coreEdge = pow(gradEdge, 2.2);
+
+    float bloom = 0.0;
+    float rBloom = 0.028;
     for (int k = 0; k < 4; k++) {
-      float ang = float(k) * 1.570796 + 0.392699;
-      vec2 off = vec2(cos(ang), sin(ang)) * 0.024;
-      halo += sampleSubjectAlpha(suv + off, texSz);
+      bloom += subjectAt(p + NSB_HALO4[k] * rBloom, rBloom * 0.7, fitBox, mipScale, hasTex);
     }
-    halo = (halo + aCenter) / 5.0;
+    bloom = (bloom + aSoft) / 5.0;
 
-    vec3 monoTint = neonGrad(uv.y * 1.38 - 0.2);
-    vec3 monoCol = mix(monoTint * 0.78, vec3(0.98, 0.96, 1.0), clamp(edge * 0.92 + 0.18 * aCenter, 0.0, 1.0));
-    acc = over(acc, monoTint, halo * 0.68 * uGlow * intact);
-    acc = over(acc, monoCol, clamp(aCenter * 0.72 + edge * 0.98, 0.0, 1.0) * intact);
+    float colT = 0.5 + 0.52 * (p.y / max(fitHalf.y, 0.1)) + 0.18 * (p.x / max(fitHalf.x, 0.12));
+    vec3 subjTint = neonGrad(colT);
+    vec3 subjRim = mix(subjTint, vec3(1.0, 0.92, 1.0), 0.38);
+    // Keep the fill translucent indigo/violet so the glowing neon rim carries strong colour saturation.
+    vec3 subjGlow = subjTint * (bloom * 0.65 + aSoft * 0.16 + gradEdge * 1.55)
+                  + subjRim * (coreEdge * 0.95)
+                  + uColorB * (aRaw * 0.14);
+
+    light += subjGlow * keepMask * ignite;
+    float arcStrength = (gradEdge + aRaw * 0.75 + bloom * 0.35) * frontFlare;
+    light += mix(uColorA, vec3(1.0, 0.92, 1.0), 0.45) * arcStrength * 1.55 * ignite;
   }
 
-  float maxShift = burst * uForce * 0.34;
-  float swirlPad = 0.21 * burst;
-  vec2 plasmaLo = min(vec2(0.0), dir * maxShift) - swirlPad;
-  vec2 plasmaHi = max(vec2(1.0), vec2(1.0) + dir * maxShift) + swirlPad;
-  if (burst > 0.005 && uSplash > 0.001 && suv.x >= plasmaLo.x && suv.x <= plasmaHi.x && suv.y >= plasmaLo.y && suv.y <= plasmaHi.y) {
-    float splashAcc = 0.0;
-    float ridgeAcc = 0.0;
-    float colorBias = 0.0;
-    mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+  float plumeOut = 1.0 - smoothstep(0.80, 0.985, burst);
+  float plumeEnv = smoothstep(0.015, 0.15, burst) * plumeOut * ignite;
+  float maxTravel = burst * uSplash * 0.58;
+  float splashPad = 0.22 * (0.35 + 0.65 * burst);
+  vec2 splashLo = -fitHalf + min(vec2(0.0), dir * maxTravel) - splashPad;
+  vec2 splashHi = fitHalf + max(vec2(0.0), dir * maxTravel) + splashPad;
 
-    for (int s = 0; s < 4; s++) {
-      float fs = float(s) / 3.0;
-      float travel = burst * uForce * (0.04 + 0.42 * fs);
-      vec2 samplePos = suv - dir * travel * 0.72;
-      if (samplePos.x < -swirlPad || samplePos.x > 1.0 + swirlPad || samplePos.y < -swirlPad || samplePos.y > 1.0 + swirlPad) continue;
+  if (plumeEnv > 0.002 && uSplash > 0.001 && p.x >= splashLo.x && p.x <= splashHi.x && p.y >= splashLo.y && p.y <= splashHi.y) {
+    vec3 splashLight = vec3(0.0);
+    for (int s = 0; s < 3; s++) {
+      float fs = float(s) * 0.5;
+      float travel = burst * uSplash * (0.04 + 0.52 * fs);
+      vec2 qBase = p - dir * travel;
+      if (abs(qBase.x) > fitHalf.x + splashPad || abs(qBase.y) > fitHalf.y + splashPad) continue;
 
-      vec2 q0 = samplePos * 4.8 + vec2(0.0, -prog * 1.8) + fs * 1.2;
-      float v0 = vnoise(q0);
-      vec2 q1 = turn * q0 * 2.02 + vec2(3.1, -prog * 0.7) + fs * 0.8;
-      float v1 = vnoise(q1);
-      vec2 q2 = turn * q1 * 2.02 + 17.0;
-      float v2 = vnoise(q2);
-      float n1 = 0.62 * v0 + 0.38 * v1;
-      float n2 = 0.55 * v1 + 0.45 * v2;
-      vec2 swirl = perp * ((n1 - 0.48) * 0.36 * burst) + dir * ((n2 - 0.5) * 0.18 * burst);
+      vec2 flowUv = vec2(dot(qBase, dir) * 2.4 - burst * 2.6 + fs * 0.75, dot(qBase, perp) * 6.8 + fs * 1.4);
+      float n1 = nsbFbm(flowUv, burst * 0.75);
+      float n2 = vnoise(vec2(flowUv.x * 2.2 - fs * 1.3, flowUv.y * 3.4 + n1 * 2.6));
+      vec2 curl = perp * ((n1 - 0.47) * 0.22 * (0.28 + 0.72 * burst))
+                + dir * ((n2 - 0.45) * 0.14 * burst);
 
-      float srcA = sampleSubjectAlpha(samplePos + swirl, texSz);
-      if (srcA <= 0.001) continue;
-      float filament = pow(smoothstep(0.22, 0.78, n2), 1.35) * (0.45 + 0.55 * abs(sin(n1 * 16.0)));
-      float weight = (1.0 - fs * 0.42) * smoothstep(0.02, 0.26, burst);
+      float src = subjectAt(qBase + curl, 0.004 + 0.010 * fs, fitBox, mipScale, hasTex);
+      if (src <= 0.002) continue;
 
-      splashAcc += srcA * filament * weight * 0.805;
-      ridgeAcc += srcA * pow(filament, 1.8) * weight * 1.26;
-      colorBias += srcA * fs * weight * 1.75;
+      // Crisp liquid-light splash ribbons: thin bright ridges, open dark gaps between tongues.
+      float ridge = pow(clamp(1.0 - abs(2.0 * n1 - 1.0), 0.0, 1.0), 2.4);
+      float tongue = smoothstep(0.35, 0.88, n2) * (0.25 + 0.75 * ridge);
+      float stepW = (1.0 - fs * 0.25) * src * tongue;
+
+      float gradPos = clamp(0.20 + 0.55 * fs + (p.y / max(fitH, 0.22)) * 0.38 + (n1 - 0.5) * 0.24, 0.0, 1.0);
+      vec3 stepTint = neonGrad(gradPos);
+      vec3 crestCol = mix(stepTint, vec3(1.0, 0.90, 1.0), 0.48) * pow(ridge * src, 2.3) * smoothstep(0.46, 0.90, n2);
+      splashLight += (stepTint * stepW * 2.05 + crestCol * 1.15) * (1.0 - fs * 0.16);
     }
 
-    if (splashAcc > 0.001) {
-      float fadeTail = 1.0 - smoothstep(0.8, 1.0, prog) * 0.35;
-      float plasmaA = clamp(splashAcc * uSplash * fadeTail, 0.0, 1.0);
-      vec3 basePlasma = neonGrad(uv.y * 1.32 - 0.12 + colorBias * 0.14);
-      vec3 brightPlasma = mix(basePlasma * 1.18, vec3(0.98, 0.92, 1.0), clamp(ridgeAcc * 0.82, 0.0, 0.92));
-      acc = over(acc, clamp(brightPlasma, 0.0, 1.0), plasmaA);
+    // Two O(1) tiled spray/mist layers so broken strokes dissolve into fine glowing droplets.
+    vec2 flowCoord = p - dir * (burst * uSplash * 0.42);
+    float dropMask = subjectAt(flowCoord, 0.032, fitBox, mipScale, hasTex);
+    if (dropMask > 0.005) {
+      float sprayFade = smoothstep(0.05, 0.24, burst);
+      vec2 flowLocal = vec2(dot(flowCoord, dir), dot(flowCoord, perp));
+
+      vec2 g1 = flowLocal * 17.0;
+      vec2 h1 = hash22(floor(g1) + vec2(3.7, 11.1));
+      float d1 = length((fract(g1) - 0.5) - (h1 - 0.5) * 0.62);
+      float sp1 = exp(-d1 * d1 * 64.0) * step(0.36, h1.x) * dropMask * sprayFade;
+      vec3 c1 = neonGrad(clamp(0.2 + 0.75 * h1.y + (p.y / max(fitH, 0.25)) * 0.25, 0.0, 1.0));
+
+      vec2 g2 = flowLocal * 29.0 + vec2(4.2, 7.9);
+      vec2 h2 = hash22(floor(g2) + vec2(9.1, 2.3));
+      float d2 = length((fract(g2) - 0.5) - (h2 - 0.5) * 0.65);
+      float sp2 = exp(-d2 * d2 * 72.0) * step(0.44, h2.x) * dropMask * sprayFade;
+      vec3 c2 = neonGrad(clamp(0.15 + 0.8 * h2.y, 0.0, 1.0));
+
+      splashLight += c1 * sp1 * 2.1 + mix(c2, vec3(1.0, 0.94, 1.0), 0.3) * sp2 * 1.7;
     }
+
+    light += splashLight * plumeEnv;
   }
 
-  int shardTotal = clamp(uShards, 0, 24);
-  vec2 maxLaunch = dir * (burst * uForce * 0.72);
-  float shardPad = 0.38 + 0.18 * burst;
-  vec2 shardLo = min(vec2(0.0), maxLaunch) - shardPad;
-  vec2 shardHi = max(vec2(0.0), maxLaunch) + shardPad;
-  if (shardTotal > 0 && p.x >= shardLo.x && p.x <= shardHi.x && p.y >= shardLo.y && p.y <= shardHi.y) {
-    float pix = 1.0 / iResolution.y;
-    float pulse = 0.88 + 0.28 * sin(prog * 3.14159);
-    float life = 1.0 - smoothstep(0.78, 1.0, prog) * 0.4;
-    for (int i = 0; i < 24; i++) {
-      if (i >= shardTotal) break;
+  float shardFade = 1.0 - smoothstep(0.84, 0.99, burst);
+  vec2 shardLaunchMax = dir * (burst * uSplash * 0.66);
+  float shardBound = max(fitHalf.x, fitHalf.y) + 0.44;
+  vec2 shardLo = min(vec2(0.0), shardLaunchMax) - shardBound;
+  vec2 shardHi = max(vec2(0.0), shardLaunchMax) + shardBound;
+  if (uShards > 0.005 && ignite > 0.002 && p.x >= shardLo.x && p.x <= shardHi.x && p.y >= shardLo.y && p.y <= shardHi.y) {
+    float cycPhase = cyc * 6.283185;
+    for (int i = 0; i < 12; i++) {
       float fi = float(i);
       vec2 r1 = hash22(vec2(fi * 4.31 + 1.7, fi * 8.19 + 0.9));
       vec2 r2 = hash22(vec2(fi * 6.73 + 3.3, fi * 2.41 + 5.7));
+      bool isAmbient = i < 4;
 
-      vec2 basePos = vec2((r1.x - 0.36) * 0.42, (r1.y - 0.5) * 0.46);
-      float launch = burst * uForce * (0.22 + 0.48 * r2.x);
-      vec2 shardCenter = basePos + dir * launch + perp * ((r2.y - 0.5) * 0.34 * burst);
+      vec2 shardCenter;
+      float shardAlpha;
+      if (isAmbient) {
+        vec2 ambPos = vec2((r1.x - 0.5) * (fitBox.x + 0.34), (r1.y - 0.5) * (fitBox.y + 0.24));
+        shardCenter = ambPos + vec2(cos(cycPhase + r2.x * 6.28), sin(cycPhase + r2.y * 6.28)) * 0.04;
+        shardAlpha = ignite * (1.0 - smoothstep(0.75, 0.98, burst)) * uShards * 0.85;
+      } else {
+        vec2 basePos = vec2((r1.x - 0.5) * fitBox.x * 0.9, (r1.y - 0.5) * fitBox.y * 0.9);
+        float launch = burst * uSplash * (0.14 + 0.54 * r2.x);
+        shardCenter = basePos + dir * launch + perp * ((r2.y - 0.5) * 0.38 * burst);
+        shardAlpha = smoothstep(0.04, 0.20, burst) * shardFade * ignite * uShards;
+      }
+      if (shardAlpha <= 0.004) continue;
 
-      float sz = mix(0.014, 0.04, r2.y) * pulse;
+      float sz = mix(0.011, 0.028, r2.y);
       vec2 rel = p - shardCenter;
-      float reach = sz * 4.3 + pix * 4.0;
+      float reach = sz * 3.4 + px * 4.0;
       if (abs(rel.x) > reach || abs(rel.y) > reach) continue;
 
-      float ang = r2.x * 6.28318 + prog * (2.2 + 2.8 * r1.x);
+      float ang = r2.x * 6.28318 + (isAmbient ? sin(cycPhase + fi) * 0.4 : burst * (2.6 + 2.8 * r1.x));
       float ca = cos(ang);
       float sa = sin(ang);
       vec2 q = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
 
-      float d = roundBoxSd(q, vec2(sz * 0.5), sz * 0.24);
-      float rim = smoothstep(sz * 0.15 + pix * 2.0, 0.0, abs(d));
-      float fill = smoothstep(pix * 2.0, -pix * 2.0, d) * 0.42;
-      float glow = exp(-max(d, 0.0) / (sz * 0.58)) * 0.54 * uGlow;
-
-      vec3 shardCol = mix(neonGrad(0.18 + 0.72 * r1.y), vec3(0.96, 0.98, 1.0), rim * 0.65 + fill * 0.25);
-      acc = over(acc, shardCol, clamp((rim + fill + glow) * life, 0.0, 1.0));
+      float d = roundBoxSd(q, vec2(sz * 0.5), sz * 0.22);
+      float rim = exp(-pow(d / max(px * 1.5, sz * 0.095), 2.0));
+      float fillTint = smoothstep(px * 1.5, -px * 1.5, d) * 0.16;
+      float bloomSh = exp(-max(d, 0.0) / max(sz * 0.45, 0.005)) * 0.42;
+      vec3 shCol = neonGrad(clamp(0.12 + 0.80 * r1.y, 0.0, 1.0));
+      vec3 shLight = shCol * (rim * 1.25 + fillTint + bloomSh) + mix(shCol, vec3(1.0), 0.5) * rim * 0.28;
+      light += shLight * shardAlpha;
     }
   }
 
-  if (uv.y < 0.18) {
-    float floorFade = smoothstep(0.18, 0.0, uv.y) * 0.34 * (1.0 - dissolve * 0.6);
-    float xSpread = exp(-p.x * p.x * 8.0);
-    acc = over(acc, mix(uBotColor, uMidColor, 0.35), floorFade * xSpread);
+  if (uv.y < 0.20) {
+    float floorEnv = mix(0.45, 1.0, ignite) * (1.0 - smoothstep(0.84, 0.995, burst) * 0.72);
+    float floorY = smoothstep(0.20, 0.0, uv.y);
+    float floorX = exp(-p.x * p.x / max(fitHalf.x * fitHalf.x * 2.4, 0.16));
+    light += mix(uColorC, uColorB, 0.48) * floorY * floorX * 0.34 * floorEnv;
   }
 
-  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
-  vec4 outPremul = vec4(acc.rgb + uBackground * bgA * (1.0 - acc.a), acc.a + bgA * (1.0 - acc.a));
-  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
-  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+  // Channel-wise soft compression preserves neon hue saturation even in hot overlapping ribbons.
+  vec3 scaled = max(light, vec3(0.0)) * (0.48 + uGlow * 0.44);
+  vec3 lit = 1.0 - exp(-scaled);
+  fragColor = vec4(clamp(uBackground + lit, 0.0, 1.0), 1.0);
 }`,
   ),
   presets: [
-    { name: "With background", values: { uBackgroundAlpha: 1 } },
-    { name: "Solar flare", values: { uTopColor: [1, 0.85, 0.28], uMidColor: [1, 0.42, 0.12], uBotColor: [0.94, 0.18, 0.32] } },
-    { name: "Ice shatter", values: { uTopColor: [0.88, 0.97, 1], uMidColor: [0.22, 0.74, 0.97], uBotColor: [0.39, 0.4, 0.95], uShards: 22 } },
-    { name: "Mid-splash", values: { uAnimate: false, uProgress: 0.42 } },
+    { name: "Magic word", values: { uSubject: textImage("MAGIC"), uSize: 0.72 } },
+    { name: "Heart burst", values: { uSubject: SAMPLE_IMAGES.heart, uAngle: 52, uColorA: [1, 0.25, 0.55], uColorB: [1, 0.5, 0.2], uColorC: [1, 0.85, 0.35] } },
+    { name: "Arcane cyan", values: { uColorA: [0.22, 0.95, 1], uColorB: [0.35, 0.52, 1], uColorC: [0.68, 0.38, 1], uAngle: 142 } },
+    { name: "Solar flare", values: { uColorA: [1, 0.72, 0.18], uColorB: [1, 0.33, 0.18], uColorC: [1, 0.93, 0.55], uAngle: 65, uSplash: 1.25 } },
+    { name: "Transparent", values: { uBackgroundAlpha: 0 } },
   ],
 };
 

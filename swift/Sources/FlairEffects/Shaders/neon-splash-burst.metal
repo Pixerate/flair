@@ -1,12 +1,51 @@
-// flair-metal-hash: 832f19e5
+// flair-metal-hash: 8172caf2
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
+#pragma clang diagnostic ignored "-Wmissing-braces"
 
 #include <metal_stdlib>
 #include <simd/simd.h>
 
 using namespace metal;
+
+template<typename T, size_t Num>
+struct spvUnsafeArray
+{
+    T elements[Num ? Num : 1];
+    
+    thread T& operator [] (size_t pos) thread
+    {
+        return elements[pos];
+    }
+    constexpr const thread T& operator [] (size_t pos) const thread
+    {
+        return elements[pos];
+    }
+    
+    device T& operator [] (size_t pos) device
+    {
+        return elements[pos];
+    }
+    constexpr const device T& operator [] (size_t pos) const device
+    {
+        return elements[pos];
+    }
+    
+    constexpr const constant T& operator [] (size_t pos) const constant
+    {
+        return elements[pos];
+    }
+    
+    threadgroup T& operator [] (size_t pos) threadgroup
+    {
+        return elements[pos];
+    }
+    constexpr const threadgroup T& operator [] (size_t pos) const threadgroup
+    {
+        return elements[pos];
+    }
+};
 
 // Implementation of the GLSL radians() function
 template<typename T>
@@ -30,119 +69,26 @@ struct FlairUniforms
     float4 iAudio;
     float4 iSpectrum[16];
     float4 iScroll;
+    float uSize;
     uint uAnimate;
     float uProgress;
-    float3 uTopColor;
-    float3 uMidColor;
-    packed_float3 uBotColor;
     float uAngle;
-    float uForce;
     float uSplash;
-    int uShards;
     float uGlow;
+    float uShards;
+    float3 uColorA;
+    float3 uColorB;
+    float3 uColorC;
     packed_float3 uBackground;
     float uBackgroundAlpha;
 };
+
+constant spvUnsafeArray<float2, 4> _814 = spvUnsafeArray<float2, 4>({ float2(0.707109987735748291015625), float2(-0.707109987735748291015625, 0.707109987735748291015625), float2(-0.707109987735748291015625), float2(0.707109987735748291015625, -0.707109987735748291015625) });
 
 struct flair_neon_splash_burst_frag_out
 {
     float4 flair_FragColor [[color(0)]];
 };
-
-static inline __attribute__((always_inline))
-float2 subjectFitUv(thread const float2& uv, thread const float2& sz, constant FlairUniforms& _238)
-{
-    float canvasAspect = _238.iResolution[0u] / fast::max(_238.iResolution[1u], 1.0);
-    float _370;
-    if (sz.x > 3.0)
-    {
-        _370 = sz.x / fast::max(sz.y, 1.0);
-    }
-    else
-    {
-        _370 = 1.0;
-    }
-    float texAspect = _370;
-    float2 q = uv - float2(0.5);
-    q.x *= (canvasAspect / texAspect);
-    q *= 1.37999999523162841796875;
-    return q + float2(0.5);
-}
-
-static inline __attribute__((always_inline))
-float sampleSubjectAlpha(thread const float2& uv, thread const float2& sz, texture2d<float> uSubject, sampler uSubjectSmplr)
-{
-    bool _266 = sz.x < 4.0;
-    bool _272;
-    if (_266)
-    {
-        _272 = sz.y < 4.0;
-    }
-    else
-    {
-        _272 = _266;
-    }
-    if (_272)
-    {
-        float2 p = (uv - float2(0.5)) * 2.0;
-        float r1 = length(p - float2(0.0, 0.23999999463558197021484375));
-        float r2 = length(p - float2(0.0, -0.23999999463558197021484375));
-        float ring1 = smoothstep(0.0900000035762786865234375, 0.0199999995529651641845703125, abs(r1 - 0.2599999904632568359375)) * step(-0.20000000298023223876953125, p.y);
-        float ring2 = smoothstep(0.0900000035762786865234375, 0.0199999995529651641845703125, abs(r2 - 0.2599999904632568359375)) * step(p.y, 0.20000000298023223876953125);
-        return fast::clamp(ring1 + ring2, 0.0, 1.0);
-    }
-    bool _322 = uv.x < 0.0;
-    bool _329;
-    if (!_322)
-    {
-        _329 = uv.x > 1.0;
-    }
-    else
-    {
-        _329 = _322;
-    }
-    bool _336;
-    if (!_329)
-    {
-        _336 = uv.y < 0.0;
-    }
-    else
-    {
-        _336 = _329;
-    }
-    bool _343;
-    if (!_336)
-    {
-        _343 = uv.y > 1.0;
-    }
-    else
-    {
-        _343 = _336;
-    }
-    if (_343)
-    {
-        return 0.0;
-    }
-    return uSubject.sample(uSubjectSmplr, uv).w;
-}
-
-static inline __attribute__((always_inline))
-float3 neonGrad(thread const float& y, constant FlairUniforms& _238)
-{
-    float t = fast::clamp(y, 0.0, 1.0);
-    if (t < 0.5)
-    {
-        return mix(float3(_238.uBotColor), _238.uMidColor, float3(t * 2.0));
-    }
-    return mix(_238.uMidColor, _238.uTopColor, float3((t - 0.5) * 2.0));
-}
-
-static inline __attribute__((always_inline))
-float4 over(thread const float4& acc, thread const float3& c, thread const float& a)
-{
-    float ca = fast::clamp(a, 0.0, 1.0);
-    return float4((acc.xyz * (1.0 - ca)) + (c * ca), (acc.w * (1.0 - ca)) + ca);
-}
 
 static inline __attribute__((always_inline))
 float hash12(thread const float2& p)
@@ -170,6 +116,80 @@ float vnoise(thread const float2& p)
 }
 
 static inline __attribute__((always_inline))
+float nsbFbm(thread const float2& q, thread const float& drift)
+{
+    float2x2 turn = float2x2(float2(0.800000011920928955078125, 0.60000002384185791015625), float2(-0.60000002384185791015625, 0.800000011920928955078125));
+    float2 q0 = q + float2(0.0, -drift);
+    float2 param = q0;
+    float v0 = vnoise(param);
+    float2 q1 = ((turn * q0) * 2.0699999332427978515625) + float2(3.099999904632568359375, (-drift) * 0.449999988079071044921875);
+    float2 param_1 = q1;
+    float v1 = vnoise(param_1);
+    return (0.63999998569488525390625 * v0) + (0.36000001430511474609375 * v1);
+}
+
+static inline __attribute__((always_inline))
+float subjectAt(thread const float2& q, thread const float& blur, thread const float2& fitBox, thread const float& mipScale, thread const bool& hasTex, texture2d<float> uSubject, sampler uSubjectSmplr)
+{
+    if (!hasTex)
+    {
+        float2 nq = q / float2(fast::max(fitBox.y, 0.00999999977648258209228515625));
+        float r1 = length(nq - float2(0.0, 0.20999999344348907470703125));
+        float r2 = length(nq - float2(0.0, -0.20999999344348907470703125));
+        float b = fast::max(blur, 0.008000000379979610443115234375) * 1.5;
+        float s1 = smoothstep(0.07999999821186065673828125, 0.07999999821186065673828125 - b, abs(r1 - 0.23000000417232513427734375)) * step(-0.180000007152557373046875, nq.y);
+        float s2 = smoothstep(0.07999999821186065673828125, 0.07999999821186065673828125 - b, abs(r2 - 0.23000000417232513427734375)) * step(nq.y, 0.180000007152557373046875);
+        return fast::clamp(s1 + s2, 0.0, 1.0);
+    }
+    float2 suv = (q / fitBox) + float2(0.5);
+    bool _359 = suv.x < 0.0;
+    bool _366;
+    if (!_359)
+    {
+        _366 = suv.x > 1.0;
+    }
+    else
+    {
+        _366 = _359;
+    }
+    bool _373;
+    if (!_366)
+    {
+        _373 = suv.y < 0.0;
+    }
+    else
+    {
+        _373 = _366;
+    }
+    bool _380;
+    if (!_373)
+    {
+        _380 = suv.y > 1.0;
+    }
+    else
+    {
+        _380 = _373;
+    }
+    if (_380)
+    {
+        return 0.0;
+    }
+    float lod = fast::clamp(log2(fast::max(blur * mipScale, 1.0)), 0.0, 6.0);
+    return uSubject.sample(uSubjectSmplr, suv, level(lod)).w;
+}
+
+static inline __attribute__((always_inline))
+float3 neonGrad(thread const float& t, constant FlairUniforms& _220)
+{
+    float s = fast::clamp(t, 0.0, 1.0);
+    if (s < 0.5)
+    {
+        return mix(_220.uColorC, _220.uColorB, float3(s * 2.0));
+    }
+    return mix(_220.uColorB, _220.uColorA, float3((s - 0.5) * 2.0));
+}
+
+static inline __attribute__((always_inline))
 float2 hash22(thread const float2& p)
 {
     float3 p3 = fract(p.xyx * float3(0.103100001811981201171875, 0.10300000011920928955078125, 0.097300000488758087158203125));
@@ -185,377 +205,494 @@ float roundBoxSd(thread const float2& p, thread const float2& b, thread const fl
 }
 
 static inline __attribute__((always_inline))
-void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _238, texture2d<float> uSubject, sampler uSubjectSmplr)
+void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _220, texture2d<float> uSubject, sampler uSubjectSmplr)
 {
-    float2 uv = fragCoord / float2(_238.iResolution[0], _238.iResolution[1]);
-    float aspect = _238.iResolution[0u] / fast::max(_238.iResolution[1u], 1.0);
+    float2 uv = fragCoord / float2(_220.iResolution[0], _220.iResolution[1]);
+    float aspect = _220.iResolution[0u] / fast::max(_220.iResolution[1u], 1.0);
+    float px = 1.0 / fast::max(_220.iResolution[1u], 1.0);
     float2 p = (uv - float2(0.5)) * float2(aspect, 1.0);
     float2 texSz = float2(int2(uSubject.get_width(), uSubject.get_height()));
-    float _432;
-    if (_238.uAnimate != 0u)
+    bool hasTex = texSz.x > 3.0;
+    float _443;
+    if (hasTex)
     {
-        _432 = smoothstep(0.0, 0.87999999523162841796875, fract(_238.iTime / 2.2000000476837158203125));
+        _443 = texSz.x / fast::max(texSz.y, 1.0);
     }
     else
     {
-        _432 = fast::clamp(_238.uProgress, 0.0, 1.0);
+        _443 = 1.0;
     }
-    float prog = _432;
-    float burst = smoothstep(0.0599999986588954925537109375, 0.980000019073486328125, prog);
-    float rad = radians(_238.uAngle);
+    float texAspect = _443;
+    float fitH = fast::min(_220.uSize, (aspect * _220.uSize) / fast::max(texAspect, 0.00999999977648258209228515625));
+    float2 fitBox = float2(fitH * texAspect, fitH);
+    float2 fitHalf = fitBox * 0.5;
+    float _477;
+    if (hasTex)
+    {
+        _477 = texSz.y / fast::max(fitH, 0.00999999977648258209228515625);
+    }
+    else
+    {
+        _477 = 1.0;
+    }
+    float mipScale = _477;
+    float _493;
+    if (_220.uAnimate != 0u)
+    {
+        _493 = fract(_220.iTime / 3.400000095367431640625);
+    }
+    else
+    {
+        _493 = 0.3499999940395355224609375;
+    }
+    float cyc = _493;
+    float _509;
+    if (_220.uAnimate != 0u)
+    {
+        _509 = smoothstep(0.0, 0.10999999940395355224609375, cyc);
+    }
+    else
+    {
+        _509 = 1.0;
+    }
+    float ignite = _509;
+    float _521;
+    if (_220.uAnimate != 0u)
+    {
+        _521 = fast::clamp((cyc - 0.2199999988079071044921875) / 0.680000007152557373046875, 0.0, 1.0);
+    }
+    else
+    {
+        _521 = fast::clamp(_220.uProgress, 0.0, 1.0);
+    }
+    float burst = _521;
+    float rad = radians(_220.uAngle);
     float2 dir = float2(cos(rad), sin(rad));
     float2 perp = float2(-dir.y, dir.x);
-    float2 param = uv;
-    float2 param_1 = texSz;
-    float2 suv = subjectFitUv(param, param_1, _238);
-    float dissolve = smoothstep(0.14000000059604644775390625, 0.7200000286102294921875, prog);
-    float intact = 1.0 - dissolve;
-    float4 acc = float4(0.0);
-    bool _490 = intact > 0.00200000009499490261077880859375;
-    bool _497;
-    if (_490)
+    float along = dot(p, dir);
+    float across = dot(p, perp);
+    float span = (abs(fitHalf.x * dir.x) + abs(fitHalf.y * dir.y)) + 0.0599999986588954925537109375;
+    float front = mix(-span, span + 0.180000007152557373046875, smoothstep(0.0, 0.7200000286102294921875, burst));
+    float2 param = p * 6.5;
+    float param_1 = burst * 1.39999997615814208984375;
+    float frontWarp = (nsbFbm(param, param_1) - 0.5) * 0.1599999964237213134765625;
+    float waveDist = (along + frontWarp) - front;
+    float _610;
+    if (burst <= 0.001000000047497451305389404296875)
     {
-        _497 = suv.x > (-0.0350000001490116119384765625);
+        _610 = 1.0;
     }
     else
     {
-        _497 = _490;
+        _610 = smoothstep(-0.04500000178813934326171875, 0.04500000178813934326171875, waveDist);
     }
-    bool _504;
-    if (_497)
+    float keepMask = _610;
+    float activeWave = smoothstep(0.0, 0.070000000298023223876953125, burst) * (1.0 - smoothstep(0.680000007152557373046875, 0.89999997615814208984375, burst));
+    float frontFlare = exp(-powr(waveDist / 0.0320000015199184417724609375, 2.0)) * activeWave;
+    float3 light = float3(0.0);
+    float activity = mix(0.449999988079071044921875, 1.0, ignite) * (1.0 - (smoothstep(0.87999999523162841796875, 0.99500000476837158203125, burst) * 0.7200000286102294921875));
+    float stageHalo = (exp((-dot(p * float2(0.699999988079071044921875, 1.25), p * float2(0.699999988079071044921875, 1.25))) * 6.5) * 0.1500000059604644775390625) * activity;
+    light += (mix(_220.uColorB, _220.uColorC, float3(0.3499999940395355224609375)) * stageHalo);
+    float haloPad = 0.07999999821186065673828125;
+    bool _678 = ignite > 0.00200000009499490261077880859375;
+    bool _686;
+    if (_678)
     {
-        _504 = suv.x < 1.03499996662139892578125;
-    }
-    else
-    {
-        _504 = _497;
-    }
-    bool _510;
-    if (_504)
-    {
-        _510 = suv.y > (-0.0350000001490116119384765625);
-    }
-    else
-    {
-        _510 = _504;
-    }
-    bool _516;
-    if (_510)
-    {
-        _516 = suv.y < 1.03499996662139892578125;
+        _686 = (keepMask > 0.00200000009499490261077880859375) || (frontFlare > 0.00999999977648258209228515625);
     }
     else
     {
-        _516 = _510;
+        _686 = _678;
     }
-    if (_516)
+    bool _697;
+    if (_686)
     {
-        float px = 1.60000002384185791015625 / fast::min(_238.iResolution[0u], _238.iResolution[1u]);
-        float2 param_2 = suv;
-        float2 param_3 = texSz;
-        float aCenter = sampleSubjectAlpha(param_2, param_3, uSubject, uSubjectSmplr);
-        float2 param_4 = suv + float2(px, 0.0);
-        float2 param_5 = texSz;
-        float2 param_6 = suv - float2(px, 0.0);
-        float2 param_7 = texSz;
-        float aGradX = sampleSubjectAlpha(param_4, param_5, uSubject, uSubjectSmplr) - sampleSubjectAlpha(param_6, param_7, uSubject, uSubjectSmplr);
-        float2 param_8 = suv + float2(0.0, px);
-        float2 param_9 = texSz;
-        float2 param_10 = suv - float2(0.0, px);
-        float2 param_11 = texSz;
-        float aGradY = sampleSubjectAlpha(param_8, param_9, uSubject, uSubjectSmplr) - sampleSubjectAlpha(param_10, param_11, uSubject, uSubjectSmplr);
-        float edge = fast::clamp(length(float2(aGradX, aGradY)) * 1.5, 0.0, 1.0);
-        float halo = 0.0;
+        _697 = abs(p.x) < (fitHalf.x + haloPad);
+    }
+    else
+    {
+        _697 = _686;
+    }
+    bool _708;
+    if (_697)
+    {
+        _708 = abs(p.y) < (fitHalf.y + haloPad);
+    }
+    else
+    {
+        _708 = _697;
+    }
+    if (_708)
+    {
+        float2 param_2 = p;
+        float param_3 = px * 1.0;
+        float2 param_4 = fitBox;
+        float param_5 = mipScale;
+        bool param_6 = hasTex;
+        float aRaw = subjectAt(param_2, param_3, param_4, param_5, param_6, uSubject, uSubjectSmplr);
+        float2 param_7 = p;
+        float param_8 = px * 4.5;
+        float2 param_9 = fitBox;
+        float param_10 = mipScale;
+        bool param_11 = hasTex;
+        float aSoft = subjectAt(param_7, param_8, param_9, param_10, param_11, uSubject, uSubjectSmplr);
+        float eps = fast::max(px * 1.60000002384185791015625, 0.002199999988079071044921875);
+        float2 param_12 = p + float2(eps, 0.0);
+        float param_13 = px * 1.10000002384185791015625;
+        float2 param_14 = fitBox;
+        float param_15 = mipScale;
+        bool param_16 = hasTex;
+        float gx = subjectAt(param_12, param_13, param_14, param_15, param_16, uSubject, uSubjectSmplr) - aRaw;
+        float2 param_17 = p + float2(0.0, eps);
+        float param_18 = px * 1.10000002384185791015625;
+        float2 param_19 = fitBox;
+        float param_20 = mipScale;
+        bool param_21 = hasTex;
+        float gy = subjectAt(param_17, param_18, param_19, param_20, param_21, uSubject, uSubjectSmplr) - aRaw;
+        float gradEdge = fast::clamp(length(float2(gx, gy)) * 2.2000000476837158203125, 0.0, 1.0);
+        float coreEdge = powr(gradEdge, 2.2000000476837158203125);
+        float bloom = 0.0;
+        float rBloom = 0.0280000008642673492431640625;
         for (int k = 0; k < 4; k++)
         {
-            float ang = (float(k) * 1.57079601287841796875) + 0.3926990032196044921875;
-            float2 off = float2(cos(ang), sin(ang)) * 0.0240000002086162567138671875;
-            float2 param_12 = suv + off;
-            float2 param_13 = texSz;
-            halo += sampleSubjectAlpha(param_12, param_13, uSubject, uSubjectSmplr);
+            float2 param_22 = p + (_814[k] * rBloom);
+            float param_23 = rBloom * 0.699999988079071044921875;
+            float2 param_24 = fitBox;
+            float param_25 = mipScale;
+            bool param_26 = hasTex;
+            bloom += subjectAt(param_22, param_23, param_24, param_25, param_26, uSubject, uSubjectSmplr);
         }
-        halo = (halo + aCenter) / 5.0;
-        float param_14 = (uv.y * 1.37999999523162841796875) - 0.20000000298023223876953125;
-        float3 monoTint = neonGrad(param_14, _238);
-        float3 monoCol = mix(monoTint * 0.7799999713897705078125, float3(0.980000019073486328125, 0.959999978542327880859375, 1.0), float3(fast::clamp((edge * 0.920000016689300537109375) + (0.180000007152557373046875 * aCenter), 0.0, 1.0)));
-        float4 param_15 = acc;
-        float3 param_16 = monoTint;
-        float param_17 = ((halo * 0.680000007152557373046875) * _238.uGlow) * intact;
-        acc = over(param_15, param_16, param_17);
-        float4 param_18 = acc;
-        float3 param_19 = monoCol;
-        float param_20 = fast::clamp((aCenter * 0.7200000286102294921875) + (edge * 0.980000019073486328125), 0.0, 1.0) * intact;
-        acc = over(param_18, param_19, param_20);
+        bloom = (bloom + aSoft) / 5.0;
+        float colT = (0.5 + (0.519999980926513671875 * (p.y / fast::max(fitHalf.y, 0.100000001490116119384765625)))) + (0.180000007152557373046875 * (p.x / fast::max(fitHalf.x, 0.119999997317790985107421875)));
+        float param_27 = colT;
+        float3 subjTint = neonGrad(param_27, _220);
+        float3 subjRim = mix(subjTint, float3(1.0, 0.920000016689300537109375, 1.0), float3(0.37999999523162841796875));
+        float3 subjGlow = ((subjTint * (((bloom * 0.64999997615814208984375) + (aSoft * 0.1599999964237213134765625)) + (gradEdge * 1.5499999523162841796875))) + (subjRim * (coreEdge * 0.949999988079071044921875))) + (_220.uColorB * (aRaw * 0.14000000059604644775390625));
+        light += ((subjGlow * keepMask) * ignite);
+        float arcStrength = ((gradEdge + (aRaw * 0.75)) + (bloom * 0.3499999940395355224609375)) * frontFlare;
+        light += (((mix(_220.uColorA, float3(1.0, 0.920000016689300537109375, 1.0), float3(0.449999988079071044921875)) * arcStrength) * 1.5499999523162841796875) * ignite);
     }
-    float maxShift = (burst * _238.uForce) * 0.3400000035762786865234375;
-    float swirlPad = 0.20999999344348907470703125 * burst;
-    float2 plasmaLo = fast::min(float2(0.0), dir * maxShift) - float2(swirlPad);
-    float2 plasmaHi = fast::max(float2(1.0), float2(1.0) + (dir * maxShift)) + float2(swirlPad);
-    bool _703 = burst > 0.004999999888241291046142578125;
-    bool _711;
-    if (_703)
+    float plumeOut = 1.0 - smoothstep(0.800000011920928955078125, 0.98500001430511474609375, burst);
+    float plumeEnv = (smoothstep(0.014999999664723873138427734375, 0.1500000059604644775390625, burst) * plumeOut) * ignite;
+    float maxTravel = (burst * _220.uSplash) * 0.579999983310699462890625;
+    float splashPad = 0.2199999988079071044921875 * (0.3499999940395355224609375 + (0.64999997615814208984375 * burst));
+    float2 splashLo = ((-fitHalf) + fast::min(float2(0.0), dir * maxTravel)) - float2(splashPad);
+    float2 splashHi = (fitHalf + fast::max(float2(0.0), dir * maxTravel)) + float2(splashPad);
+    bool _978 = plumeEnv > 0.00200000009499490261077880859375;
+    bool _984;
+    if (_978)
     {
-        _711 = _238.uSplash > 0.001000000047497451305389404296875;
-    }
-    else
-    {
-        _711 = _703;
-    }
-    bool _719;
-    if (_711)
-    {
-        _719 = suv.x >= plasmaLo.x;
+        _984 = _220.uSplash > 0.001000000047497451305389404296875;
     }
     else
     {
-        _719 = _711;
+        _984 = _978;
     }
-    bool _727;
-    if (_719)
+    bool _992;
+    if (_984)
     {
-        _727 = suv.x <= plasmaHi.x;
-    }
-    else
-    {
-        _727 = _719;
-    }
-    bool _735;
-    if (_727)
-    {
-        _735 = suv.y >= plasmaLo.y;
+        _992 = p.x >= splashLo.x;
     }
     else
     {
-        _735 = _727;
+        _992 = _984;
     }
-    bool _743;
-    if (_735)
+    bool _1000;
+    if (_992)
     {
-        _743 = suv.y <= plasmaHi.y;
+        _1000 = p.x <= splashHi.x;
     }
     else
     {
-        _743 = _735;
+        _1000 = _992;
     }
-    if (_743)
+    bool _1008;
+    if (_1000)
     {
-        float splashAcc = 0.0;
-        float ridgeAcc = 0.0;
-        float colorBias = 0.0;
-        float2x2 turn = float2x2(float2(0.800000011920928955078125, 0.60000002384185791015625), float2(-0.60000002384185791015625, 0.800000011920928955078125));
-        for (int s = 0; s < 4; s++)
+        _1008 = p.y >= splashLo.y;
+    }
+    else
+    {
+        _1008 = _1000;
+    }
+    bool _1016;
+    if (_1008)
+    {
+        _1016 = p.y <= splashHi.y;
+    }
+    else
+    {
+        _1016 = _1008;
+    }
+    if (_1016)
+    {
+        float3 splashLight = float3(0.0);
+        for (int s = 0; s < 3; s++)
         {
-            float fs = float(s) / 3.0;
-            float travel = (burst * _238.uForce) * (0.039999999105930328369140625 + (0.4199999868869781494140625 * fs));
-            float2 samplePos = suv - ((dir * travel) * 0.7200000286102294921875);
-            bool _792 = samplePos.x < (-swirlPad);
-            bool _801;
-            if (!_792)
+            float fs = float(s) * 0.5;
+            float travel = (burst * _220.uSplash) * (0.039999999105930328369140625 + (0.519999980926513671875 * fs));
+            float2 qBase = p - (dir * travel);
+            bool _1056 = abs(qBase.x) > (fitHalf.x + splashPad);
+            bool _1068;
+            if (!_1056)
             {
-                _801 = samplePos.x > (1.0 + swirlPad);
+                _1068 = abs(qBase.y) > (fitHalf.y + splashPad);
             }
             else
             {
-                _801 = _792;
+                _1068 = _1056;
             }
-            bool _810;
-            if (!_801)
-            {
-                _810 = samplePos.y < (-swirlPad);
-            }
-            else
-            {
-                _810 = _801;
-            }
-            bool _819;
-            if (!_810)
-            {
-                _819 = samplePos.y > (1.0 + swirlPad);
-            }
-            else
-            {
-                _819 = _810;
-            }
-            if (_819)
+            if (_1068)
             {
                 continue;
             }
-            float2 q0 = ((samplePos * 4.80000019073486328125) + float2(0.0, (-prog) * 1.7999999523162841796875)) + float2(fs * 1.2000000476837158203125);
-            float2 param_21 = q0;
-            float v0 = vnoise(param_21);
-            float2 q1 = (((turn * q0) * 2.019999980926513671875) + float2(3.099999904632568359375, (-prog) * 0.699999988079071044921875)) + float2(fs * 0.800000011920928955078125);
-            float2 param_22 = q1;
-            float v1 = vnoise(param_22);
-            float2 q2 = ((turn * q1) * 2.019999980926513671875) + float2(17.0);
-            float2 param_23 = q2;
-            float v2 = vnoise(param_23);
-            float n1 = (0.62000000476837158203125 * v0) + (0.37999999523162841796875 * v1);
-            float n2 = (0.550000011920928955078125 * v1) + (0.449999988079071044921875 * v2);
-            float2 swirl = (perp * (((n1 - 0.4799999892711639404296875) * 0.36000001430511474609375) * burst)) + (dir * (((n2 - 0.5) * 0.180000007152557373046875) * burst));
-            float2 param_24 = samplePos + swirl;
-            float2 param_25 = texSz;
-            float srcA = sampleSubjectAlpha(param_24, param_25, uSubject, uSubjectSmplr);
-            if (srcA <= 0.001000000047497451305389404296875)
+            float2 flowUv = float2(((dot(qBase, dir) * 2.400000095367431640625) - (burst * 2.599999904632568359375)) + (fs * 0.75), (dot(qBase, perp) * 6.80000019073486328125) + (fs * 1.39999997615814208984375));
+            float2 param_28 = flowUv;
+            float param_29 = burst * 0.75;
+            float n1 = nsbFbm(param_28, param_29);
+            float2 param_30 = float2((flowUv.x * 2.2000000476837158203125) - (fs * 1.2999999523162841796875), (flowUv.y * 3.400000095367431640625) + (n1 * 2.599999904632568359375));
+            float n2 = vnoise(param_30);
+            float2 curl = (perp * (((n1 - 0.4699999988079071044921875) * 0.2199999988079071044921875) * (0.2800000011920928955078125 + (0.7200000286102294921875 * burst)))) + (dir * (((n2 - 0.449999988079071044921875) * 0.14000000059604644775390625) * burst));
+            float2 param_31 = qBase + curl;
+            float param_32 = 0.0040000001899898052215576171875 + (0.00999999977648258209228515625 * fs);
+            float2 param_33 = fitBox;
+            float param_34 = mipScale;
+            bool param_35 = hasTex;
+            float src = subjectAt(param_31, param_32, param_33, param_34, param_35, uSubject, uSubjectSmplr);
+            if (src <= 0.00200000009499490261077880859375)
             {
                 continue;
             }
-            float filament = powr(smoothstep(0.2199999988079071044921875, 0.7799999713897705078125, n2), 1.35000002384185791015625) * (0.449999988079071044921875 + (0.550000011920928955078125 * abs(sin(n1 * 16.0))));
-            float weight = (1.0 - (fs * 0.4199999868869781494140625)) * smoothstep(0.0199999995529651641845703125, 0.2599999904632568359375, burst);
-            splashAcc += (((srcA * filament) * weight) * 0.805000007152557373046875);
-            ridgeAcc += (((srcA * powr(filament, 1.7999999523162841796875)) * weight) * 1.2599999904632568359375);
-            colorBias += (((srcA * fs) * weight) * 1.75);
+            float ridge = powr(fast::clamp(1.0 - abs((2.0 * n1) - 1.0), 0.0, 1.0), 2.400000095367431640625);
+            float tongue = smoothstep(0.3499999940395355224609375, 0.87999999523162841796875, n2) * (0.25 + (0.75 * ridge));
+            float stepW = ((1.0 - (fs * 0.25)) * src) * tongue;
+            float gradPos = fast::clamp(((0.20000000298023223876953125 + (0.550000011920928955078125 * fs)) + ((p.y / fast::max(fitH, 0.2199999988079071044921875)) * 0.37999999523162841796875)) + ((n1 - 0.5) * 0.23999999463558197021484375), 0.0, 1.0);
+            float param_36 = gradPos;
+            float3 stepTint = neonGrad(param_36, _220);
+            float3 crestCol = (mix(stepTint, float3(1.0, 0.89999997615814208984375, 1.0), float3(0.4799999892711639404296875)) * powr(ridge * src, 2.2999999523162841796875)) * smoothstep(0.4600000083446502685546875, 0.89999997615814208984375, n2);
+            splashLight += ((((stepTint * stepW) * 2.0499999523162841796875) + (crestCol * 1.14999997615814208984375)) * (1.0 - (fs * 0.1599999964237213134765625)));
         }
-        if (splashAcc > 0.001000000047497451305389404296875)
+        float2 flowCoord = p - (dir * ((burst * _220.uSplash) * 0.4199999868869781494140625));
+        float2 param_37 = flowCoord;
+        float param_38 = 0.0320000015199184417724609375;
+        float2 param_39 = fitBox;
+        float param_40 = mipScale;
+        bool param_41 = hasTex;
+        float dropMask = subjectAt(param_37, param_38, param_39, param_40, param_41, uSubject, uSubjectSmplr);
+        if (dropMask > 0.004999999888241291046142578125)
         {
-            float fadeTail = 1.0 - (smoothstep(0.800000011920928955078125, 1.0, prog) * 0.3499999940395355224609375);
-            float plasmaA = fast::clamp((splashAcc * _238.uSplash) * fadeTail, 0.0, 1.0);
-            float param_26 = ((uv.y * 1.32000005245208740234375) - 0.119999997317790985107421875) + (colorBias * 0.14000000059604644775390625);
-            float3 basePlasma = neonGrad(param_26, _238);
-            float3 brightPlasma = mix(basePlasma * 1.17999994754791259765625, float3(0.980000019073486328125, 0.920000016689300537109375, 1.0), float3(fast::clamp(ridgeAcc * 0.819999992847442626953125, 0.0, 0.920000016689300537109375)));
-            float4 param_27 = acc;
-            float3 param_28 = fast::clamp(brightPlasma, float3(0.0), float3(1.0));
-            float param_29 = plasmaA;
-            acc = over(param_27, param_28, param_29);
+            float sprayFade = smoothstep(0.0500000007450580596923828125, 0.23999999463558197021484375, burst);
+            float2 flowLocal = float2(dot(flowCoord, dir), dot(flowCoord, perp));
+            float2 g1 = flowLocal * 17.0;
+            float2 param_42 = floor(g1) + float2(3.7000000476837158203125, 11.1000003814697265625);
+            float2 h1 = hash22(param_42);
+            float d1 = length((fract(g1) - float2(0.5)) - ((h1 - float2(0.5)) * 0.62000000476837158203125));
+            float sp1 = ((exp(((-d1) * d1) * 64.0) * step(0.36000001430511474609375, h1.x)) * dropMask) * sprayFade;
+            float param_43 = fast::clamp((0.20000000298023223876953125 + (0.75 * h1.y)) + ((p.y / fast::max(fitH, 0.25)) * 0.25), 0.0, 1.0);
+            float3 c1 = neonGrad(param_43, _220);
+            float2 g2 = (flowLocal * 29.0) + float2(4.19999980926513671875, 7.900000095367431640625);
+            float2 param_44 = floor(g2) + float2(9.1000003814697265625, 2.2999999523162841796875);
+            float2 h2 = hash22(param_44);
+            float d2 = length((fract(g2) - float2(0.5)) - ((h2 - float2(0.5)) * 0.64999997615814208984375));
+            float sp2 = ((exp(((-d2) * d2) * 72.0) * step(0.439999997615814208984375, h2.x)) * dropMask) * sprayFade;
+            float param_45 = fast::clamp(0.1500000059604644775390625 + (0.800000011920928955078125 * h2.y), 0.0, 1.0);
+            float3 c2 = neonGrad(param_45, _220);
+            splashLight += (((c1 * sp1) * 2.099999904632568359375) + ((mix(c2, float3(1.0, 0.939999997615814208984375, 1.0), float3(0.300000011920928955078125)) * sp2) * 1.7000000476837158203125));
         }
+        light += (splashLight * plumeEnv);
     }
-    int shardTotal = clamp(_238.uShards, 0, 24);
-    float2 maxLaunch = dir * ((burst * _238.uForce) * 0.7200000286102294921875);
-    float shardPad = 0.37999999523162841796875 + (0.180000007152557373046875 * burst);
-    float2 shardLo = fast::min(float2(0.0), maxLaunch) - float2(shardPad);
-    float2 shardHi = fast::max(float2(0.0), maxLaunch) + float2(shardPad);
-    bool _1056 = shardTotal > 0;
-    bool _1064;
-    if (_1056)
+    float shardFade = 1.0 - smoothstep(0.839999973773956298828125, 0.9900000095367431640625, burst);
+    float2 shardLaunchMax = dir * ((burst * _220.uSplash) * 0.660000026226043701171875);
+    float shardBound = fast::max(fitHalf.x, fitHalf.y) + 0.439999997615814208984375;
+    float2 shardLo = fast::min(float2(0.0), shardLaunchMax) - float2(shardBound);
+    float2 shardHi = fast::max(float2(0.0), shardLaunchMax) + float2(shardBound);
+    bool _1450 = (_220.uShards > 0.004999999888241291046142578125) && (ignite > 0.00200000009499490261077880859375);
+    bool _1458;
+    if (_1450)
     {
-        _1064 = p.x >= shardLo.x;
-    }
-    else
-    {
-        _1064 = _1056;
-    }
-    bool _1072;
-    if (_1064)
-    {
-        _1072 = p.x <= shardHi.x;
+        _1458 = p.x >= shardLo.x;
     }
     else
     {
-        _1072 = _1064;
+        _1458 = _1450;
     }
-    bool _1080;
-    if (_1072)
+    bool _1466;
+    if (_1458)
     {
-        _1080 = p.y >= shardLo.y;
-    }
-    else
-    {
-        _1080 = _1072;
-    }
-    bool _1088;
-    if (_1080)
-    {
-        _1088 = p.y <= shardHi.y;
+        _1466 = p.x <= shardHi.x;
     }
     else
     {
-        _1088 = _1080;
+        _1466 = _1458;
     }
-    if (_1088)
+    bool _1474;
+    if (_1466)
     {
-        float pix = 1.0 / _238.iResolution[1u];
-        float pulse = 0.87999999523162841796875 + (0.2800000011920928955078125 * sin(prog * 3.141590118408203125));
-        float life = 1.0 - (smoothstep(0.7799999713897705078125, 1.0, prog) * 0.4000000059604644775390625);
-        for (int i = 0; i < 24; i++)
+        _1474 = p.y >= shardLo.y;
+    }
+    else
+    {
+        _1474 = _1466;
+    }
+    bool _1482;
+    if (_1474)
+    {
+        _1482 = p.y <= shardHi.y;
+    }
+    else
+    {
+        _1482 = _1474;
+    }
+    if (_1482)
+    {
+        float cycPhase = cyc * 6.28318500518798828125;
+        float2 shardCenter;
+        float shardAlpha;
+        float _1675;
+        for (int i = 0; i < 12; i++)
         {
-            if (i >= shardTotal)
-            {
-                break;
-            }
             float fi = float(i);
-            float2 param_30 = float2((fi * 4.309999942779541015625) + 1.7000000476837158203125, (fi * 8.18999958038330078125) + 0.89999997615814208984375);
-            float2 r1 = hash22(param_30);
-            float2 param_31 = float2((fi * 6.730000019073486328125) + 3.2999999523162841796875, (fi * 2.4100000858306884765625) + 5.69999980926513671875);
-            float2 r2 = hash22(param_31);
-            float2 basePos = float2((r1.x - 0.36000001430511474609375) * 0.4199999868869781494140625, (r1.y - 0.5) * 0.4600000083446502685546875);
-            float launch = (burst * _238.uForce) * (0.2199999988079071044921875 + (0.4799999892711639404296875 * r2.x));
-            float2 shardCenter = (basePos + (dir * launch)) + (perp * (((r2.y - 0.5) * 0.3400000035762786865234375) * burst));
-            float sz = mix(0.01400000043213367462158203125, 0.039999999105930328369140625, r2.y) * pulse;
-            float2 rel = p - shardCenter;
-            float reach = (sz * 4.30000019073486328125) + (pix * 4.0);
-            bool _1212 = abs(rel.x) > reach;
-            bool _1221;
-            if (!_1212)
+            float2 param_46 = float2((fi * 4.309999942779541015625) + 1.7000000476837158203125, (fi * 8.18999958038330078125) + 0.89999997615814208984375);
+            float2 r1 = hash22(param_46);
+            float2 param_47 = float2((fi * 6.730000019073486328125) + 3.2999999523162841796875, (fi * 2.4100000858306884765625) + 5.69999980926513671875);
+            float2 r2 = hash22(param_47);
+            bool isAmbient = i < 4;
+            if (isAmbient)
             {
-                _1221 = abs(rel.y) > reach;
+                float2 ambPos = float2((r1.x - 0.5) * (fitBox.x + 0.3400000035762786865234375), (r1.y - 0.5) * (fitBox.y + 0.23999999463558197021484375));
+                shardCenter = ambPos + (float2(cos(cycPhase + (r2.x * 6.280000209808349609375)), sin(cycPhase + (r2.y * 6.280000209808349609375))) * 0.039999999105930328369140625);
+                shardAlpha = ((ignite * (1.0 - smoothstep(0.75, 0.980000019073486328125, burst))) * _220.uShards) * 0.85000002384185791015625;
             }
             else
             {
-                _1221 = _1212;
+                float2 basePos = float2(((r1.x - 0.5) * fitBox.x) * 0.89999997615814208984375, ((r1.y - 0.5) * fitBox.y) * 0.89999997615814208984375);
+                float launch = (burst * _220.uSplash) * (0.14000000059604644775390625 + (0.540000021457672119140625 * r2.x));
+                shardCenter = (basePos + (dir * launch)) + (perp * (((r2.y - 0.5) * 0.37999999523162841796875) * burst));
+                shardAlpha = ((smoothstep(0.039999999105930328369140625, 0.20000000298023223876953125, burst) * shardFade) * ignite) * _220.uShards;
             }
-            if (_1221)
+            if (shardAlpha <= 0.0040000001899898052215576171875)
             {
                 continue;
             }
-            float ang_1 = (r2.x * 6.28318023681640625) + (prog * (2.2000000476837158203125 + (2.7999999523162841796875 * r1.x)));
-            float ca = cos(ang_1);
-            float sa = sin(ang_1);
+            float sz = mix(0.010999999940395355224609375, 0.0280000008642673492431640625, r2.y);
+            float2 rel = p - shardCenter;
+            float reach = (sz * 3.400000095367431640625) + (px * 4.0);
+            bool _1656 = abs(rel.x) > reach;
+            bool _1665;
+            if (!_1656)
+            {
+                _1665 = abs(rel.y) > reach;
+            }
+            else
+            {
+                _1665 = _1656;
+            }
+            if (_1665)
+            {
+                continue;
+            }
+            if (isAmbient)
+            {
+                _1675 = sin(cycPhase + fi) * 0.4000000059604644775390625;
+            }
+            else
+            {
+                _1675 = burst * (2.599999904632568359375 + (2.7999999523162841796875 * r1.x));
+            }
+            float ang = (r2.x * 6.28318023681640625) + _1675;
+            float ca = cos(ang);
+            float sa = sin(ang);
             float2 q = float2((rel.x * ca) + (rel.y * sa), ((-rel.x) * sa) + (rel.y * ca));
-            float2 param_32 = q;
-            float2 param_33 = float2(sz * 0.5);
-            float param_34 = sz * 0.23999999463558197021484375;
-            float d = roundBoxSd(param_32, param_33, param_34);
-            float rim = smoothstep((sz * 0.1500000059604644775390625) + (pix * 2.0), 0.0, abs(d));
-            float fill = smoothstep(pix * 2.0, (-pix) * 2.0, d) * 0.4199999868869781494140625;
-            float glow = (exp((-fast::max(d, 0.0)) / (sz * 0.579999983310699462890625)) * 0.540000021457672119140625) * _238.uGlow;
-            float param_35 = 0.180000007152557373046875 + (0.7200000286102294921875 * r1.y);
-            float3 shardCol = mix(neonGrad(param_35, _238), float3(0.959999978542327880859375, 0.980000019073486328125, 1.0), float3((rim * 0.64999997615814208984375) + (fill * 0.25)));
-            float4 param_36 = acc;
-            float3 param_37 = shardCol;
-            float param_38 = fast::clamp(((rim + fill) + glow) * life, 0.0, 1.0);
-            acc = over(param_36, param_37, param_38);
+            float2 param_48 = q;
+            float2 param_49 = float2(sz * 0.5);
+            float param_50 = sz * 0.2199999988079071044921875;
+            float d = roundBoxSd(param_48, param_49, param_50);
+            float rim = exp(-powr(d / fast::max(px * 1.5, sz * 0.0949999988079071044921875), 2.0));
+            float fillTint = smoothstep(px * 1.5, (-px) * 1.5, d) * 0.1599999964237213134765625;
+            float bloomSh = exp((-fast::max(d, 0.0)) / fast::max(sz * 0.449999988079071044921875, 0.004999999888241291046142578125)) * 0.4199999868869781494140625;
+            float param_51 = fast::clamp(0.119999997317790985107421875 + (0.800000011920928955078125 * r1.y), 0.0, 1.0);
+            float3 shCol = neonGrad(param_51, _220);
+            float3 shLight = (shCol * (((rim * 1.25) + fillTint) + bloomSh)) + ((mix(shCol, float3(1.0), float3(0.5)) * rim) * 0.2800000011920928955078125);
+            light += (shLight * shardAlpha);
         }
     }
-    if (uv.y < 0.180000007152557373046875)
+    if (uv.y < 0.20000000298023223876953125)
     {
-        float floorFade = (smoothstep(0.180000007152557373046875, 0.0, uv.y) * 0.3400000035762786865234375) * (1.0 - (dissolve * 0.60000002384185791015625));
-        float xSpread = exp(((-p.x) * p.x) * 8.0);
-        float4 param_39 = acc;
-        float3 param_40 = mix(float3(_238.uBotColor), _238.uMidColor, float3(0.3499999940395355224609375));
-        float param_41 = floorFade * xSpread;
-        acc = over(param_39, param_40, param_41);
+        float floorEnv = mix(0.449999988079071044921875, 1.0, ignite) * (1.0 - (smoothstep(0.839999973773956298828125, 0.99500000476837158203125, burst) * 0.7200000286102294921875));
+        float floorY = smoothstep(0.20000000298023223876953125, 0.0, uv.y);
+        float floorX = exp(((-p.x) * p.x) / fast::max((fitHalf.x * fitHalf.x) * 2.400000095367431640625, 0.1599999964237213134765625));
+        light += ((((mix(_220.uColorC, _220.uColorB, float3(0.4799999892711639404296875)) * floorY) * floorX) * 0.3400000035762786865234375) * floorEnv);
     }
-    float bgA = fast::clamp(_238.uBackgroundAlpha, 0.0, 1.0);
-    float4 outPremul = float4(acc.xyz + ((float3(_238.uBackground) * bgA) * (1.0 - acc.w)), acc.w + (bgA * (1.0 - acc.w)));
-    float3 _1414;
-    if (outPremul.w > 9.9999997473787516355514526367188e-05)
-    {
-        _1414 = outPremul.xyz / float3(outPremul.w);
-    }
-    else
-    {
-        _1414 = float3(_238.uBackground);
-    }
-    float3 outRgb = _1414;
-    fragColor = float4(fast::clamp(outRgb, float3(0.0), float3(1.0)), fast::clamp(outPremul.w, 0.0, 1.0));
+    float3 scaled = fast::max(light, float3(0.0)) * (0.4799999892711639404296875 + (_220.uGlow * 0.439999997615814208984375));
+    float3 lit = float3(1.0) - exp(-scaled);
+    fragColor = float4(fast::clamp(float3(_220.uBackground) + lit, float3(0.0), float3(1.0)), 1.0);
 }
 
-fragment flair_neon_splash_burst_frag_out flair_neon_splash_burst_frag(constant FlairUniforms& _238 [[buffer(0)]], texture2d<float> uSubject [[texture(1)]], sampler uSubjectSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
+static inline __attribute__((always_inline))
+float4 flair_backgroundOpacity(thread const float4& c, thread const float3& bg, thread const float& opacity)
+{
+    if (opacity >= 1.0)
+    {
+        return c;
+    }
+    float3 d = fast::clamp(c.xyz, float3(0.0), float3(1.0)) - bg;
+    float3 room = mix(bg, float3(1.0) - bg, step(float3(0.0), d));
+    float3 k = abs(d) / fast::max(room, float3(9.9999997473787516355514526367188e-05));
+    float a = fast::clamp(fast::max(k.x, fast::max(k.y, k.z)), 0.0, 1.0);
+    float3 _1914;
+    if (a > 0.0)
+    {
+        _1914 = bg + (d / float3(a));
+    }
+    else
+    {
+        _1914 = bg;
+    }
+    float3 fg = _1914;
+    float alpha = a + (opacity * (1.0 - a));
+    float3 _1936;
+    if (alpha > 0.0)
+    {
+        _1936 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
+    }
+    else
+    {
+        _1936 = bg;
+    }
+    float3 col = _1936;
+    return float4(col, alpha * c.w);
+}
+
+static inline __attribute__((always_inline))
+void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _220, texture2d<float> uSubject, sampler uSubjectSmplr)
+{
+    float2 param_1 = fragCoord;
+    float4 param;
+    flair_opaqueImage(param, param_1, _220, uSubject, uSubjectSmplr);
+    fragColor = param;
+    float4 param_2 = fragColor;
+    float3 param_3 = float3(_220.uBackground);
+    float param_4 = _220.uBackgroundAlpha;
+    fragColor = flair_backgroundOpacity(param_2, param_3, param_4);
+}
+
+fragment flair_neon_splash_burst_frag_out flair_neon_splash_burst_frag(constant FlairUniforms& _220 [[buffer(0)]], texture2d<float> uSubject [[texture(1)]], sampler uSubjectSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
 {
     flair_neon_splash_burst_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _1450;
-    if (_238.flair_flipY > 0.5)
+    float _1993;
+    if (_220.flair_flipY > 0.5)
     {
-        _1450 = _238.iResolution[1u] - gl_FragCoord.y;
+        _1993 = _220.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _1450 = gl_FragCoord.y;
+        _1993 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _1450);
+    float2 flair_coord = float2(gl_FragCoord.x, _1993);
     float2 param_1 = flair_coord;
     float4 param;
-    mainImage(param, param_1, _238, uSubject, uSubjectSmplr);
+    mainImage(param, param_1, _220, uSubject, uSubjectSmplr);
     flair_color = param;
     out.flair_FragColor = flair_color;
     return out;

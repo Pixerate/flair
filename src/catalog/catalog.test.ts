@@ -4069,9 +4069,12 @@ describe("magic effects", () => {
     expect(effectDefaults(drift, { preset: "With background" }).uBackgroundAlpha).toBe(1);
 
     const splash = getEffect("neon-splash-burst") as ShaderEffect;
-    expect(splash).toMatchObject({ category: "magic", transparent: true, video: "none" });
-    expect(effectDefaults(splash).uSubject).toBe(textImage("S"));
-    expect(effectControls(splash).map((c) => c.name)).toEqual(expect.arrayContaining(["uSubject", "uAnimate", "uProgress"]));
+    expect(splash).toMatchObject({ category: "magic", video: "none", loop: 3.4 });
+    expect(splash.transparent).toBeUndefined();
+    expect(effectInputs(splash).images).toEqual([expect.objectContaining({ name: "uSubject", wants: "text" })]);
+    expect(effectDefaults(splash).uBackgroundAlpha).toBe(1);
+    expect(effectDefaults(splash, { preset: "Transparent" }).uBackgroundAlpha).toBe(0);
+    expect(effectControls(splash).map((c) => c.name)).toEqual(expect.arrayContaining(["uSubject", "uSize", "uAnimate", "uProgress"]));
 
     const comet = getEffect("comet-wand-sweep") as ShaderEffect;
     expect(comet).toMatchObject({ category: "magic", transparent: true });
