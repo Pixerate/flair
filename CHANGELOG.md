@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.157.2
+
+### Patch Changes
+
+- 4d32a75: Replace the wall-of-text overview at the top of `README.md` with a concise, scannable summary and move missing category listings into the catalog table.
+
 ## 0.157.1
 
 ### Patch Changes
