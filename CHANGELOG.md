@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.157.3
+
+### Patch Changes
+
+- c737991: Redesign `neon-splash-burst` with isotropic mipmapped subject placement, saturated additive neon liquid-light ribbons, spray droplets, hollow square shards, and a dark default stage with a `Transparent` preset.
+
 ## 0.157.2
 
 ### Patch Changes
