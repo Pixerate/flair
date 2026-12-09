@@ -1,4 +1,4 @@
-// flair-metal-hash: 8172caf2
+// flair-metal-hash: e46f8ad8
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -83,7 +83,7 @@ struct FlairUniforms
     float uBackgroundAlpha;
 };
 
-constant spvUnsafeArray<float2, 4> _814 = spvUnsafeArray<float2, 4>({ float2(0.707109987735748291015625), float2(-0.707109987735748291015625, 0.707109987735748291015625), float2(-0.707109987735748291015625), float2(0.707109987735748291015625, -0.707109987735748291015625) });
+constant spvUnsafeArray<float2, 4> _815 = spvUnsafeArray<float2, 4>({ float2(0.707109987735748291015625), float2(-0.707109987735748291015625, 0.707109987735748291015625), float2(-0.707109987735748291015625), float2(0.707109987735748291015625, -0.707109987735748291015625) });
 
 struct flair_neon_splash_burst_frag_out
 {
@@ -290,39 +290,39 @@ void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord,
     float activeWave = smoothstep(0.0, 0.070000000298023223876953125, burst) * (1.0 - smoothstep(0.680000007152557373046875, 0.89999997615814208984375, burst));
     float frontFlare = exp(-powr(waveDist / 0.0320000015199184417724609375, 2.0)) * activeWave;
     float3 light = float3(0.0);
-    float activity = mix(0.449999988079071044921875, 1.0, ignite) * (1.0 - (smoothstep(0.87999999523162841796875, 0.99500000476837158203125, burst) * 0.7200000286102294921875));
+    float activity = mix(0.2800000011920928955078125, 1.0, ignite) * (1.0 - (smoothstep(0.87999999523162841796875, 0.99500000476837158203125, burst) * 0.7200000286102294921875));
     float stageHalo = (exp((-dot(p * float2(0.699999988079071044921875, 1.25), p * float2(0.699999988079071044921875, 1.25))) * 6.5) * 0.1500000059604644775390625) * activity;
     light += (mix(_220.uColorB, _220.uColorC, float3(0.3499999940395355224609375)) * stageHalo);
     float haloPad = 0.07999999821186065673828125;
-    bool _678 = ignite > 0.00200000009499490261077880859375;
-    bool _686;
-    if (_678)
+    bool _679 = ignite > 0.00200000009499490261077880859375;
+    bool _687;
+    if (_679)
     {
-        _686 = (keepMask > 0.00200000009499490261077880859375) || (frontFlare > 0.00999999977648258209228515625);
+        _687 = (keepMask > 0.00200000009499490261077880859375) || (frontFlare > 0.00999999977648258209228515625);
     }
     else
     {
-        _686 = _678;
+        _687 = _679;
     }
-    bool _697;
-    if (_686)
+    bool _698;
+    if (_687)
     {
-        _697 = abs(p.x) < (fitHalf.x + haloPad);
+        _698 = abs(p.x) < (fitHalf.x + haloPad);
     }
     else
     {
-        _697 = _686;
+        _698 = _687;
     }
-    bool _708;
-    if (_697)
+    bool _709;
+    if (_698)
     {
-        _708 = abs(p.y) < (fitHalf.y + haloPad);
+        _709 = abs(p.y) < (fitHalf.y + haloPad);
     }
     else
     {
-        _708 = _697;
+        _709 = _698;
     }
-    if (_708)
+    if (_709)
     {
         float2 param_2 = p;
         float param_3 = px * 1.0;
@@ -355,7 +355,7 @@ void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord,
         float rBloom = 0.0280000008642673492431640625;
         for (int k = 0; k < 4; k++)
         {
-            float2 param_22 = p + (_814[k] * rBloom);
+            float2 param_22 = p + (_815[k] * rBloom);
             float param_23 = rBloom * 0.699999988079071044921875;
             float2 param_24 = fitBox;
             float param_25 = mipScale;
@@ -378,53 +378,53 @@ void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord,
     float splashPad = 0.2199999988079071044921875 * (0.3499999940395355224609375 + (0.64999997615814208984375 * burst));
     float2 splashLo = ((-fitHalf) + fast::min(float2(0.0), dir * maxTravel)) - float2(splashPad);
     float2 splashHi = (fitHalf + fast::max(float2(0.0), dir * maxTravel)) + float2(splashPad);
-    bool _978 = plumeEnv > 0.00200000009499490261077880859375;
-    bool _984;
-    if (_978)
+    bool _979 = plumeEnv > 0.00200000009499490261077880859375;
+    bool _985;
+    if (_979)
     {
-        _984 = _220.uSplash > 0.001000000047497451305389404296875;
+        _985 = _220.uSplash > 0.001000000047497451305389404296875;
     }
     else
     {
-        _984 = _978;
+        _985 = _979;
     }
-    bool _992;
-    if (_984)
+    bool _993;
+    if (_985)
     {
-        _992 = p.x >= splashLo.x;
+        _993 = p.x >= splashLo.x;
     }
     else
     {
-        _992 = _984;
+        _993 = _985;
     }
-    bool _1000;
-    if (_992)
+    bool _1001;
+    if (_993)
     {
-        _1000 = p.x <= splashHi.x;
+        _1001 = p.x <= splashHi.x;
     }
     else
     {
-        _1000 = _992;
+        _1001 = _993;
     }
-    bool _1008;
-    if (_1000)
+    bool _1009;
+    if (_1001)
     {
-        _1008 = p.y >= splashLo.y;
+        _1009 = p.y >= splashLo.y;
     }
     else
     {
-        _1008 = _1000;
+        _1009 = _1001;
     }
-    bool _1016;
-    if (_1008)
+    bool _1017;
+    if (_1009)
     {
-        _1016 = p.y <= splashHi.y;
+        _1017 = p.y <= splashHi.y;
     }
     else
     {
-        _1016 = _1008;
+        _1017 = _1009;
     }
-    if (_1016)
+    if (_1017)
     {
         float3 splashLight = float3(0.0);
         for (int s = 0; s < 3; s++)
@@ -432,17 +432,17 @@ void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord,
             float fs = float(s) * 0.5;
             float travel = (burst * _220.uSplash) * (0.039999999105930328369140625 + (0.519999980926513671875 * fs));
             float2 qBase = p - (dir * travel);
-            bool _1056 = abs(qBase.x) > (fitHalf.x + splashPad);
-            bool _1068;
-            if (!_1056)
+            bool _1057 = abs(qBase.x) > (fitHalf.x + splashPad);
+            bool _1069;
+            if (!_1057)
             {
-                _1068 = abs(qBase.y) > (fitHalf.y + splashPad);
+                _1069 = abs(qBase.y) > (fitHalf.y + splashPad);
             }
             else
             {
-                _1068 = _1056;
+                _1069 = _1057;
             }
-            if (_1068)
+            if (_1069)
             {
                 continue;
             }
@@ -618,7 +618,7 @@ void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord,
     }
     if (uv.y < 0.20000000298023223876953125)
     {
-        float floorEnv = mix(0.449999988079071044921875, 1.0, ignite) * (1.0 - (smoothstep(0.839999973773956298828125, 0.99500000476837158203125, burst) * 0.7200000286102294921875));
+        float floorEnv = mix(0.2800000011920928955078125, 1.0, ignite) * (1.0 - (smoothstep(0.839999973773956298828125, 0.99500000476837158203125, burst) * 0.7200000286102294921875));
         float floorY = smoothstep(0.20000000298023223876953125, 0.0, uv.y);
         float floorX = exp(((-p.x) * p.x) / fast::max((fitHalf.x * fitHalf.x) * 2.400000095367431640625, 0.1599999964237213134765625));
         light += ((((mix(_220.uColorC, _220.uColorB, float3(0.4799999892711639404296875)) * floorY) * floorX) * 0.3400000035762786865234375) * floorEnv);

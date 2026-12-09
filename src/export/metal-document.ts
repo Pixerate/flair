@@ -11,7 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { EFFECT_META } from "../catalog/lazy.js";
-import { describePlan, FLAIR_PROVIDER_ID, planOf, withControls } from "../integrations/effects.js";
+import { describePlan, FLAIR_PROVIDER_ID, planOf, withControls } from "../integrations/plan.js";
 import { parseControls, type ControlDef } from "../shader/controls.js";
 import type { CompileError } from "../shader/program.js";
 import { compileShaderToMetal } from "./metal.js";

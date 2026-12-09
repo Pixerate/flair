@@ -756,7 +756,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec3 light = vec3(0.0);
 
   // Stage pool beneath the active mark/burst (stays centred so alpha keys cleanly).
-  float activity = mix(0.45, 1.0, ignite) * (1.0 - smoothstep(0.88, 0.995, burst) * 0.72);
+  float activity = mix(0.28, 1.0, ignite) * (1.0 - smoothstep(0.88, 0.995, burst) * 0.72);
   float stageHalo = exp(-dot(p * vec2(0.7, 1.25), p * vec2(0.7, 1.25)) * 6.5) * 0.15 * activity;
   light += mix(uColorB, uColorC, 0.35) * stageHalo;
 
@@ -899,7 +899,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
 
   if (uv.y < 0.20) {
-    float floorEnv = mix(0.45, 1.0, ignite) * (1.0 - smoothstep(0.84, 0.995, burst) * 0.72);
+    float floorEnv = mix(0.28, 1.0, ignite) * (1.0 - smoothstep(0.84, 0.995, burst) * 0.72);
     float floorY = smoothstep(0.20, 0.0, uv.y);
     float floorX = exp(-p.x * p.x / max(fitHalf.x * fitHalf.x * 2.4, 0.16));
     light += mix(uColorC, uColorB, 0.48) * floorY * floorX * 0.34 * floorEnv;
