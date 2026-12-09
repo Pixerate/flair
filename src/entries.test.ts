@@ -27,6 +27,12 @@ function staticGraph(entry: string): Set<string> {
   return seen;
 }
 
+/** The packages a source file imports at runtime (static, non-`type` imports of bare specifiers). */
+function runtimePackages(file: string): string[] {
+  const text = readFileSync(file, "utf8");
+  return [...text.matchAll(/^(?:import|export)\s+(?!type\b)(?:[^;]*?\s+from\s+)?["']([^"'.][^"']*)["']/gm)].map((m) => m[1]!);
+}
+
 const rel = (files: Set<string>) => [...files].map((f) => relative(process.cwd(), f)).sort();
 
 describe("the lazy entries", () => {
@@ -46,5 +52,17 @@ describe("the lazy entries", () => {
   it("are published", () => {
     const exports = (JSON.parse(readFileSync("package.json", "utf8")) as { exports: Record<string, unknown> }).exports;
     for (const name of ["embed", "react", "svelte"]) expect(exports[`./${name}/lazy`], name).toEqual({ types: `./dist/${name}/lazy.d.ts`, import: `./dist/${name}/lazy.js` });
+  });
+});
+
+describe("@pixerate/editor, an optional peer", () => {
+  // Every published entry except /editor and /integrations must load without it installed:
+  // a static import anywhere in an entry's graph makes the whole entry fail to load (as /node
+  // did when src/export/metal-document.ts imported plan helpers from src/integrations/effects.ts).
+  const entries = ["src/index.ts", "src/catalog/index.ts", "src/catalog/lazy.ts", "src/vector/index.ts", "src/motion/index.ts", "src/embed/index.ts", "src/embed/lazy.ts", "src/react/index.tsx", "src/react/lazy.tsx", "src/svelte/index.ts", "src/svelte/lazy.ts", "src/testing/index.ts", "src/node.ts", "src/cli.ts"];
+
+  it.each(entries)("%s never loads @pixerate/editor up front", (entry) => {
+    const offenders = rel(staticGraph(entry)).flatMap((file) => runtimePackages(file).filter((pkg) => pkg === "@pixerate/editor" || pkg.startsWith("@pixerate/editor/")).map((pkg) => `${file} -> ${pkg}`));
+    expect(offenders).toEqual([]);
   });
 });
