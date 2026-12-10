@@ -3,9 +3,17 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
 
+const site = process.env.DOCS_SITE_URL || 'https://flair.pixerate.com';
+
+// Social cards: Starlight writes og:title, og:description, og:url, og:site_name and twitter:card
+// from each page; these add the shared image (crawlers need an absolute URL) and the locale.
+const ogImage = new URL('/og.png', site).href;
+const ogImageAlt = 'Flair: visual effects and motion graphics for the web.';
+const meta = (key, value, content) => ({ tag: 'meta', attrs: { [key]: value, content } });
+
 // https://astro.build/config
 export default defineConfig({
-  site: process.env.DOCS_SITE_URL || 'https://flair.pixerate.com',
+  site,
   output: 'server',
   adapter: node({ mode: 'standalone' }),
   integrations: [
@@ -18,6 +26,14 @@ export default defineConfig({
           tag: 'link',
           attrs: { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
         },
+        meta('property', 'og:locale', 'en_US'),
+        meta('property', 'og:image', ogImage),
+        meta('property', 'og:image:type', 'image/png'),
+        meta('property', 'og:image:width', '1200'),
+        meta('property', 'og:image:height', '630'),
+        meta('property', 'og:image:alt', ogImageAlt),
+        meta('name', 'twitter:image', ogImage),
+        meta('name', 'twitter:image:alt', ogImageAlt),
       ],
       logo: {
         src: './src/assets/logo.png',
