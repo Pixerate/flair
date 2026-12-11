@@ -1125,6 +1125,23 @@ mountEffect(overlay, "xp-orbs", { values: { uOrigin: [0.3, 0.4], uTarget: [0.82,
 
 The `broadcast` and `annotation` effects are animated SVGs in a 1920 × 1080 (16:9) frame, with their text inside the title-safe area. Each animates in, holds for its `hold` control (seconds) and animates out, ending as it started, so it loops; the news ticker is a seamless crawl instead. Lower thirds, the ticker, the score bug, the chapter marker, the subscribe button and every annotation draw on a transparent frame, to lay over video or a screenshot (`flair render lower-third --text "Ada Lovelace" --alpha -o lt.webm`); annotations are placed with position controls in percent of the frame. Every label is a text control, fitted to its length. Logos (`lower-third-stacked`, `logo-reveal`, `logo-sting`) take SVG path data in their `logo` control (`--path "M…"`), scaled to fit their slot and recoloured by the effect, so they draw on, shine and export as animated SVG like the rest; anything that is not path data draws a stand-in mark.
 
+#### Looks (colour grades)
+
+A look is a finished colour grade for a picture or video: teal and orange, golden hour, a film stock, a bleach bypass, day for night, a built-in LUT. `LOOKS` (from `@pixerate/flair/catalog` and `/catalog/lazy`) has 39, each with a stable `id`, a `name`, a `description`, `tags` (warm, cool, film, mono, vintage, night, skin-safe…; `LOOK_TAGS` lists them) and the effect that runs it, its engine (`steps`, one per look today). `findLooks({ text, tags, effect })` searches them and `getLook(id)` finds one. To draw one, `lookSteps(id)` gives its effect and full values, and `lookStack(id, { source })` gives `ShaderPipeline` passes grading your picture or video:
+
+```ts
+import { ShaderPipeline, ShaderRenderer } from "@pixerate/flair";
+import { findLooks, lookStack, lookSteps } from "@pixerate/flair/catalog";
+
+findLooks({ text: "warm", tags: ["film"] }); // warm-portrait-negative, warm-slide-film, consumer-colour, super-8…
+const pipeline = new ShaderPipeline({ passes: lookStack("golden-hour", { source: video }), width: 1280, height: 720, canvas });
+
+const [{ effect, values }] = lookSteps("tungsten-night");
+new ShaderRenderer(host, { source: effect.source, values: { ...values, uImage: "/photos/street.jpg" } });
+```
+
+The `colour-grade` and `film-emulation` looks are kept in the looks catalog and become those effects' presets, so a look and the preset of the same name are the same values (`{ effect: "colour-grade", preset: "Golden hour" }` works in stacks, embeds and scene layers). Looks run by other effects (`bleach-bypass`, `technicolor`, `day-for-night`, `image-lut-grade`) name that effect's preset. Agents use the editor's `looks.search` and `look.apply` commands; `look.apply` keeps the picture being graded.
+
 #### Colour LUTs (`.cube`)
 
 `image-lut-grade` grades a picture or video with a 3D LUT. LUTs come as `.cube` files (Resolve, Premiere, Final Cut and LUT packs write them); `cubeLutDataUrl(text)` from `@pixerate/flair` reads one and lays it out as the LUT image the effect's `uLut` control takes. It is browser-safe and has no dependencies. 3D LUTs up to 65 points with the usual 0–1 domain keep their lattice exactly; 1D LUTs, other domains and bigger lattices are resampled. A file it cannot read throws an error naming the line. `uInterpolation` 1 looks colours up tetrahedrally, as grading apps do; 0 (the default) is trilinear.

@@ -6,7 +6,8 @@
  * stored in small modules of related effects, so loading one brings at most
  * a few neighbours. Use it where the catalog is browsed, searched or offered
  * to an agent, and only some effects are drawn; `@pixerate/flair/catalog`
- * stays the synchronous catalog with everything in it.
+ * stays the synchronous catalog with everything in it. The looks (`LOOKS`,
+ * `findLooks`) are here whole: they are data, and name the effects to load.
  *
  * @packageDocumentation
  */
@@ -54,6 +55,7 @@ export {
   type UiStateField,
 } from "./ui-hints.js";
 export { EFFECT_INPUTS, EFFECT_INTERACTIONS, type EffectInput, type EffectInputs, type EffectInteraction } from "./inputs.js";
+export { findLooks, getLook, LOOK_TAGS, LOOKS, lookTags, type Look, type LookQuery, type LookStep } from "./looks.js";
 
 const entries = (PACKED as unknown as PackedMeta[]).map(unpackMeta);
 

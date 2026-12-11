@@ -5,14 +5,16 @@ import { BenchPage } from "./components/BenchPage";
 import { CheckPage } from "./components/CheckPage";
 import { EditorTab } from "./components/EditorTab";
 import { GalleryTab } from "./components/GalleryTab";
+import { LooksTab } from "./components/LooksTab";
 import { PixelsPage } from "./components/PixelsPage";
 import { ProviderPage } from "./components/ProviderPage";
 import { ScenePage } from "./components/ScenePage";
 
-type Tab = "gallery" | "editor" | "agent";
+type Tab = "gallery" | "looks" | "editor" | "agent";
 
 const TABS: { id: Tab; label: string; blurb: string }[] = [
   { id: "gallery", label: "Gallery", blurb: "Every effect in the catalog, live." },
+  { id: "looks", label: "Looks", blurb: "Colour grades for pictures and video, by look." },
   { id: "editor", label: "Editor", blurb: "Tweak controls, keyframe them, edit the source." },
   { id: "agent", label: "Agent tools", blurb: "The same editor, driven through MCP-shaped tools." },
 ];
@@ -88,6 +90,13 @@ export function App() {
             onOpen={(id) => {
               // Camera moves are for scenes, timing effects retime footage and text treatments draw over a host's text: the effect editor refuses them.
               if (editor.load(id).ok) go("editor");
+            }}
+          />
+        )}
+        {tab === "looks" && (
+          <LooksTab
+            onOpen={(id) => {
+              if (editor.commands.execute("look.apply", { id }).ok) go("editor");
             }}
           />
         )}

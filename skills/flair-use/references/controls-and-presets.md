@@ -25,6 +25,10 @@ Set values where the effect is mounted: the `values` prop or option, or `m.setVa
 
 A preset is a named set of values (the index line lists them: `Presets: Ember, Ice`). Pass `preset: "Ember"` (or the `preset` prop); `values` apply on top of it. `effectDefaults(effect, { preset: "Ember", values: { uSpeed: 0.5 } })` gives the merged values for code that drives a renderer itself. Preset names are case-sensitive.
 
+## Looks (colour grades)
+
+To colour-grade a picture or video, start from a look rather than an effect: `findLooks({ text: "moody", tags: ["film"] })` from `@pixerate/flair/catalog` (or `/catalog/lazy`) finds finished grades (teal and orange, golden hour, film stocks, bleach bypass, day for night, LUTs), each with an `id`, `name`, `description` and `tags`. `lookStack("golden-hour", { source: video })` gives `ShaderPipeline` passes grading your picture or video; `lookSteps("golden-hour")` gives `[{ effect, values }]` to draw it yourself. A `colour-grade` or `film-emulation` look is also that effect's preset of the same name, so `mountEffect(el, "colour-grade", { preset: "Golden hour", values: { uImage: url } })` works too.
+
 ## Overlays and alpha
 
 Effects marked "Overlay" in the index (`transparent: true`) draw over what is under them: `mountEffect` and the components give them a transparent canvas, and recordings keep alpha in `webm`, `mov`, `png` and `gif`. Lay the element over a picture or a section with CSS positioning.

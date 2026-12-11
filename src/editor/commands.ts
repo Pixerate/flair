@@ -12,11 +12,16 @@ import { didYouMean } from "../motion/params.js";
 import {
   EFFECT_INPUTS,
   EFFECT_INTERACTIONS,
+  effectDefaults,
   effectInputs,
   effectTags,
   effectUi,
   findEffects,
+  findLooks,
   getEffect,
+  getLook,
+  LOOK_TAGS,
+  LOOKS,
   normaliseTag,
   uiComponentTypes,
   uiFilterIssue,
@@ -71,6 +76,8 @@ function vectorMotion(editor: EffectEditor): SvgMotion {
 
 /** Catalog results `catalog.search` returns when no `limit` is given. */
 export const CATALOG_SEARCH_LIMIT = 20;
+/** Most looks `looks.search` returns unless asked for more. */
+export const LOOKS_SEARCH_LIMIT = 20;
 
 /** Tags `catalog.tags` returns when no `limit` is given. */
 export const CATALOG_TAGS_LIMIT = 50;
@@ -468,6 +475,82 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
           tags,
           ...(more > 0 && { more: `${more} more tags, each on fewer effects; pass offset ${offset + tags.length} for the next ones, or narrow with filters.` }),
         };
+      },
+    },
+    {
+      id: "looks.search",
+      label: "Search looks",
+      group: "Catalog",
+      keywords: ["look", "grade", "colour grade", "color grade", "film stock", "lut", "filter", "mood"],
+      description: `Searches the catalog of looks: finished colour grades for a picture or video (teal and orange, golden hour, film stocks, bleach bypass, day for night, LUTs…), each run by a grading effect. Returns {total, looks}, at most \`limit\` (default ${LOOKS_SEARCH_LIMIT}), each with its id, name, what it does, tags and the effect that runs it. Narrow with words and tags (${LOOK_TAGS.join(", ")}). Apply one with look.apply.`,
+      readOnly: true,
+      params: {
+        type: "object",
+        properties: {
+          text: { type: "string", description: "Words that must each appear in a look's name, description or tags, like \"warm film\" or \"moody\"." },
+          tags: { type: "array", items: { type: "string", enum: [...LOOK_TAGS] }, description: "Tags a look must all have." },
+          effect: { type: "string", description: "Only looks run by this effect, like \"film-emulation\"." },
+          limit: { type: "integer", minimum: 1, description: `Most looks to return (default ${LOOKS_SEARCH_LIMIT}).` },
+          offset: { type: "integer", minimum: 0, description: "Looks to skip first, to page through more (default 0)." },
+        },
+        additionalProperties: false,
+      },
+      run: (_, p: { text?: string; tags?: string[]; effect?: string; limit?: number; offset?: number }) => {
+        const { limit = LOOKS_SEARCH_LIMIT, offset = 0, ...query } = p ?? {};
+        if (query.effect !== undefined && !LOOKS.some((l) => l.steps.some((s) => s.effect === query.effect))) {
+          const engines = [...new Set(LOOKS.flatMap((l) => l.steps.map((s) => s.effect)))];
+          throw new Error(`No look is run by "${query.effect}".${didYouMean(query.effect, engines)} Looks are run by ${engines.join(", ")}.`);
+        }
+        const found = findLooks(query);
+        const looks = found.slice(offset, offset + limit).map((l) => ({
+          id: l.id,
+          name: l.name,
+          description: l.description,
+          tags: l.tags,
+          effect: l.steps[0]!.effect,
+        }));
+        const more = found.length - offset - looks.length;
+        return {
+          total: found.length,
+          looks,
+          ...(found.length === 0 && { hint: "Nothing matches every word and tag; try fewer words, or one tag." }),
+          ...(more > 0 && { more: `${more} more match; narrow the search, or pass offset ${offset + looks.length} for the next ones.` }),
+        };
+      },
+    },
+    {
+      id: "look.apply",
+      label: "Apply look",
+      group: "Effect",
+      keywords: ["look", "grade", "colour grade", "color grade", "film stock", "filter"],
+      description:
+        "Grades with a look from the catalog (looks.search finds them), by id: loads the effect that runs it with the look's values, keeping the picture or video being graded (the current effect's picture, when it was set) unless keepPicture is false. Returns the effect and preset it loaded; tune it after with values.set (effect.describe lists its controls).",
+      params: {
+        type: "object",
+        properties: {
+          id: { type: "string", description: "The look's id, like \"golden-hour\" (looks.search lists them)." },
+          keepPicture: { type: "boolean", description: "Keep the current effect's picture or video (default true)." },
+        },
+        required: ["id"],
+        additionalProperties: false,
+      },
+      run: (editor, p: { id: string; keepPicture?: boolean }) => {
+        const look = getLook(p.id);
+        if (!look) throw new Error(`There is no look "${p.id}".${didYouMean(p.id, LOOKS.map((l) => l.id))} looks.search finds them by words or tags.`);
+        const step = look.steps[0]!;
+        const engine = getEffect(step.effect)!;
+        // The picture being graded: the current effect's picture control, when it was set to something of its own.
+        const state = editor.getState();
+        const current = state.document.basedOn ? getEffect(state.document.basedOn) : undefined;
+        const from = current && effectInputs(current).images.find((slot) => slot.wants === "picture");
+        const to = effectInputs(engine).images.find((slot) => slot.wants === "picture");
+        const picture = p.keepPicture !== false && from && to ? state.values[from.name] : undefined;
+        const ownPicture = picture !== undefined && current && JSON.stringify(picture) !== JSON.stringify(effectDefaults(current)[from!.name]) ? picture : undefined;
+        const preset = step.preset ?? (step.values ? look.name : undefined);
+        done(editor.load(step.effect, preset));
+        if (step.preset && step.values) done(editor.setValues({ ...step.values }));
+        if (ownPicture !== undefined) done(editor.setValues({ [to!.name]: ownPicture }));
+        return { ok: true, look: look.id, effect: engine.id, ...(preset && { preset }), keptPicture: ownPicture !== undefined, issues: editor.getState().issues };
       },
     },
     {
