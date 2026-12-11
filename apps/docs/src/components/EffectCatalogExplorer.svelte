@@ -5,6 +5,9 @@
   import EffectPreviewCard from "./EffectPreviewCard.svelte";
   import EffectDetail from "./EffectDetail.svelte";
   import ScrollRow from "./ScrollRow.svelte";
+  import { findLooks, getLook, LOOKS, lookTags, type Look } from "@pixerate/flair/catalog/lazy";
+  import LookPreviewCard from "./LookPreviewCard.svelte";
+  import LookDetail from "./LookDetail.svelte";
 
   /** Show the section heading (off where the page has its own). */
   export let heading = true;
@@ -20,7 +23,10 @@
   let tags: string[] = [];
   let group = "All";
   let category: EffectCategory | "all" = "all";
-  let kind: "all" | "shader" | "vector" | "camera" | "timing" | "text-treatment" = "all";
+  let kind: "all" | "shader" | "vector" | "camera" | "timing" | "text-treatment" | "looks" = "all";
+  /** The look tag the looks are narrowed to, or "all". */
+  let lookTag = "all";
+  let selectedLook: Look | null = null;
   let limit = PAGE;
   let hoveredId: string | null = null;
   let selected: EffectMeta | null = null;
@@ -33,11 +39,11 @@
   /** Tag suggestions shown for what is typed. */
   const SUGGESTED = 6;
 
-  const KINDS: [typeof kind, string][] = [["all", "All"], ["shader", "Shaders"], ["vector", "SVG"], ["camera", "Camera"], ["timing", "Timing"], ["text-treatment", "Text"]];
+  const KINDS: [typeof kind, string][] = [["all", "All"], ["shader", "Shaders"], ["vector", "SVG"], ["camera", "Camera"], ["timing", "Timing"], ["text-treatment", "Text"], ["looks", "Looks"]];
   const groups = ["All", NEW, ...EFFECT_CATEGORY_GROUPS.map((g) => g.name)];
 
   function query(g: string, c: EffectCategory | "all" = "all"): EffectMeta[] {
-    const base = { text: words, ...(kind === "all" ? {} : { kind }), ...(tags.length ? { tags } : {}) };
+    const base = { text: words, ...(kind === "all" || kind === "looks" ? {} : { kind }), ...(tags.length ? { tags } : {}) };
     if (g === NEW) {
       const found = new Set(findEffectMeta(base).map((e) => e.id));
       return recentIds.filter((id) => found.has(id)).map((id) => EFFECT_META.find((e) => e.id === id)!);
@@ -51,13 +57,19 @@
   $: counts = (words, kind, tags, Object.fromEntries(groups.map((g) => [g, query(g).length])));
   /** Tags of the effects in view whose name has what is typed in it, the most used first. */
   $: suggestions = words
-    ? effectTags({ ...(kind === "all" ? {} : { kind }), ...(tags.length ? { tags } : {}) })
+    ? effectTags({ ...(kind === "all" || kind === "looks" ? {} : { kind }), ...(tags.length ? { tags } : {}) })
         .filter((t) => !tags.includes(t.tag) && t.tag.includes(normaliseTag(words)))
         .slice(0, SUGGESTED)
     : [];
   $: listHash(tags);
   $: categories = EFFECT_CATEGORY_GROUPS.find((g) => g.name === group)?.categories ?? [];
-  $: (text, tags, group, category, kind, (limit = PAGE));
+  $: (text, tags, group, category, kind, lookTag, (limit = PAGE));
+  $: looking = kind === "looks";
+  $: lookResults = (words, findLooks({ text: words, ...(lookTag === "all" ? {} : { tags: [lookTag] }) }));
+  $: lookTagCounts = (words, lookTags(findLooks({ text: words })));
+  $: lookCount = (words, findLooks({ text: words }).length);
+  $: shownLooks = lookResults.slice(0, limit);
+  $: lookPosition = selectedLook ? lookResults.findIndex((l) => l.id === selectedLook!.id) : -1;
   $: shown = results.slice(0, limit);
   $: position = selected ? results.findIndex((e) => e.id === selected!.id) : -1;
 
@@ -100,6 +112,7 @@
   function clearFilters() {
     text = "";
     tags = [];
+    lookTag = "all";
     kind = "all";
     pickGroup("All");
   }
@@ -113,6 +126,39 @@
     selected = null;
     history.replaceState(null, "", location.pathname + location.search);
     listHash(tags);
+  }
+
+  function openLook(look: Look) {
+    selectedLook = look;
+    history.replaceState(null, "", `#look/${look.id}`);
+  }
+
+  function closeLook() {
+    selectedLook = null;
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  function stepLook(by: number) {
+    const list = lookPosition >= 0 ? lookResults : LOOKS;
+    const at = list.findIndex((l) => l.id === selectedLook?.id);
+    const next = list[(at + by + list.length) % list.length];
+    if (next) openLook(next);
+  }
+
+  /** From a look's sheet: every look with this tag. */
+  function onlyLookTag(tag: string) {
+    selectedLook = null;
+    text = "";
+    kind = "looks";
+    lookTag = tag;
+    history.replaceState(null, "", "#looks");
+  }
+
+  /** From a look's sheet: the effect that makes one of its steps. */
+  function openEffectById(id: string) {
+    selectedLook = null;
+    const found = EFFECT_META.find((e) => e.id === id);
+    if (found) open(found);
   }
 
   function step(by: number) {
@@ -132,6 +178,17 @@
       if (params.has("q")) text = params.get("q") ?? "";
       return;
     }
+    if (location.hash === "#looks") {
+      kind = "looks";
+      return;
+    }
+    const lookId = location.hash.match(/^#look\/([a-z0-9-]+)/)?.[1];
+    const look = lookId && getLook(lookId);
+    if (look) {
+      kind = "looks";
+      selectedLook = look;
+      return;
+    }
     const effectId = location.hash.match(/^#effect\/([a-z0-9-]+)/)?.[1];
     const found = effectId && EFFECT_META.find((e) => e.id === effectId);
     if (found) {
@@ -142,7 +199,7 @@
 
   function onKey(e: KeyboardEvent) {
     const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (e.key === "/" && !typing && !selected) {
+    if (e.key === "/" && !typing && !selected && !selectedLook) {
       e.preventDefault();
       searchEl.focus();
     }
@@ -153,7 +210,7 @@
     ready = true;
     window.addEventListener("hashchange", fromHash);
     more = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting && limit < results.length) limit += PAGE;
+      if (entry?.isIntersecting && limit < (kind === "looks" ? lookResults : results).length) limit += PAGE;
     }, { rootMargin: "600px 0px" });
     more.observe(sentinel);
   });
@@ -175,7 +232,7 @@
   {#if heading}
     <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
       <h2 class="m-0 text-3xl font-semibold tracking-tight text-ink md:text-4xl">Effects</h2>
-      <p class="m-0 text-sm text-muted">{EFFECT_META.length} shaders and animated SVGs, each with controls and presets.</p>
+      <p class="m-0 text-sm text-muted">{EFFECT_META.length} shaders and animated SVGs, each with controls and presets, and {LOOKS.length} looks: finished colour grades for pictures and video.</p>
     </div>
   {/if}
 
@@ -186,7 +243,7 @@
       bind:this={searchEl}
       bind:value={text}
       type="search"
-      placeholder="Search effects, or #tag"
+      placeholder={looking ? "Search looks" : "Search effects, or #tag"}
       aria-label="Search effects"
       class="min-w-0 flex-1 border-0 bg-transparent px-1 py-2 text-[15px] text-ink placeholder:text-faint focus:outline-none"
       on:keydown={onSearchKey}
@@ -205,81 +262,124 @@
     </div>
   </div>
 
-  <!-- The tags searched by, then tags for what is typed. -->
-  {#if tags.length || suggestions.length}
-    <ScrollRow class="mt-3" label="Tags">
-      {#each tags as tag (tag)}
-        <button class="{chip(true)} !py-1 !text-xs" aria-label="Remove tag {tag}" on:click={() => removeTag(tag)}>
-          #{tag} <span class="ml-1 opacity-60" aria-hidden="true">✕</span>
-        </button>
-      {/each}
-      {#each suggestions as { tag, count } (tag)}
-        <button class="{chip(false)} !py-1 !text-xs" title="Only effects tagged {tag}" on:click={() => addTag(tag)}>
-          #{tag} <span class="ml-0.5 opacity-50">{count}</span>
-        </button>
-      {/each}
-    </ScrollRow>
-  {/if}
-
-  <!-- Groups, then the categories of the chosen group. -->
-  <ScrollRow class="mt-4" label="Groups">
-    {#each groups as g}
-      <button class={chip(group === g)} aria-pressed={group === g} on:click={() => pickGroup(g)}>
-        {g} <span class="ml-0.5 opacity-50">{counts[g]}</span>
+  {#if looking}
+    <!-- Looks: finished grades, narrowed by one of their tags. -->
+    <ScrollRow class="mt-4" label="Look tags">
+      <button class={chip(lookTag === "all")} aria-pressed={lookTag === "all"} on:click={() => (lookTag = "all")}>
+        All looks <span class="ml-0.5 opacity-50">{lookCount}</span>
       </button>
-    {/each}
-  </ScrollRow>
-  {#if categories.length > 1}
-    <ScrollRow class="mt-2" label="{group} categories">
-      {#each ["all" as const, ...categories] as c}
-        <button class="{chip(category === c)} !py-1 !text-xs" aria-pressed={category === c} on:click={() => (category = c)}>
-          {c === "all" ? `All ${group.toLowerCase()}` : c}
+      {#each lookTagCounts as { tag, count } (tag)}
+        <button class={chip(lookTag === tag)} aria-pressed={lookTag === tag} on:click={() => (lookTag = tag)}>
+          {tag} <span class="ml-0.5 opacity-50">{count}</span>
         </button>
       {/each}
     </ScrollRow>
-  {/if}
-
-  {#if results.length === 0}
-    <p class="py-24 text-center text-muted">
-      Nothing matches {[words && `“${words}”`, ...tags.map((t) => `#${t}`)].filter(Boolean).join(" and ") || "these filters"}. <button class="text-ink underline" on:click={clearFilters}>Clear filters</button>
+    <p class="mt-4 max-w-3xl text-sm text-muted">
+      A look is a finished colour grade, from teal and orange to film stocks, bleach bypass and day for night. Each is made by the grading effects, some with a finish such as grain or lens streaks after the grade. Apply one to a picture, a video or a scene layer.
     </p>
+    {#if lookResults.length === 0}
+      <p class="py-24 text-center text-muted">
+        No looks match{words ? ` “${words}”` : ""}{lookTag !== "all" ? ` tagged ${lookTag}` : ""}. <button class="text-ink underline" on:click={clearFilters}>Clear filters</button>
+      </p>
+    {:else}
+      <div class="mt-6 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {#each shownLooks as look (look.id)}
+          <button id={`explorer-look-${look.id}`} class="pressable-card group text-left" title={look.description} on:click={() => openLook(look)}>
+            <div class="explorer-card relative aspect-video overflow-hidden rounded-2xl border border-[var(--flair-line)] group-focus-visible:ring-2 group-focus-visible:ring-violet-400">
+              <LookPreviewCard {look} />
+              {#if look.steps.length > 1}
+                <span class="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white backdrop-blur-md">{look.steps.length} steps</span>
+              {/if}
+            </div>
+            <div class="mt-2.5 flex items-baseline justify-between gap-3 px-0.5">
+              <h3 class="m-0 truncate text-sm font-medium text-ink">{look.name}</h3>
+              <span class="shrink-0 text-[11px] text-faint">{look.tags[0] ?? "look"}</span>
+            </div>
+          </button>
+        {/each}
+      </div>
+    {/if}
   {:else}
-    <div class="mt-8 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {#each shown as effect (effect.id)}
-        <button
-          id={`explorer-${effect.id}`}
-          class="pressable-card group text-left"
-          title={effect.description}
-          on:click={() => open(effect)}
-          on:pointerenter={(e) => { if (e.pointerType !== "touch") hoveredId = effect.id; }}
-          on:pointerleave={(e) => { if (e.pointerType !== "touch") hoveredId = null; }}
-        >
-          <div class="explorer-card relative aspect-video overflow-hidden rounded-2xl border border-[var(--flair-line)] group-focus-visible:ring-2 group-focus-visible:ring-violet-400">
-            <EffectPreviewCard effectMeta={effect} hovered={hoveredId === effect.id} />
-            {#if isNew.has(effect.id)}
-              <span class="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0c0c14] shadow-sm backdrop-blur-md">New</span>
-            {/if}
-            {#if effect.trigger}
-              <span class="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white backdrop-blur-md">{effect.trigger}</span>
-            {/if}
-          </div>
-          <div class="mt-2.5 flex items-baseline justify-between gap-3 px-0.5">
-            <h3 class="m-0 truncate text-sm font-medium text-ink">{effect.name}</h3>
-            <span class="shrink-0 text-[11px] text-faint">{effect.category}</span>
-          </div>
+    <!-- The tags searched by, then tags for what is typed. -->
+    {#if tags.length || suggestions.length}
+      <ScrollRow class="mt-3" label="Tags">
+        {#each tags as tag (tag)}
+          <button class="{chip(true)} !py-1 !text-xs" aria-label="Remove tag {tag}" on:click={() => removeTag(tag)}>
+            #{tag} <span class="ml-1 opacity-60" aria-hidden="true">✕</span>
+          </button>
+        {/each}
+        {#each suggestions as { tag, count } (tag)}
+          <button class="{chip(false)} !py-1 !text-xs" title="Only effects tagged {tag}" on:click={() => addTag(tag)}>
+            #{tag} <span class="ml-0.5 opacity-50">{count}</span>
+          </button>
+        {/each}
+      </ScrollRow>
+    {/if}
+
+    <!-- Groups, then the categories of the chosen group. -->
+    <ScrollRow class="mt-4" label="Groups">
+      {#each groups as g}
+        <button class={chip(group === g)} aria-pressed={group === g} on:click={() => pickGroup(g)}>
+          {g} <span class="ml-0.5 opacity-50">{counts[g]}</span>
         </button>
       {/each}
-    </div>
+    </ScrollRow>
+    {#if categories.length > 1}
+      <ScrollRow class="mt-2" label="{group} categories">
+        {#each ["all" as const, ...categories] as c}
+          <button class="{chip(category === c)} !py-1 !text-xs" aria-pressed={category === c} on:click={() => (category = c)}>
+            {c === "all" ? `All ${group.toLowerCase()}` : c}
+          </button>
+        {/each}
+      </ScrollRow>
+    {/if}
+
+    {#if results.length === 0}
+      <p class="py-24 text-center text-muted">
+        Nothing matches {[words && `“${words}”`, ...tags.map((t) => `#${t}`)].filter(Boolean).join(" and ") || "these filters"}. <button class="text-ink underline" on:click={clearFilters}>Clear filters</button>
+      </p>
+    {:else}
+      <div class="mt-8 grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {#each shown as effect (effect.id)}
+          <button
+            id={`explorer-${effect.id}`}
+            class="pressable-card group text-left"
+            title={effect.description}
+            on:click={() => open(effect)}
+            on:pointerenter={(e) => { if (e.pointerType !== "touch") hoveredId = effect.id; }}
+            on:pointerleave={(e) => { if (e.pointerType !== "touch") hoveredId = null; }}
+          >
+            <div class="explorer-card relative aspect-video overflow-hidden rounded-2xl border border-[var(--flair-line)] group-focus-visible:ring-2 group-focus-visible:ring-violet-400">
+              <EffectPreviewCard effectMeta={effect} hovered={hoveredId === effect.id} />
+              {#if isNew.has(effect.id)}
+                <span class="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#0c0c14] shadow-sm backdrop-blur-md">New</span>
+              {/if}
+              {#if effect.trigger}
+                <span class="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white backdrop-blur-md">{effect.trigger}</span>
+              {/if}
+            </div>
+            <div class="mt-2.5 flex items-baseline justify-between gap-3 px-0.5">
+              <h3 class="m-0 truncate text-sm font-medium text-ink">{effect.name}</h3>
+              <span class="shrink-0 text-[11px] text-faint">{effect.category}</span>
+            </div>
+          </button>
+        {/each}
+      </div>
+    {/if}
   {/if}
   <div bind:this={sentinel} aria-hidden="true" class="h-px"></div>
-  {#if limit < results.length}
+  {#if limit < (looking ? lookResults : results).length}
     <div class="mt-10 text-center">
       <button class="pressable glass rounded-full px-5 py-2 text-sm text-muted hover:text-ink" on:click={() => (limit += PAGE * 2)}>
-        Show more <span class="opacity-50">· {results.length - limit} left</span>
+        Show more <span class="opacity-50">· {(looking ? lookResults : results).length - limit} left</span>
       </button>
     </div>
   {/if}
 </section>
+
+{#if selectedLook}
+  <LookDetail look={selectedLook} position={lookPosition} total={lookPosition >= 0 ? lookResults.length : 0} on:close={closeLook} on:step={(e) => stepLook(e.detail)} on:tag={(e) => onlyLookTag(e.detail)} on:effect={(e) => openEffectById(e.detail)} />
+{/if}
 
 {#if selected}
   <EffectDetail meta={selected} isNew={isNew.has(selected.id)} position={position} total={position >= 0 ? results.length : 0} on:close={close} on:step={(e) => step(e.detail)} on:tag={(e) => onlyTag(e.detail)} />

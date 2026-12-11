@@ -2,7 +2,7 @@
 
 > Visual effects and motion graphics for the web.
 > Source: https://flair.pixerate.com
-> Generated on: 2026-12-11T22:22:33.313Z
+> Generated on: 2026-12-11T23:19:12.536Z
 
 ================================================================================
 
@@ -139,6 +139,8 @@ import EffectCatalogExplorer from '../../../components/EffectCatalogExplorer.sve
 
 Search every effect in the catalog, preview it live, switch its presets and copy the code to mount it. Type `#` and part of a tag (`#glass`, `#hover`) to filter by tags, or click a tag on an effect to see every effect that has it; links like `#effects?tag=glass,hover` open the explorer filtered.
 
+Choose **Looks** to browse the looks: finished colour grades (teal and orange, film stocks, bleach bypass, day for night and more), each shown before and after. Open one to compare it with a draggable divider and copy the code to grade a picture, a video or a scene layer with it. `#looks` opens the list and `#look/<id>` opens one look, such as `#look/golden-hour`.
+
 <div class="not-content">
   <EffectCatalogExplorer client:load heading={false} />
 </div>
@@ -160,7 +162,7 @@ Flair includes over 300 GLSL ES 3.00 fragment shaders designed for high performa
 - **Holograms**: Scanlines, chromatic aberration, holo projection, HUD displays.
 - **Space & Atmosphere**: Star trails, meteor showers, northern lights, clouds, weather.
 - **Cinematic**: Anamorphic lens streaks, rack focus with bokeh, bleach bypass, Technicolor, day for night, letterbox bars, academy leader, cinema projector, trailer title slam, dolly zoom, focus-pull and flare-wipe transitions.
-- **Grade**: A colourist-style colour grade (exposure, white balance, contrast and highlight roll-off in linear light, lift/gamma/gain, matte fade, vibrance, hue secondaries, split toning, skin protection) with looks as presets; film emulation (a characteristic curve per dye layer, dye coupling, halation and grain) with film stocks as presets; and a grade from a 3D LUT (a `.cube` file through `cubeLutDataUrl`, or a LUT image), trilinear or tetrahedral.
+- **Grade**: A colourist-style colour grade (exposure, white balance, contrast and highlight roll-off in linear light, lift/gamma/gain, matte fade, vibrance, hue secondaries, split toning, skin protection) with looks as presets; film emulation (a characteristic curve per dye layer, dye coupling, halation and grain) with film stocks as presets; and a grade from a 3D LUT (a `.cube` file through `cubeLutDataUrl`, or a LUT image), trilinear or tetrahedral. Finished grades made with them are in the [looks catalog](/#looks): `LOOKS`, `findLooks` and `lookStack` from `@pixerate/flair/catalog`.
 - **Relief**: Raised hexagon tiles, ink-splashed hexagons, paper-cut waves, letters cut into or raised from paper, embossed pictures.
 - **Beauty**: Skin smoothing, dewy glow, soft focus, lip tint, blush, eyeshadow, highlighter, product shine.
 - **Distortions & Glitch**: CRT scanlines, pixelation, ripple, chromatic split.
