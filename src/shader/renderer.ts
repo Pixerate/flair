@@ -231,9 +231,11 @@ export class ShaderRenderer {
   }
 
   /**
-   * Sets control values (see `controlValue`); a paused preview redraws.
-   * Images load in the background and show once they arrive: await
-   * `ready()` before a `capture` that needs them.
+   * Replaces the control values (see `controlValue`): a control left out goes
+   * back to its default. A paused preview redraws. Images load in the
+   * background and show once they arrive: await `ready()` before a `capture`
+   * that needs them. To change a few values and keep the rest, use
+   * `updateValues`.
    */
   setValues(values: Record<string, ControlValue> | undefined) {
     this.values = values;
@@ -241,6 +243,11 @@ export class ShaderRenderer {
     this.instances.invalidate();
     this.syncTextures();
     if (!this.playing) this.render();
+  }
+
+  /** Changes only the values given and keeps the others; a paused preview redraws. */
+  updateValues(changes: Record<string, ControlValue>) {
+    this.setValues({ ...this.values, ...changes });
   }
 
   /**

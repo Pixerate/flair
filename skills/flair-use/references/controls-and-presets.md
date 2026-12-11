@@ -19,7 +19,7 @@ Value types:
 | `path` | SVG path data (`"M 0 0 C …"`) or points `[x0, y0, x1, y1, …]` |
 | `text` (vector effects) | a string; it is escaped, so any words are safe |
 
-Set values where the effect is mounted: the `values` prop or option, or `m.setValues({ … })` on a mounted effect. Unset controls keep their defaults. A renderer does not complain about a value it cannot use: it keeps the default, so a typo looks like "nothing happened". Validate values with `effectControlSchema(id)` or `checkControlValue(control, value)` (`{ ok: false, message }` says what the control takes).
+Set values where the effect is mounted: the `values` prop or option, or `m.setValues({ … })` on a mounted effect. Unset controls keep their defaults. On a `ShaderRenderer` or `ShaderFrames`, `setValues` replaces every value, so a control left out goes back to its default (`uAnimate` back to `true`, and the effect runs on its own clock); to change one value per frame, such as `uProgress`, use `frames.updateValues({ uProgress })`, which keeps the rest. A renderer does not complain about a value it cannot use: it keeps the default, so a typo looks like "nothing happened". Validate values with `effectControlSchema(id)` or `checkControlValue(control, value)` (`{ ok: false, message }` says what the control takes).
 
 ## Presets
 

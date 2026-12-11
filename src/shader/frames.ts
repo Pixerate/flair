@@ -131,12 +131,25 @@ export class ShaderFrames<C extends FramesCanvas = HTMLCanvasElement> {
     this.pixels = new Uint8Array(this.width * this.height * 4);
   }
 
-  /** Changes control values for the frames that follow. */
+  /**
+   * Replaces the control values for the frames that follow: a control left
+   * out goes back to its default (a `bool` such as `uAnimate` back to `true`).
+   * To change a few values and keep the rest, use `updateValues`.
+   */
   setValues(values: Record<string, ControlValue> | undefined) {
     this.values = values;
     // Values may have been changed in place: upload instances again.
     this.instances.invalidate();
     this.syncTextures();
+  }
+
+  /**
+   * Changes only the values given and keeps the others, as for a per-frame
+   * `updateValues({ uProgress: u })` on an effect set up with
+   * `{ uAnimate: false, … }`.
+   */
+  updateValues(changes: Record<string, ControlValue>) {
+    this.setValues({ ...this.values, ...changes });
   }
 
   /**
