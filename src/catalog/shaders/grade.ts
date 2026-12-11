@@ -330,7 +330,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     },
     {
       name: "Vivid slide",
-      values: { ...FILM_BASE, uContrast: 1.3, uLayerContrast: [1, 1.03, 1.06], uLayerBalance: [0, 0, 0.06], uToe: 0.25, uShoulder: 0.3, uBlack: 0.005, uDyeCoupling: 0.55, uSaturation: 1.15, uHalation: 0.05, uGrain: 0.08, uGrainSize: 0.7 },
+      values: { ...FILM_BASE, uContrast: 1.25, uLayerContrast: [1, 1.02, 1.03], uLayerBalance: [0, 0, 0.03], uToe: 0.25, uShoulder: 0.3, uBlack: 0.005, uDyeCoupling: 0.4, uSaturation: 1.1, uHalation: 0.05, uGrain: 0.08, uGrainSize: 0.7 },
     },
     {
       name: "Cine negative",
