@@ -175,7 +175,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/glass": "stained-glass prism-light image-stained-glass glass-text condensation-wipe glass-orb glass-blocks cracked-glass dichroic-glass gemstone",
   "shaders/glow": "aura bloom pulsing-halo neon-outline backlight-glow rim-light",
   "shaders/gore": "blood-drip-border claw-slash blood-moon",
-  "shaders/grade": "colour-grade",
+  "shaders/grade": "colour-grade film-emulation",
   "shaders/gradients": "mesh-gradient aurora gradient-flow conic-sweep silk",
   "shaders/gradients-more": "grainy-gradient stripe-gradient holographic-gradient radial-glow",
   "shaders/growth": "reaction-diffusion cell-division coral-growth veins ferrofluid jellyfish fur",

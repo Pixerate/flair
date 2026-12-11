@@ -290,7 +290,7 @@ describe("commands and agent tools", () => {
     const provider = createEffectToolProvider(editor);
     type Search = { total: number; effects: { id: string; category: string }[] };
     const found = await callTool(provider, "run_command", { id: "catalog.search", params: { category: "grade", limit: 50 } });
-    expect((found.structuredContent as { result: Search }).result.effects.map((e) => e.id).sort()).toEqual(["colour-grade", "image-lut-grade"]);
+    expect((found.structuredContent as { result: Search }).result.effects.map((e) => e.id).sort()).toEqual(["colour-grade", "film-emulation", "image-lut-grade"]);
     const graded = editor.commands.execute<Search>("catalog.search", { group: "Pictures", text: "teal", limit: 50 });
     expect(graded.ok && graded.result.effects.map((e) => e.id)).toContain("colour-grade");
     expect(editor.commands.execute("effect.load", { id: "colour-grade", preset: "Teal and orange" })).toMatchObject({ ok: true });
@@ -298,6 +298,9 @@ describe("commands and agent tools", () => {
     expect(editor.commands.execute("values.set", { values: { uExposure: 5 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uExposure/) });
     expect(editor.commands.execute("values.set", { values: { uHue: 0.2 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uHue/) });
     expect(editor.commands.execute("effect.load", { id: "colour-grade", preset: "Teal & Orange" })).toMatchObject({ ok: false, message: expect.stringMatching(/Teal and orange/) });
+    expect(editor.commands.execute("effect.load", { id: "film-emulation", preset: "Tungsten night" })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uGrain: 0.5, uGrainMoves: false, uLayerBalance: [-0.2, 0, 0.25] } })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uGrainSize: 10 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uGrainSize/) });
   });
 
   it("lets agents find the anime effects, load one and tune it within its controls", async () => {

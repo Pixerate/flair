@@ -1,4 +1,4 @@
-import { COLOUR_SPACE, glsl, HASH } from "../glsl.js";
+import { COLOUR_SPACE, glsl, HASH, NOISE } from "../glsl.js";
 import { SAMPLE_IMAGES } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
@@ -182,4 +182,167 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
-export const gradeShaders: readonly ShaderEffect[] = [colourGrade];
+/**
+ * `filmCurve(stops, gamma, black, white, toe, shoulder)`: film characteristic
+ * curves, one per dye layer. `stops` is each layer's log exposure from mid
+ * grey, raised to the layer's `gamma` (its contrast) about mid grey; a
+ * shoulder of hardness `shoulder` (about 1.5 soft to 8 hard) rolls highlights
+ * off toward white and a toe of size `toe` sinks the deepest shadows toward
+ * black; the result, sRGB-encoded, is laid between the base-plus-fog `black`
+ * and the print `white`. Needs COLOUR_SPACE.
+ */
+const FILM_CURVE = `
+vec3 filmCurve(vec3 stops, vec3 gamma, float black, float white, float toe, float shoulder) {
+  vec3 x = 0.18 * exp2(stops * gamma);
+  x = x / pow(1.0 + pow(x, vec3(shoulder)), vec3(1.0 / shoulder));
+  x = x * x / (x + toe);
+  return black + (white - black) * clamp(linearToSrgb(x), 0.0, 1.0);
+}`.trim();
+
+export const filmEmulation: ShaderEffect = {
+  kind: "shader",
+  id: "film-emulation",
+  name: "Film emulation",
+  description:
+    "A picture or video as if shot on film and printed: exposure in stops, each dye layer with its own characteristic curve (toe, shoulder, contrast and balance, so colours cross over the way stocks do), dye coupling that richens colour, black and white through a coloured filter, red halation glowing round highlights, and grain that is strongest in the midtones, sized and coloured like a real emulsion. Stocks as presets: warm portrait negative, vivid slide, cine negative, tungsten night, expired, Super 8, pushed, and black and white.",
+  category: "grade",
+  video: "filter",
+  tags: ["grade", "film", "film-emulation", "film-stock", "analog", "halation", "grain", "negative", "print", "black-and-white", "cinematic", "vintage", "image", "video"],
+  source: glsl(
+    `// Film emulation: sRGB decoded to linear light and exposed (stops). Red halation is light scattered back through
+// the emulsion from the film base: a wide blur of the highlights added to the exposure in the halation colour.
+// Saturation (0 is black and white) mixes toward a luminance weighted by a coloured filter, as on mono stock.
+// Each dye layer then takes the log of its exposure (stops from mid grey, plus its balance), with dye coupling pushing
+// layers apart from their mean, and goes through its own characteristic curve: a gamma about mid grey (contrast times
+// the layer's contrast, so layers cross over), a shoulder rolling highlights off and a toe sinking the deepest shadows,
+// laid between the base-plus-fog black and the print white. Grain is
+// added on the print, strongest in the midtones, partly per layer, sized relative to 1080 lines and moving at 24 fps.
+// Mixed with the original by Amount.
+uniform sampler2D uImage;       // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Image"
+uniform float uAmount;          // @control min=0 max=1 default=1 label="Amount"
+uniform float uExposure;        // @control min=-3 max=3 step=0.05 default=0 unit="stops" label="Exposure"
+uniform float uContrast;        // @control min=0.5 max=2 default=1 label="Contrast"
+uniform vec3 uLayerContrast;    // @control min=0.7 max=1.3 step=0.01 default=1 label="Layer contrast (R G B)"
+uniform vec3 uLayerBalance;     // @control min=-1 max=1 step=0.01 default=0 unit="stops" label="Layer balance (R G B)"
+uniform float uToe;             // @control min=0 max=1 default=0.5 label="Toe softness"
+uniform float uShoulder;        // @control min=0 max=1 default=0.5 label="Shoulder softness"
+uniform float uBlack;           // @control min=0 max=0.25 step=0.005 default=0.02 label="Black (base and fog)"
+uniform float uWhite;           // @control min=0.75 max=1 step=0.005 default=0.99 label="Print white"
+uniform float uDyeCoupling;     // @control min=-1 max=1 default=0.15 label="Dye coupling (colour richness)"
+uniform float uSaturation;      // @control min=0 max=1.5 default=1 label="Saturation (0 black and white)"
+uniform vec3 uMonoFilter;       // @control color default=#FFFFFF label="Mono filter colour"
+uniform float uHalation;        // @control min=0 max=1 default=0.25 label="Halation"
+uniform float uHalationRadius;  // @control min=0.002 max=0.05 step=0.001 default=0.012 label="Halation radius"
+uniform vec3 uHalationColor;    // @control color default=#FF4A1A label="Halation colour"
+uniform float uGrain;           // @control min=0 max=1 default=0.25 label="Grain"
+uniform float uGrainSize;       // @control min=0.5 max=4 step=0.05 default=1 label="Grain size"
+uniform float uGrainColour;     // @control min=0 max=1 default=0.35 label="Grain colour (per layer)"
+uniform bool uGrainMoves;       // @control default=true label="Grain moves"
+${BACKDROP_CONTROLS}`,
+    HASH,
+    NOISE,
+    PICTURE,
+    COLOUR_SPACE,
+    FILM_CURVE,
+    `const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+// Grain about zero (roughly −1 to 1): two octaves of value noise, seeded per layer and per frame.
+float grain(vec2 p, float seed) {
+  vec2 o = vec2(seed * 37.1, seed * 91.7);
+  return vnoise(p + o) + vnoise(p * 1.93 + o.yx + 13.0) - 1.0;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec4 pic = pictureRGBA(uImage, uv);
+  vec3 source = clamp(pic.rgb, 0.0, 1.0);
+  float gain = exp2(uExposure);
+  vec3 lin = srgbToLinear(source) * gain;
+
+  // Halation: highlights blurred over a golden-angle spiral, added back as light in the halation colour.
+  if (uHalation > 0.0) {
+    vec2 radius = uHalationRadius * vec2(iResolution.y / max(iResolution.x, 1.0), 1.0);
+    vec3 glow = vec3(0.0);
+    for (int i = 0; i < 16; i++) {
+      float r = sqrt((float(i) + 0.5) / 16.0);
+      float a = float(i) * 2.39996323;
+      vec3 tap = srgbToLinear(clamp(picture(uImage, uv + radius * r * vec2(cos(a), sin(a))), 0.0, 1.0)) * gain;
+      float lum = dot(tap, LUMA);
+      glow += tap * smoothstep(0.35, 1.0, lum);
+    }
+    lin += srgbToLinear(uHalationColor) * dot(glow / 16.0, LUMA) * uHalation * 1.5;
+  }
+
+  // Saturation toward a filtered luminance (a coloured filter on mono stock).
+  vec3 weights = LUMA * srgbToLinear(uMonoFilter);
+  float mono = dot(lin, weights) / max(dot(weights, vec3(1.0)), 1e-4);
+  lin = max(mix(vec3(mono), lin, uSaturation), 0.0);
+
+  // Log exposure per layer, dye coupling, then each layer's characteristic curve.
+  vec3 stops = log2(max(lin, 1e-6) / 0.18) + uLayerBalance;
+  stops += uDyeCoupling * (stops - dot(stops, vec3(1.0 / 3.0)));
+  vec3 print = filmCurve(stops, uContrast * uLayerContrast, uBlack, uWhite, 0.03 * uToe * uToe, mix(8.0, 1.5, uShoulder));
+
+  // Grain on the print: strongest in the midtones, partly per layer.
+  float cell = max(uGrainSize * iResolution.y / 1080.0, 1.0);
+  vec2 gp = fragCoord / cell;
+  float frame = uGrainMoves ? floor(iTime * 24.0) : 0.0;
+  float lumaGrain = grain(gp, frame);
+  vec3 layers = vec3(grain(gp, frame + 0.31), grain(gp, frame + 0.57), grain(gp, frame + 0.83));
+  vec3 g = mix(vec3(lumaGrain), layers, uGrainColour);
+  print += uGrain * 0.12 * g * (0.2 + 3.2 * print * (1.0 - print));
+
+  vec3 col = mix(source, clamp(print, 0.0, 1.0), uAmount);
+  col += (hash12(fragCoord) - 0.5) / 255.0;
+  fragColor = vec4(col, pic.a);
+}`,
+  ),
+  presets: [
+    {
+      name: "Warm portrait negative",
+      values: { uExposure: 0.3, uContrast: 0.9, uLayerBalance: [0.3, 0.1, -0.3], uToe: 0.7, uShoulder: 0.8, uBlack: 0.035, uDyeCoupling: 0.1, uSaturation: 0.95, uHalation: 0.15, uGrain: 0.15, uGrainSize: 0.9 },
+    },
+    {
+      name: "Vivid slide",
+      values: { uContrast: 1.3, uLayerContrast: [1, 1.03, 1.06], uLayerBalance: [0, 0, 0.06], uToe: 0.25, uShoulder: 0.3, uBlack: 0.005, uDyeCoupling: 0.55, uSaturation: 1.15, uHalation: 0.05, uGrain: 0.08, uGrainSize: 0.7 },
+    },
+    {
+      name: "Cine negative",
+      values: { uContrast: 1.05, uLayerContrast: [1.04, 1, 0.94], uLayerBalance: [0.05, 0, 0.08], uToe: 0.55, uShoulder: 0.7, uBlack: 0.03, uDyeCoupling: 0.2, uSaturation: 0.95, uHalation: 0.3, uGrain: 0.2 },
+    },
+    {
+      name: "Tungsten night",
+      values: { uExposure: 0.2, uContrast: 1.05, uLayerBalance: [-0.45, -0.05, 0.45], uToe: 0.5, uShoulder: 0.6, uBlack: 0.03, uDyeCoupling: 0.2, uHalation: 0.6, uHalationRadius: 0.018, uHalationColor: [1, 0.22, 0.08], uGrain: 0.4, uGrainSize: 1.2 },
+    },
+    {
+      name: "Consumer colour",
+      values: { uExposure: 0.15, uContrast: 1.1, uLayerContrast: [1.02, 1, 0.95], uLayerBalance: [0.12, 0.08, -0.15], uToe: 0.45, uShoulder: 0.55, uBlack: 0.025, uDyeCoupling: 0.35, uSaturation: 1.1, uHalation: 0.2, uGrain: 0.3, uGrainSize: 1.1 },
+    },
+    {
+      name: "Expired film",
+      values: { uExposure: 0.4, uContrast: 0.8, uLayerContrast: [1.12, 0.92, 0.85], uLayerBalance: [0.15, -0.12, 0.2], uToe: 0.85, uShoulder: 0.9, uBlack: 0.12, uWhite: 0.9, uDyeCoupling: -0.1, uSaturation: 0.75, uHalation: 0.3, uGrain: 0.55, uGrainSize: 1.4, uGrainColour: 0.6 },
+    },
+    {
+      name: "Super 8",
+      values: { uContrast: 1.25, uLayerBalance: [0.15, 0.05, -0.2], uToe: 0.3, uShoulder: 0.45, uBlack: 0.04, uWhite: 0.94, uDyeCoupling: 0.4, uSaturation: 1.05, uHalation: 0.4, uHalationRadius: 0.02, uGrain: 0.8, uGrainSize: 2.6, uGrainColour: 0.5 },
+    },
+    {
+      name: "Pushed two stops",
+      values: { uExposure: -0.3, uContrast: 1.4, uToe: 0.15, uShoulder: 0.35, uBlack: 0.01, uDyeCoupling: 0.3, uSaturation: 0.95, uHalation: 0.35, uGrain: 0.7, uGrainSize: 1.5 },
+    },
+    {
+      name: "Classic black and white",
+      values: { uSaturation: 0, uMonoFilter: [1, 0.9, 0.55], uContrast: 1.2, uToe: 0.4, uShoulder: 0.5, uBlack: 0.02, uHalation: 0, uGrain: 0.55, uGrainSize: 1.3, uGrainColour: 0 },
+    },
+    {
+      name: "Fine-grain black and white",
+      values: { uSaturation: 0, uContrast: 1, uToe: 0.6, uShoulder: 0.7, uBlack: 0.015, uHalation: 0, uGrain: 0.15, uGrainSize: 0.7, uGrainColour: 0 },
+    },
+    {
+      name: "Red-filter black and white",
+      values: { uSaturation: 0, uMonoFilter: [1, 0.35, 0.12], uContrast: 1.3, uToe: 0.3, uShoulder: 0.45, uBlack: 0.01, uHalation: 0, uGrain: 0.4, uGrainSize: 1.1, uGrainColour: 0 },
+    },
+  ],
+};
+
+export const gradeShaders: readonly ShaderEffect[] = [colourGrade, filmEmulation];
