@@ -97,6 +97,26 @@ describe("ShaderFrames", () => {
     expect(webgl.last().uniform("uSpeed")).toEqual([1]);
   });
 
+  it("keeps the other values on updateValues, where setValues puts them back to their defaults", () => {
+    const webgl = installFakeWebGl();
+    const frames = new ShaderFrames({
+      source: shaderSource(
+        "uniform bool uAnimate; // @control default=true\nuniform float uProgress; // @control default=0.45",
+      ),
+      values: { uAnimate: false, uProgress: 0 },
+      width: 4,
+      height: 4,
+    });
+    frames.updateValues({ uProgress: 0.5 });
+    frames.render(0);
+    expect(webgl.last().uniform("uAnimate")).toEqual([0]);
+    expect(webgl.last().uniform("uProgress")).toEqual([0.5]);
+    frames.setValues({ uProgress: 0.6 });
+    frames.render(1);
+    expect(webgl.last().uniform("uAnimate")).toEqual([1]);
+    expect(webgl.last().uniform("uProgress")).toEqual([0.6]);
+  });
+
   it("reads pixels top row first", () => {
     // The fake fills each pixel's red channel with its row, counted from the bottom.
     installFakeWebGl();

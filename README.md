@@ -649,6 +649,7 @@ parseControls(source); // [{ name: "uTint", type: "vec3", color: true, default: 
 const gif = await recordGif({ source, width: 480, height: 270, fps: 30, duration: 3 });
 const frames = new ShaderFrames({ source, width: 480, height: 270, alpha: true }); // alpha: keep fragColor.a
 frames.render(1.5);
+frames.updateValues({ uProgress: 0.5 }); // changes only uProgress; setValues replaces them all (the rest go back to their defaults)
 frames.readImageData(); // or await frames.toImageBitmap()
 const page = standaloneHtml("My effect", source, { uSpeed: 2 }); // { audio: "song.mp3" } or { audio: "mic" } for sound
 ```
