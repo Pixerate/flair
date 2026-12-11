@@ -88,7 +88,8 @@ export function sequenceOf(scene: Scene, offered: (id: string) => boolean): { se
       const name = layer.id ? `layer "${layer.id}"` : `layer ${i + 1}`;
       if (layer.source !== undefined) return notes.push(`${at}: ${name} is a custom shader (source), which a sequence cannot carry; it is left out.`);
       if (layer.effect !== undefined && !offered(layer.effect)) return notes.push(`${at}: ${name}'s effect "${layer.effect}" is not offered by this provider; it is left out.`);
-      const { ids, padding, source: _source, values: given, ...rest } = layer;
+      const { ids, padding, source: _source, values: given, then, ...rest } = layer;
+      if (then?.length) notes.push(`${at}: ${name}'s filters after its effect (then: ${then.map((f) => f.effect).join(", ")}) are left out; a sequence layer has one effect.`);
       let rect = layer.rect;
       if (ids?.length) {
         const placed = entry.elements.filter((e) => ids.includes(e.id)).map(boundsOf);

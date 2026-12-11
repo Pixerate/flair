@@ -508,6 +508,7 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
           description: l.description,
           tags: l.tags,
           effect: l.steps[0]!.effect,
+          ...(l.steps.length > 1 && { then: l.steps.slice(1).map((st) => st.effect) }),
         }));
         const more = found.length - offset - looks.length;
         return {
@@ -524,19 +525,24 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
       group: "Effect",
       keywords: ["look", "grade", "colour grade", "color grade", "film stock", "filter"],
       description:
-        "Grades with a look from the catalog (looks.search finds them), by id: loads the effect that runs it with the look's values, keeping the picture or video being graded (the current effect's picture, when it was set) unless keepPicture is false. Returns the effect and preset it loaded; tune it after with values.set (effect.describe lists its controls).",
+        "Grades with a look from the catalog (looks.search finds them), by id: loads the effect that runs it with the look's values, keeping the picture or video being graded (the current effect's picture, when it was set) unless keepPicture is false. Returns the effect and preset it loaded; tune it after with values.set (effect.describe lists its controls). The editor holds one effect, so a look with a finish after its grade (looks.search shows it as \"then\") is refused unless gradeOnly is true, which loads just its grade; the whole look plays as a scene layer (the scene tool apply_look) or through lookStack.",
       params: {
         type: "object",
         properties: {
           id: { type: "string", description: "The look's id, like \"golden-hour\" (looks.search lists them)." },
           keepPicture: { type: "boolean", description: "Keep the current effect's picture or video (default true)." },
+          gradeOnly: { type: "boolean", description: "For a look with steps after its grade: load just the grade (its first step), leaving the rest out (default false, which refuses such a look)." },
         },
         required: ["id"],
         additionalProperties: false,
       },
-      run: (editor, p: { id: string; keepPicture?: boolean }) => {
+      run: (editor, p: { id: string; keepPicture?: boolean; gradeOnly?: boolean }) => {
         const look = getLook(p.id);
         if (!look) throw new Error(`There is no look "${p.id}".${didYouMean(p.id, LOOKS.map((l) => l.id))} looks.search finds them by words or tags.`);
+        if (look.steps.length > 1 && !p.gradeOnly)
+          throw new Error(
+            `"${look.id}" is ${look.steps.length} steps (${look.steps.map((st) => st.effect).join(", then ")}), and the editor holds one effect. Pass gradeOnly: true to load just its grade ("${look.steps[0]!.effect}"), or play the whole look as a scene layer (the scene tool apply_look) or through lookStack.`,
+          );
         const step = look.steps[0]!;
         const engine = getEffect(step.effect)!;
         // The picture being graded: the current effect's picture control, when it was set to something of its own.
@@ -546,11 +552,20 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
         const to = effectInputs(engine).images.find((slot) => slot.wants === "picture");
         const picture = p.keepPicture !== false && from && to ? state.values[from.name] : undefined;
         const ownPicture = picture !== undefined && current && JSON.stringify(picture) !== JSON.stringify(effectDefaults(current)[from!.name]) ? picture : undefined;
-        const preset = step.preset ?? (step.values ? look.name : undefined);
+        // A one-step look an engine owns is that engine's preset of the same name.
+        const preset = step.preset ?? (step.values && look.steps.length === 1 ? look.name : undefined);
         done(editor.load(step.effect, preset));
-        if (step.preset && step.values) done(editor.setValues({ ...step.values }));
+        if (step.values && preset !== look.name) done(editor.setValues({ ...step.values }));
         if (ownPicture !== undefined) done(editor.setValues({ [to!.name]: ownPicture }));
-        return { ok: true, look: look.id, effect: engine.id, ...(preset && { preset }), keptPicture: ownPicture !== undefined, issues: editor.getState().issues };
+        return {
+          ok: true,
+          look: look.id,
+          effect: engine.id,
+          ...(preset && { preset }),
+          keptPicture: ownPicture !== undefined,
+          ...(look.steps.length > 1 && { leftOut: look.steps.slice(1).map((st) => st.effect) }),
+          issues: editor.getState().issues,
+        };
       },
     },
     {

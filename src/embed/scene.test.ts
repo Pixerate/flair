@@ -50,7 +50,7 @@ function fakeCanvases(options: FakeGlOptions = {}) {
     }
     return contexts.get(this) as never;
   } as never);
-  return { calls, gl };
+  return { calls, gl, contexts };
 }
 
 describe("SceneCompositor", () => {
@@ -89,6 +89,22 @@ describe("SceneCompositor", () => {
     expect(canvases.has(compositor.canvas)).toBe(false);
     const onOutput = calls.filter((c) => c.args[0] === compositor.canvas && c.name === "drawImage");
     expect(onOutput).toHaveLength(1);
+    compositor.dispose();
+  });
+
+  it("runs a layer's filters over its picture in turn, and draws the last one", async () => {
+    const { calls, gl, contexts } = fakeCanvases();
+    const plan = await scenePlan({ name: "graded", stage: { width: 320, height: 180 }, shots: [{ hold: 400, layers: [{ id: "shot", source: SHADER, then: [{ effect: "film-look" }, { effect: "bloom", preset: "Dreamy" }] }] }] });
+    expect(plan.layers[0]!.then!.map((f) => f.effect)).toEqual(["film-look", "bloom"]);
+    const compositor = new SceneCompositor(plan, { words: false });
+    await compositor.ready();
+    // The layer's shader and each filter compile their own.
+    expect(gl).toHaveLength(3);
+    calls.length = 0;
+    await compositor.draw(200);
+    const canvasOf = (g: FakeGl) => [...contexts].find(([, c]) => c === g)![0];
+    const drawn = calls.filter((c) => c.args[0] === compositor.canvas && c.name === "drawImage").map((c) => c.args[1]);
+    expect(drawn).toEqual([canvasOf(gl[2]!)]);
     compositor.dispose();
   });
 

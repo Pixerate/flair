@@ -11,7 +11,7 @@ import type { Scene } from './types.js';
 
 const list = (names: readonly string[]) => names.map((n) => `"${n}"`).join(', ');
 
-export const LAYER_FIELDS = ['id', 'effect', 'source', 'preset', 'values', 'subject', 'items', 'timing', 'role', 'rect', 'ids', 'padding', 'from', 'until', 'opacity', 'fade'];
+export const LAYER_FIELDS = ['id', 'effect', 'source', 'preset', 'values', 'subject', 'items', 'timing', 'then', 'role', 'rect', 'ids', 'padding', 'from', 'until', 'opacity', 'fade'];
 export const TRANSITION_FIELDS = ['effect', 'ms', 'preset', 'values'];
 
 /** The longest transition, in ms. */
@@ -72,6 +72,32 @@ function effectIdIssue(id: unknown, where: string): string | undefined {
   if (getTextTreatment(id)) return `${where} names "${id}", a text treatment, which draws over a host's text (an agent's edits) rather than a picture a shot can show; it has no place in a scene. Use find_layer_effects for effects a layer can use.`;
   if (getTimingEffect(id)) return `${where} names "${id}", a timing effect, which retimes the layer's video: it goes in the layer's "timing": "${id}" (with a { "video": url } subject), not in "effect".`;
   return `There is no catalog effect "${id}" for ${where.toLowerCase()}.${didYouMean(id, layerEffectIds())} find_layer_effects lists the effects a layer can use.`;
+}
+
+/** The most filters a layer's "then" takes. */
+export const MAX_LAYER_FILTERS = 6;
+
+/** A layer's "then" checked against the layer index: a list of catalog picture filters, each with a preset and/or values. */
+function filterIssues(then: unknown, named: string): string[] {
+  const shape = `${named} "then" is a list of picture filters run over what it draws, like [{ "effect": "film-look" }, { "effect": "bloom", "preset": "Dreamy" }]; find_looks and apply_look fill it from a look.`;
+  if (!Array.isArray(then)) return [shape];
+  const issues: string[] = [];
+  if (then.length > MAX_LAYER_FILTERS) issues.push(`${named} has ${then.length} filters in "then"; it takes at most ${MAX_LAYER_FILTERS}.`);
+  then.forEach((f, i) => {
+    const who = `${named}'s filter ${i + 1}`;
+    if (!isObject(f)) return void issues.push(shape);
+    for (const key of Object.keys(f)) if (!['effect', 'preset', 'values'].includes(key)) issues.push(`${who} has no field "${key}"; a filter has "effect", "preset" and "values".`);
+    const problem = effectIdIssue(f.effect, who);
+    if (problem) issues.push(problem);
+    else {
+      const entry = layerEffect(f.effect as string)!;
+      if (entry.kind !== 'shader' || entry.transition || !entry.accepts.includes('image'))
+        issues.push(`"${entry.id}" does not filter a picture, so it cannot go in ${named.toLowerCase()}'s "then"; filters are shaders that take a picture (find_layer_effects with { "accepts": ["image"] }, or a look from find_looks).`);
+    }
+    if (f.preset !== undefined && typeof f.preset !== 'string') issues.push(`${who} "preset" is a preset's name.`);
+    if (f.values !== undefined && !isObject(f.values)) issues.push(`${who} "values" is an object of control values, like { "uAmount": 0.5 }.`);
+  });
+  return issues;
 }
 
 /** The timing effects' ids, for sentences that list them. */
@@ -175,6 +201,7 @@ export function checkLayer(layer: unknown, ctx: LayerContext): string[] {
     issues.push(`${named} is a bare picture (no "effect" or "source"), so it has no preset or values; add an "effect" to treat the picture.`);
   }
   if (layer.timing !== undefined) issues.push(...timingIssues(layer, named));
+  if (layer.then !== undefined) issues.push(...filterIssues(layer.then, named));
   if (layer.preset !== undefined && typeof layer.preset !== 'string') issues.push(`${named} "preset" is a preset's name.`);
   if (layer.values !== undefined && !isObject(layer.values)) issues.push(`${named} "values" is an object of control values, like { "uSpeed": 0.5 }.`);
 
@@ -304,7 +331,7 @@ export function valueIssues(controls: readonly ControlDef[], values: unknown, wh
  * player's to set, so they are refused here.
  */
 export async function checkSceneLayers(scene: Scene): Promise<{ shot: number; message: string }[]> {
-  const uses = (Array.isArray(scene?.shots) ? scene.shots : []).some((s) => (Array.isArray(s?.layers) && s.layers.some((l) => typeof l?.effect === 'string')) || typeof s?.transition?.effect === 'string');
+  const uses = (Array.isArray(scene?.shots) ? scene.shots : []).some((s) => (Array.isArray(s?.layers) && s.layers.some((l) => typeof l?.effect === 'string' || Array.isArray(l?.then))) || typeof s?.transition?.effect === 'string');
   if (!uses) return [];
   const { getEffectMeta } = await import('../catalog/lazy.js');
   const issues: { shot: number; message: string }[] = [];
@@ -329,6 +356,14 @@ export async function checkSceneLayers(scene: Scene): Promise<{ shot: number; me
           const filled = montageValues(layer.effect, spec, layer.items);
           if (!filled.ok) for (const message of filled.issues) issues.push({ shot: s + 1, message: `Layer ${i + 1}: ${message}` });
         }
+      }
+      for (const [j, f] of (Array.isArray(layer?.then) ? layer.then : []).entries()) {
+        if (!isObject(f) || typeof f.effect !== 'string') continue;
+        const meta = getEffectMeta(f.effect);
+        // Taking an image but not as a picture to filter (a mask, say); one taking no image at all is refused by checkLayer.
+        if (meta?.kind === 'shader' && meta.inputs.images.length && !meta.inputs.images.some((x) => x.wants === 'picture'))
+          issues.push({ shot: s + 1, message: `Layer ${i + 1}'s filter ${j + 1} "${f.effect}" takes no picture to filter (its images are ${list(meta.inputs.images.map((x) => x.name))}); use a picture filter (find_layer_effects with { "accepts": ["image"] }).` });
+        check(s + 1, f.effect, f.preset, f.values, `Layer ${i + 1}'s filter ${j + 1}`);
       }
     });
     const t = shot?.transition;

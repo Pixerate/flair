@@ -3,6 +3,7 @@ import { validateScene, type SceneIssue } from '../scene/validate.js';
 import { checkSceneLayers, timingIssues } from '../scene/layercheck.js';
 import { layerKey, layerRole, layerTiming, layerWhat, isAsset, isSlot, type LayerTime, type LayerTiming, type SceneItem, type SceneLayer, type SubjectResolver } from '../scene/layers.js';
 import { montageValues } from '../catalog/montage.js';
+import { findLooks, getLook, lookLayer, LOOK_TAGS, LOOKS } from '../catalog/looks.js';
 import { getTimingEffect, timingValues } from '../catalog/timing.js';
 import { resolveSceneAssets, sceneAssets } from '../scene/assets.js';
 import { simulateScene } from '../scene/player.js';
@@ -13,6 +14,7 @@ import { describeTemplateSlots, instantiateTemplate, templateSlotSummary, type S
 import { applySceneBatch } from './batch.js';
 import { exportScene, type SceneExport } from '../export/scene-export.js';
 import { checkSchema } from './schema.js';
+import { didYouMean } from '../motion/params.js';
 
 export interface AgentToolDefinition {
   name: string;
@@ -22,7 +24,7 @@ export interface AgentToolDefinition {
 
 /** How a shot arranges layers, a transition, copies and paths, for the tools' descriptions. */
 const SHOT_GUIDE =
-  'A shot\'s "layers" are catalog effects ({"effect": id, "preset"?, "values"?}), custom shaders ({"source": GLSL with void mainImage, or an instanced sprite pass with mainVertex and mainSprite}) or bare pictures, each with an optional "subject" ({"image": url}, {"video": url}, {"svg": markup}, {"text": words}, {"slot": name} that the host fills when it plays or records, or {"asset": "provider:id"} for artwork from the host\'s asset library, when it has one), "items" for a montage effect in place of a subject (a list of {"image": url} or {"svg": markup}, each with an optional "device" and "label"; set_layer_items sets it), a "timing" that retimes a video subject ("retime-speed", or {"effect": "long-exposure", "preset"?, "values"?}; retime_layer sets it), a "role" ("background", "subject" or "overlay"), a place on the board ("rect" {x, y, width, height} or "ids" of elements; without either it fills the screen), "from"/"until" (ms after the shot starts, or {"shots": n}; by default it lasts until the next shot), "opacity" and "fade" (ms). find_layer_effects finds effects and what they take. A shot\'s "transition" is a catalog transition from the last shot ({"effect": "transition-push", "ms"?, "preset"?, "values"?}, {"effect": "transition-dip", "preset": "Dip to black"}, {"effect": "transition-wipe"}, or "transition-cube-spin" for 3D perspective moves; find_layer_effects lists their presets); without a camera "in" the camera cuts and the transition does the move. A run command {"type": "replicate", "element": {...}, "pattern": "grid"|"line"|"circle"|"spiral", "count"} draws copies <id>_0…, and a behavior {"type": "path", "target": id, "waypoints": [{"point": [x, y]}, ...], "orient"?} moves an element along a curve while the shot holds.';
+  'A shot\'s "layers" are catalog effects ({"effect": id, "preset"?, "values"?}), custom shaders ({"source": GLSL with void mainImage, or an instanced sprite pass with mainVertex and mainSprite}) or bare pictures, each with an optional "subject" ({"image": url}, {"video": url}, {"svg": markup}, {"text": words}, {"slot": name} that the host fills when it plays or records, or {"asset": "provider:id"} for artwork from the host\'s asset library, when it has one), "items" for a montage effect in place of a subject (a list of {"image": url} or {"svg": markup}, each with an optional "device" and "label"; set_layer_items sets it), a "timing" that retimes a video subject ("retime-speed", or {"effect": "long-exposure", "preset"?, "values"?}; retime_layer sets it), "then", picture filters run over what it draws in order ([{"effect": "film-look"}, {"effect": "bloom", "preset": "Dreamy"}]; apply_look sets "effect" and "then" from a look that find_looks finds), a "role" ("background", "subject" or "overlay"), a place on the board ("rect" {x, y, width, height} or "ids" of elements; without either it fills the screen), "from"/"until" (ms after the shot starts, or {"shots": n}; by default it lasts until the next shot), "opacity" and "fade" (ms). find_layer_effects finds effects and what they take. A shot\'s "transition" is a catalog transition from the last shot ({"effect": "transition-push", "ms"?, "preset"?, "values"?}, {"effect": "transition-dip", "preset": "Dip to black"}, {"effect": "transition-wipe"}, or "transition-cube-spin" for 3D perspective moves; find_layer_effects lists their presets); without a camera "in" the camera cuts and the transition does the move. A run command {"type": "replicate", "element": {...}, "pattern": "grid"|"line"|"circle"|"spiral", "count"} draws copies <id>_0…, and a behavior {"type": "path", "target": id, "waypoints": [{"point": [x, y]}, ...], "orient"?} moves an element along a curve while the shot holds.';
 
 export const FLAIR_AGENT_TOOLS: AgentToolDefinition[] = [
   {
@@ -176,6 +178,36 @@ export const FLAIR_AGENT_TOOLS: AgentToolDefinition[] = [
         },
       },
       required: ['shot', 'layer', 'items'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'find_looks',
+    description:
+      'Searches the catalog of looks: finished colour grades for a picture or video (teal and orange, golden hour, film stocks, noir, bleach bypass, day for night…), some with a finish after the grade (diffusion, grain, an anamorphic lens). Each has an id, a name, what it does, tags and its steps (the effects that make it, in order). apply_look puts one on a layer. Results are limited; "total" says how many match, and "offset" pages through them.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'Words to look for in the id, name, description and tags (each must start a word in them).' },
+        tags: { type: 'array', items: { type: 'string', enum: [...LOOK_TAGS] }, description: 'Only looks with all of these tags.' },
+        limit: { type: 'integer', minimum: 1, description: 'How many to return (default 10, at most 50).' },
+        offset: { type: 'integer', minimum: 0, description: 'How many matches to skip, to page through them (default 0).' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'apply_look',
+    description:
+      'Grades a layer\'s picture or video with a look from find_looks: sets the layer\'s "effect" (with its "preset" and "values") to the look\'s first step and its "then" to the rest, filters run in order over the picture. The layer keeps its subject (an {"image"}, {"video"} or {"slot"}), timing and place; a layer with no subject is refused, since a look grades a picture. Tune a step afterwards with update_shot. An unknown look is refused with the nearest ids, and the scene is left as it was.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        shot: { type: 'integer', minimum: 1, description: '1-based index of the layer\'s shot.' },
+        layer: { type: ['integer', 'string'], description: 'The layer: its 1-based place in the shot\'s "layers", or its id (get_scene with view "outline" lists them).' },
+        look: { type: 'string', description: 'The look\'s id, from find_looks (like "teal-and-orange" or "noir-on-film").' },
+      },
+      required: ['shot', 'layer', 'look'],
       additionalProperties: false,
     },
   },
@@ -659,6 +691,50 @@ async function runSceneTool(scene: Scene, toolName: string, input: Record<string
           ...result.output,
           summary: `Layer "${key}" in shot ${input.shot} now plays its video through "${effect.id}" (${effect.name}), looping the retimed clip while the layer shows. How long the retimed clip runs depends on the video, which is only known when it plays or records.`,
           timing: { effect: effect.id, values },
+        },
+      };
+    }
+
+    case 'find_looks': {
+      const limit = Math.min(50, input.limit ?? 10);
+      const offset = input.offset ?? 0;
+      const matches = findLooks({ ...(input.text !== undefined && { text: input.text }), ...(input.tags && { tags: input.tags }) });
+      const looks = matches.slice(offset, offset + limit).map((l) => ({
+        id: l.id,
+        name: l.name,
+        description: l.description,
+        tags: l.tags,
+        steps: l.steps.map((st) => (st.preset !== undefined ? `${st.effect} ("${st.preset}")` : st.effect)),
+      }));
+      const output: SceneToolOutput = { ok: true, total: matches.length, looks };
+      if (matches.length > offset + looks.length) output.more = `${matches.length - offset - looks.length} more match; ask again with offset ${offset + looks.length}, or narrow with text or tags.`;
+      if (!matches.length) output.note = `No look matches; there are ${LOOKS.length}. Try fewer words or tags; the tags are ${LOOK_TAGS.join(', ')}.`;
+      return { ok: true, scene, issues: [], output };
+    }
+
+    case 'apply_look': {
+      const look = getLook(input.look);
+      if (!look) {
+        return fail(`There is no look "${input.look}".${didYouMean(input.look, LOOKS.map((l) => l.id))} find_looks lists them. Nothing was changed.`);
+      }
+      const found = findLayer(scene, input.shot, input.layer, 'grade; add one with update_shot, like { "set": { "layers": [{ "subject": { "image": url } }] } }');
+      if ('error' in found) return fail(found.error);
+      const { idx, layers, at, key } = found;
+      const current = layers[at]!;
+      if (current.subject === undefined) return fail(`Layer "${key}" in shot ${input.shot} has no subject, and a look grades a picture; give it one ({"image": url}, {"video": url} or {"slot": name}) with update_shot first. Nothing was changed.`);
+      const { effect: _e, source: _s, preset: _p, values: _v, then: _t, items: _i, ...rest } = current;
+      const layer: SceneLayer = { ...rest, ...lookLayer(look) };
+      const shots = [...scene.shots];
+      shots[idx] = { ...scene.shots[idx]!, layers: layers.map((l, j) => (j === at ? layer : l)) };
+      const result = await edited({ ...scene, shots }, '');
+      if (!result.ok) return result;
+      const steps = look.steps.length;
+      return {
+        ...result,
+        output: {
+          ...result.output,
+          summary: `Layer "${key}" in shot ${input.shot} is graded with "${look.name}": "${layer.effect}"${layer.preset ? ` ("${layer.preset}")` : ''}${steps > 1 ? `, then ${layer.then!.map((f) => `"${f.effect}"${f.preset ? ` ("${f.preset}")` : ''}`).join(', then ')} in its "then"` : ''}.${current.effect !== undefined || current.source !== undefined ? ' It replaces the effect the layer had.' : ''}`,
+          layer: { effect: layer.effect, ...(layer.preset && { preset: layer.preset }), ...(layer.then && { then: layer.then.map((f) => f.effect) }) },
         },
       };
     }

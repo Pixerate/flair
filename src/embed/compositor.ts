@@ -12,7 +12,7 @@ import { textImage } from "../catalog/images.js";
 import { boardHeight, projectPoint, type View } from "../scene/camera.js";
 import type { SceneElement, Rect } from "../scene/geometry.js";
 import { isSlot, type SceneSubject, type SlotSubject } from "../scene/layers.js";
-import { keyAt, planLayerOpacity, SCENE_PLAN_VERSION, type PlanDraw, type PlanLayer, type PlanTiming, type PlanTransition, type ScenePlan } from "../scene/plan-types.js";
+import { keyAt, planLayerOpacity, SCENE_PLAN_VERSION, type PlanDraw, type PlanFilter, type PlanLayer, type PlanTiming, type PlanTransition, type ScenePlan } from "../scene/plan-types.js";
 import { ShaderFrames } from "../shader/frames.js";
 import { seekVideo, type LiveSource } from "../shader/textures.js";
 import { svgDuration, svgView, type SvgView } from "../vector/svg.js";
@@ -228,6 +228,50 @@ export class SceneCompositor {
   }
 
   private drawerFor(layer: PlanLayer, waits: Promise<unknown>[]): Drawer | undefined {
+    const drawer = this.baseDrawerFor(layer, waits);
+    return drawer && layer.then?.length ? this.filtered(layer, layer.then, drawer, waits) : drawer;
+  }
+
+  /** A drawer whose pixels go through filters in turn, each reading the picture the one before made, at the layer's size. */
+  private filtered(layer: PlanLayer, filters: readonly PlanFilter[], base: Drawer, waits: Promise<unknown>[]): Drawer {
+    const size = this.nominalSize(layer);
+    const passes = filters.map((f) => {
+      let frames: ShaderFrames;
+      try {
+        frames = new ShaderFrames({ source: f.source, values: { ...f.values, [f.input]: "" }, width: size[0], height: size[1], alpha: true });
+      } catch (e) {
+        throw new Error(`Layer "${layer.key}"'s filter "${f.effect}" cannot be drawn: ${(e as Error).message}`, { cause: e });
+      }
+      waits.push(frames.ready());
+      return { filter: f, frames };
+    });
+    let still: HTMLCanvasElement | undefined;
+    return {
+      draw: async (local, ms, w, h) => {
+        let picture = await base.draw(local, ms, w, h);
+        if (!picture) return picture;
+        // A picture (an <img>) goes in through a canvas, which a shader's live source takes.
+        if (typeof HTMLImageElement !== "undefined" && picture instanceof HTMLImageElement) {
+          still ??= newCanvas(picture.naturalWidth || size[0], picture.naturalHeight || size[1]);
+          still.getContext("2d")!.drawImage(picture, 0, 0, still.width, still.height);
+          picture = still;
+        }
+        // Each pass reads the one before as it is drawn, in this task, so a WebGL canvas still holds its frame.
+        for (const { filter, frames } of passes) {
+          frames.setLiveSource(filter.input, picture as LiveSource);
+          frames.render(local / 1000, { delta: 1 / this.plan.fps });
+          picture = frames.canvas;
+        }
+        return picture;
+      },
+      dispose: () => {
+        base.dispose();
+        for (const p of passes) p.frames.dispose();
+      },
+    };
+  }
+
+  private baseDrawerFor(layer: PlanLayer, waits: Promise<unknown>[]): Drawer | undefined {
     const subject = this.subjectOf(layer);
     const draw = layer.draw;
     const size = this.nominalSize(layer);

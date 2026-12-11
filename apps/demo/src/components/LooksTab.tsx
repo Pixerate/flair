@@ -1,12 +1,36 @@
 import { useEffect, useRef, useState } from "react";
-import { sharedThumbnailPool } from "@pixerate/flair";
-import { findLooks, getEffect, LOOK_TAGS, LOOKS, lookSteps, lookTags, type Look, type ShaderEffect } from "@pixerate/flair/catalog";
+import { ShaderPipeline, sharedThumbnailPool } from "@pixerate/flair";
+import { findLooks, getEffect, LOOK_TAGS, LOOKS, lookStack, lookSteps, lookTags, type Look, type ShaderEffect } from "@pixerate/flair/catalog";
 
 /** The untouched picture: colour-grade at Amount 0 passes it through as every grade draws it. */
 const PASS_THROUGH = getEffect("colour-grade") as ShaderEffect;
 
 /** A label on one half of a before/after thumbnail. */
 const SPLIT_LABEL = "pointer-events-none absolute bottom-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white";
+
+/** A look's steps drawn once, at a second in, onto `canvas` (2D), through a `ShaderPipeline` of its own that is let go after. */
+function stackStill(canvas: HTMLCanvasElement, look: Look, status: (ok: boolean) => void): { dispose(): void } {
+  let gone = false;
+  (async () => {
+    const width = 480, height = 270;
+    let pipeline: ShaderPipeline | undefined;
+    try {
+      pipeline = new ShaderPipeline({ passes: lookStack(look), width, height });
+      await pipeline.ready();
+      if (gone) return;
+      pipeline.render(1);
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d")!.drawImage(pipeline.canvas, 0, 0);
+      status(true);
+    } catch {
+      if (!gone) status(false);
+    } finally {
+      pipeline?.dispose();
+    }
+  })();
+  return { dispose: () => void (gone = true) };
+}
 
 /** A look over its engine's sample picture, with the picture untouched on the left half. */
 function LookThumb({ look }: { look: Look }) {
@@ -17,7 +41,8 @@ function LookThumb({ look }: { look: Look }) {
     const [{ effect, values }] = lookSteps(look);
     const pool = sharedThumbnailPool();
     const status = (ok: boolean) => setFailed(!ok);
-    const a = pool.register(after.current!, effect.source, values, status);
+    // A look of several steps is drawn once through a pipeline, each step filtering the one before.
+    const a = look.steps.length > 1 ? stackStill(after.current!, look, status) : pool.register(after.current!, effect.source, values, status);
     const passValues = { uAmount: 0, uImage: values.uImage };
     const b = pool.register(before.current!, PASS_THROUGH.source, passValues, status);
     return () => {
@@ -58,7 +83,9 @@ function LookCard({ look, onOpen }: { look: Look; onOpen: () => void }) {
         </div>
         <p className="mt-1 text-sm text-slate-400 line-clamp-2">{look.description}</p>
         <p className="mt-2 flex flex-wrap gap-1 text-[11px] text-slate-500">
-          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">{engine.name}</span>
+          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+            {[engine, ...look.steps.slice(1).map((st) => getEffect(st.effect)!)].map((e) => e.name).join(" + ")}
+          </span>
           {look.tags.map((t) => (
             <span key={t} className="rounded border border-slate-800 px-1.5 py-0.5">
               {t}

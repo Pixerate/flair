@@ -40,6 +40,15 @@ export type PlanDraw =
     }
   | { kind: 'picture' };
 
+/** A filter run over a layer's picture, resolved: the shader, every control's value but its picture's, and the image control the picture goes in. */
+export interface PlanFilter {
+  effect: string;
+  source: string;
+  values: Record<string, ControlValue>;
+  /** The image control that takes the picture the layer (or the filter before) drew. */
+  input: string;
+}
+
 /** A layer's retime, resolved: a timing effect's id and every control's value. */
 export interface PlanTiming {
   effect: string;
@@ -73,6 +82,8 @@ export interface PlanLayer {
   timing?: PlanTiming;
   /** Control values that behaviors change over time, keyed by ms on the scene's timeline (hold the last key). */
   tracks?: { ms: number; values: Record<string, number> }[];
+  /** Filters run over what the layer draws, in order, each reading the picture the one before made (its `then`). */
+  then?: PlanFilter[];
 }
 
 /** A transition, resolved: the shader, and the controls the player drives. */

@@ -28,12 +28,13 @@ export interface LookStep {
 
 /**
  * A look: a colour grade with a stable id, a name, what it does and tags to
- * find it by. Its `steps` are the effects that make it, in order; today
- * every look is one step. Apply it with `lookSteps` (an effect and its
- * values, for a `ShaderRenderer`), `lookStack` (passes for a
- * `ShaderPipeline`, over your picture or video), the editor's `look.apply`,
- * or as a scene layer `{ "effect": step.effect, "preset": look.name }` for
- * a colour-grade or film-emulation look.
+ * find it by. Its `steps` are the effects that make it, in order, each
+ * filtering the picture the one before made: most looks are one step (a
+ * grade), some add a finish after it (diffusion, grain, an anamorphic lens).
+ * Apply it with `lookStack` (passes for a `ShaderPipeline`, over your picture
+ * or video), `lookSteps` (each effect with its values), as a scene layer
+ * (`lookLayer`, or the scene tool `apply_look`), or, for a one-step look,
+ * the editor's `look.apply`.
  */
 export interface Look {
   /** Kebab-case, stable: what saved work refers to. */
@@ -81,8 +82,9 @@ export const FILM_BASE: Readonly<Record<string, ControlValue>> = {
 const grade = (values: Record<string, ControlValue>): LookStep[] => [{ effect: "colour-grade", values: { ...GRADE_NEUTRAL, ...values } }];
 const film = (values: Record<string, ControlValue>): LookStep[] => [{ effect: "film-emulation", values: { ...FILM_BASE, ...values } }];
 const preset = (effect: string, name?: string): LookStep[] => [name === undefined ? { effect } : { effect, preset: name }];
+const step = (effect: string, name?: string): LookStep => (name === undefined ? { effect } : { effect, preset: name });
 
-/** Every look, grouped by engine: colour grades, then film stocks, then the cinematic grades and LUTs. */
+/** Every look, grouped by engine: colour grades, then film stocks, then the cinematic grades and LUTs, then grades with a finish. */
 export const LOOKS: readonly Look[] = [
   // colour-grade
   {
@@ -360,6 +362,51 @@ export const LOOKS: readonly Look[] = [
     tags: ["lut", "mono", "faded"],
     steps: preset("image-lut-grade", "Faded Film Noir"),
   },
+  // A grade, then a finish over it
+  {
+    id: "golden-hour-pro-mist",
+    name: "Golden hour, Pro-Mist",
+    description: "The golden hour grade through a diffusion filter: warm light, highlights blooming softly into the picture, contrast eased.",
+    tags: ["warm", "soft", "sunset", "skin-safe"],
+    steps: [step("colour-grade", "Golden hour"), step("beauty-soft-focus", "Pro-Mist")],
+  },
+  {
+    id: "teal-and-orange-anamorphic",
+    name: "Teal and orange, anamorphic",
+    description: "The blockbuster grade shot through an anamorphic lens: teal shadows, orange highlights, and long horizontal streaks off the lights.",
+    tags: ["cinematic", "warm", "cool", "contrast"],
+    steps: [step("colour-grade", "Teal and orange"), step("anamorphic-lens", "Subtle")],
+  },
+  {
+    id: "noir-on-film",
+    name: "Noir on film",
+    description: "Hard black and white printed on film: deep blacks, then grain, gate weave and a vignette, staying neutral grey.",
+    tags: ["mono", "contrast", "film", "grain"],
+    // film-look's warm print tint and red halation would colour the black and white.
+    steps: [step("colour-grade", "Noir"), { effect: "film-look", values: { uTint: [1, 1, 1], uHalation: 0 } }],
+  },
+  {
+    id: "day-for-night-city-lights",
+    name: "Day for night, city lights",
+    description: "Daylight graded into moonlit night, then an anamorphic lens streaking the lights blue like a night street.",
+    tags: ["night", "cool", "dark", "cinematic"],
+    steps: [step("day-for-night"), step("anamorphic-lens", "Night city")],
+  },
+  {
+    id: "archive-print",
+    name: "Archive print",
+    description: "A faded Technicolor print that has been through the projector: scratches and dust that come and go over the colour.",
+    tags: ["vintage", "faded", "film"],
+    steps: [step("technicolor", "Faded print"), step("film-damage", "Light wear")],
+  },
+  {
+    id: "dreamy-pastel",
+    name: "Dreamy pastel",
+    description: "The pastel grade with soft bloom: airy, low in contrast, the bright areas bleeding light.",
+    tags: ["soft", "bright", "faded"],
+    // Dreamy's bloom at full strength washes a light grade out to white; this keeps its softness and tint.
+    steps: [step("colour-grade", "Pastel"), { effect: "bloom", preset: "Dreamy", values: { uThreshold: 0.7, uIntensity: 0.8 } }],
+  },
 ];
 
 const byId = new Map(LOOKS.map((l) => [l.id, l]));
@@ -407,4 +454,35 @@ export function enginePresets(effect: string): EffectPreset[] {
     name: l.name,
     values: { ...l.steps[0]!.values! },
   }));
+}
+
+/** A filter run over a scene layer's picture after its effect (a step of a look); a scene layer's `then`. */
+export interface LookLayerFilter {
+  effect: string;
+  preset?: string;
+  values?: Record<string, ControlValue>;
+}
+
+/**
+ * A look as the fields of a scene layer: its first step as the layer's
+ * `effect` (with `preset` and `values`), the rest as `then`, filters run in
+ * order over the layer's picture. Spread it into a layer with a subject:
+ *
+ *     { subject: { video: "clip.mp4" }, ...lookLayer(getLook("noir-on-film")!) }
+ *
+ * A colour-grade or film-emulation look of one step is that effect's preset
+ * of the same name.
+ */
+export function lookLayer(look: Look): { effect: string; preset?: string; values?: Record<string, ControlValue>; then?: LookLayerFilter[] } {
+  const [first, ...rest] = look.steps;
+  const own = first!.preset === undefined && first!.values !== undefined;
+  const layer: { effect: string; preset?: string; values?: Record<string, ControlValue>; then?: LookLayerFilter[] } = { effect: first!.effect };
+  // A one-step look an engine owns is that engine's preset of the same name.
+  if (own && look.steps.length === 1) layer.preset = look.name;
+  else {
+    if (first!.preset !== undefined) layer.preset = first!.preset;
+    if (first!.values) layer.values = { ...first!.values };
+  }
+  if (rest.length) layer.then = rest.map((s) => ({ effect: s.effect, ...(s.preset !== undefined && { preset: s.preset }), ...(s.values && { values: { ...s.values } }) }));
+  return layer;
 }
