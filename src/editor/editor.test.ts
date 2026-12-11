@@ -285,6 +285,21 @@ describe("commands and agent tools", () => {
     expect(editor.commands.execute("values.set", { values: { uEmboss: 1 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uEmboss/) });
   });
 
+  it("lets agents find the colour grade, load a look and tune it within its controls", async () => {
+    const editor = createEffectEditor({ from: "aurora" });
+    const provider = createEffectToolProvider(editor);
+    type Search = { total: number; effects: { id: string; category: string }[] };
+    const found = await callTool(provider, "run_command", { id: "catalog.search", params: { category: "grade", limit: 50 } });
+    expect((found.structuredContent as { result: Search }).result.effects.map((e) => e.id).sort()).toEqual(["colour-grade", "image-lut-grade"]);
+    const graded = editor.commands.execute<Search>("catalog.search", { group: "Pictures", text: "teal", limit: 50 });
+    expect(graded.ok && graded.result.effects.map((e) => e.id)).toContain("colour-grade");
+    expect(editor.commands.execute("effect.load", { id: "colour-grade", preset: "Teal and orange" })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uAmount: 0.6, uLift: [0, 0.01, 0.03], uShadowTone: "#205060" } })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uExposure: 5 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uExposure/) });
+    expect(editor.commands.execute("values.set", { values: { uHue: 0.2 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uHue/) });
+    expect(editor.commands.execute("effect.load", { id: "colour-grade", preset: "Teal & Orange" })).toMatchObject({ ok: false, message: expect.stringMatching(/Teal and orange/) });
+  });
+
   it("lets agents find the anime effects, load one and tune it within its controls", async () => {
     const editor = createEffectEditor({ from: "aurora" });
     const provider = createEffectToolProvider(editor);

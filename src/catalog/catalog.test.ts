@@ -2205,6 +2205,43 @@ describe("relief effects", () => {
   });
 });
 
+describe("grade effects", () => {
+  const grade = () => getEffect("colour-grade") as ShaderEffect;
+
+  it("browse under Pictures, filter video and are found by the words people use", () => {
+    expect(categoryGroup("grade").name).toBe("Pictures");
+    expect(findEffects({ category: "grade" }).map((e) => e.id).sort()).toEqual(["colour-grade", "image-lut-grade"]);
+    expect(grade()).toMatchObject({ video: "filter" });
+    expect(effectInputs(grade()).accepts).toEqual(expect.arrayContaining(["image", "video"]));
+    for (const word of ["grade", "grading", "teal", "lut", "white-balance", "split-toning"]) expect(findEffects({ text: word, category: "grade" }).map((e) => e.id), word).toContain("colour-grade");
+  });
+
+  it("is neutral at its defaults, so each look is a preset over an untouched picture", () => {
+    const defaults = effectDefaults(grade());
+    expect(defaults).toMatchObject({
+      uAmount: 1, uExposure: 0, uTemperature: 0, uTint: 0, uContrast: 1, uShoulder: 0, uLift: [0, 0, 0], uGamma: [1, 1, 1], uGain: [1, 1, 1],
+      uFade: 0, uSaturation: 1, uVibrance: 0, uGreenHue: 0, uGreenSat: 0, uBlueHue: 0, uBlueSat: 0, uSplit: 0, uSkinProtect: 0,
+    });
+    const names = grade().presets!.map((p) => p.name);
+    expect(names.length).toBeGreaterThanOrEqual(12);
+    for (const look of ["Teal and orange", "Golden hour", "Cross-processed", "Noir"]) expect(names).toContain(look);
+  });
+
+  it("grades in linear light and Oklab with the exact sRGB curve, not a gamma shortcut", () => {
+    const source = grade().source;
+    for (const fn of ["vec3 srgbToLinear(", "vec3 linearToSrgb(", "vec3 linearToOklab(", "vec3 oklabToLinear(", "float hueBand("]) expect(source).toContain(fn);
+    expect(source).not.toContain("pow(max(c, 0.0), vec3(2.2))");
+  });
+
+  it("refuses values outside a control's range", () => {
+    const controls = effectControls(grade());
+    const control = (name: string) => controls.find((c) => c.name === name)!;
+    expect(checkControlValue(control("uExposure"), 4).ok).toBe(false);
+    expect(checkControlValue(control("uGamma"), [0.2, 1, 1]).ok).toBe(false);
+    expect(checkControlValue(control("uLift"), [0.1, 0, -0.1]).ok).toBe(true);
+  });
+});
+
 describe("shadow effects", () => {
   const shadows = findEffects({ category: "shadow" });
   const shaders = ["long-shadow", "drop-shadow-lift", "light-sweep-shadows", "contact-shadow", "window-shadows", "shadow-puppets"];
