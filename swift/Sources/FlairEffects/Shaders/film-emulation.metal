@@ -1,4 +1,4 @@
-// flair-metal-hash: 75eeac05
+// flair-metal-hash: cc85feb3
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"

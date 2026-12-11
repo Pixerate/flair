@@ -2205,6 +2205,12 @@ describe("relief effects", () => {
   });
 });
 
+/** Every preset sets every control of its look (all but the picture and its backdrop), so it does not change when the defaults do. */
+function expectCompletePresets(effect: ShaderEffect) {
+  const names = effectControls(effect).filter((c) => c.type !== "sampler2D" && !c.name.startsWith("uBackdrop")).map((c) => c.name);
+  for (const preset of effect.presets!) expect(Object.keys(preset.values).sort(), preset.name).toEqual(expect.arrayContaining(names));
+}
+
 describe("grade effects", () => {
   const grade = () => getEffect("colour-grade") as ShaderEffect;
 
@@ -2216,15 +2222,19 @@ describe("grade effects", () => {
     for (const word of ["grade", "grading", "teal", "lut", "white-balance", "split-toning"]) expect(findEffects({ text: word, category: "grade" }).map((e) => e.id), word).toContain("colour-grade");
   });
 
-  it("is neutral at its defaults, so each look is a preset over an untouched picture", () => {
-    const defaults = effectDefaults(grade());
-    expect(defaults).toMatchObject({
+  it("shows a grade by default, has a Neutral preset that leaves the picture alone, and looks that say their whole grade", () => {
+    const neutral = {
       uAmount: 1, uExposure: 0, uTemperature: 0, uTint: 0, uContrast: 1, uShoulder: 0, uLift: [0, 0, 0], uGamma: [1, 1, 1], uGain: [1, 1, 1],
       uFade: 0, uSaturation: 1, uVibrance: 0, uGreenHue: 0, uGreenSat: 0, uBlueHue: 0, uBlueSat: 0, uSplit: 0, uSkinProtect: 0,
-    });
+    };
+    // Applied as it comes, it grades (teal and orange), as every other effect does something.
+    expect(effectDefaults(grade())).toMatchObject({ uContrast: 1.15, uSplit: 0.7, uSkinProtect: 0.8 });
+    expect(effectDefaults(grade())).not.toMatchObject(neutral);
+    expect(effectDefaults(grade(), { preset: "Neutral (no grade)" })).toMatchObject(neutral);
     const names = grade().presets!.map((p) => p.name);
-    expect(names.length).toBeGreaterThanOrEqual(12);
-    for (const look of ["Teal and orange", "Golden hour", "Cross-processed", "Noir"]) expect(names).toContain(look);
+    expect(names.length).toBeGreaterThanOrEqual(13);
+    for (const look of ["Neutral (no grade)", "Teal and orange", "Golden hour", "Cross-processed", "Noir"]) expect(names).toContain(look);
+    expectCompletePresets(grade());
   });
 
   it("grades in linear light and Oklab with the exact sRGB curve, not a gamma shortcut", () => {
@@ -2269,6 +2279,11 @@ describe("grade effects", () => {
         }
       }
       expect(presets.filter((p) => p.values.uSaturation === 0).length).toBeGreaterThanOrEqual(3);
+      expectCompletePresets(film());
+    });
+
+    it("looks like film as it comes: grain, halation and a warm, rich negative", () => {
+      expect(effectDefaults(film())).toMatchObject({ uGrain: 0.35, uHalation: 0.35, uDyeCoupling: 0.35, uLayerBalance: [0.12, 0.08, -0.15] });
     });
 
     it("refuses values outside a control's range", () => {

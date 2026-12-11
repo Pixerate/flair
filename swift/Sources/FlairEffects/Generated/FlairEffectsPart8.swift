@@ -1080,12 +1080,12 @@ public struct ReliefEmboss: FlairEffect, Codable, Sendable, Equatable {
 }
 
 /// **Colour grade** (`colour-grade`, category: `grade`).
-/// A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. Neutral by default, with looks as presets: teal and orange, golden hour, slide film, cross-processed, noir and more.
+/// A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. It shows a teal and orange grade by default; start from the Neutral preset for an untouched picture, or from a look: teal and orange, golden hour, slide film, cross-processed, noir and more.
 public struct ColourGrade: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "colour-grade"
     public static let effectName = "Colour grade"
     public static let category = "grade"
-    public static let effectDescription = "A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. Neutral by default, with looks as presets: teal and orange, golden hour, slide film, cross-processed, noir and more."
+    public static let effectDescription = "A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. It shows a teal and orange grade by default; start from the Neutral preset for an untouched picture, or from a look: teal and orange, golden hour, slide film, cross-processed, noir and more."
     public static let tags: [String] = ["grade", "colour-grade", "color-grading", "color-correction", "lut", "look", "cinematic", "film", "teal-orange", "white-balance", "split-toning", "image", "video"]
     public static let phase: Int = 2
     public static let functionName = "flair_colour_grade_frag"
@@ -1123,19 +1123,20 @@ public struct ColourGrade: FlairEffect, Codable, Sendable, Equatable {
     ]
     public static let presets: [String: ColourGrade] = {
         var map: [String: ColourGrade] = [:]
-        do { var p = ColourGrade(); p.contrast = 1.15; p.shoulder = 0.5; p.vibrance = 0.2; p.greenHue = 0.45; p.greenSat = -0.3; p.blueHue = -0.3; p.shadowTone = flairVec3(0.1, 0.45, 0.5); p.highlightTone = flairVec3(1.0, 0.62, 0.3); p.split = 0.7; p.skinProtect = 0.8; map["Teal and orange"] = p }
-        do { var p = ColourGrade(); p.temperature = 0.45; p.tint = 0.1; p.shoulder = 0.45; p.gain = flairVec3(1.04, 1.0, 0.92); p.vibrance = 0.25; p.shadowTone = flairVec3(0.45, 0.3, 0.45); p.highlightTone = flairVec3(1.0, 0.7, 0.35); p.split = 0.35; p.splitBalance = 0.3; map["Golden hour"] = p }
-        do { var p = ColourGrade(); p.temperature = -0.3; p.tint = -0.2; p.contrast = 1.2; p.shoulder = 0.6; p.lift = flairVec3(-0.02, 0.0, 0.01); p.saturation = 0.7; p.shadowTone = flairVec3(0.2, 0.5, 0.42); p.highlightTone = flairVec3(0.95, 0.95, 0.8); p.split = 0.4; p.skinProtect = 0.5; map["Steel thriller"] = p }
-        do { var p = ColourGrade(); p.contrast = 0.9; p.shoulder = 0.7; p.fade = 0.5; p.saturation = 0.85; p.shadowTone = flairVec3(0.3, 0.4, 0.5); p.highlightTone = flairVec3(1.0, 0.85, 0.65); p.split = 0.3; map["Matte film"] = p }
-        do { var p = ColourGrade(); p.temperature = 0.15; p.contrast = 1.25; p.shoulder = 0.3; p.lift = flairVec3(-0.015, -0.015, -0.01); p.saturation = 1.15; p.vibrance = 0.2; p.greenHue = -0.2; p.blueHue = -0.15; p.blueSat = 0.2; p.skinProtect = 0.4; map["Warm slide film"] = p }
-        do { var p = ColourGrade(); p.temperature = -0.1; p.tint = -0.05; p.contrast = 1.15; p.shoulder = 0.35; p.saturation = 1.1; p.greenHue = 0.35; p.greenSat = 0.3; p.blueSat = 0.2; p.skinProtect = 0.5; map["Cool slide film"] = p }
-        do { var p = ColourGrade(); p.tint = -0.2; p.contrast = 1.3; p.shoulder = 0.3; p.lift = flairVec3(0.0, 0.02, 0.12); p.gamma = flairVec3(0.95, 1.05, 0.9); p.gain = flairVec3(1.05, 1.08, 0.85); p.saturation = 1.2; map["Cross-processed"] = p }
-        do { var p = ColourGrade(); p.temperature = 0.35; p.tint = 0.1; p.shoulder = 0.5; p.lift = flairVec3(0.03, 0.02, 0.0); p.gain = flairVec3(1.04, 1.0, 0.88); p.fade = 0.3; p.saturation = 0.85; p.greenHue = -0.3; p.shadowTone = flairVec3(0.5, 0.35, 0.25); p.highlightTone = flairVec3(1.0, 0.8, 0.5); p.split = 0.3; map["Vintage 70s"] = p }
-        do { var p = ColourGrade(); p.exposure = 0.3; p.contrast = 0.8; p.shoulder = 0.6; p.gamma = flairVec3(1.15, 1.15, 1.15); p.fade = 0.35; p.saturation = 0.75; p.shadowTone = flairVec3(0.55, 0.5, 0.8); p.highlightTone = flairVec3(1.0, 0.75, 0.8); p.split = 0.3; map["Pastel"] = p }
-        do { var p = ColourGrade(); p.exposure = 0.4; p.temperature = -0.05; p.contrast = 0.9; p.shoulder = 0.6; p.lift = flairVec3(0.02, 0.02, 0.02); p.gamma = flairVec3(1.1, 1.1, 1.1); p.saturation = 0.9; p.vibrance = 0.1; p.skinProtect = 0.6; map["Bright and airy"] = p }
-        do { var p = ColourGrade(); p.exposure = -0.3; p.temperature = -0.15; p.contrast = 1.15; p.shoulder = 0.5; p.fade = 0.15; p.greenHue = 0.3; p.greenSat = -0.4; p.shadowTone = flairVec3(0.15, 0.4, 0.35); p.highlightTone = flairVec3(0.95, 0.85, 0.65); p.split = 0.4; map["Moody forest"] = p }
-        do { var p = ColourGrade(); p.contrast = 1.4; p.shoulder = 0.5; p.lift = flairVec3(-0.02, -0.02, -0.02); p.gain = flairVec3(1.05, 1.05, 1.05); p.saturation = 0.0; map["Noir"] = p }
-        do { var p = ColourGrade(); p.contrast = 1.1; p.shoulder = 0.4; p.fade = 0.2; p.saturation = 0.0; p.shadowTone = flairVec3(0.45, 0.3, 0.2); p.highlightTone = flairVec3(1.0, 0.85, 0.6); p.split = 0.6; map["Warm mono"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.0; p.tint = 0.0; p.contrast = 1.0; p.shoulder = 0.0; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.0; p.saturation = 1.0; p.vibrance = 0.0; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.121569, 0.435294, 0.501961); p.highlightTone = flairVec3(1.0, 0.647059, 0.309804); p.split = 0.0; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Neutral (no grade)"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.0; p.tint = 0.0; p.contrast = 1.15; p.shoulder = 0.5; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.0; p.saturation = 1.0; p.vibrance = 0.2; p.greenHue = 0.45; p.greenSat = -0.3; p.blueHue = -0.3; p.blueSat = 0.0; p.shadowTone = flairVec3(0.1, 0.45, 0.5); p.highlightTone = flairVec3(1.0, 0.62, 0.3); p.split = 0.7; p.splitBalance = 0.0; p.skinProtect = 0.8; map["Teal and orange"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.45; p.tint = 0.1; p.contrast = 1.0; p.shoulder = 0.45; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.04, 1.0, 0.92); p.fade = 0.0; p.saturation = 1.0; p.vibrance = 0.25; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.45, 0.3, 0.45); p.highlightTone = flairVec3(1.0, 0.7, 0.35); p.split = 0.35; p.splitBalance = 0.3; p.skinProtect = 0.0; map["Golden hour"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = -0.3; p.tint = -0.2; p.contrast = 1.2; p.shoulder = 0.6; p.lift = flairVec3(-0.02, 0.0, 0.01); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.0; p.saturation = 0.7; p.vibrance = 0.0; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.2, 0.5, 0.42); p.highlightTone = flairVec3(0.95, 0.95, 0.8); p.split = 0.4; p.splitBalance = 0.0; p.skinProtect = 0.5; map["Steel thriller"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.0; p.tint = 0.0; p.contrast = 0.9; p.shoulder = 0.7; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.5; p.saturation = 0.85; p.vibrance = 0.0; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.3, 0.4, 0.5); p.highlightTone = flairVec3(1.0, 0.85, 0.65); p.split = 0.3; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Matte film"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.15; p.tint = 0.0; p.contrast = 1.25; p.shoulder = 0.3; p.lift = flairVec3(-0.015, -0.015, -0.01); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.0; p.saturation = 1.15; p.vibrance = 0.2; p.greenHue = -0.2; p.greenSat = 0.0; p.blueHue = -0.15; p.blueSat = 0.2; p.shadowTone = flairVec3(0.121569, 0.435294, 0.501961); p.highlightTone = flairVec3(1.0, 0.647059, 0.309804); p.split = 0.0; p.splitBalance = 0.0; p.skinProtect = 0.4; map["Warm slide film"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = -0.1; p.tint = -0.05; p.contrast = 1.15; p.shoulder = 0.35; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.0; p.saturation = 1.1; p.vibrance = 0.0; p.greenHue = 0.35; p.greenSat = 0.3; p.blueHue = 0.0; p.blueSat = 0.2; p.shadowTone = flairVec3(0.121569, 0.435294, 0.501961); p.highlightTone = flairVec3(1.0, 0.647059, 0.309804); p.split = 0.0; p.splitBalance = 0.0; p.skinProtect = 0.5; map["Cool slide film"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.0; p.tint = -0.2; p.contrast = 1.3; p.shoulder = 0.3; p.lift = flairVec3(0.0, 0.02, 0.12); p.gamma = flairVec3(0.95, 1.05, 0.9); p.gain = flairVec3(1.05, 1.08, 0.85); p.fade = 0.0; p.saturation = 1.2; p.vibrance = 0.0; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.121569, 0.435294, 0.501961); p.highlightTone = flairVec3(1.0, 0.647059, 0.309804); p.split = 0.0; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Cross-processed"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.35; p.tint = 0.1; p.contrast = 1.0; p.shoulder = 0.5; p.lift = flairVec3(0.03, 0.02, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.04, 1.0, 0.88); p.fade = 0.3; p.saturation = 0.85; p.vibrance = 0.0; p.greenHue = -0.3; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.5, 0.35, 0.25); p.highlightTone = flairVec3(1.0, 0.8, 0.5); p.split = 0.3; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Vintage 70s"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.3; p.temperature = 0.0; p.tint = 0.0; p.contrast = 0.8; p.shoulder = 0.6; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.15, 1.15, 1.15); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.35; p.saturation = 0.75; p.vibrance = 0.0; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.55, 0.5, 0.8); p.highlightTone = flairVec3(1.0, 0.75, 0.8); p.split = 0.3; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Pastel"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.4; p.temperature = -0.05; p.tint = 0.0; p.contrast = 0.9; p.shoulder = 0.6; p.lift = flairVec3(0.02, 0.02, 0.02); p.gamma = flairVec3(1.1, 1.1, 1.1); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.0; p.saturation = 0.9; p.vibrance = 0.1; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.121569, 0.435294, 0.501961); p.highlightTone = flairVec3(1.0, 0.647059, 0.309804); p.split = 0.0; p.splitBalance = 0.0; p.skinProtect = 0.6; map["Bright and airy"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = -0.3; p.temperature = -0.15; p.tint = 0.0; p.contrast = 1.15; p.shoulder = 0.5; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.15; p.saturation = 1.0; p.vibrance = 0.0; p.greenHue = 0.3; p.greenSat = -0.4; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.15, 0.4, 0.35); p.highlightTone = flairVec3(0.95, 0.85, 0.65); p.split = 0.4; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Moody forest"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.0; p.tint = 0.0; p.contrast = 1.4; p.shoulder = 0.5; p.lift = flairVec3(-0.02, -0.02, -0.02); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.05, 1.05, 1.05); p.fade = 0.0; p.saturation = 0.0; p.vibrance = 0.0; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.121569, 0.435294, 0.501961); p.highlightTone = flairVec3(1.0, 0.647059, 0.309804); p.split = 0.0; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Noir"] = p }
+        do { var p = ColourGrade(); p.amount = 1.0; p.exposure = 0.0; p.temperature = 0.0; p.tint = 0.0; p.contrast = 1.1; p.shoulder = 0.4; p.lift = flairVec3(0.0, 0.0, 0.0); p.gamma = flairVec3(1.0, 1.0, 1.0); p.gain = flairVec3(1.0, 1.0, 1.0); p.fade = 0.2; p.saturation = 0.0; p.vibrance = 0.0; p.greenHue = 0.0; p.greenSat = 0.0; p.blueHue = 0.0; p.blueSat = 0.0; p.shadowTone = flairVec3(0.45, 0.3, 0.2); p.highlightTone = flairVec3(1.0, 0.85, 0.6); p.split = 0.6; p.splitBalance = 0.0; p.skinProtect = 0.0; map["Warm mono"] = p }
         return map
     }()
 
@@ -1150,9 +1151,9 @@ public struct ColourGrade: FlairEffect, Codable, Sendable, Equatable {
     /// Tint (green − / magenta +) (`uTint`).
     public var tint: Float = 0.0
     /// Contrast (`uContrast`).
-    public var contrast: Float = 1.0
+    public var contrast: Float = 1.15
     /// Highlight roll-off (`uShoulder`).
-    public var shoulder: Float = 0.0
+    public var shoulder: Float = 0.5
     /// Lift (shadows, R G B) (`uLift`).
     public var lift: SIMD3<Float> = flairVec3(0.0, 0.0, 0.0)
     /// Gamma (midtones, R G B) (`uGamma`).
@@ -1164,25 +1165,25 @@ public struct ColourGrade: FlairEffect, Codable, Sendable, Equatable {
     /// Saturation (`uSaturation`).
     public var saturation: Float = 1.0
     /// Vibrance (`uVibrance`).
-    public var vibrance: Float = 0.0
+    public var vibrance: Float = 0.2
     /// Greens hue (yellow − / teal +) (`uGreenHue`).
-    public var greenHue: Float = 0.0
+    public var greenHue: Float = 0.45
     /// Greens saturation (`uGreenSat`).
-    public var greenSat: Float = 0.0
+    public var greenSat: Float = -0.3
     /// Blues hue (cyan − / violet +) (`uBlueHue`).
-    public var blueHue: Float = 0.0
+    public var blueHue: Float = -0.3
     /// Blues saturation (`uBlueSat`).
     public var blueSat: Float = 0.0
     /// Shadow tone (`uShadowTone`).
-    public var shadowTone: SIMD3<Float> = flairVec3(0.121569, 0.435294, 0.501961)
+    public var shadowTone: SIMD3<Float> = flairVec3(0.101961, 0.45098, 0.501961)
     /// Highlight tone (`uHighlightTone`).
-    public var highlightTone: SIMD3<Float> = flairVec3(1.0, 0.647059, 0.309804)
+    public var highlightTone: SIMD3<Float> = flairVec3(1.0, 0.619608, 0.301961)
     /// Split toning (`uSplit`).
-    public var split: Float = 0.0
+    public var split: Float = 0.7
     /// Split balance (shadows − / highlights +) (`uSplitBalance`).
     public var splitBalance: Float = 0.0
     /// Protect skin tones (`uSkinProtect`).
-    public var skinProtect: Float = 0.0
+    public var skinProtect: Float = 0.8
     /// Backdrop (`uBackdrop`).
     public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
     /// Backdrop opacity (`uBackdropAlpha`).
@@ -1238,23 +1239,23 @@ public struct ColourGrade: FlairEffect, Codable, Sendable, Equatable {
         self.exposure = bag.decodeFloat("uExposure", "exposure", default: 0.0, min: -3.0, max: 3.0)
         self.temperature = bag.decodeFloat("uTemperature", "temperature", default: 0.0, min: -1.0, max: 1.0)
         self.tint = bag.decodeFloat("uTint", "tint", default: 0.0, min: -1.0, max: 1.0)
-        self.contrast = bag.decodeFloat("uContrast", "contrast", default: 1.0, min: 0.5, max: 2.0)
-        self.shoulder = bag.decodeFloat("uShoulder", "shoulder", default: 0.0, min: 0.0, max: 1.0)
+        self.contrast = bag.decodeFloat("uContrast", "contrast", default: 1.15, min: 0.5, max: 2.0)
+        self.shoulder = bag.decodeFloat("uShoulder", "shoulder", default: 0.5, min: 0.0, max: 1.0)
         self.lift = bag.decodeVec3("uLift", "lift", default: flairVec3(0.0, 0.0, 0.0), isColor: false, min: -0.25, max: 0.25)
         self.gamma = bag.decodeVec3("uGamma", "gamma", default: flairVec3(1.0, 1.0, 1.0), isColor: false, min: 0.5, max: 2.0)
         self.gain = bag.decodeVec3("uGain", "gain", default: flairVec3(1.0, 1.0, 1.0), isColor: false, min: 0.5, max: 1.5)
         self.fade = bag.decodeFloat("uFade", "fade", default: 0.0, min: 0.0, max: 1.0)
         self.saturation = bag.decodeFloat("uSaturation", "saturation", default: 1.0, min: 0.0, max: 2.0)
-        self.vibrance = bag.decodeFloat("uVibrance", "vibrance", default: 0.0, min: -1.0, max: 1.0)
-        self.greenHue = bag.decodeFloat("uGreenHue", "greenHue", default: 0.0, min: -1.0, max: 1.0)
-        self.greenSat = bag.decodeFloat("uGreenSat", "greenSat", default: 0.0, min: -1.0, max: 1.0)
-        self.blueHue = bag.decodeFloat("uBlueHue", "blueHue", default: 0.0, min: -1.0, max: 1.0)
+        self.vibrance = bag.decodeFloat("uVibrance", "vibrance", default: 0.2, min: -1.0, max: 1.0)
+        self.greenHue = bag.decodeFloat("uGreenHue", "greenHue", default: 0.45, min: -1.0, max: 1.0)
+        self.greenSat = bag.decodeFloat("uGreenSat", "greenSat", default: -0.3, min: -1.0, max: 1.0)
+        self.blueHue = bag.decodeFloat("uBlueHue", "blueHue", default: -0.3, min: -1.0, max: 1.0)
         self.blueSat = bag.decodeFloat("uBlueSat", "blueSat", default: 0.0, min: -1.0, max: 1.0)
-        self.shadowTone = bag.decodeVec3("uShadowTone", "shadowTone", default: flairVec3(0.121569, 0.435294, 0.501961), isColor: true)
-        self.highlightTone = bag.decodeVec3("uHighlightTone", "highlightTone", default: flairVec3(1.0, 0.647059, 0.309804), isColor: true)
-        self.split = bag.decodeFloat("uSplit", "split", default: 0.0, min: 0.0, max: 1.0)
+        self.shadowTone = bag.decodeVec3("uShadowTone", "shadowTone", default: flairVec3(0.101961, 0.45098, 0.501961), isColor: true)
+        self.highlightTone = bag.decodeVec3("uHighlightTone", "highlightTone", default: flairVec3(1.0, 0.619608, 0.301961), isColor: true)
+        self.split = bag.decodeFloat("uSplit", "split", default: 0.7, min: 0.0, max: 1.0)
         self.splitBalance = bag.decodeFloat("uSplitBalance", "splitBalance", default: 0.0, min: -1.0, max: 1.0)
-        self.skinProtect = bag.decodeFloat("uSkinProtect", "skinProtect", default: 0.0, min: 0.0, max: 1.0)
+        self.skinProtect = bag.decodeFloat("uSkinProtect", "skinProtect", default: 0.8, min: 0.0, max: 1.0)
         self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
         self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
     }
@@ -1331,17 +1332,17 @@ public struct FilmEmulation: FlairEffect, Codable, Sendable, Equatable {
     ]
     public static let presets: [String: FilmEmulation] = {
         var map: [String: FilmEmulation] = [:]
-        do { var p = FilmEmulation(); p.exposure = 0.3; p.contrast = 0.9; p.layerBalance = flairVec3(0.3, 0.1, -0.3); p.toe = 0.7; p.shoulder = 0.8; p.black = 0.035; p.dyeCoupling = 0.1; p.saturation = 0.95; p.halation = 0.15; p.grain = 0.15; p.grainSize = 0.9; map["Warm portrait negative"] = p }
-        do { var p = FilmEmulation(); p.contrast = 1.3; p.layerContrast = flairVec3(1.0, 1.03, 1.06); p.layerBalance = flairVec3(0.0, 0.0, 0.06); p.toe = 0.25; p.shoulder = 0.3; p.black = 0.005; p.dyeCoupling = 0.55; p.saturation = 1.15; p.halation = 0.05; p.grain = 0.08; p.grainSize = 0.7; map["Vivid slide"] = p }
-        do { var p = FilmEmulation(); p.contrast = 1.05; p.layerContrast = flairVec3(1.04, 1.0, 0.94); p.layerBalance = flairVec3(0.05, 0.0, 0.08); p.toe = 0.55; p.shoulder = 0.7; p.black = 0.03; p.dyeCoupling = 0.2; p.saturation = 0.95; p.halation = 0.3; p.grain = 0.2; map["Cine negative"] = p }
-        do { var p = FilmEmulation(); p.exposure = 0.2; p.contrast = 1.05; p.layerBalance = flairVec3(-0.45, -0.05, 0.45); p.toe = 0.5; p.shoulder = 0.6; p.black = 0.03; p.dyeCoupling = 0.2; p.halation = 0.6; p.halationRadius = 0.018; p.halationColor = flairVec3(1.0, 0.22, 0.08); p.grain = 0.4; p.grainSize = 1.2; map["Tungsten night"] = p }
-        do { var p = FilmEmulation(); p.exposure = 0.15; p.contrast = 1.1; p.layerContrast = flairVec3(1.02, 1.0, 0.95); p.layerBalance = flairVec3(0.12, 0.08, -0.15); p.toe = 0.45; p.shoulder = 0.55; p.black = 0.025; p.dyeCoupling = 0.35; p.saturation = 1.1; p.halation = 0.2; p.grain = 0.3; p.grainSize = 1.1; map["Consumer colour"] = p }
-        do { var p = FilmEmulation(); p.exposure = 0.4; p.contrast = 0.8; p.layerContrast = flairVec3(1.12, 0.92, 0.85); p.layerBalance = flairVec3(0.15, -0.12, 0.2); p.toe = 0.85; p.shoulder = 0.9; p.black = 0.12; p.white = 0.9; p.dyeCoupling = -0.1; p.saturation = 0.75; p.halation = 0.3; p.grain = 0.55; p.grainSize = 1.4; p.grainColour = 0.6; map["Expired film"] = p }
-        do { var p = FilmEmulation(); p.contrast = 1.25; p.layerBalance = flairVec3(0.15, 0.05, -0.2); p.toe = 0.3; p.shoulder = 0.45; p.black = 0.04; p.white = 0.94; p.dyeCoupling = 0.4; p.saturation = 1.05; p.halation = 0.4; p.halationRadius = 0.02; p.grain = 0.8; p.grainSize = 2.6; p.grainColour = 0.5; map["Super 8"] = p }
-        do { var p = FilmEmulation(); p.exposure = -0.3; p.contrast = 1.4; p.toe = 0.15; p.shoulder = 0.35; p.black = 0.01; p.dyeCoupling = 0.3; p.saturation = 0.95; p.halation = 0.35; p.grain = 0.7; p.grainSize = 1.5; map["Pushed two stops"] = p }
-        do { var p = FilmEmulation(); p.contrast = 1.2; p.toe = 0.4; p.shoulder = 0.5; p.black = 0.02; p.saturation = 0.0; p.monoFilter = flairVec3(1.0, 0.9, 0.55); p.halation = 0.0; p.grain = 0.55; p.grainSize = 1.3; p.grainColour = 0.0; map["Classic black and white"] = p }
-        do { var p = FilmEmulation(); p.contrast = 1.0; p.toe = 0.6; p.shoulder = 0.7; p.black = 0.015; p.saturation = 0.0; p.halation = 0.0; p.grain = 0.15; p.grainSize = 0.7; p.grainColour = 0.0; map["Fine-grain black and white"] = p }
-        do { var p = FilmEmulation(); p.contrast = 1.3; p.toe = 0.3; p.shoulder = 0.45; p.black = 0.01; p.saturation = 0.0; p.monoFilter = flairVec3(1.0, 0.35, 0.12); p.halation = 0.0; p.grain = 0.4; p.grainSize = 1.1; p.grainColour = 0.0; map["Red-filter black and white"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.3; p.contrast = 0.9; p.layerContrast = flairVec3(1.0, 1.0, 1.0); p.layerBalance = flairVec3(0.3, 0.1, -0.3); p.toe = 0.7; p.shoulder = 0.8; p.black = 0.035; p.white = 0.99; p.dyeCoupling = 0.1; p.saturation = 0.95; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.15; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.15; p.grainSize = 0.9; p.grainColour = 0.35; p.grainMoves = true; map["Warm portrait negative"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.0; p.contrast = 1.3; p.layerContrast = flairVec3(1.0, 1.03, 1.06); p.layerBalance = flairVec3(0.0, 0.0, 0.06); p.toe = 0.25; p.shoulder = 0.3; p.black = 0.005; p.white = 0.99; p.dyeCoupling = 0.55; p.saturation = 1.15; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.05; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.08; p.grainSize = 0.7; p.grainColour = 0.35; p.grainMoves = true; map["Vivid slide"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.0; p.contrast = 1.05; p.layerContrast = flairVec3(1.04, 1.0, 0.94); p.layerBalance = flairVec3(0.05, 0.0, 0.08); p.toe = 0.55; p.shoulder = 0.7; p.black = 0.03; p.white = 0.99; p.dyeCoupling = 0.2; p.saturation = 0.95; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.3; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.2; p.grainSize = 1.0; p.grainColour = 0.35; p.grainMoves = true; map["Cine negative"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.2; p.contrast = 1.05; p.layerContrast = flairVec3(1.0, 1.0, 1.0); p.layerBalance = flairVec3(-0.45, -0.05, 0.45); p.toe = 0.5; p.shoulder = 0.6; p.black = 0.03; p.white = 0.99; p.dyeCoupling = 0.2; p.saturation = 1.0; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.6; p.halationRadius = 0.018; p.halationColor = flairVec3(1.0, 0.22, 0.08); p.grain = 0.4; p.grainSize = 1.2; p.grainColour = 0.35; p.grainMoves = true; map["Tungsten night"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.15; p.contrast = 1.1; p.layerContrast = flairVec3(1.02, 1.0, 0.95); p.layerBalance = flairVec3(0.12, 0.08, -0.15); p.toe = 0.45; p.shoulder = 0.55; p.black = 0.025; p.white = 0.99; p.dyeCoupling = 0.35; p.saturation = 1.1; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.2; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.3; p.grainSize = 1.1; p.grainColour = 0.35; p.grainMoves = true; map["Consumer colour"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.4; p.contrast = 0.8; p.layerContrast = flairVec3(1.12, 0.92, 0.85); p.layerBalance = flairVec3(0.15, -0.12, 0.2); p.toe = 0.85; p.shoulder = 0.9; p.black = 0.12; p.white = 0.9; p.dyeCoupling = -0.1; p.saturation = 0.75; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.3; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.55; p.grainSize = 1.4; p.grainColour = 0.6; p.grainMoves = true; map["Expired film"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.0; p.contrast = 1.25; p.layerContrast = flairVec3(1.0, 1.0, 1.0); p.layerBalance = flairVec3(0.15, 0.05, -0.2); p.toe = 0.3; p.shoulder = 0.45; p.black = 0.04; p.white = 0.94; p.dyeCoupling = 0.4; p.saturation = 1.05; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.4; p.halationRadius = 0.02; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.8; p.grainSize = 2.6; p.grainColour = 0.5; p.grainMoves = true; map["Super 8"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = -0.3; p.contrast = 1.4; p.layerContrast = flairVec3(1.0, 1.0, 1.0); p.layerBalance = flairVec3(0.0, 0.0, 0.0); p.toe = 0.15; p.shoulder = 0.35; p.black = 0.01; p.white = 0.99; p.dyeCoupling = 0.3; p.saturation = 0.95; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.35; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.7; p.grainSize = 1.5; p.grainColour = 0.35; p.grainMoves = true; map["Pushed two stops"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.0; p.contrast = 1.2; p.layerContrast = flairVec3(1.0, 1.0, 1.0); p.layerBalance = flairVec3(0.0, 0.0, 0.0); p.toe = 0.4; p.shoulder = 0.5; p.black = 0.02; p.white = 0.99; p.dyeCoupling = 0.15; p.saturation = 0.0; p.monoFilter = flairVec3(1.0, 0.9, 0.55); p.halation = 0.0; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.55; p.grainSize = 1.3; p.grainColour = 0.0; p.grainMoves = true; map["Classic black and white"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.0; p.contrast = 1.0; p.layerContrast = flairVec3(1.0, 1.0, 1.0); p.layerBalance = flairVec3(0.0, 0.0, 0.0); p.toe = 0.6; p.shoulder = 0.7; p.black = 0.015; p.white = 0.99; p.dyeCoupling = 0.15; p.saturation = 0.0; p.monoFilter = flairVec3(1.0, 1.0, 1.0); p.halation = 0.0; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.15; p.grainSize = 0.7; p.grainColour = 0.0; p.grainMoves = true; map["Fine-grain black and white"] = p }
+        do { var p = FilmEmulation(); p.amount = 1.0; p.exposure = 0.0; p.contrast = 1.3; p.layerContrast = flairVec3(1.0, 1.0, 1.0); p.layerBalance = flairVec3(0.0, 0.0, 0.0); p.toe = 0.3; p.shoulder = 0.45; p.black = 0.01; p.white = 0.99; p.dyeCoupling = 0.15; p.saturation = 0.0; p.monoFilter = flairVec3(1.0, 0.35, 0.12); p.halation = 0.0; p.halationRadius = 0.012; p.halationColor = flairVec3(1.0, 0.290196, 0.101961); p.grain = 0.4; p.grainSize = 1.1; p.grainColour = 0.0; p.grainMoves = true; map["Red-filter black and white"] = p }
         return map
     }()
 
@@ -1350,37 +1351,37 @@ public struct FilmEmulation: FlairEffect, Codable, Sendable, Equatable {
     /// Amount (`uAmount`).
     public var amount: Float = 1.0
     /// Exposure (`uExposure`).
-    public var exposure: Float = 0.0
+    public var exposure: Float = 0.15
     /// Contrast (`uContrast`).
-    public var contrast: Float = 1.0
+    public var contrast: Float = 1.1
     /// Layer contrast (R G B) (`uLayerContrast`).
-    public var layerContrast: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
+    public var layerContrast: SIMD3<Float> = flairVec3(1.02, 1.0, 0.95)
     /// Layer balance (R G B) (`uLayerBalance`).
-    public var layerBalance: SIMD3<Float> = flairVec3(0.0, 0.0, 0.0)
+    public var layerBalance: SIMD3<Float> = flairVec3(0.12, 0.08, -0.15)
     /// Toe softness (`uToe`).
-    public var toe: Float = 0.5
+    public var toe: Float = 0.45
     /// Shoulder softness (`uShoulder`).
-    public var shoulder: Float = 0.5
+    public var shoulder: Float = 0.55
     /// Black (base and fog) (`uBlack`).
-    public var black: Float = 0.02
+    public var black: Float = 0.025
     /// Print white (`uWhite`).
     public var white: Float = 0.99
     /// Dye coupling (colour richness) (`uDyeCoupling`).
-    public var dyeCoupling: Float = 0.15
+    public var dyeCoupling: Float = 0.35
     /// Saturation (0 black and white) (`uSaturation`).
-    public var saturation: Float = 1.0
+    public var saturation: Float = 1.1
     /// Mono filter colour (`uMonoFilter`).
     public var monoFilter: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
     /// Halation (`uHalation`).
-    public var halation: Float = 0.25
+    public var halation: Float = 0.35
     /// Halation radius (`uHalationRadius`).
     public var halationRadius: Float = 0.012
     /// Halation colour (`uHalationColor`).
     public var halationColor: SIMD3<Float> = flairVec3(1.0, 0.290196, 0.101961)
     /// Grain (`uGrain`).
-    public var grain: Float = 0.25
+    public var grain: Float = 0.35
     /// Grain size (`uGrainSize`).
-    public var grainSize: Float = 1.0
+    public var grainSize: Float = 1.1
     /// Grain colour (per layer) (`uGrainColour`).
     public var grainColour: Float = 0.35
     /// Grain moves (`uGrainMoves`).
@@ -1435,22 +1436,22 @@ public struct FilmEmulation: FlairEffect, Codable, Sendable, Equatable {
         let bag = try FlairJSONBag(from: decoder)
         self.image = bag.decodeTexture("uImage", "image", default: .sample(.landscape), fit: .contain, margin: 0.1)
         self.amount = bag.decodeFloat("uAmount", "amount", default: 1.0, min: 0.0, max: 1.0)
-        self.exposure = bag.decodeFloat("uExposure", "exposure", default: 0.0, min: -3.0, max: 3.0)
-        self.contrast = bag.decodeFloat("uContrast", "contrast", default: 1.0, min: 0.5, max: 2.0)
-        self.layerContrast = bag.decodeVec3("uLayerContrast", "layerContrast", default: flairVec3(1.0, 1.0, 1.0), isColor: false, min: 0.7, max: 1.3)
-        self.layerBalance = bag.decodeVec3("uLayerBalance", "layerBalance", default: flairVec3(0.0, 0.0, 0.0), isColor: false, min: -1.0, max: 1.0)
-        self.toe = bag.decodeFloat("uToe", "toe", default: 0.5, min: 0.0, max: 1.0)
-        self.shoulder = bag.decodeFloat("uShoulder", "shoulder", default: 0.5, min: 0.0, max: 1.0)
-        self.black = bag.decodeFloat("uBlack", "black", default: 0.02, min: 0.0, max: 0.25)
+        self.exposure = bag.decodeFloat("uExposure", "exposure", default: 0.15, min: -3.0, max: 3.0)
+        self.contrast = bag.decodeFloat("uContrast", "contrast", default: 1.1, min: 0.5, max: 2.0)
+        self.layerContrast = bag.decodeVec3("uLayerContrast", "layerContrast", default: flairVec3(1.02, 1.0, 0.95), isColor: false, min: 0.7, max: 1.3)
+        self.layerBalance = bag.decodeVec3("uLayerBalance", "layerBalance", default: flairVec3(0.12, 0.08, -0.15), isColor: false, min: -1.0, max: 1.0)
+        self.toe = bag.decodeFloat("uToe", "toe", default: 0.45, min: 0.0, max: 1.0)
+        self.shoulder = bag.decodeFloat("uShoulder", "shoulder", default: 0.55, min: 0.0, max: 1.0)
+        self.black = bag.decodeFloat("uBlack", "black", default: 0.025, min: 0.0, max: 0.25)
         self.white = bag.decodeFloat("uWhite", "white", default: 0.99, min: 0.75, max: 1.0)
-        self.dyeCoupling = bag.decodeFloat("uDyeCoupling", "dyeCoupling", default: 0.15, min: -1.0, max: 1.0)
-        self.saturation = bag.decodeFloat("uSaturation", "saturation", default: 1.0, min: 0.0, max: 1.5)
+        self.dyeCoupling = bag.decodeFloat("uDyeCoupling", "dyeCoupling", default: 0.35, min: -1.0, max: 1.0)
+        self.saturation = bag.decodeFloat("uSaturation", "saturation", default: 1.1, min: 0.0, max: 1.5)
         self.monoFilter = bag.decodeVec3("uMonoFilter", "monoFilter", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.halation = bag.decodeFloat("uHalation", "halation", default: 0.25, min: 0.0, max: 1.0)
+        self.halation = bag.decodeFloat("uHalation", "halation", default: 0.35, min: 0.0, max: 1.0)
         self.halationRadius = bag.decodeFloat("uHalationRadius", "halationRadius", default: 0.012, min: 0.002, max: 0.05)
         self.halationColor = bag.decodeVec3("uHalationColor", "halationColor", default: flairVec3(1.0, 0.290196, 0.101961), isColor: true)
-        self.grain = bag.decodeFloat("uGrain", "grain", default: 0.25, min: 0.0, max: 1.0)
-        self.grainSize = bag.decodeFloat("uGrainSize", "grainSize", default: 1.0, min: 0.5, max: 4.0)
+        self.grain = bag.decodeFloat("uGrain", "grain", default: 0.35, min: 0.0, max: 1.0)
+        self.grainSize = bag.decodeFloat("uGrainSize", "grainSize", default: 1.1, min: 0.5, max: 4.0)
         self.grainColour = bag.decodeFloat("uGrainColour", "grainColour", default: 0.35, min: 0.0, max: 1.0)
         self.grainMoves = bag.decodeBool("uGrainMoves", "grainMoves", default: true)
         self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)

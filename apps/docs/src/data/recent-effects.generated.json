@@ -44,7 +44,7 @@
       {
         "n": "uExposure",
         "t": "float",
-        "d": 0,
+        "d": 0.15,
         "unit": "stops",
         "min": -3,
         "max": 3,
@@ -55,7 +55,7 @@
       {
         "n": "uContrast",
         "t": "float",
-        "d": 1,
+        "d": 1.1,
         "min": 0.5,
         "max": 2,
         "b": 3,
@@ -65,9 +65,9 @@
         "n": "uLayerContrast",
         "t": "vec3",
         "d": [
+          1.02,
           1,
-          1,
-          1
+          0.95
         ],
         "l": "Layer contrast (R G B)",
         "min": 0.7,
@@ -80,9 +80,9 @@
         "n": "uLayerBalance",
         "t": "vec3",
         "d": [
-          0,
-          0,
-          0
+          0.12,
+          0.08,
+          -0.15
         ],
         "unit": "stops",
         "l": "Layer balance (R G B)",
@@ -93,7 +93,7 @@
       {
         "n": "uToe",
         "t": "float",
-        "d": 0.5,
+        "d": 0.45,
         "l": "Toe softness",
         "b": 3,
         "line": 16
@@ -101,7 +101,7 @@
       {
         "n": "uShoulder",
         "t": "float",
-        "d": 0.5,
+        "d": 0.55,
         "l": "Shoulder softness",
         "b": 3,
         "line": 17
@@ -109,7 +109,7 @@
       {
         "n": "uBlack",
         "t": "float",
-        "d": 0.02,
+        "d": 0.025,
         "l": "Black (base and fog)",
         "max": 0.25,
         "s": 0.005,
@@ -129,7 +129,7 @@
       {
         "n": "uDyeCoupling",
         "t": "float",
-        "d": 0.15,
+        "d": 0.35,
         "l": "Dye coupling (colour richness)",
         "min": -1,
         "b": 3,
@@ -138,7 +138,7 @@
       {
         "n": "uSaturation",
         "t": "float",
-        "d": 1,
+        "d": 1.1,
         "l": "Saturation (0 black and white)",
         "max": 1.5,
         "b": 3,
@@ -161,7 +161,7 @@
       {
         "n": "uHalation",
         "t": "float",
-        "d": 0.25,
+        "d": 0.35,
         "b": 3,
         "line": 23
       },
@@ -192,14 +192,14 @@
       {
         "n": "uGrain",
         "t": "float",
-        "d": 0.25,
+        "d": 0.35,
         "b": 3,
         "line": 26
       },
       {
         "n": "uGrainSize",
         "t": "float",
-        "d": 1,
+        "d": 1.1,
         "min": 0.5,
         "max": 4,
         "s": 0.05,
@@ -286,7 +286,7 @@
     "name": "Colour grade",
     "kind": "shader",
     "category": "grade",
-    "description": "A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. Neutral by default, with looks as presets: teal and orange, golden hour, slide film, cross-processed, noir and more.",
+    "description": "A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. It shows a teal and orange grade by default; start from the Neutral preset for an untouched picture, or from a look: teal and orange, golden hour, slide film, cross-processed, noir and more.",
     "tags": [
       "grade",
       "colour-grade",
@@ -354,7 +354,7 @@
       {
         "n": "uContrast",
         "t": "float",
-        "d": 1,
+        "d": 1.15,
         "min": 0.5,
         "max": 2,
         "b": 3,
@@ -363,7 +363,7 @@
       {
         "n": "uShoulder",
         "t": "float",
-        "d": 0,
+        "d": 0.5,
         "l": "Highlight roll-off",
         "b": 3,
         "line": 13
@@ -432,7 +432,7 @@
       {
         "n": "uVibrance",
         "t": "float",
-        "d": 0,
+        "d": 0.2,
         "min": -1,
         "b": 3,
         "line": 19
@@ -440,7 +440,7 @@
       {
         "n": "uGreenHue",
         "t": "float",
-        "d": 0,
+        "d": 0.45,
         "l": "Greens hue (yellow − / teal +)",
         "min": -1,
         "b": 3,
@@ -449,7 +449,7 @@
       {
         "n": "uGreenSat",
         "t": "float",
-        "d": 0,
+        "d": -0.3,
         "l": "Greens saturation",
         "min": -1,
         "b": 3,
@@ -458,7 +458,7 @@
       {
         "n": "uBlueHue",
         "t": "float",
-        "d": 0,
+        "d": -0.3,
         "l": "Blues hue (cyan − / violet +)",
         "min": -1,
         "b": 3,
@@ -478,8 +478,8 @@
         "t": "vec3",
         "d": {
           "c255": [
-            31,
-            111,
+            26,
+            115,
             128
           ]
         },
@@ -492,8 +492,8 @@
         "d": {
           "c255": [
             255,
-            165,
-            79
+            158,
+            77
           ]
         },
         "c": 1,
@@ -502,7 +502,7 @@
       {
         "n": "uSplit",
         "t": "float",
-        "d": 0,
+        "d": 0.7,
         "l": "Split toning",
         "b": 3,
         "line": 26
@@ -519,7 +519,7 @@
       {
         "n": "uSkinProtect",
         "t": "float",
-        "d": 0,
+        "d": 0.8,
         "l": "Protect skin tones",
         "b": 3,
         "line": 28
@@ -547,6 +547,7 @@
       }
     ],
     "presets": [
+      "Neutral (no grade)",
       "Teal and orange",
       "Golden hour",
       "Steel thriller",
