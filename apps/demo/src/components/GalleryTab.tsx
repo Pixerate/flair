@@ -30,7 +30,8 @@ function ShaderThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { 
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     // Effects that build up (a path drawing on) replay it rather than sit settled.
-    handle.current = poolFor(effect).register(canvas.current!, effect.source, effectDefaults(effect), (ok) => setFailed(!ok), { build: effect.build });
+    // Grades and other changes that only read beside the original show it on the left, split down the middle.
+    handle.current = poolFor(effect).register(canvas.current!, effect.source, effectDefaults(effect), (ok) => setFailed(!ok), { build: effect.build, before: effect.before });
     return () => handle.current!.dispose();
   }, [effect]);
   // Interactive shaders see a hovered card as the pointer over its middle.
@@ -38,10 +39,19 @@ function ShaderThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { 
   return (
     <>
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
+      {effect.before && !failed && (
+        <>
+          <span className={`${SPLIT_LABEL} left-2`}>Before</span>
+          <span className={`${SPLIT_LABEL} right-2`}>After</span>
+        </>
+      )}
       {failed && <span className="absolute inset-0 grid place-items-center text-sm text-slate-400">Needs WebGL2</span>}
     </>
   );
 }
+
+/** A label on one half of a before/after thumbnail. */
+const SPLIT_LABEL = "pointer-events-none absolute bottom-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white";
 
 /** A camera move previewed on the sample landscape: its view worked out each frame, drawn by the shared pool. */
 function CameraThumb({ effect, hovered }: { effect: Extract<EffectDefinition, { kind: "camera" }>; hovered: boolean }) {

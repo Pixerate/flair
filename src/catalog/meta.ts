@@ -36,6 +36,8 @@ export interface EffectMeta {
   loop?: number;
   /** Seconds a shader takes to build up when it starts, before it settles. */
   build?: number;
+  /** Values that show a shader's picture untouched, for a before/after split in previews (its `before`). */
+  before?: Record<string, ControlValue>;
   /** Ms a vector effect rests on its last frame before it loops. */
   hold?: number;
   /** What makes a vector effect play, when not a loop. */
@@ -75,7 +77,7 @@ export function metaOf(effect: EffectDefinition, controls: readonly ControlDef[]
     presets: (effect.presets ?? []).map((p) => p.name),
     inputs,
     ...(effect.kind === "shader"
-      ? { swiftReady: true, ...(effect.video && { video: effect.video }), ...(effect.transparent && { transparent: true }), ...(effect.loop !== undefined && { loop: effect.loop }), ...(effect.build !== undefined && { build: effect.build }) }
+      ? { swiftReady: true, ...(effect.video && { video: effect.video }), ...(effect.transparent && { transparent: true }), ...(effect.loop !== undefined && { loop: effect.loop }), ...(effect.build !== undefined && { build: effect.build }), ...(effect.before && { before: effect.before }) }
       : effect.kind === "vector"
         ? { ...(effect.hold !== undefined && { hold: effect.hold }), ...(effect.trigger && { trigger: effect.trigger }) }
         : effect.kind === "camera"

@@ -275,6 +275,9 @@
     },
     "swiftReady": true,
     "video": "filter",
+    "before": {
+      "uAmount": 0
+    },
     "animated": true,
     "module": "shaders/grade",
     "addedAt": "2026-12-11T11:27:07Z",
@@ -582,6 +585,9 @@
     },
     "swiftReady": true,
     "video": "filter",
+    "before": {
+      "uAmount": 0
+    },
     "animated": false,
     "module": "shaders/grade",
     "addedAt": "2026-12-11T00:43:29Z",
