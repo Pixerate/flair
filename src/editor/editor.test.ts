@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { findEffects, getEffect, textImage } from "../catalog/index.js";
 import { ManualClock } from "../time/clock.js";
@@ -301,6 +302,28 @@ describe("commands and agent tools", () => {
     expect(editor.commands.execute("effect.load", { id: "film-emulation", preset: "Tungsten night" })).toMatchObject({ ok: true });
     expect(editor.commands.execute("values.set", { values: { uGrain: 0.5, uGrainMoves: false, uLayerBalance: [-0.2, 0, 0.25] } })).toMatchObject({ ok: true });
     expect(editor.commands.execute("values.set", { values: { uGrainSize: 10 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uGrainSize/) });
+  });
+
+  it("lets agents grade with a .cube LUT: refused before a LUT effect is loaded, then loaded, checked and reported small", async () => {
+    const editor = createEffectEditor({ from: "aurora" });
+    const provider = createEffectToolProvider(editor);
+    const cube = readFileSync("tests/fixtures/warm.cube", "utf8");
+    const early = await callTool(provider, "run_command", { id: "lut.load", params: { cube } });
+    expect((early.structuredContent as { error: { message: string } }).error.message).toBe('"Aurora" has no "uLut" control to hold a LUT. Load "image-lut-grade" with effect.load first.');
+    expect(editor.commands.execute("effect.load", { id: "image-lut-grade" })).toMatchObject({ ok: true });
+    const loaded = editor.commands.execute<{ title: string; size: number; latticeShown: number; resampled: boolean }>("lut.load", { cube, interpolation: "tetrahedral" });
+    expect(loaded).toMatchObject({ ok: true, result: { ok: true, title: "Flair warm test", dimensions: 3, size: 5, latticeShown: 5, resampled: false } });
+    expect(JSON.stringify(loaded).length).toBeLessThan(600);
+    const values = editor.getState().document.values;
+    expect(values.uLut).toMatch(/^data:image\/png;base64,/);
+    expect(values).toMatchObject({ uLutLayout: 0, uInterpolation: 1 });
+    // A broken file names its line and leaves the LUT as it was.
+    const broken = editor.commands.execute("lut.load", { cube: "LUT_3D_SIZE 2\n0 0 0\n1 0\n" });
+    expect(broken).toMatchObject({ ok: false, message: expect.stringMatching(/The LUT could not be read: line 3: expected three numbers/) });
+    expect(editor.getState().document.values.uLut).toBe(values.uLut);
+    expect(editor.commands.execute("lut.load", { cube, interpolation: "cubic" })).toMatchObject({ ok: false });
+    expect(editor.commands.execute("lut.load", { cube, control: "uIntensity" })).toMatchObject({ ok: false, message: expect.stringMatching(/"uIntensity" is a float control, not an image control.*uImage, uLut/) });
+    expect(editor.commands.execute("lut.load", {})).toMatchObject({ ok: false });
   });
 
   it("lets agents find the anime effects, load one and tune it within its controls", async () => {

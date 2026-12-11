@@ -10,6 +10,8 @@
  *   exact times, off screen).
  * - Inputs: the pointer (`PointerTracker`), sound (`AudioAnalysis`,
  *   `LiveAudio`, `analyseAudioBuffer`) and scrolling (`ScrollTracker`).
+ * - Colour LUTs: `parseCubeLut`, `cubeLutImage` and `cubeLutDataUrl` turn a
+ *   `.cube` file into the LUT image `image-lut-grade` reads.
  * - Output: `recordGif`, `standaloneHtml`.
  *
  * @packageDocumentation
@@ -224,3 +226,14 @@ export {
 } from "./color.js";
 
 
+export {
+  applyCubeLut,
+  cubeLutDataUrl,
+  cubeLutImage,
+  lutImageDataUrl,
+  MAX_CUBE_3D_SIZE,
+  MAX_LUT_IMAGE_SIZE,
+  parseCubeLut,
+  type CubeLut,
+  type LutImage,
+} from "./lut.js";

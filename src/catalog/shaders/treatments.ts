@@ -803,16 +803,18 @@ export const imageLutGrade: ShaderEffect = {
   kind: "shader",
   id: "image-lut-grade",
   name: "LUT grade",
-  description: "A colour grade from a 3D LUT image (or a built-in teal & orange, punchy or film noir look) that leaves skin tones alone, so faces keep their colour under a heavy grade.",
+  description: "A colour grade from a 3D LUT (a .cube file, or a LUT image in tiles or Hald; or a built-in teal & orange, punchy or film noir look), looked up with trilinear or tetrahedral interpolation, that can leave skin tones alone so faces keep their colour under a heavy grade. Turn a .cube into the LUT image with cubeLutDataUrl, the lut.load command, or --set uLut=look.cube on the CLI.",
   category: "grade",
   video: "filter",
-  tags: ["image", "video", "lut", "colour-grading", "color-grading", "skin-tones", "cinematic", "teal-and-orange", "film", "filter"],
+  tags: ["image", "video", "lut", "cube", "3d-lut", "colour-grading", "color-grading", "skin-tones", "cinematic", "teal-and-orange", "film", "filter"],
   source: glsl(
-    `// LUT grade: each colour looked up in a 3D LUT (trilinear, from 8 lattice texels), or graded by a built-in look,
+    `// LUT grade: each colour looked up in a 3D LUT (trilinear from 8 lattice texels, or tetrahedral from 4, as grading
+// apps do: it keeps neutral greys on the lattice's grey diagonal), or graded by a built-in look,
 // then eased back towards the original where its hue and saturation say skin, and blended by the intensity.
 uniform sampler2D uImage;          // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.portrait} label="Image"
 uniform sampler2D uLut;            // @control filter=nearest wrap=clamp label="LUT image (n³ colours: n × n tiles, or Hald)"
 uniform int uLutLayout;            // @control min=0 max=1 default=0 label="LUT layout (0 tiles, 1 Hald)"
+uniform int uInterpolation;        // @control min=0 max=1 default=0 label="Interpolation (0 trilinear, 1 tetrahedral)"
 uniform int uLook;                 // @control min=1 max=3 default=1 label="Look without a LUT (1 teal & orange, 2 punchy, 3 film noir)"
 uniform float uIntensity;          // @control min=0 max=1 default=1 label="Intensity"
 uniform float uPreserveSkinTones;  // @control min=0 max=1 default=0.7 label="Protect skin tones"
@@ -856,6 +858,45 @@ vec3 lookUp(vec3 c, int n) {
   return mix(mix(c00, c10, t.g), mix(c01, c11, t.g), t.b);
 }
 
+// Tetrahedral: the lattice cube split into six tetrahedra along its grey diagonal, interpolating 4 corners.
+vec3 lookUpTetrahedral(vec3 c, int n) {
+  ivec2 size = textureSize(uLut, 0);
+  vec3 f = clamp(c, 0.0, 1.0) * float(n - 1);
+  ivec3 a = ivec3(floor(f));
+  ivec3 b = min(a + 1, n - 1);
+  vec3 t = f - vec3(a);
+  vec3 c000 = lutPoint(a, n, size);
+  vec3 c111 = lutPoint(b, n, size);
+  if (t.r > t.g) {
+    if (t.g > t.b) {
+      vec3 c100 = lutPoint(ivec3(b.r, a.g, a.b), n, size);
+      vec3 c110 = lutPoint(ivec3(b.r, b.g, a.b), n, size);
+      return c000 + t.r * (c100 - c000) + t.g * (c110 - c100) + t.b * (c111 - c110);
+    }
+    if (t.r > t.b) {
+      vec3 c100 = lutPoint(ivec3(b.r, a.g, a.b), n, size);
+      vec3 c101 = lutPoint(ivec3(b.r, a.g, b.b), n, size);
+      return c000 + t.r * (c100 - c000) + t.b * (c101 - c100) + t.g * (c111 - c101);
+    }
+    vec3 c001 = lutPoint(ivec3(a.r, a.g, b.b), n, size);
+    vec3 c101 = lutPoint(ivec3(b.r, a.g, b.b), n, size);
+    return c000 + t.b * (c001 - c000) + t.r * (c101 - c001) + t.g * (c111 - c101);
+  }
+  if (t.b > t.g) {
+    vec3 c001 = lutPoint(ivec3(a.r, a.g, b.b), n, size);
+    vec3 c011 = lutPoint(ivec3(a.r, b.g, b.b), n, size);
+    return c000 + t.b * (c001 - c000) + t.g * (c011 - c001) + t.r * (c111 - c011);
+  }
+  if (t.b > t.r) {
+    vec3 c010 = lutPoint(ivec3(a.r, b.g, a.b), n, size);
+    vec3 c011 = lutPoint(ivec3(a.r, b.g, b.b), n, size);
+    return c000 + t.g * (c010 - c000) + t.b * (c011 - c010) + t.r * (c111 - c011);
+  }
+  vec3 c010 = lutPoint(ivec3(a.r, b.g, a.b), n, size);
+  vec3 c110 = lutPoint(ivec3(b.r, b.g, a.b), n, size);
+  return c000 + t.g * (c010 - c000) + t.r * (c110 - c010) + t.b * (c111 - c110);
+}
+
 vec3 saturate(vec3 c, float amount) {
   return mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, amount);
 }
@@ -893,7 +934,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec4 pic = pictureRGBA(uImage, uv);
   // An image that is not a LUT (the wrong size for one) is passed over for the built-in look.
   int n = lutSize();
-  vec3 graded = n > 0 ? lookUp(pic.rgb, n) : look(pic.rgb);
+  vec3 graded = n > 0 ? (uInterpolation == 1 ? lookUpTetrahedral(pic.rgb, n) : lookUp(pic.rgb, n)) : look(pic.rgb);
   vec3 kept = mix(graded, pic.rgb, uPreserveSkinTones * skin(pic.rgb));
   fragColor = vec4(mix(pic.rgb, kept, uIntensity), pic.a);
 }`,

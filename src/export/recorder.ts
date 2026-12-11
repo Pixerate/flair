@@ -15,6 +15,7 @@ import { PAGE_PATH_TEXTURE, pathPageData, type PathValue } from '../shader/path.
 import { SVG_EDGE } from '../shader/textures.js';
 import { checkShutter, FrameAverager, shutterTimes, type Shutter, type ShutterOptions } from './shutter.js';
 import { crc32 } from './zip.js';
+import { cubeLutDataUrl } from '../shader/lut.js';
 
 const require = createRequire(import.meta.url);
 
@@ -1137,21 +1138,35 @@ const MIME: Record<string, string> = {
 
 /**
  * An image for the page, as a `data:` URL: a local file is read, an
- * `http(s):` URL fetched (so CORS does not matter); `data:` URLs stay.
+ * `http(s):` URL fetched (so CORS does not matter); `data:` URLs stay. A
+ * `.cube` colour LUT becomes the LUT image `image-lut-grade`'s `uLut` reads
+ * (see `cubeLutDataUrl`).
  */
 export async function imageDataUrl(source: string, cwd = process.cwd()): Promise<string> {
   if (/^data:/i.test(source) || source === '') return source;
+  const isCube = /\.cube$/i.test(source.split(/[?#]/)[0]!);
   if (/^https?:/i.test(source)) {
     const res = await fetch(source);
-    if (!res.ok) throw new Error(`Could not download the image at ${source} (HTTP ${res.status}).`);
+    if (!res.ok) throw new Error(`Could not download the ${isCube ? 'LUT' : 'image'} at ${source} (HTTP ${res.status}).`);
+    if (isCube) return cubeFileDataUrl(await res.text(), source);
     const type = res.headers.get('content-type')?.split(';')[0] || MIME[path.extname(new URL(source).pathname).toLowerCase()] || 'application/octet-stream';
     return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString('base64')}`;
   }
   const file = path.resolve(cwd, source.replace(/^file:\/\//, ''));
-  if (!fs.existsSync(file)) throw new Error(`There is no image at ${file}.`);
+  if (!fs.existsSync(file)) throw new Error(`There is no ${isCube ? 'LUT' : 'image'} at ${file}.`);
+  if (isCube) return cubeFileDataUrl(fs.readFileSync(file, 'utf-8'), path.basename(file));
   const type = MIME[path.extname(file).toLowerCase()];
   if (!type) throw new Error(`${path.basename(file)} is not an image Flair can show; give it a PNG, JPEG, GIF, WebP, AVIF, BMP or SVG.`);
   return `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
+}
+
+/** A `.cube` LUT's text as the LUT image `image-lut-grade` reads, with the file named in any error. */
+function cubeFileDataUrl(text: string, name: string): string {
+  try {
+    return cubeLutDataUrl(text);
+  } catch (err) {
+    throw new Error(`${name}: ${(err as Error).message}`);
+  }
 }
 
 /**

@@ -28,6 +28,7 @@ import {
 import { DEFAULT_FOOTAGE_FPS, timingEffects, timingLength, timingSample, timingValues } from "../catalog/timing.js";
 import { checkStage, TEXT_TREATMENT_STAGE_NOTES, TEXT_TREATMENT_STAGES, textTreatmentPlan, textTreatments, textTreatmentValues, type TextTreatmentTarget, type TreatmentPlanLayer } from "../catalog/treatment.js";
 import { rgbToHex } from "../shader/controls.js";
+import { cubeLutImage, lutImageDataUrl, parseCubeLut, type CubeLut, type LutImage } from "../shader/lut.js";
 import { DEVICE_KINDS } from "../catalog/devices.js";
 import { montageValues } from "../catalog/montage.js";
 import type { EditResult, EffectEditor } from "./editor.js";
@@ -712,6 +713,60 @@ export function effectCommands(): CommandSpec<EffectEditor>[] {
         if (!filled.ok) throw new Error(filled.issues.join(" "));
         done(editor.setValues(filled.values));
         return { ok: true, shown: filled.shown, of: p.items.length, issues: editor.getState().issues };
+      },
+    },
+    {
+      id: "lut.load",
+      label: "Load a .cube LUT",
+      group: "Values",
+      keywords: ["lut", "cube", "3d lut", "colour grade", "color grade", "look"],
+      description:
+        'Grades with a colour LUT from a .cube file: give the file\'s text as `cube`. It is read (3D or 1D, with its DOMAIN), laid out as a LUT image and put in the effect\'s LUT control (`control`, default "uLut"), with its layout set to tiles. Load "image-lut-grade" first (effect.load); it then grades its picture with the LUT, `interpolation` "tetrahedral" (as grading apps do) or "trilinear". A file it cannot read is refused with the line and what was wrong, and nothing changes. Returns the LUT\'s title and sizes, not the image.',
+      params: {
+        type: "object",
+        properties: {
+          cube: { type: "string", minLength: 1, description: "The .cube file's text, from TITLE / LUT_3D_SIZE through its colour rows." },
+          control: { type: "string", description: 'The image control the LUT goes in; default "uLut".' },
+          interpolation: { type: "string", enum: ["trilinear", "tetrahedral"], description: "How colours between lattice points are found, for effects with an Interpolation control." },
+        },
+        required: ["cube"],
+        additionalProperties: false,
+      },
+      run: (editor, p: { cube: string; control?: string; interpolation?: "trilinear" | "tetrahedral" }) => {
+        const { document: doc, controls } = editor.getState();
+        const name = p.control ?? "uLut";
+        const control = controls.find((c) => c.name === name);
+        if (!control || control.type !== "sampler2D") {
+          const images = controls.filter((c) => c.type === "sampler2D").map((c) => c.name);
+          throw new Error(
+            control
+              ? `"${name}" is a ${control.type} control, not an image control, so it cannot hold a LUT${images.length ? `; "${doc.name}" has image controls ${images.join(", ")}` : ""}.`
+              : `"${doc.name}" has no "${name}" control to hold a LUT. Load "image-lut-grade" with effect.load first${images.length ? `, or name one of its image controls (${images.join(", ")}) as control` : ""}.`,
+          );
+        }
+        if (p.interpolation && !controls.some((c) => c.name === "uInterpolation")) throw new Error(`"${doc.name}" has no Interpolation control (uInterpolation), so it cannot take interpolation "${p.interpolation}"; leave it out, or load "image-lut-grade".`);
+        let lut: CubeLut;
+        let image: LutImage;
+        try {
+          lut = parseCubeLut(p.cube);
+          image = cubeLutImage(lut);
+        } catch (err) {
+          throw new Error(`The LUT could not be read: ${(err as Error).message}`);
+        }
+        const values: Record<string, unknown> = { [name]: lutImageDataUrl(image) };
+        if (controls.some((c) => c.name === "uLutLayout")) values.uLutLayout = 0;
+        if (p.interpolation) values.uInterpolation = p.interpolation === "tetrahedral" ? 1 : 0;
+        done(editor.setValues(values));
+        return {
+          ok: true,
+          ...(lut.title !== undefined ? { title: lut.title } : {}),
+          dimensions: lut.dimensions,
+          size: lut.size,
+          latticeShown: image.size,
+          resampled: image.resampled,
+          ...(lut.skipped.length ? { skippedKeywords: lut.skipped.slice(0, 5), skippedTotal: lut.skipped.length } : {}),
+          issues: editor.getState().issues,
+        };
       },
     },
     {

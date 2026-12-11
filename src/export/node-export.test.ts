@@ -5,6 +5,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getEffect, type VectorEffect } from '../catalog/index.js';
 import { wrapSource } from '../shader/program.js';
+import { cubeLutDataUrl } from '../shader/lut.js';
 import {
   backdropSize,
   checkEffectValues,
@@ -294,6 +295,17 @@ describe('checkEffectValues', () => {
     const duotone = getEffect('image-duotone')!;
     const checked = await checkEffectValues(duotone, { uContrast: 1.5, uUnknownControl: 'ignore-me' }, { ignoreUnknownControls: true });
     expect(checked).toEqual({ uContrast: 1.5 });
+  });
+
+  it('turns a .cube file given to an image control (--set uLut=look.cube) into the LUT image, naming the file when it is broken', async () => {
+    const lut = getEffect('image-lut-grade')!;
+    const checked = await checkEffectValues(lut, parseSets(lut, ['uLut=tests/fixtures/warm.cube', 'uInterpolation=1']));
+    expect(checked.uInterpolation).toBe(1);
+    expect(checked.uLut).toBe(cubeLutDataUrl(fs.readFileSync('tests/fixtures/warm.cube', 'utf8')));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flair-cube-'));
+    fs.writeFileSync(path.join(dir, 'cut.cube'), 'LUT_3D_SIZE 2\n0 0 0\n');
+    await expect(checkEffectValues(lut, { uLut: path.join(dir, 'cut.cube') })).rejects.toThrow(/cut\.cube: LUT_3D_SIZE 2 needs 2³ = 8 colour rows, but the file has 1/);
+    await expect(checkEffectValues(lut, { uLut: path.join(dir, 'missing.cube') })).rejects.toThrow(/There is no LUT at/);
   });
 });
 
