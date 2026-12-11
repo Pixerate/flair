@@ -124,6 +124,7 @@ import { atmosphereShaders } from "./shaders/atmosphere.js";
 import { glowShaders } from "./shaders/glow.js";
 import { shadowShaders } from "./shaders/shadow.js";
 import { reliefShaders } from "./shaders/relief.js";
+import { gradeShaders } from "./shaders/grade.js";
 import { distortionShaders } from "./shaders/distortion.js";
 import { lightingShaders } from "./shaders/lighting.js";
 import { audioShaders } from "./shaders/audio.js";
@@ -301,7 +302,7 @@ export {
   type UiSizing,
   type UiStateField,
 } from "./ui-hints.js";
-export { FBM, glsl, HASH, NOISE, OKLAB_MIX, PALETTE, PATH, ROTATE, SPECTRUM } from "./glsl.js";
+export { COLOUR_SPACE, FBM, glsl, HASH, NOISE, OKLAB_MIX, PALETTE, PATH, ROTATE, SPECTRUM } from "./glsl.js";
 
 /** The catalog's shader effects. */
 export const SHADER_EFFECTS: readonly ShaderEffect[] = [
@@ -394,6 +395,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ...glowShaders,
   ...shadowShaders,
   ...reliefShaders,
+  ...gradeShaders,
   ...distortionShaders,
   ...audioShaders,
   ...scrollShaders,

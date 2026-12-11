@@ -804,7 +804,7 @@ export const imageLutGrade: ShaderEffect = {
   id: "image-lut-grade",
   name: "LUT grade",
   description: "A colour grade from a 3D LUT image (or a built-in teal & orange, punchy or film noir look) that leaves skin tones alone, so faces keep their colour under a heavy grade.",
-  category: "image",
+  category: "grade",
   video: "filter",
   tags: ["image", "video", "lut", "colour-grading", "color-grading", "skin-tones", "cinematic", "teal-and-orange", "film", "filter"],
   source: glsl(

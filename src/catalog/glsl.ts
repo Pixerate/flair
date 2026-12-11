@@ -72,6 +72,35 @@ vec3 oklabMix(vec3 a, vec3 b, float t) {
 }`.trim();
 
 /**
+ * Exact colour-space conversions for grading: `srgbToLinear(c)` and
+ * `linearToSrgb(c)` (the sRGB transfer curve, piecewise), and
+ * `linearToOklab(c)` / `oklabToLinear(lab)` between linear-light sRGB and
+ * Oklab (L, a, b), whose hue and chroma stay perceptually even. Unlike
+ * {@link OKLAB_MIX}'s gamma-2.2 shortcut, these round-trip exactly, so a
+ * grade left at neutral gives back the picture it was given.
+ */
+export const COLOUR_SPACE = `
+vec3 srgbToLinear(vec3 c) {
+  c = max(c, 0.0);
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+vec3 linearToSrgb(vec3 c) {
+  c = max(c, 0.0);
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+const mat3 LIN_TO_LMS = mat3(0.4122214708, 0.2119034982, 0.0883024619, 0.5363325363, 0.6806995451, 0.2817188376, 0.0514459929, 0.1073969566, 0.6299787005);
+const mat3 LMS_TO_LIN = mat3(4.0767416621, -1.2684380046, -0.0041960863, -3.3077115913, 2.6097574011, -0.7034186147, 0.2309699292, -0.3413193965, 1.7076147010);
+vec3 linearToOklab(vec3 c) {
+  vec3 lms = LIN_TO_LMS * c;
+  lms = sign(lms) * pow(abs(lms), vec3(1.0 / 3.0));
+  return mat3(0.2104542553, 1.9779984951, 0.0259040371, 0.7936177850, -2.4285922050, 0.7827717662, -0.0040720468, 0.4505937099, -0.8086757660) * lms;
+}
+vec3 oklabToLinear(vec3 lab) {
+  vec3 lms = mat3(1.0, 1.0, 1.0, 0.3963377774, -0.1055613458, -0.0894841775, 0.2158037573, -0.0638541728, -1.2914855480) * lab;
+  return LMS_TO_LIN * (lms * lms * lms);
+}`.trim();
+
+/**
  * The rainbow: `spectrum(x)` runs red (0) through green to violet (1), for
  * light split by glass. Weighting samples taken along a shift by their
  * colour and dividing by the summed weights gives back white where nothing

@@ -2595,12 +2595,12 @@ public struct ImageChromaKey: FlairEffect, Codable, Sendable, Equatable {
     }
 }
 
-/// **LUT grade** (`image-lut-grade`, category: `image`).
+/// **LUT grade** (`image-lut-grade`, category: `grade`).
 /// A colour grade from a 3D LUT image (or a built-in teal & orange, punchy or film noir look) that leaves skin tones alone, so faces keep their colour under a heavy grade.
 public struct ImageLutGrade: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "image-lut-grade"
     public static let effectName = "LUT grade"
-    public static let category = "image"
+    public static let category = "grade"
     public static let effectDescription = "A colour grade from a 3D LUT image (or a built-in teal & orange, punchy or film noir look) that leaves skin tones alone, so faces keep their colour under a heavy grade."
     public static let tags: [String] = ["image", "video", "lut", "colour-grading", "color-grading", "skin-tones", "cinematic", "teal-and-orange", "film", "filter"]
     public static let phase: Int = 2

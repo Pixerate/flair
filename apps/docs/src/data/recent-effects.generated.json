@@ -1,5 +1,593 @@
 [
   {
+    "id": "film-emulation",
+    "name": "Film emulation",
+    "kind": "shader",
+    "category": "grade",
+    "description": "A picture or video as if shot on film and printed: exposure in stops, each dye layer with its own characteristic curve (toe, shoulder, contrast and balance, so colours cross over the way stocks do), dye coupling that richens colour, black and white through a coloured filter, red halation glowing round highlights, and grain that is strongest in the midtones, sized and coloured like a real emulsion. Stocks as presets: warm portrait negative, vivid slide, cine negative, tungsten night, expired, Super 8, pushed, and black and white.",
+    "tags": [
+      "grade",
+      "film",
+      "film-emulation",
+      "film-stock",
+      "analog",
+      "halation",
+      "grain",
+      "negative",
+      "print",
+      "black-and-white",
+      "cinematic",
+      "vintage",
+      "image",
+      "video"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 10,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAmount",
+        "t": "float",
+        "d": 1,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uExposure",
+        "t": "float",
+        "d": 0,
+        "unit": "stops",
+        "min": -3,
+        "max": 3,
+        "s": 0.05,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uContrast",
+        "t": "float",
+        "d": 1,
+        "min": 0.5,
+        "max": 2,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uLayerContrast",
+        "t": "vec3",
+        "d": [
+          1,
+          1,
+          1
+        ],
+        "l": "Layer contrast (R G B)",
+        "min": 0.7,
+        "max": 1.3,
+        "s": 0.01,
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uLayerBalance",
+        "t": "vec3",
+        "d": [
+          0,
+          0,
+          0
+        ],
+        "unit": "stops",
+        "l": "Layer balance (R G B)",
+        "min": -1,
+        "b": 3,
+        "line": 15
+      },
+      {
+        "n": "uToe",
+        "t": "float",
+        "d": 0.5,
+        "l": "Toe softness",
+        "b": 3,
+        "line": 16
+      },
+      {
+        "n": "uShoulder",
+        "t": "float",
+        "d": 0.5,
+        "l": "Shoulder softness",
+        "b": 3,
+        "line": 17
+      },
+      {
+        "n": "uBlack",
+        "t": "float",
+        "d": 0.02,
+        "l": "Black (base and fog)",
+        "max": 0.25,
+        "s": 0.005,
+        "b": 3,
+        "line": 18
+      },
+      {
+        "n": "uWhite",
+        "t": "float",
+        "d": 0.99,
+        "l": "Print white",
+        "min": 0.75,
+        "s": 0.005,
+        "b": 3,
+        "line": 19
+      },
+      {
+        "n": "uDyeCoupling",
+        "t": "float",
+        "d": 0.15,
+        "l": "Dye coupling (colour richness)",
+        "min": -1,
+        "b": 3,
+        "line": 20
+      },
+      {
+        "n": "uSaturation",
+        "t": "float",
+        "d": 1,
+        "l": "Saturation (0 black and white)",
+        "max": 1.5,
+        "b": 3,
+        "line": 21
+      },
+      {
+        "n": "uMonoFilter",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Mono filter colour",
+        "c": 1,
+        "line": 22
+      },
+      {
+        "n": "uHalation",
+        "t": "float",
+        "d": 0.25,
+        "b": 3,
+        "line": 23
+      },
+      {
+        "n": "uHalationRadius",
+        "t": "float",
+        "d": 0.012,
+        "min": 0.002,
+        "max": 0.05,
+        "s": 0.001,
+        "b": 3,
+        "line": 24
+      },
+      {
+        "n": "uHalationColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            74,
+            26
+          ]
+        },
+        "l": "Halation colour",
+        "c": 1,
+        "line": 25
+      },
+      {
+        "n": "uGrain",
+        "t": "float",
+        "d": 0.25,
+        "b": 3,
+        "line": 26
+      },
+      {
+        "n": "uGrainSize",
+        "t": "float",
+        "d": 1,
+        "min": 0.5,
+        "max": 4,
+        "s": 0.05,
+        "b": 3,
+        "line": 27
+      },
+      {
+        "n": "uGrainColour",
+        "t": "float",
+        "d": 0.35,
+        "l": "Grain colour (per layer)",
+        "b": 3,
+        "line": 28
+      },
+      {
+        "n": "uGrainMoves",
+        "t": "bool",
+        "d": true,
+        "line": 29
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 30
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 31
+      }
+    ],
+    "presets": [
+      "Warm portrait negative",
+      "Vivid slide",
+      "Cine negative",
+      "Tungsten night",
+      "Consumer colour",
+      "Expired film",
+      "Super 8",
+      "Pushed two stops",
+      "Classic black and white",
+      "Fine-grain black and white",
+      "Red-filter black and white"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/grade",
+    "addedAt": "2026-12-11T11:26:40.694Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "colour-grade",
+    "name": "Colour grade",
+    "kind": "shader",
+    "category": "grade",
+    "description": "A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. Neutral by default, with looks as presets: teal and orange, golden hour, slide film, cross-processed, noir and more.",
+    "tags": [
+      "grade",
+      "colour-grade",
+      "color-grading",
+      "color-correction",
+      "lut",
+      "look",
+      "cinematic",
+      "film",
+      "teal-orange",
+      "white-balance",
+      "split-toning",
+      "image",
+      "video"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 7,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAmount",
+        "t": "float",
+        "d": 1,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uExposure",
+        "t": "float",
+        "d": 0,
+        "unit": "stops",
+        "min": -3,
+        "max": 3,
+        "s": 0.05,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uTemperature",
+        "t": "float",
+        "d": 0,
+        "l": "Temperature (cool − / warm +)",
+        "min": -1,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uTint",
+        "t": "float",
+        "d": 0,
+        "l": "Tint (green − / magenta +)",
+        "min": -1,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uContrast",
+        "t": "float",
+        "d": 1,
+        "min": 0.5,
+        "max": 2,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uShoulder",
+        "t": "float",
+        "d": 0,
+        "l": "Highlight roll-off",
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uLift",
+        "t": "vec3",
+        "d": [
+          0,
+          0,
+          0
+        ],
+        "l": "Lift (shadows, R G B)",
+        "min": -0.25,
+        "max": 0.25,
+        "s": 0.005,
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uGamma",
+        "t": "vec3",
+        "d": [
+          1,
+          1,
+          1
+        ],
+        "l": "Gamma (midtones, R G B)",
+        "min": 0.5,
+        "max": 2,
+        "s": 0.01,
+        "b": 3,
+        "line": 15
+      },
+      {
+        "n": "uGain",
+        "t": "vec3",
+        "d": [
+          1,
+          1,
+          1
+        ],
+        "l": "Gain (highlights, R G B)",
+        "min": 0.5,
+        "max": 1.5,
+        "s": 0.01,
+        "b": 3,
+        "line": 16
+      },
+      {
+        "n": "uFade",
+        "t": "float",
+        "d": 0,
+        "l": "Matte fade",
+        "b": 3,
+        "line": 17
+      },
+      {
+        "n": "uSaturation",
+        "t": "float",
+        "d": 1,
+        "max": 2,
+        "b": 3,
+        "line": 18
+      },
+      {
+        "n": "uVibrance",
+        "t": "float",
+        "d": 0,
+        "min": -1,
+        "b": 3,
+        "line": 19
+      },
+      {
+        "n": "uGreenHue",
+        "t": "float",
+        "d": 0,
+        "l": "Greens hue (yellow − / teal +)",
+        "min": -1,
+        "b": 3,
+        "line": 20
+      },
+      {
+        "n": "uGreenSat",
+        "t": "float",
+        "d": 0,
+        "l": "Greens saturation",
+        "min": -1,
+        "b": 3,
+        "line": 21
+      },
+      {
+        "n": "uBlueHue",
+        "t": "float",
+        "d": 0,
+        "l": "Blues hue (cyan − / violet +)",
+        "min": -1,
+        "b": 3,
+        "line": 22
+      },
+      {
+        "n": "uBlueSat",
+        "t": "float",
+        "d": 0,
+        "l": "Blues saturation",
+        "min": -1,
+        "b": 3,
+        "line": 23
+      },
+      {
+        "n": "uShadowTone",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            31,
+            111,
+            128
+          ]
+        },
+        "c": 1,
+        "line": 24
+      },
+      {
+        "n": "uHighlightTone",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            165,
+            79
+          ]
+        },
+        "c": 1,
+        "line": 25
+      },
+      {
+        "n": "uSplit",
+        "t": "float",
+        "d": 0,
+        "l": "Split toning",
+        "b": 3,
+        "line": 26
+      },
+      {
+        "n": "uSplitBalance",
+        "t": "float",
+        "d": 0,
+        "l": "Split balance (shadows − / highlights +)",
+        "min": -1,
+        "b": 3,
+        "line": 27
+      },
+      {
+        "n": "uSkinProtect",
+        "t": "float",
+        "d": 0,
+        "l": "Protect skin tones",
+        "b": 3,
+        "line": 28
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 29
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 30
+      }
+    ],
+    "presets": [
+      "Teal and orange",
+      "Golden hour",
+      "Steel thriller",
+      "Matte film",
+      "Warm slide film",
+      "Cool slide film",
+      "Cross-processed",
+      "Vintage 70s",
+      "Pastel",
+      "Bright and airy",
+      "Moody forest",
+      "Noir",
+      "Warm mono"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/grade",
+    "addedAt": "2026-12-11T00:43:29Z",
+    "commitHash": "4c8659b26e571ee75f6a845037fbe794357cbe8c",
+    "order": 785
+  },
+  {
     "id": "bubble-menu",
     "name": "Bubble menu",
     "kind": "vector",
@@ -3329,301 +3917,5 @@
     "addedAt": "2026-12-08T00:02:37Z",
     "commitHash": "88dc95e9843ceb08f1f6be6fa274a48326e34e9f",
     "order": 767
-  },
-  {
-    "id": "invisibility-shimmer",
-    "name": "Invisibility shimmer",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A predator-cloak active-camouflage ripple over a subject, bending light through its silhouette with chromatic prism edges as it cloaks and decloaks.",
-    "tags": [
-      "magic",
-      "invisibility",
-      "cloak",
-      "stealth",
-      "sci-fi",
-      "refraction",
-      "distortion",
-      "cutout",
-      "image"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "cutout"
-        },
-        "l": "Subject",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTint",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            156,
-            235,
-            255
-          ]
-        },
-        "l": "Shimmer tint",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uKey",
-        "t": "float",
-        "d": 0.25,
-        "l": "Remove background",
-        "max": 0.5,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uRefraction",
-        "t": "float",
-        "d": 0.035,
-        "l": "Distortion",
-        "max": 0.1,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uFringe",
-        "t": "float",
-        "d": 0.6,
-        "l": "Chromatic fringe",
-        "max": 1.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uCloak",
-        "t": "float",
-        "d": 0.85,
-        "l": "Cloak amount",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uCycle",
-        "t": "float",
-        "d": 5,
-        "l": "Cycle (s)",
-        "min": 2,
-        "max": 10,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 9
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.65,
-        "l": "Cloak phase (when still)",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Predator cloak",
-      "Ghost veil",
-      "Heat mirage"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Subject",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "loop": 5,
-    "animated": true,
-    "duration": 5000,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T00:02:37Z",
-    "commitHash": "88dc95e9843ceb08f1f6be6fa274a48326e34e9f",
-    "order": 766
-  },
-  {
-    "id": "energy-blast",
-    "name": "Energy blast",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A charged orb gathers converging sparks and fires a crackling spell beam with an expanding shockwave on every click.",
-    "tags": [
-      "magic",
-      "spell",
-      "beam",
-      "orbs",
-      "shockwave",
-      "interactive",
-      "click",
-      "overlay",
-      "fantasy",
-      "anime"
-    ],
-    "controls": [
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            77,
-            201,
-            255
-          ]
-        },
-        "l": "Energy colour",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uCore",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            6,
-            7,
-            15
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 0,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Aim angle (°)",
-        "min": -180,
-        "max": 180,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uCharge",
-        "t": "float",
-        "d": 0.35,
-        "l": "Charge time (s)",
-        "min": 0.1,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uWidth",
-        "t": "float",
-        "d": 0.08,
-        "l": "Beam width",
-        "min": 0.02,
-        "max": 0.2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uLife",
-        "t": "float",
-        "d": 1.6,
-        "l": "Lifetime (s)",
-        "min": 0.6,
-        "max": 3,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when idle",
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Arcane bolt",
-      "Solar kame",
-      "Eldritch",
-      "With background"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [
-        "click"
-      ],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T00:02:37Z",
-    "commitHash": "88dc95e9843ceb08f1f6be6fa274a48326e34e9f",
-    "order": 765
   }
 ]

@@ -365,6 +365,8 @@ public enum FlairCatalog {
         AnyFlairEffect(ReliefPaperText()),
         AnyFlairEffect(ReliefPaperWaves()),
         AnyFlairEffect(ReliefEmboss()),
+        AnyFlairEffect(ColourGrade()),
+        AnyFlairEffect(FilmEmulation()),
         AnyFlairEffect(Twirl()),
         AnyFlairEffect(PinchBulge()),
         AnyFlairEffect(Fisheye()),
