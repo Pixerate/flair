@@ -326,6 +326,51 @@ describe("commands and agent tools", () => {
     expect(editor.commands.execute("lut.load", {})).toMatchObject({ ok: false });
   });
 
+  it("lets agents find looks by words and tags, apply one over their picture and tune it", async () => {
+    const editor = createEffectEditor({ from: "image-duotone" });
+    const provider = createEffectToolProvider(editor);
+    expect(editor.commands.execute("values.set", { values: { uImage: "https://example.com/beach.jpg" } })).toMatchObject({ ok: true });
+    type Search = { total: number; looks: { id: string; name: string; tags: string[]; effect: string }[]; more?: string; hint?: string };
+    const warm = await callTool(provider, "run_command", { id: "looks.search", params: { text: "warm", tags: ["film"] } });
+    expect(warm.isError).toBeFalsy();
+    const found = (warm.structuredContent as { result: Search }).result;
+    expect(found.looks.map((l) => l.id)).toEqual(expect.arrayContaining(["warm-portrait-negative", "consumer-colour", "warm-slide-film"]));
+    expect(found.looks.every((l) => l.tags.includes("film"))).toBe(true);
+    expect(JSON.stringify(found).length).toBeLessThan(4000);
+    // Limited, saying how many more there are and how to page.
+    const page = editor.commands.execute<Search>("looks.search", { limit: 5 });
+    expect(page).toMatchObject({ ok: true, result: { looks: expect.any(Array), more: expect.stringMatching(/pass offset 5/) } });
+    expect((page as { result: Search }).result.looks).toHaveLength(5);
+    expect(editor.commands.execute<Search>("looks.search", { text: "zebra" })).toMatchObject({ ok: true, result: { total: 0, hint: expect.any(String) } });
+
+    // Applying keeps the picture being graded.
+    const applied = editor.commands.execute("look.apply", { id: "golden-hour" });
+    expect(applied).toMatchObject({ ok: true, result: { look: "golden-hour", effect: "colour-grade", preset: "Golden hour", keptPicture: true } });
+    let state = editor.getState();
+    expect(state.document.basedOn).toBe("colour-grade");
+    expect(state.values).toMatchObject({ uImage: "https://example.com/beach.jpg", uTemperature: 0.45 });
+    expect(editor.commands.execute("values.set", { values: { uTemperature: 0.2 } })).toMatchObject({ ok: true });
+
+    // Another engine, by a preset of its own; keepPicture false starts from its sample.
+    expect(editor.commands.execute("look.apply", { id: "bleach-bypass-war-film" })).toMatchObject({ ok: true, result: { effect: "bleach-bypass", preset: "War film", keptPicture: true } });
+    expect(editor.getState().values.uImage).toBe("https://example.com/beach.jpg");
+    expect(editor.commands.execute("look.apply", { id: "noir", keepPicture: false })).toMatchObject({ ok: true, result: { keptPicture: false } });
+    state = editor.getState();
+    expect(state.values.uImage).not.toBe("https://example.com/beach.jpg");
+    // From an effect whose picture is still its sample, there is nothing of the user's to keep.
+    expect(editor.commands.execute("look.apply", { id: "super-8" })).toMatchObject({ ok: true, result: { keptPicture: false } });
+
+    // Refusals say what to do, and change nothing.
+    const before = editor.getState().document;
+    expect(editor.commands.execute("look.apply", { id: "golden-hor" })).toMatchObject({ ok: false, message: 'There is no look "golden-hor". Did you mean "golden-hour"? looks.search finds them by words or tags.' });
+    expect(editor.commands.execute("look.apply", {})).toMatchObject({ ok: false });
+    expect(editor.commands.execute("look.apply", { id: "noir", keepPicture: "yes" })).toMatchObject({ ok: false });
+    expect(editor.getState().document).toBe(before);
+    expect(editor.commands.execute("looks.search", { tags: ["sepia"] })).toMatchObject({ ok: false });
+    expect(editor.commands.execute("looks.search", { effect: "aurora" })).toMatchObject({ ok: false, message: expect.stringMatching(/No look is run by "aurora"\..*colour-grade/) });
+    expect(EFFECT_AGENT_INSTRUCTIONS).toContain("look.apply");
+  });
+
   it("lets agents find the anime effects, load one and tune it within its controls", async () => {
     const editor = createEffectEditor({ from: "aurora" });
     const provider = createEffectToolProvider(editor);

@@ -2,6 +2,7 @@ import { COLOUR_SPACE, glsl, HASH, NOISE } from "../glsl.js";
 import { SAMPLE_IMAGES } from "../images.js";
 import type { ControlValue } from "../../shader/controls.js";
 import type { ShaderEffect } from "../types.js";
+import { enginePresets, FILM_BASE, GRADE_NEUTRAL } from "../looks.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
 
 /*
@@ -12,7 +13,8 @@ import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
  * toning in Oklab, where hue and chroma stay even; with skin tones held back
  * from the grade. The defaults show a teal and orange grade, so the effect
  * does something when applied; "Neutral (no grade)" leaves the picture alone,
- * and the looks are presets: a starting grade to tune.
+ * and its looks are presets: a starting grade to tune. The looks live in
+ * src/catalog/looks.ts, the catalog of grades, and become the presets here.
  * Each is in the "grade" category, browsed under Pictures.
  */
 
@@ -28,16 +30,6 @@ float hueBand(float h, float centre, float width) {
   return t * t * (3.0 - 2.0 * t);
 }`.trim();
 
-/**
- * The grade's controls at rest: each does nothing. Every look is these with
- * its own changes, so a preset says its whole grade and never depends on the
- * defaults (which show a look, so the effect does something when applied).
- */
-const GRADE_NEUTRAL: Record<string, ControlValue> = {
-  uAmount: 1, uExposure: 0, uTemperature: 0, uTint: 0, uContrast: 1, uShoulder: 0, uLift: [0, 0, 0], uGamma: [1, 1, 1], uGain: [1, 1, 1],
-  uFade: 0, uSaturation: 1, uVibrance: 0, uGreenHue: 0, uGreenSat: 0, uBlueHue: 0, uBlueSat: 0,
-  uShadowTone: [31 / 255, 111 / 255, 128 / 255], uHighlightTone: [1, 165 / 255, 79 / 255], uSplit: 0, uSplitBalance: 0, uSkinProtect: 0,
-};
 
 export const colourGrade: ShaderEffect = {
   kind: "shader",
@@ -140,61 +132,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   fragColor = vec4(col, pic.a);
 }`,
   ),
-  presets: [
-    { name: "Neutral (no grade)", values: { ...GRADE_NEUTRAL } },
-    {
-      name: "Teal and orange",
-      values: { ...GRADE_NEUTRAL, uContrast: 1.15, uShoulder: 0.5, uSplit: 0.7, uShadowTone: [0.1, 0.45, 0.5], uHighlightTone: [1, 0.62, 0.3], uSkinProtect: 0.8, uVibrance: 0.2, uGreenHue: 0.45, uGreenSat: -0.3, uBlueHue: -0.3 },
-    },
-    {
-      name: "Golden hour",
-      values: { ...GRADE_NEUTRAL, uTemperature: 0.45, uTint: 0.1, uGain: [1.04, 1, 0.92], uShoulder: 0.45, uVibrance: 0.25, uSplit: 0.35, uSplitBalance: 0.3, uHighlightTone: [1, 0.7, 0.35], uShadowTone: [0.45, 0.3, 0.45] },
-    },
-    {
-      name: "Steel thriller",
-      values: { ...GRADE_NEUTRAL, uTemperature: -0.3, uTint: -0.2, uSaturation: 0.7, uContrast: 1.2, uShoulder: 0.6, uLift: [-0.02, 0, 0.01], uSplit: 0.4, uShadowTone: [0.2, 0.5, 0.42], uHighlightTone: [0.95, 0.95, 0.8], uSkinProtect: 0.5 },
-    },
-    {
-      name: "Matte film",
-      values: { ...GRADE_NEUTRAL, uFade: 0.5, uContrast: 0.9, uSaturation: 0.85, uShoulder: 0.7, uSplit: 0.3, uShadowTone: [0.3, 0.4, 0.5], uHighlightTone: [1, 0.85, 0.65] },
-    },
-    {
-      name: "Warm slide film",
-      values: { ...GRADE_NEUTRAL, uContrast: 1.25, uSaturation: 1.15, uVibrance: 0.2, uTemperature: 0.15, uLift: [-0.015, -0.015, -0.01], uGreenHue: -0.2, uBlueHue: -0.15, uBlueSat: 0.2, uShoulder: 0.3, uSkinProtect: 0.4 },
-    },
-    {
-      name: "Cool slide film",
-      values: { ...GRADE_NEUTRAL, uContrast: 1.15, uSaturation: 1.1, uTemperature: -0.1, uTint: -0.05, uGreenHue: 0.35, uGreenSat: 0.3, uBlueSat: 0.2, uShoulder: 0.35, uSkinProtect: 0.5 },
-    },
-    {
-      name: "Cross-processed",
-      values: { ...GRADE_NEUTRAL, uGain: [1.05, 1.08, 0.85], uLift: [0, 0.02, 0.12], uGamma: [0.95, 1.05, 0.9], uContrast: 1.3, uSaturation: 1.2, uTint: -0.2, uShoulder: 0.3 },
-    },
-    {
-      name: "Vintage 70s",
-      values: { ...GRADE_NEUTRAL, uTemperature: 0.35, uTint: 0.1, uFade: 0.3, uSaturation: 0.85, uGain: [1.04, 1, 0.88], uLift: [0.03, 0.02, 0], uGreenHue: -0.3, uShoulder: 0.5, uSplit: 0.3, uHighlightTone: [1, 0.8, 0.5], uShadowTone: [0.5, 0.35, 0.25] },
-    },
-    {
-      name: "Pastel",
-      values: { ...GRADE_NEUTRAL, uExposure: 0.3, uFade: 0.35, uContrast: 0.8, uSaturation: 0.75, uGamma: [1.15, 1.15, 1.15], uShoulder: 0.6, uSplit: 0.3, uShadowTone: [0.55, 0.5, 0.8], uHighlightTone: [1, 0.75, 0.8] },
-    },
-    {
-      name: "Bright and airy",
-      values: { ...GRADE_NEUTRAL, uExposure: 0.4, uShoulder: 0.6, uContrast: 0.9, uTemperature: -0.05, uGamma: [1.1, 1.1, 1.1], uLift: [0.02, 0.02, 0.02], uSaturation: 0.9, uVibrance: 0.1, uSkinProtect: 0.6 },
-    },
-    {
-      name: "Moody forest",
-      values: { ...GRADE_NEUTRAL, uExposure: -0.3, uContrast: 1.15, uTemperature: -0.15, uGreenHue: 0.3, uGreenSat: -0.4, uFade: 0.15, uSplit: 0.4, uShadowTone: [0.15, 0.4, 0.35], uHighlightTone: [0.95, 0.85, 0.65], uShoulder: 0.5 },
-    },
-    {
-      name: "Noir",
-      values: { ...GRADE_NEUTRAL, uSaturation: 0, uContrast: 1.4, uShoulder: 0.5, uLift: [-0.02, -0.02, -0.02], uGain: [1.05, 1.05, 1.05] },
-    },
-    {
-      name: "Warm mono",
-      values: { ...GRADE_NEUTRAL, uSaturation: 0, uContrast: 1.1, uFade: 0.2, uSplit: 0.6, uShadowTone: [0.45, 0.3, 0.2], uHighlightTone: [1, 0.85, 0.6], uShoulder: 0.4 },
-    },
-  ],
+  // The looks (src/catalog/looks.ts) are its presets, after a neutral one.
+  presets: [{ name: "Neutral (no grade)", values: { ...GRADE_NEUTRAL } }, ...enginePresets("colour-grade")],
 };
 
 /**
@@ -214,15 +153,6 @@ vec3 filmCurve(vec3 stops, vec3 gamma, float black, float white, float toe, floa
   return black + (white - black) * clamp(linearToSrgb(x), 0.0, 1.0);
 }`.trim();
 
-/**
- * The film's controls as a nearly clean scan: the base every stock is built
- * from, so a preset says its whole stock and never depends on the defaults.
- */
-const FILM_BASE: Record<string, ControlValue> = {
-  uAmount: 1, uExposure: 0, uContrast: 1, uLayerContrast: [1, 1, 1], uLayerBalance: [0, 0, 0], uToe: 0.5, uShoulder: 0.5, uBlack: 0.02, uWhite: 0.99,
-  uDyeCoupling: 0.15, uSaturation: 1, uMonoFilter: [1, 1, 1], uHalation: 0.25, uHalationRadius: 0.012, uHalationColor: [1, 74 / 255, 26 / 255],
-  uGrain: 0.25, uGrainSize: 1, uGrainColour: 0.35, uGrainMoves: true,
-};
 
 export const filmEmulation: ShaderEffect = {
   kind: "shader",
@@ -323,52 +253,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   fragColor = vec4(col, pic.a);
 }`,
   ),
-  presets: [
-    {
-      name: "Warm portrait negative",
-      values: { ...FILM_BASE, uExposure: 0.3, uContrast: 0.9, uLayerBalance: [0.3, 0.1, -0.3], uToe: 0.7, uShoulder: 0.8, uBlack: 0.035, uDyeCoupling: 0.1, uSaturation: 0.95, uHalation: 0.15, uGrain: 0.15, uGrainSize: 0.9 },
-    },
-    {
-      name: "Vivid slide",
-      values: { ...FILM_BASE, uContrast: 1.25, uLayerContrast: [1, 1.02, 1.03], uLayerBalance: [0, 0, 0.03], uToe: 0.25, uShoulder: 0.3, uBlack: 0.005, uDyeCoupling: 0.4, uSaturation: 1.1, uHalation: 0.05, uGrain: 0.08, uGrainSize: 0.7 },
-    },
-    {
-      name: "Cine negative",
-      values: { ...FILM_BASE, uContrast: 1.05, uLayerContrast: [1.04, 1, 0.94], uLayerBalance: [0.05, 0, 0.08], uToe: 0.55, uShoulder: 0.7, uBlack: 0.03, uDyeCoupling: 0.2, uSaturation: 0.95, uHalation: 0.3, uGrain: 0.2 },
-    },
-    {
-      name: "Tungsten night",
-      values: { ...FILM_BASE, uExposure: 0.2, uContrast: 1.05, uLayerBalance: [-0.45, -0.05, 0.45], uToe: 0.5, uShoulder: 0.6, uBlack: 0.03, uDyeCoupling: 0.2, uHalation: 0.6, uHalationRadius: 0.018, uHalationColor: [1, 0.22, 0.08], uGrain: 0.4, uGrainSize: 1.2 },
-    },
-    {
-      name: "Consumer colour",
-      values: { ...FILM_BASE, uExposure: 0.15, uContrast: 1.1, uLayerContrast: [1.02, 1, 0.95], uLayerBalance: [0.12, 0.08, -0.15], uToe: 0.45, uShoulder: 0.55, uBlack: 0.025, uDyeCoupling: 0.35, uSaturation: 1.1, uHalation: 0.2, uGrain: 0.3, uGrainSize: 1.1 },
-    },
-    {
-      name: "Expired film",
-      values: { ...FILM_BASE, uExposure: 0.4, uContrast: 0.8, uLayerContrast: [1.12, 0.92, 0.85], uLayerBalance: [0.15, -0.12, 0.2], uToe: 0.85, uShoulder: 0.9, uBlack: 0.12, uWhite: 0.9, uDyeCoupling: -0.1, uSaturation: 0.75, uHalation: 0.3, uGrain: 0.55, uGrainSize: 1.4, uGrainColour: 0.6 },
-    },
-    {
-      name: "Super 8",
-      values: { ...FILM_BASE, uContrast: 1.25, uLayerBalance: [0.15, 0.05, -0.2], uToe: 0.3, uShoulder: 0.45, uBlack: 0.04, uWhite: 0.94, uDyeCoupling: 0.4, uSaturation: 1.05, uHalation: 0.4, uHalationRadius: 0.02, uGrain: 0.8, uGrainSize: 2.6, uGrainColour: 0.5 },
-    },
-    {
-      name: "Pushed two stops",
-      values: { ...FILM_BASE, uExposure: -0.3, uContrast: 1.4, uToe: 0.15, uShoulder: 0.35, uBlack: 0.01, uDyeCoupling: 0.3, uSaturation: 0.95, uHalation: 0.35, uGrain: 0.7, uGrainSize: 1.5 },
-    },
-    {
-      name: "Classic black and white",
-      values: { ...FILM_BASE, uSaturation: 0, uMonoFilter: [1, 0.9, 0.55], uContrast: 1.2, uToe: 0.4, uShoulder: 0.5, uBlack: 0.02, uHalation: 0, uGrain: 0.55, uGrainSize: 1.3, uGrainColour: 0 },
-    },
-    {
-      name: "Fine-grain black and white",
-      values: { ...FILM_BASE, uSaturation: 0, uContrast: 1, uToe: 0.6, uShoulder: 0.7, uBlack: 0.015, uHalation: 0, uGrain: 0.15, uGrainSize: 0.7, uGrainColour: 0 },
-    },
-    {
-      name: "Red-filter black and white",
-      values: { ...FILM_BASE, uSaturation: 0, uMonoFilter: [1, 0.35, 0.12], uContrast: 1.3, uToe: 0.3, uShoulder: 0.45, uBlack: 0.01, uHalation: 0, uGrain: 0.4, uGrainSize: 1.1, uGrainColour: 0 },
-    },
-  ],
+  // Its stocks are the film-emulation looks (src/catalog/looks.ts).
+  presets: enginePresets("film-emulation"),
 };
 
 export const gradeShaders: readonly ShaderEffect[] = [colourGrade, filmEmulation];

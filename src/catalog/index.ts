@@ -31,6 +31,7 @@ import { effectUi } from "./ui-hints.js";
 import { svgDuration } from "../vector/svg.js";
 import type { PipelinePass } from "../shader/pipeline.js";
 import type { LiveSource } from "../shader/textures.js";
+import { getLook, LOOKS, type Look } from "./looks.js";
 import { inputsOf, type EffectInput, type EffectInputs, type EffectInteraction } from "./inputs.js";
 import { aurora, conicSweep, duotoneFlow, meshGradient, silk } from "./shaders/gradients.js";
 import { moreGradientShaders } from "./shaders/gradients-more.js";
@@ -484,6 +485,7 @@ export {
 
 export { normaliseTag, TAG_FORMAT, type EffectQuery, type EffectTag } from "./query.js";
 export type { EffectMeta } from "./meta.js";
+export { enginePresets, findLooks, getLook, LOOK_TAGS, LOOKS, lookTags, type Look, type LookQuery, type LookStep } from "./looks.js";
 
 /**
  * Whether an effect is designed to modify a single picture (e.g. filters, stylizations, distortions).
@@ -660,6 +662,45 @@ export function effectStack(layers: readonly StackLayer[], options: { source?: L
     else if (i > 0 && drawsAlpha(effect, values)) pass.blend = "over";
     return pass;
   });
+}
+
+function lookOf(look: string | Look): Look {
+  if (typeof look !== "string") return look;
+  const found = getLook(look);
+  if (!found) throw new Error(`There is no look ${JSON.stringify(look)}.${didYouMean(look, LOOKS.map((l) => l.id))} findLooks lists them.`);
+  return found;
+}
+
+/**
+ * A look's steps as effects and their full values, in order: for one-step
+ * looks (every look today), the effect to draw and the values to draw it
+ * with, as for any catalog effect.
+ *
+ *     const [{ effect, values }] = lookSteps("golden-hour");
+ *     new ShaderRenderer(host, { source: effect.source, values: { ...values, uImage: photoUrl } });
+ *
+ * Throws for an id there is no look for, naming the nearest.
+ */
+export function lookSteps(look: string | Look): { effect: ShaderEffect; values: Record<string, ControlValue> }[] {
+  return lookOf(look).steps.map((step) => {
+    const effect = getEffect(step.effect) as ShaderEffect;
+    return { effect, values: effectDefaults(effect, { preset: step.preset, values: step.values }) };
+  });
+}
+
+/**
+ * A look as the passes of a `ShaderPipeline` (see {@link effectStack}),
+ * grading `source` (a picture or a video) when given, else the engine's
+ * sample picture. Add passes before or after it to stack it with other
+ * effects.
+ *
+ *     new ShaderPipeline({ passes: lookStack("teal-and-orange", { source: video }), width, height })
+ */
+export function lookStack(look: string | Look, options: { source?: LiveSource } = {}): PipelinePass[] {
+  return effectStack(
+    lookOf(look).steps.map((s) => ({ effect: s.effect, preset: s.preset, values: s.values })),
+    options,
+  );
 }
 
 /**
