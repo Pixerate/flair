@@ -7,7 +7,7 @@ import { montageValues } from '../catalog/montage.js';
 import { getTimingEffect, timingValues } from '../catalog/timing.js';
 import { isAsset, isSlot, layerTiming, subjectKind, TRANSITION_CONTROLS, type SceneSubject, type SubjectResolver, type SubjectSlot } from './layers.js';
 import { MemorySceneBoard, playScene, type ActiveLayer } from './player.js';
-import { SCENE_PLAN_VERSION, type PlanDraw, type PlanLayer, type PlanPlacement, type PlanShot, type PlanTiming, type PlanTransition, type ScenePlan } from './plan-types.js';
+import { SCENE_PLAN_VERSION, type PlanDraw, type PlanFilter, type PlanLayer, type PlanPlacement, type PlanShot, type PlanTiming, type PlanTransition, type ScenePlan } from './plan-types.js';
 import { sceneTimeline } from './timeline.js';
 import type { Scene } from './types.js';
 
@@ -95,6 +95,7 @@ export async function scenePlan(given: Scene, options: ScenePlanOptions = {}): P
 
   const ids = new Set<string>();
   for (const t of timeline.layers) if (typeof t.layer.effect === 'string') ids.add(t.layer.effect);
+  for (const t of timeline.layers) for (const f of Array.isArray(t.layer.then) ? t.layer.then : []) if (typeof f?.effect === 'string') ids.add(f.effect);
   for (const t of timeline.transitions) ids.add(t.transition.effect);
   const lazy: Lazy | undefined = ids.size ? await import('../catalog/lazy.js') : undefined;
   const effects = new Map<string, { meta: Meta; def: import('../catalog/types.js').EffectDefinition }>();
@@ -179,6 +180,17 @@ export async function scenePlan(given: Scene, options: ScenePlanOptions = {}): P
         timing = { effect: effect.id, values: checked!.values };
       }
     }
+    // Filters over what it draws: each a catalog picture filter, reading the picture before.
+    const then: PlanFilter[] = [];
+    for (const [i, f] of (Array.isArray(layer.then) ? layer.then : []).entries()) {
+      const found = typeof f?.effect === 'string' ? effects.get(f.effect) : undefined;
+      const input = found?.def.kind === 'shader' ? found.meta.inputs.images.find((x) => x.wants === 'picture')?.name : undefined;
+      if (!found || found.def.kind !== 'shader' || !input) {
+        notes.push(`Layer "${t.key}"'s filter ${i + 1}${typeof f?.effect === 'string' ? ` ("${f.effect}")` : ''} is not a catalog shader that takes a picture; it is left out.`);
+        continue;
+      }
+      then.push({ effect: found.def.id, source: found.def.source, values: resolved(found.meta.controls, presetOf(found.def, f.preset), f.values, [input]), input });
+    }
     const place: PlanPlacement = layer.rect ? { rect: { ...layer.rect } } : layer.ids ? { ids: [...layer.ids], padding: layer.padding ?? 0 } : { screen: true };
     const tracks = board.layerTracks.get(t.key);
     layers.push({
@@ -194,6 +206,7 @@ export async function scenePlan(given: Scene, options: ScenePlanOptions = {}): P
       ...(subject !== undefined ? { subject } : {}),
       ...(timing ? { timing } : {}),
       ...(tracks?.length ? { tracks } : {}),
+      ...(then.length ? { then } : {}),
     });
   }
 

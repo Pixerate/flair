@@ -106,6 +106,13 @@ export function layerTiming(layer: Pick<SceneLayer, 'timing'>): Exclude<LayerTim
  * { "subject": { "video": "https://example.com/surf.mp4" }, "timing": { "effect": "retime-speed", "preset": "Slow motion" } }
  * ```
  */
+/** A filter in a layer's {@link SceneLayer.then}: a catalog picture filter with a preset and/or values over its defaults. */
+export interface LayerFilter {
+  effect: string;
+  preset?: string;
+  values?: Record<string, ControlValue>;
+}
+
 export interface SceneLayer {
   /** A name unique in the scene, for rigs, behaviors and outlines (default `shot<N>.layer<M>`). */
   id?: string;
@@ -127,6 +134,14 @@ export interface SceneLayer {
   items?: SceneItem[];
   /** A timing effect that retimes the subject's video (see {@link LayerTiming}): it needs a `{ "video": url }` or `{ "slot": name }` subject. */
   timing?: LayerTiming;
+  /**
+   * Picture filters run over what the layer draws, in order, each reading
+   * the one before (a look's later steps: diffusion, grain, an anamorphic
+   * lens). Each is a catalog shader that takes a picture (`video:
+   * "filter"`), with a preset and/or values. `lookLayer(look)` fills
+   * `effect` and `then` from a look; the scene tool `apply_look` does too.
+   */
+  then?: LayerFilter[];
   /** Where it sits in the stack (default `subject` when placed with `rect` or `ids`, else `background`). */
   role?: LayerRole;
   /** A box on the board in scene units: the layer moves with the camera. Without `rect` or `ids` it fills the screen. */

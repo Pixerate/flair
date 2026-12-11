@@ -14,7 +14,7 @@ const FORMAT_NAMES: Record<SceneExportFormat, string> = { lottie: 'Lottie', motn
 
 /** Whether a layer is a picture Lottie can carry: no effect, an image or SVG written in the scene (not a slot). */
 export function lottiePicture(layer: SceneLayer): { url: string } | undefined {
-  if (layer.effect !== undefined || layer.source !== undefined || !layer.subject || isSlot(layer.subject)) return undefined;
+  if (layer.effect !== undefined || layer.source !== undefined || layer.then?.length || !layer.subject || isSlot(layer.subject)) return undefined;
   const kind = subjectKind(layer.subject);
   if (kind === 'image') return { url: (layer.subject as { image: string }).image };
   if (kind === 'svg') {
@@ -59,7 +59,7 @@ export function sceneExportNotes(scene: Scene, format: SceneExportFormat, textLa
     }
     if (lottie) {
       if (lottiePicture(t.layer)) continue;
-      const why = t.layer.source !== undefined || t.layer.effect !== undefined ? 'Lottie cannot draw shaders or Flair\'s vector effects' : isSlot(t.layer.subject) ? 'its picture comes from a slot, filled only when it plays' : 'Lottie only takes pictures (images and SVGs)';
+      const why = t.layer.source !== undefined || t.layer.effect !== undefined || t.layer.then?.length ? 'Lottie cannot draw shaders or Flair\'s vector effects' : isSlot(t.layer.subject) ? 'its picture comes from a slot, filled only when it plays' : 'Lottie only takes pictures (images and SVGs)';
       notes.push(`${named(t)} is left out of ${format === 'lottie' ? 'the Lottie file' : name}: ${why}. Record it with recordEffect and add it as a picture or video.`);
     } else if (format === 'edl') {
       notes.push(`${named(t)} is a comment in the EDL, which has one picture track; place it in your editor from its times.`);

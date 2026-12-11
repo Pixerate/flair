@@ -55,7 +55,7 @@ export {
   type UiStateField,
 } from "./ui-hints.js";
 export { EFFECT_INPUTS, EFFECT_INTERACTIONS, type EffectInput, type EffectInputs, type EffectInteraction } from "./inputs.js";
-export { findLooks, getLook, LOOK_TAGS, LOOKS, lookTags, type Look, type LookQuery, type LookStep } from "./looks.js";
+export { findLooks, getLook, LOOK_TAGS, lookLayer, LOOKS, lookTags, type Look, type LookLayerFilter, type LookQuery, type LookStep } from "./looks.js";
 
 const entries = (PACKED as unknown as PackedMeta[]).map(unpackMeta);
 

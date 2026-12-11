@@ -96,7 +96,7 @@ export function App() {
         {tab === "looks" && (
           <LooksTab
             onOpen={(id) => {
-              if (editor.commands.execute("look.apply", { id }).ok) go("editor");
+              if (editor.commands.execute("look.apply", { id, gradeOnly: true }).ok) go("editor");
             }}
           />
         )}

@@ -3,7 +3,8 @@ import { ShaderPipeline } from "../shader/pipeline.js";
 import { installFakeWebGl } from "../shader/test-utils.js";
 import { effectControls, effectDefaults, effectInputs, getEffect, lookStack, lookSteps, type ShaderEffect } from "./index.js";
 import * as lazy from "./lazy.js";
-import { enginePresets, findLooks, getLook, LOOK_TAGS, LOOKS, lookTags } from "./looks.js";
+import { MAX_LAYER_FILTERS } from "../scene/layercheck.js";
+import { enginePresets, findLooks, getLook, LOOK_TAGS, lookLayer, LOOKS, lookTags } from "./looks.js";
 
 describe("looks", () => {
   it("have unique kebab-case ids and names, a description and known tags", () => {
@@ -18,10 +19,12 @@ describe("looks", () => {
     expect(LOOK_TAGS).toEqual([...new Set(LOOKS.flatMap((l) => l.tags))].sort());
   });
 
-  it("are each one step of a picture filter, with a preset it has and values in range", () => {
+  it("are picture filters in a few steps, each with a preset it has and values in range", () => {
+    expect(LOOKS.some((l) => l.steps.length > 1)).toBe(true);
     for (const look of LOOKS) {
-      // One step for now: the editor and scene layers hold one effect. Allowing more means teaching them stacks.
-      expect(look.steps, look.id).toHaveLength(1);
+      // A scene layer takes the first step as its effect and up to MAX_LAYER_FILTERS more as its "then".
+      expect(look.steps.length, look.id).toBeGreaterThan(0);
+      expect(look.steps.length, look.id).toBeLessThanOrEqual(MAX_LAYER_FILTERS + 1);
       for (const step of look.steps) {
         const effect = getEffect(step.effect);
         expect(effect?.kind, `${look.id}: ${step.effect}`).toBe("shader");
@@ -59,11 +62,11 @@ describe("looks", () => {
 
   it("find by words (as word starts), tags and effect, in catalog order", () => {
     expect(findLooks().length).toBe(LOOKS.length);
-    expect(findLooks({ text: "golden" }).map((l) => l.id)).toEqual(["golden-hour"]);
-    expect(findLooks({ text: "teal orange" }).map((l) => l.id)).toEqual(["teal-and-orange", "lut-teal-and-orange"]);
+    expect(findLooks({ text: "golden" }).map((l) => l.id)).toEqual(["golden-hour", "golden-hour-pro-mist"]);
+    expect(findLooks({ text: "teal orange" }).map((l) => l.id)).toEqual(["teal-and-orange", "lut-teal-and-orange", "teal-and-orange-anamorphic"]);
     expect(findLooks({ tags: ["mono"] }).every((l) => l.tags.includes("mono"))).toBe(true);
-    expect(findLooks({ tags: ["mono", "film"] }).map((l) => l.id)).toEqual(["classic-black-and-white", "fine-grain-black-and-white", "red-filter-black-and-white"]);
-    expect(findLooks({ effect: "technicolor" }).map((l) => l.id)).toEqual(["technicolor", "technicolor-two-strip", "technicolor-musical", "technicolor-faded-print"]);
+    expect(findLooks({ tags: ["mono", "film"] }).map((l) => l.id)).toEqual(["classic-black-and-white", "fine-grain-black-and-white", "red-filter-black-and-white", "noir-on-film"]);
+    expect(findLooks({ effect: "technicolor" }).map((l) => l.id)).toEqual(["technicolor", "technicolor-two-strip", "technicolor-musical", "technicolor-faded-print", "archive-print"]);
     expect(findLooks({ text: "WARM", tags: ["Film"] }).every((l) => l.tags.includes("film"))).toBe(true);
     expect(findLooks({ text: "nothing like this" })).toEqual([]);
     expect(lookTags()[0]!.count).toBeGreaterThanOrEqual(lookTags().at(-1)!.count);
@@ -87,6 +90,31 @@ describe("looks", () => {
     const pipeline = new ShaderPipeline({ passes: lookStack("noir"), width: 4, height: 4 });
     pipeline.render(0);
     expect(pipeline.readImageData().data).toHaveLength(64);
+  });
+
+  it("of several steps run each over the one before, as passes and as a scene layer", () => {
+    const look = getLook("golden-hour-pro-mist")!;
+    const steps = lookSteps(look);
+    expect(steps.map((st) => st.effect.id)).toEqual(["colour-grade", "beauty-soft-focus"]);
+    expect(steps[0]!.values).toEqual(effectDefaults(getEffect("colour-grade")!, { preset: "Golden hour" }));
+    expect(steps[1]!.values).toEqual(effectDefaults(getEffect("beauty-soft-focus")!, { preset: "Pro-Mist" }));
+    const source = { data: new Uint8ClampedArray(4), width: 1, height: 1 } as unknown as ImageData;
+    const passes = lookStack(look, { source });
+    expect(passes.map((p) => p.name)).toEqual(["colour-grade", "beauty-soft-focus"]);
+    expect(passes[0]!.inputs).toMatchObject({ uImage: source });
+    expect(passes[1]!.inputs).toMatchObject({ uImage: "previous" });
+    installFakeWebGl();
+    const pipeline = new ShaderPipeline({ passes: lookStack("noir-on-film"), width: 4, height: 4 });
+    pipeline.render(0);
+    expect(pipeline.readImageData().data).toHaveLength(64);
+
+    // As a scene layer: the first step is the effect, the rest its "then".
+    expect(lookLayer(look)).toEqual({ effect: "colour-grade", preset: "Golden hour", then: [{ effect: "beauty-soft-focus", preset: "Pro-Mist" }] });
+    expect(lookLayer(getLook("noir-on-film")!)).toEqual({ effect: "colour-grade", preset: "Noir", then: [{ effect: "film-look", values: { uTint: [1, 1, 1], uHalation: 0 } }] });
+    // A one-step look an engine owns is its preset; a reference look is the preset it names.
+    expect(lookLayer(getLook("tungsten-night")!)).toEqual({ effect: "film-emulation", preset: "Tungsten night" });
+    expect(lookLayer(getLook("bleach-bypass")!)).toEqual({ effect: "bleach-bypass" });
+    expect(lookLayer(getLook("technicolor-musical")!)).toEqual({ effect: "technicolor", preset: "Musical" });
   });
 
   it("refuse an id there is no look for, naming the nearest", () => {

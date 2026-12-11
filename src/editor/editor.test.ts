@@ -371,6 +371,34 @@ describe("commands and agent tools", () => {
     expect(EFFECT_AGENT_INSTRUCTIONS).toContain("look.apply");
   });
 
+  it("tells agents a look of several steps needs a scene, and loads just its grade when asked", () => {
+    const editor = createEffectEditor({ from: "colour-grade" });
+    expect(editor.commands.execute("values.set", { values: { uImage: "https://example.com/beach.jpg" } })).toMatchObject({ ok: true });
+    type Search = { looks: { id: string; effect: string; then?: string[] }[] };
+    const found = editor.commands.execute<Search>("looks.search", { text: "golden" });
+    expect(found.ok && found.result.looks).toEqual([
+      expect.objectContaining({ id: "golden-hour", effect: "colour-grade" }),
+      expect.objectContaining({ id: "golden-hour-pro-mist", effect: "colour-grade", then: ["beauty-soft-focus"] }),
+    ]);
+    expect(found.ok && found.result.looks[0]!.then).toBeUndefined();
+
+    const before = editor.getState().document;
+    expect(editor.commands.execute("look.apply", { id: "golden-hour-pro-mist" })).toMatchObject({
+      ok: false,
+      message: '"golden-hour-pro-mist" is 2 steps (colour-grade, then beauty-soft-focus), and the editor holds one effect. Pass gradeOnly: true to load just its grade ("colour-grade"), or play the whole look as a scene layer (the scene tool apply_look) or through lookStack.',
+    });
+    expect(editor.getState().document).toBe(before);
+
+    expect(editor.commands.execute("look.apply", { id: "golden-hour-pro-mist", gradeOnly: true })).toMatchObject({
+      ok: true,
+      result: { effect: "colour-grade", preset: "Golden hour", keptPicture: true, leftOut: ["beauty-soft-focus"] },
+    });
+    expect(editor.getState().values).toMatchObject({ uImage: "https://example.com/beach.jpg", uTemperature: 0.45 });
+    // A first step with no preset loads its effect's defaults.
+    expect(editor.commands.execute("look.apply", { id: "day-for-night-city-lights", gradeOnly: true })).toMatchObject({ ok: true, result: { effect: "day-for-night", leftOut: ["anamorphic-lens"] } });
+    expect(editor.commands.execute("look.apply", { id: "golden-hour", gradeOnly: true })).toMatchObject({ ok: true, result: { preset: "Golden hour" } });
+  });
+
   it("lets agents find the anime effects, load one and tune it within its controls", async () => {
     const editor = createEffectEditor({ from: "aurora" });
     const provider = createEffectToolProvider(editor);

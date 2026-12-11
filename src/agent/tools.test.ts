@@ -805,3 +805,88 @@ describe('montage layers: set_layer_items', () => {
     }
   });
 });
+
+describe('looks through the scene tools', () => {
+  const street: Scene = {
+    name: 'street',
+    shots: [{ hold: 2000, layers: [{ id: 'clip', subject: { video: 'https://example.com/street.mp4' }, timing: 'retime-reverse', fade: 200 }, { id: 'sky', effect: 'aurora' }] }],
+  };
+
+  it('finds looks by words and tags, with their steps, a page at a time', async () => {
+    const res = await applySceneTool(street, 'find_looks', { text: 'golden' });
+    expect(res.ok).toBe(true);
+    const looks = res.output.looks as { id: string; steps: string[] }[];
+    expect(looks.map((l) => l.id)).toEqual(['golden-hour', 'golden-hour-pro-mist']);
+    expect(looks[1]!.steps).toEqual(['colour-grade ("Golden hour")', 'beauty-soft-focus ("Pro-Mist")']);
+    const mono = await applySceneTool(street, 'find_looks', { tags: ['mono'], limit: 2 });
+    expect(mono.output.total).toBeGreaterThan(2);
+    expect(mono.output.more).toMatch(/more match; ask again with offset 2/);
+    const none = await applySceneTool(street, 'find_looks', { text: 'zebra' });
+    expect(none.output.note).toMatch(/No look matches; there are \d+\. .*the tags are /);
+    const bad = await applySceneTool(street, 'find_looks', { tags: ['purple'] });
+    expect(bad.ok).toBe(false);
+  });
+
+  it('applies a look of several steps to a layer, keeping its subject, timing and place', async () => {
+    const res = await applySceneTool(street, 'apply_look', { shot: 1, layer: 'clip', look: 'golden-hour-pro-mist' });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.scene.shots[0]!.layers![0]).toEqual({
+      id: 'clip',
+      subject: { video: 'https://example.com/street.mp4' },
+      timing: 'retime-reverse',
+      fade: 200,
+      effect: 'colour-grade',
+      preset: 'Golden hour',
+      then: [{ effect: 'beauty-soft-focus', preset: 'Pro-Mist' }],
+    });
+    expect(res.issues).toEqual([]);
+    expect(res.output.summary).toMatch(/Layer "clip" in shot 1 is graded with "Golden hour, Pro-Mist": "colour-grade" \("Golden hour"\), then "beauty-soft-focus" \("Pro-Mist"\) in its "then"\./);
+    expect(JSON.stringify(res.output)).not.toContain('street.mp4');
+
+    // Another look replaces the whole thing, "then" included.
+    const again = await applySceneTool(res.scene, 'apply_look', { shot: 1, layer: 1, look: 'tungsten-night' });
+    expect(again.ok && again.scene.shots[0]!.layers![0]).toMatchObject({ effect: 'film-emulation', preset: 'Tungsten night' });
+    expect(again.ok && again.scene.shots[0]!.layers![0]!.then).toBeUndefined();
+    expect(again.output.summary).toMatch(/It replaces the effect the layer had\./);
+
+    // The plan carries the filters, resolved, for any player.
+    const { scenePlan } = await import('../scene/plan.js');
+    const plan = await scenePlan(res.scene);
+    const layer = plan.layers.find((l) => l.key === 'clip')!;
+    expect(layer.draw).toMatchObject({ kind: 'shader', effect: 'colour-grade', subjectControl: 'uImage' });
+    expect(layer.then).toHaveLength(1);
+    expect(layer.then![0]).toMatchObject({ effect: 'beauty-soft-focus', input: 'uImage' });
+    expect(layer.then![0]!.values.uImage).toBeUndefined();
+    expect(layer.then![0]!.source).toContain('mainImage');
+  });
+
+  it('refuses what cannot take a look, saying what to give, and leaves the scene alone', async () => {
+    const refused = async (input: Record<string, unknown>) => {
+      const res = await applySceneTool(street, 'apply_look', input);
+      expect(res.ok).toBe(false);
+      return res.ok ? '' : res.error;
+    };
+    expect(await refused({ shot: 1, layer: 'clip' })).toMatch(/arguments\.look is required/);
+    expect(await refused({ shot: 1, layer: 'clip', look: 'golden-hor' })).toMatch(/There is no look "golden-hor"\. Did you mean "golden-hour".*find_looks lists them\. Nothing was changed\./);
+    expect(await refused({ shot: 2, layer: 1, look: 'noir' })).toMatch(/There is no shot 2; the scene has 1 shot \(1 to 1\)/);
+    expect(await refused({ shot: 1, layer: 'clips', look: 'noir' })).toMatch(/Shot 1 has no layer "clips"; its layers are "clip", "sky"/);
+    expect(await refused({ shot: 1, layer: 'sky', look: 'noir' })).toMatch(/has no subject, and a look grades a picture; give it one .* with update_shot first\. Nothing was changed\./);
+  });
+
+  it('checks a "then" written straight into the layers, as update_shot does', async () => {
+    const issues = async (then: unknown) => {
+      const res = await applySceneTool(street, 'update_shot', { shot: 1, set: { layers: [{ subject: { image: 'a.png' }, effect: 'colour-grade', then }] } });
+      return res.ok ? res.issues.map((i) => i.message) : [res.error];
+    };
+    expect(await issues([{ effect: 'film-look' }, { effect: 'bloom', preset: 'Dreamy', values: { uThreshold: 0.6 } }])).toEqual([]);
+    expect(await issues({ effect: 'film-look' })).toEqual([expect.stringMatching(/"then" is a list of picture filters run over what it draws/)]);
+    expect(await issues([{ effect: 'film-lok' }])).toEqual([expect.stringMatching(/There is no catalog effect "film-lok".*Did you mean "film-look"/)]);
+    expect(await issues([{ effect: 'aurora' }])).toEqual([expect.stringMatching(/"aurora" does not filter a picture, so it cannot go in layer 1's "then"/)]);
+    expect(await issues([{ effect: 'transition-push' }])).toEqual([expect.stringMatching(/"transition-push" does not filter a picture/)]);
+    expect(await issues([{ effect: 'bloom', strength: 2 }])).toEqual([expect.stringMatching(/filter 1 has no field "strength"; a filter has "effect", "preset" and "values"/)]);
+    expect(await issues([{ effect: 'bloom', preset: 'Dreamier' }])).toEqual([expect.stringMatching(/"bloom" has no preset "Dreamier"; its presets are/)]);
+    expect(await issues([{ effect: 'bloom', values: { uNope: 1 } }])).toEqual([expect.stringMatching(/"bloom" has no control "uNope"/)]);
+    expect(await issues(Array.from({ length: 7 }, () => ({ effect: 'film-look' })))).toEqual([expect.stringMatching(/has 7 filters in "then"; it takes at most 6/)]);
+  });
+});

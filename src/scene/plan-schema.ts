@@ -113,6 +113,11 @@ export const SCENE_PLAN_SCHEMA = {
             properties: { effect: str, values: controlValues },
           },
           tracks: { type: 'array', items: { type: 'object', required: ['ms', 'values'], properties: { ms: num, values: { type: 'object', additionalProperties: num } } } },
+          then: {
+            type: 'array',
+            description: 'Filters run over what the layer draws, in order: each shader takes the picture the one before made in its "input" image control.',
+            items: { type: 'object', required: ['effect', 'source', 'values', 'input'], properties: { effect: str, source: str, values: controlValues, input: str } },
+          },
         },
       },
     },

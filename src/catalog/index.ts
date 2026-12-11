@@ -485,7 +485,7 @@ export {
 
 export { normaliseTag, TAG_FORMAT, type EffectQuery, type EffectTag } from "./query.js";
 export type { EffectMeta } from "./meta.js";
-export { enginePresets, findLooks, getLook, LOOK_TAGS, LOOKS, lookTags, type Look, type LookQuery, type LookStep } from "./looks.js";
+export { enginePresets, findLooks, getLook, LOOK_TAGS, lookLayer, LOOKS, lookTags, type Look, type LookLayerFilter, type LookQuery, type LookStep } from "./looks.js";
 
 /**
  * Whether an effect is designed to modify a single picture (e.g. filters, stylizations, distortions).
