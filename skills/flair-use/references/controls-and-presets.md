@@ -15,7 +15,7 @@ Value types:
 | `bool` | `true` / `false` |
 | colour (`vec3`/`vec4` marked colour) | a CSS colour string (`"#ff0080"`, `"rgb(…)"`, `"hsl(…)"`) or channels 0–1 (`[1, 0, 0.5]`); vector effects also take `"currentColor"` |
 | `vec2`–`vec4` | an array of numbers |
-| `sampler2D` (an image) | a URL, `""` for none; words go in through `textImage("…")` |
+| `sampler2D` (an image) | a URL, `""` for none; words go in through `textImage("…")`; a `.cube` LUT for `image-lut-grade`'s `uLut` through `cubeLutDataUrl(text)` |
 | `path` | SVG path data (`"M 0 0 C …"`) or points `[x0, y0, x1, y1, …]` |
 | `text` (vector effects) | a string; it is escaped, so any words are safe |
 

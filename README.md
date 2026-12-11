@@ -988,7 +988,7 @@ frames.render(t, { audio: track.at(t), scroll: [0.5, 0.5, 0, 0] });
 | lighting | relight, point light, studio lighting, time of day, gobo projection, neon spill, candlelight, pool caustics, party lights, lamp switch |
 | retro | synthwave, digital rain, dithered gradient, 8-bit, Game Boy screen, pixel fire, pixel landscape, OutRun road, palette cycle, raster bars, tape loading, pixel water, pixel text, coin spin, space invader, heart health bar |
 | image | ripple, glitch, duotone, halftone, pixel reveal, Ken Burns, ASCII art, shatter, melt, risograph, thermal, edge glow, tilt-shift, slit-scan, mosaic flip, chromatic lens, oil paint, chroma key, pencil sketch, watercolour, pen and ink, charcoal and pastel, sketch reveal, film look |
-| grade | colour grade (exposure, white balance, contrast and highlight roll-off in linear light, lift/gamma/gain, matte fade, vibrance, greens and blues secondaries, split toning, skin protection; looks such as teal and orange, golden hour, slide film, cross-processed, vintage 70s, noir), film emulation (a characteristic curve per dye layer with toe, shoulder and crossovers, dye coupling, black and white through a coloured filter, red halation, midtone grain; stocks such as warm portrait negative, vivid slide, cine negative, tungsten night, expired, Super 8, pushed, black and white), LUT grade (a 3D LUT image, tiled or Hald) |
+| grade | colour grade (exposure, white balance, contrast and highlight roll-off in linear light, lift/gamma/gain, matte fade, vibrance, greens and blues secondaries, split toning, skin protection; looks such as teal and orange, golden hour, slide film, cross-processed, vintage 70s, noir), film emulation (a characteristic curve per dye layer with toe, shoulder and crossovers, dye coupling, black and white through a coloured filter, red halation, midtone grain; stocks such as warm portrait negative, vivid slide, cine negative, tungsten night, expired, Super 8, pushed, black and white), LUT grade (a 3D LUT from a `.cube` file or a LUT image, tiled or Hald; trilinear or tetrahedral) |
 | beauty | skin smoothing, dewy glow, soft focus, brighten eyes and teeth, lip tint, blush, eyeshadow, highlighter, retouch reveal, product shine, lipstick swipe, swatch reveal |
 | overlay | rain on glass, snowfall, lens flare, vignette & grain, scanline sweep, spotlight, embers, shine sweep, glare sweep, frost creep, viewfinder, pixel speckles, neon square drift |
 | text | shader text, drip text, typewriter, scramble text, kinetic stagger, word bounce, karaoke sweep, word pop, neon sign, stroke draw text, split reveal, highlighter, word cycle, liquid fill, glitch text, extruded text, circle text, zalgo text, fogged mirror writing, scratched text, ransom note, carved pumpkin text |
@@ -1122,6 +1122,20 @@ mountEffect(overlay, "xp-orbs", { values: { uOrigin: [0.3, 0.4], uTarget: [0.82,
 
 The `broadcast` and `annotation` effects are animated SVGs in a 1920 × 1080 (16:9) frame, with their text inside the title-safe area. Each animates in, holds for its `hold` control (seconds) and animates out, ending as it started, so it loops; the news ticker is a seamless crawl instead. Lower thirds, the ticker, the score bug, the chapter marker, the subscribe button and every annotation draw on a transparent frame, to lay over video or a screenshot (`flair render lower-third --text "Ada Lovelace" --alpha -o lt.webm`); annotations are placed with position controls in percent of the frame. Every label is a text control, fitted to its length. Logos (`lower-third-stacked`, `logo-reveal`, `logo-sting`) take SVG path data in their `logo` control (`--path "M…"`), scaled to fit their slot and recoloured by the effect, so they draw on, shine and export as animated SVG like the rest; anything that is not path data draws a stand-in mark.
 
+#### Colour LUTs (`.cube`)
+
+`image-lut-grade` grades a picture or video with a 3D LUT. LUTs come as `.cube` files (Resolve, Premiere, Final Cut and LUT packs write them); `cubeLutDataUrl(text)` from `@pixerate/flair` reads one and lays it out as the LUT image the effect's `uLut` control takes. It is browser-safe and has no dependencies. 3D LUTs up to 65 points with the usual 0–1 domain keep their lattice exactly; 1D LUTs, other domains and bigger lattices are resampled. A file it cannot read throws an error naming the line. `uInterpolation` 1 looks colours up tetrahedrally, as grading apps do; 0 (the default) is trilinear.
+
+```ts
+import { cubeLutDataUrl } from "@pixerate/flair";
+import { mountEffect } from "@pixerate/flair/embed";
+
+const lut = cubeLutDataUrl(await (await fetch("/luts/warm.cube")).text());
+mountEffect(el, "image-lut-grade", { values: { uImage: "/photos/beach.jpg", uLut: lut, uInterpolation: 1, uPreserveSkinTones: 0 } });
+```
+
+`parseCubeLut` gives the parsed LUT (title, size, domain, table), `applyCubeLut` grades one colour with it, and `cubeLutImage` gives the raw RGB image. On the command line, give the file to the control: `--set uLut=warm.cube`. Agents use the editor's `lut.load` command with the file's text.
+
 #### JSON Schemas
 
 `effectControlSchema(id)` gives the JSON Schema (draft 2020-12) of an effect's control values, for forms, validators and agent tool layers. It is strict: an object of the effect's controls and nothing else (`additionalProperties: false`). Each control's label is its title, and its description gives its unit, range and default. `float` maps to a number and `int` to an integer, each between its `min` and `max`. `bool` maps to a boolean. A vector maps to an array of 2 to 4 numbers in range. A colour takes sRGB channels from 0 to 1, or a CSS colour string such as hex, `rgb()` or `hsl()`; in vector effects it also takes `"currentColor"`. An image takes a URL, or `""` for none. Every control has a default, so none is required. Units come from a `unit=` attribute on the `@control` comment, or from the label ("Size (px)" is in pixels). `controlsSchema(parseControls(source))` does the same for any shader.
@@ -1206,6 +1220,7 @@ npx flair template fill stat-countdown --set value=4200 --html stats.html  # a t
 npx flair effects --accepts video            # pick an effect: what each takes (--interaction click, --category image, --kind, --search, --tag glass, --transparent, --swift, --json)
 npx flair tags --category fire               # the tags there are, with how many effects carry each (--kind, --search, --tag, --limit, --json)
 npx flair render image-duotone --image team.jpg --preset Spotify -o team.mp4
+npx flair render image-lut-grade --video clip.mp4 --set uLut=./warm.cube --set uInterpolation=1 -o graded.mp4  # a .cube LUT
 npx flair render crt --video clip.mp4 -o crt.mp4
 npx flair render click-ripple --alpha -o ripple.webm
 npx flair render shader-text --text "FLAIR" --set uSpeed=2 --size 1280x720 -o title.mov

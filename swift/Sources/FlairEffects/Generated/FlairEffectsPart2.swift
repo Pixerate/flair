@@ -2596,13 +2596,13 @@ public struct ImageChromaKey: FlairEffect, Codable, Sendable, Equatable {
 }
 
 /// **LUT grade** (`image-lut-grade`, category: `grade`).
-/// A colour grade from a 3D LUT image (or a built-in teal & orange, punchy or film noir look) that leaves skin tones alone, so faces keep their colour under a heavy grade.
+/// A colour grade from a 3D LUT (a .cube file, or a LUT image in tiles or Hald; or a built-in teal & orange, punchy or film noir look), looked up with trilinear or tetrahedral interpolation, that can leave skin tones alone so faces keep their colour under a heavy grade. Turn a .cube into the LUT image with cubeLutDataUrl, the lut.load command, or --set uLut=look.cube on the CLI.
 public struct ImageLutGrade: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "image-lut-grade"
     public static let effectName = "LUT grade"
     public static let category = "grade"
-    public static let effectDescription = "A colour grade from a 3D LUT image (or a built-in teal & orange, punchy or film noir look) that leaves skin tones alone, so faces keep their colour under a heavy grade."
-    public static let tags: [String] = ["image", "video", "lut", "colour-grading", "color-grading", "skin-tones", "cinematic", "teal-and-orange", "film", "filter"]
+    public static let effectDescription = "A colour grade from a 3D LUT (a .cube file, or a LUT image in tiles or Hald; or a built-in teal & orange, punchy or film noir look), looked up with trilinear or tetrahedral interpolation, that can leave skin tones alone so faces keep their colour under a heavy grade. Turn a .cube into the LUT image with cubeLutDataUrl, the lut.load command, or --set uLut=look.cube on the CLI."
+    public static let tags: [String] = ["image", "video", "lut", "cube", "3d-lut", "colour-grading", "color-grading", "skin-tones", "cinematic", "teal-and-orange", "film", "filter"]
     public static let phase: Int = 2
     public static let functionName = "flair_image_lut_grade_frag"
     public static let uniformByteLength: Int = 1040
@@ -2612,6 +2612,7 @@ public struct ImageLutGrade: FlairEffect, Codable, Sendable, Equatable {
         FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
         FlairControlDescriptor(name: "uLut", property: "lut", type: .sampler2D, label: "LUT image (n³ colours: n × n tiles, or Hald)", min: 0.0, max: 1.0, step: 0.005, filter: .nearest, wrap: .clamp),
         FlairControlDescriptor(name: "uLutLayout", property: "lutLayout", type: .int, label: "LUT layout (0 tiles, 1 Hald)", min: 0.0, max: 1.0, step: 1.0),
+        FlairControlDescriptor(name: "uInterpolation", property: "interpolation", type: .int, label: "Interpolation (0 trilinear, 1 tetrahedral)", min: 0.0, max: 1.0, step: 1.0),
         FlairControlDescriptor(name: "uLook", property: "look", type: .int, label: "Look without a LUT (1 teal & orange, 2 punchy, 3 film noir)", min: 1.0, max: 3.0, step: 1.0),
         FlairControlDescriptor(name: "uIntensity", property: "intensity", type: .float, label: "Intensity", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uPreserveSkinTones", property: "preserveSkinTones", type: .float, label: "Protect skin tones", min: 0.0, max: 1.0, step: 0.005),
@@ -2638,6 +2639,8 @@ public struct ImageLutGrade: FlairEffect, Codable, Sendable, Equatable {
     public var lut: FlairTextureInput = .none
     /// LUT layout (0 tiles, 1 Hald) (`uLutLayout`).
     public var lutLayout: Int32 = 0
+    /// Interpolation (0 trilinear, 1 tetrahedral) (`uInterpolation`).
+    public var interpolation: Int32 = 0
     /// Look without a LUT (1 teal & orange, 2 punchy, 3 film noir) (`uLook`).
     public var look: Int32 = 1
     /// Intensity (`uIntensity`).
@@ -2658,11 +2661,12 @@ public struct ImageLutGrade: FlairEffect, Codable, Sendable, Equatable {
     public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
         state.encodeBuiltins(into: buffer)
         FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(lutLayout, min: 0, max: 1), to: buffer, at: 992)
-        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(look, min: 1, max: 3), to: buffer, at: 996)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(intensity, min: 0.0, max: 1.0), to: buffer, at: 1000)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(preserveSkinTones, min: 0.0, max: 1.0), to: buffer, at: 1004)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(skinHue, min: 0.0, max: 60.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(skinWidth, min: 5.0, max: 45.0), to: buffer, at: 1012)
+        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(interpolation, min: 0, max: 1), to: buffer, at: 996)
+        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(look, min: 1, max: 3), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(intensity, min: 0.0, max: 1.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(preserveSkinTones, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(skinHue, min: 0.0, max: 60.0), to: buffer, at: 1012)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(skinWidth, min: 5.0, max: 45.0), to: buffer, at: 1016)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1024)
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1036)
     }
@@ -2688,6 +2692,7 @@ public struct ImageLutGrade: FlairEffect, Codable, Sendable, Equatable {
         self.image = bag.decodeTexture("uImage", "image", default: .sample(.portrait), fit: .contain, margin: 0.1)
         self.lut = bag.decodeTexture("uLut", "lut", default: .none, fit: .contain, margin: 0.1)
         self.lutLayout = bag.decodeInt("uLutLayout", "lutLayout", default: 0, min: 0, max: 1)
+        self.interpolation = bag.decodeInt("uInterpolation", "interpolation", default: 0, min: 0, max: 1)
         self.look = bag.decodeInt("uLook", "look", default: 1, min: 1, max: 3)
         self.intensity = bag.decodeFloat("uIntensity", "intensity", default: 1.0, min: 0.0, max: 1.0)
         self.preserveSkinTones = bag.decodeFloat("uPreserveSkinTones", "preserveSkinTones", default: 0.7, min: 0.0, max: 1.0)
@@ -2702,6 +2707,7 @@ public struct ImageLutGrade: FlairEffect, Codable, Sendable, Equatable {
         bag.encodeTexture(self.image, for: "uImage")
         bag.encodeTexture(self.lut, for: "uLut")
         bag.encodeInt(self.lutLayout, for: "uLutLayout")
+        bag.encodeInt(self.interpolation, for: "uInterpolation")
         bag.encodeInt(self.look, for: "uLook")
         bag.encodeFloat(self.intensity, for: "uIntensity")
         bag.encodeFloat(self.preserveSkinTones, for: "uPreserveSkinTones")
