@@ -277,9 +277,9 @@
     "video": "filter",
     "animated": true,
     "module": "shaders/grade",
-    "addedAt": "2026-12-11T11:26:40.694Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-11T11:27:07Z",
+    "commitHash": "4ff65644b7f703cf8a7a358257ce7077b7663762",
+    "order": 786
   },
   {
     "id": "colour-grade",
