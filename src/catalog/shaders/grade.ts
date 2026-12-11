@@ -47,6 +47,7 @@ export const colourGrade: ShaderEffect = {
     "A picture or video graded the way a colourist grades it: exposure, white balance, contrast and a soft highlight roll-off in linear light; lift, gamma and gain per channel; a matte fade; saturation and vibrance; greens and blues shifted on their own; shadows and highlights split-toned; and skin tones protected from it all. It shows a teal and orange grade by default; start from the Neutral preset for an untouched picture, or from a look: teal and orange, golden hour, slide film, cross-processed, noir and more.",
   category: "grade",
   video: "filter",
+  before: { uAmount: 0 },
   tags: ["grade", "colour-grade", "color-grading", "color-correction", "lut", "look", "cinematic", "film", "teal-orange", "white-balance", "split-toning", "image", "video"],
   source: glsl(
     `// Colour grade: sRGB decoded to linear light; exposure (stops), white balance (a von Kries scale of the cone
@@ -231,6 +232,7 @@ export const filmEmulation: ShaderEffect = {
     "A picture or video as if shot on film and printed: exposure in stops, each dye layer with its own characteristic curve (toe, shoulder, contrast and balance, so colours cross over the way stocks do), dye coupling that richens colour, black and white through a coloured filter, red halation glowing round highlights, and grain that is strongest in the midtones, sized and coloured like a real emulsion. Stocks as presets: warm portrait negative, vivid slide, cine negative, tungsten night, expired, Super 8, pushed, and black and white.",
   category: "grade",
   video: "filter",
+  before: { uAmount: 0 },
   tags: ["grade", "film", "film-emulation", "film-stock", "analog", "halation", "grain", "negative", "print", "black-and-white", "cinematic", "vintage", "image", "video"],
   source: glsl(
     `// Film emulation: sRGB decoded to linear light and exposed (stops). Red halation is light scattered back through

@@ -123,6 +123,9 @@ const pool = new ThumbnailPool({ hoverOnly: true });
 // An effect that builds up once (a path drawing on) replays it each time its card shows, held built when still
 const tube = getEffect("glass-tube")!;
 if (tube.kind === "shader") pool.register(card, tube.source, effectDefaults(tube), undefined, { build: tube.build });
+// A grade splits its card: the picture before it on the left, graded on the right (its `before`, like { uAmount: 0 })
+const grade = getEffect("colour-grade")!;
+if (grade.kind === "shader") pool.register(gradeCard, grade.source, effectDefaults(grade), undefined, { before: grade.before });
 
 // An animated SVG effect, with scroll-triggered playback or hover reset (hideWhenPaused + reset())
 const spinner = getEffect("spinner")!;

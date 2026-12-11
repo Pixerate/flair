@@ -46,6 +46,14 @@ export interface ThumbnailOptions {
    * still frame is the built picture.
    */
   build?: number;
+  /**
+   * Values that show the picture before the effect (a catalog effect's
+   * `before`, like `{ uAmount: 0 }`): the thumbnail is split, the left half
+   * drawn with these over its values, the right half as the effect, with a
+   * divider between. For effects that only read beside the original, such as
+   * colour grades.
+   */
+  before?: Record<string, ControlValue>;
 }
 
 /** Seconds a thumbnail that builds up rests built before it plays again. */
@@ -65,6 +73,7 @@ interface Entry {
   visible: boolean;
   hovered: boolean;
   build?: number;
+  before?: Record<string, ControlValue>;
   /** When its own clock started (`performance.now()` ms), for a thumbnail that builds up; null until it next shows. */
   since: number | null;
   onStatus?: (ok: boolean) => void;
@@ -141,6 +150,7 @@ export class ThumbnailPool {
       visible: observer === null,
       hovered: false,
       build: options.build && options.build > 0 ? options.build : undefined,
+      before: options.before && Object.keys(options.before).length ? options.before : undefined,
       since: null,
       onStatus,
     };
@@ -272,41 +282,44 @@ export class ThumbnailPool {
     const aspect = entry.canvas.width / entry.canvas.height;
     const w = Math.min(this.renderWidth, Math.round(this.renderHeight * aspect));
     const h = Math.min(this.renderHeight, Math.round(w / aspect));
-    drawFrame(
-      gl,
-      entry.shader,
-      entry.controls,
-      entry.values,
-      {
-        width: w,
-        height: h,
-        time,
-        delta: this.interval / 1000,
-        frame: Math.floor(time * this.fps),
-        mouse: [0, 0, 0, 0],
-        // A hovered thumbnail is pointed at in its middle, for effects that answer hovers.
-        pointer: [w / 2, h / 2, entry.hovered ? 1 : 0, 0],
-      },
-      this.textures ?? undefined,
-      entry.shader.instanced ? (entry.instances ??= new InstanceStore()) : undefined,
-      [0, 0, 0, this.alpha ? 0 : 1],
-    );
-    // The GL canvas's drawing buffer is valid until this task ends; copy it now.
+    const draw = (values: Record<string, ControlValue> | undefined) =>
+      drawFrame(
+        gl,
+        entry.shader!,
+        entry.controls,
+        values,
+        {
+          width: w,
+          height: h,
+          time,
+          delta: this.interval / 1000,
+          frame: Math.floor(time * this.fps),
+          mouse: [0, 0, 0, 0],
+          // A hovered thumbnail is pointed at in its middle, for effects that answer hovers.
+          pointer: [w / 2, h / 2, entry.hovered ? 1 : 0, 0],
+        },
+        this.textures ?? undefined,
+        entry.shader!.instanced ? (entry.instances ??= new InstanceStore()) : undefined,
+        [0, 0, 0, this.alpha ? 0 : 1],
+      );
+    // The GL canvas's drawing buffer is valid until this task ends; copy each frame as it is drawn.
     // WebGL draws from the bottom left, so the frame sits at the bottom of the canvas.
+    const copy = (part: number) => {
+      const cw = entry.canvas.width;
+      entry.ctx.drawImage(this.glCanvas!, 0, this.renderHeight - h, w * part, h, 0, 0, cw * part, entry.canvas.height);
+    };
     if (this.alpha) {
       entry.ctx.clearRect(0, 0, entry.canvas.width, entry.canvas.height);
     }
-    entry.ctx.drawImage(
-      this.glCanvas!,
-      0,
-      this.renderHeight - h,
-      w,
-      h,
-      0,
-      0,
-      entry.canvas.width,
-      entry.canvas.height,
-    );
+    draw(entry.values);
+    copy(1);
+    if (entry.before) {
+      // Before on the left, the effect on the right.
+      draw({ ...entry.values, ...entry.before });
+      if (this.alpha) entry.ctx.clearRect(0, 0, entry.canvas.width / 2, entry.canvas.height);
+      copy(0.5);
+      drawDivider(entry.ctx, entry.canvas.width / 2, entry.canvas.height);
+    }
     entry.dirty = false;
   }
 
@@ -379,4 +392,15 @@ export function registerThumbnail(
   options?: ThumbnailOptions,
 ): ThumbnailHandle {
   return sharedThumbnailPool().register(canvas, source, values, onStatus, options);
+}
+
+/** The line between a split thumbnail's before and after: white with a soft shadow, so it shows on light and dark pictures. */
+function drawDivider(ctx: CanvasRenderingContext2D, x: number, height: number) {
+  const scale = Math.min(Math.max(ctx.canvas.width / 320, 1), 2);
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.fillRect(Math.round(x - 1.5 * scale), 0, Math.round(3 * scale), height);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(Math.round(x - 0.5 * scale), 0, Math.max(1, Math.round(scale)), height);
+  ctx.restore();
 }

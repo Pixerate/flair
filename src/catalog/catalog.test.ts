@@ -2237,6 +2237,23 @@ describe("grade effects", () => {
     expectCompletePresets(grade());
   });
 
+  it("show the picture before the grade beside it in previews: a before of declared controls, in range", () => {
+    expect(Object.fromEntries(findEffects({ category: "grade" }).map((e) => [e.id, (e as ShaderEffect).before]))).toEqual({
+      "colour-grade": { uAmount: 0 },
+      "film-emulation": { uAmount: 0 },
+      "image-lut-grade": { uIntensity: 0 },
+    });
+    for (const effect of SHADER_EFFECTS.filter((e) => e.before)) {
+      const controls = effectControls(effect);
+      for (const [name, value] of Object.entries(effect.before!)) {
+        const control = controls.find((c) => c.name === name);
+        expect(control, `${effect.id}: ${name}`).toBeDefined();
+        expect(control!.type, `${effect.id}: ${name}`).not.toBe("sampler2D");
+        expect(checkControlValue(control!, value).ok, `${effect.id}: ${name}`).toBe(true);
+      }
+    }
+  });
+
   it("grades in linear light and Oklab with the exact sRGB curve, not a gamma shortcut", () => {
     const source = grade().source;
     for (const fn of ["vec3 srgbToLinear(", "vec3 linearToSrgb(", "vec3 linearToOklab(", "vec3 oklabToLinear(", "float hueBand("]) expect(source).toContain(fn);

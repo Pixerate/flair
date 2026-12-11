@@ -803,6 +803,7 @@ export const imageLutGrade: ShaderEffect = {
   kind: "shader",
   id: "image-lut-grade",
   name: "LUT grade",
+  before: { uIntensity: 0 },
   description: "A colour grade from a 3D LUT (a .cube file, or a LUT image in tiles or Hald; or a built-in teal & orange, punchy or film noir look), looked up with trilinear or tetrahedral interpolation, that can leave skin tones alone so faces keep their colour under a heavy grade. Turn a .cube into the LUT image with cubeLutDataUrl, the lut.load command, or --set uLut=look.cube on the CLI.",
   category: "grade",
   video: "filter",

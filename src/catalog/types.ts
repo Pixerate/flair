@@ -269,6 +269,14 @@ export interface ShaderEffect extends EffectBase {
    * control says; effects without one have nothing to show video in.
    */
   video?: VideoUse;
+  /**
+   * Values that show its picture as it came in (an Amount of 0), for effects
+   * whose change only reads beside the original, such as a colour grade.
+   * Previews draw them left of a divider as a before/after split
+   * (`ThumbnailOptions.before`). Only declared controls; the picture is left
+   * as the effect's own.
+   */
+  before?: Record<string, ControlValue>;
 }
 
 /**

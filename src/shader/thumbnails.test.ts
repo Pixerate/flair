@@ -155,6 +155,36 @@ describe("ThumbnailPool", () => {
     for (let i = 0; i < draws.length; i += 2) expect(draws.slice(i, i + 2)).toEqual(["clear", "drawArraysInstanced"]);
   });
 
+  it("splits a thumbnail with before values: the effect, then the picture before it on the left half, and a divider", () => {
+    const { webgl, raf, pool, observer } = setup();
+    const canvas = card(200, 100);
+    pool.register(canvas, shaderSource("uniform float uAmount; // @control default=1"), { uAmount: 1 }, undefined, { before: { uAmount: 0 } });
+    observer().show(canvas);
+    raf.frame(1000);
+    const gl = webgl.contexts[0]!;
+    // Drawn twice: as the effect (uAmount 1), then before it (uAmount 0).
+    expect(gl.named("drawArrays")).toHaveLength(2);
+    expect(gl.named("uniform1f").filter((c) => (c.args[0] as { name: string }).name === "uAmount").map((c) => c.args[1])).toEqual([1, 0]);
+    const drawImage = drawsInto(webgl, canvas);
+    expect(drawImage.mock.calls.map((call) => call.slice(1))).toEqual([
+      [0, 30, 480, 240, 0, 0, 200, 100],
+      [0, 30, 240, 240, 0, 0, 100, 100],
+    ]);
+    const ctx = webgl.contexts2d.find((c) => c.canvas === canvas)!;
+    expect(ctx.fillRect).toHaveBeenCalledWith(100, 0, 1, 100);
+  });
+
+  it("draws one frame, with no split, without before values", () => {
+    const { webgl, raf, pool, observer } = setup();
+    const canvas = card(200, 100);
+    pool.register(canvas, shaderSource(), undefined, undefined, { before: {} });
+    observer().show(canvas);
+    raf.frame(1000);
+    expect(webgl.contexts[0]!.named("drawArrays")).toHaveLength(1);
+    expect(drawsInto(webgl, canvas)).toHaveBeenCalledTimes(1);
+    expect(webgl.contexts2d.find((c) => c.canvas === canvas)!.fillRect).not.toHaveBeenCalled();
+  });
+
   it("crops tall thumbnails by width", () => {
     const { webgl, raf, pool, observer } = setup();
     const canvas = card(100, 200);
