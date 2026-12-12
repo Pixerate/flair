@@ -11,7 +11,7 @@ import { standaloneSceneHtml } from './standalone.js';
 import { scenePlan } from './plan.js';
 import type { Scene } from './types.js';
 import { validateScene } from './validate.js';
-import { overlaysAt, sceneTimeline, transitionAt } from './timeline.js';
+import { overlaysAt, sceneTimeline, shotAt, transitionAt } from './timeline.js';
 import { overlayAlpha, planLayerOpacity } from './plan-types.js';
 
 const stage: Stage = { width: 1920, height: 1080, caption: 0 };
@@ -250,6 +250,7 @@ describe('overlay transitions over a cut', () => {
     expect(overlaysAt(timeline, 2000)[0]!.progress).toBeCloseTo(0.42, 6);
     expect(transitionAt(timeline, 2000)).toBeUndefined();
     expect(overlaysAt(timeline, 1000)).toEqual([]);
+    expect([shotAt(timeline, 1999), shotAt(timeline, 2000)]).toEqual([0, 1]);
     expect(cameraAt(timeline.shots[1]!, 0, stage)).toEqual(timeline.shots[1]!.to);
   });
 
