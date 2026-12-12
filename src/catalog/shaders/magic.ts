@@ -1092,6 +1092,387 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+export const melodyRibbon: ShaderEffect = {
+  kind: "shader",
+  id: "melody-ribbon",
+  name: "Melody ribbon",
+  description:
+    "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight path with a star head, floating musical notes and fairy-dust sparkles.",
+  category: "magic",
+  transparent: true,
+  loop: 8,
+  rest: 4,
+  tags: ["magic", "music", "note", "melody", "ribbon", "sparkle", "fairy", "overlay", "trail"],
+  source: glsl(
+    `// Melody ribbon: interwoven golden-violet light ribbons winding in graceful loops with glowing musical notes and sparkles.
+uniform vec3 uColorA;           // @control color default=#FFD24A label="Ribbon gold"
+uniform vec3 uColorB;           // @control color default=#B86BFF label="Harmonic violet"
+uniform vec3 uColorC;           // @control color default=#5CE1FF label="Counterpoint cyan"
+uniform vec3 uBackground;       // @control color default=#0E1426 label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"
+uniform float uThickness;       // @control min=0.4 max=2 default=1 label="Ribbon width"
+uniform float uNotes;           // @control min=0 max=1 default=1 label="Musical notes"
+uniform float uSparkles;        // @control min=0 max=1 default=0.85 label="Fairy dust"
+uniform float uGlow;            // @control min=0.3 max=2 default=1.05 label="Bloom"
+uniform float uSpeed;           // @control min=0.2 max=2 default=1 label="Flow speed"
+uniform bool uAnimate;          // @control default=true label="Animate"
+uniform float uProgress;        // @control min=0 max=1 default=0.5 label="Progress (when still)"`,
+    HASH,
+    ROTATE,
+    `vec2 ribbonPoint(float s, float phase, float aspect) {
+  float a = (s - phase) * 6.2831853;
+  float rx = min(aspect * 0.37, 0.60);
+  float x = sin(a) * rx + 0.08 * sin(a * 2.0 + 0.9);
+  float y = 0.22 * sin(a * 2.0 + 0.35) + 0.09 * cos(a - 0.5);
+  return vec2(x, y);
+}
+
+float sdSeg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+
+float sdNoteHead(vec2 p, float sz) {
+  vec2 q = rot(-0.42) * p;
+  return length(q * vec2(0.76, 1.08)) - sz;
+}
+
+float sdEighthNote(vec2 p, float sz) {
+  float head = sdNoteHead(p, sz);
+  vec2 stemBot = vec2(sz * 0.92, sz * 0.12);
+  vec2 stemTop = vec2(sz * 0.92, sz * 3.15);
+  float stem = sdSeg(p, stemBot, stemTop) - sz * 0.2;
+  vec2 f1 = stemTop + vec2(sz * 1.2, -sz * 0.65);
+  vec2 f2 = stemTop + vec2(sz * 1.45, -sz * 1.65);
+  float flag = min(sdSeg(p, stemTop, f1), sdSeg(p, f1, f2)) - sz * 0.22;
+  return min(min(head, stem), flag);
+}
+
+float sdBeamedNotes(vec2 p, float sz) {
+  vec2 oL = vec2(-sz * 1.45, -sz * 0.18);
+  vec2 oR = vec2(sz * 1.45, sz * 0.22);
+  float hL = sdNoteHead(p - oL, sz * 0.92);
+  float hR = sdNoteHead(p - oR, sz * 0.92);
+  vec2 sLB = oL + vec2(sz * 0.85, sz * 0.1);
+  vec2 sLT = oL + vec2(sz * 0.85, sz * 2.95);
+  vec2 sRB = oR + vec2(sz * 0.85, sz * 0.1);
+  vec2 sRT = oR + vec2(sz * 0.85, sz * 2.95);
+  float stems = min(sdSeg(p, sLB, sLT), sdSeg(p, sRB, sRT)) - sz * 0.19;
+  float beam = sdSeg(p, sLT, sRT) - sz * 0.34;
+  return min(min(hL, hR), min(stems, beam));
+}
+
+float sparkleStar(vec2 d, float sz) {
+  float r = length(d);
+  float core = exp(-r * r / max(sz * sz * 0.18, 1e-6));
+  float ax = exp(-abs(d.x) / (sz * 0.11)) * exp(-abs(d.y) / (sz * 1.05));
+  float ay = exp(-abs(d.y) / (sz * 0.11)) * exp(-abs(d.x) / (sz * 1.05));
+  return core + 0.72 * (ax + ay);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
+  float aspect = iResolution.x / iResolution.y;
+  float px = 1.0 / iResolution.y;
+  float rx = min(aspect * 0.37, 0.60);
+  float phase = uAnimate ? fract(iTime * uSpeed / 8.0) : uProgress;
+
+  vec3 glowRgb = vec3(0.0);
+
+  if (abs(p.x) <= rx + 0.18 && abs(p.y) <= 0.42) {
+    float arcLen = 0.78;
+    float wBase = 0.0115 * uThickness;
+
+    if (abs(p.x) <= rx + 0.14 && abs(p.y) <= 0.37) {
+      const int SEGS = 12;
+      float dStep = -(arcLen / float(SEGS)) * 6.2831853;
+      float cSt = cos(dStep);
+      float sSt = sin(dStep);
+      float a0 = -phase * 6.2831853;
+      vec2 cs = vec2(cos(a0), sin(a0));
+
+      vec2 prevA = vec2(cs.y * rx + 0.08 * sin(a0 * 2.0 + 0.9), 0.22 * sin(a0 * 2.0 + 0.35) + 0.09 * cos(a0 - 0.5));
+      vec2 prevB = prevA + vec2(0.0, 0.028);
+      vec2 prevC = prevA - vec2(0.0, 0.022);
+
+      float minDA = 1e6;
+      float bestUA = 0.0;
+      float minDB = 1e6;
+      float bestUB = 0.0;
+      float minDC = 1e6;
+      float bestUC = 0.0;
+
+      for (int i = 1; i <= SEGS; i++) {
+        float u = float(i) / float(SEGS);
+        // Step trig unit vector around circle with 4 multiplies instead of calling sin/cos.
+        cs = vec2(cs.x * cSt - cs.y * sSt, cs.x * sSt + cs.y * cSt);
+        float s2 = 2.0 * cs.y * cs.x;
+        float c2 = cs.x * cs.x - cs.y * cs.y;
+        // sin(2a + 0.9), sin(2a + 0.35), cos(a - 0.5) expanded via addition formulas.
+        float sin2a09 = s2 * 0.62161 + c2 * 0.78333;
+        float sin2a35 = s2 * 0.93937 + c2 * 0.34290;
+        float cosam05 = cs.x * 0.87758 + cs.y * 0.47943;
+        vec2 curA = vec2(cs.y * rx + 0.08 * sin2a09, 0.22 * sin2a35 + 0.09 * cosam05);
+
+        float env = 4.0 * u * (1.0 - u);
+        float angW = u * 7.8 - phase * 6.28318;
+        float waveB = sin(angW) * 0.068 * (0.25 + 0.75 * env);
+        float waveC = cos(angW * 0.82 + 1.1) * 0.052 * (0.2 + 0.8 * env);
+        vec2 tang = normalize(curA - prevA + vec2(1e-5, 0.0));
+        vec2 norm = vec2(-tang.y, tang.x);
+        vec2 curB = curA + norm * waveB;
+        vec2 curC = curA - norm * (waveC + 0.015);
+
+        vec2 bMin = min(prevA, curA) - vec2(0.13);
+        vec2 bMax = max(prevA, curA) + vec2(0.13);
+        if (p.x >= bMin.x && p.x <= bMax.x && p.y >= bMin.y && p.y <= bMax.y) {
+          float dA = sdSeg(p, prevA, curA);
+          if (dA < minDA) { minDA = dA; bestUA = u; }
+          if (dA < 0.12) {
+            float dB = sdSeg(p, prevB, curB);
+            if (dB < minDB) { minDB = dB; bestUB = u; }
+            float dC = sdSeg(p, prevC, curC);
+            if (dC < minDC) { minDC = dC; bestUC = u; }
+          }
+        }
+        prevA = curA;
+        prevB = curB;
+        prevC = curC;
+      }
+
+      if (minDA < 0.12) {
+        float fadeA = smoothstep(1.0, 0.10, bestUA);
+        float widthA = wBase * (0.35 + 0.95 * (1.0 - bestUA));
+        float coreA = exp(-pow(minDA / max(widthA * 0.34, px), 2.0)) * fadeA;
+        float haloA = exp(-minDA / (widthA * 2.5)) * 0.58 * fadeA * uGlow;
+        vec3 tintA = mix(uColorA, vec3(1.0, 0.97, 0.86), coreA * 0.65);
+        glowRgb += tintA * clamp(coreA * 0.85 + haloA, 0.0, 1.0);
+      }
+
+      if (minDB < 0.12) {
+        float fadeB = smoothstep(1.0, 0.16, bestUB) * smoothstep(0.02, 0.18, bestUB);
+        float widthB = wBase * 0.88 * (0.35 + 0.75 * (1.0 - bestUB));
+        float coreB = exp(-pow(minDB / max(widthB * 0.38, px), 2.0)) * fadeB;
+        float haloB = exp(-minDB / (widthB * 2.8)) * 0.56 * fadeB * uGlow;
+        vec3 tintB = mix(uColorB, vec3(0.98, 0.88, 1.0), coreB * 0.50);
+        glowRgb += tintB * clamp(coreB * 0.75 + haloB, 0.0, 1.0);
+      }
+
+      if (minDC < 0.12) {
+        float fadeC = smoothstep(0.96, 0.14, bestUC) * smoothstep(0.04, 0.22, bestUC);
+        float widthC = wBase * 0.65 * (0.35 + 0.65 * (1.0 - bestUC));
+        float coreC = exp(-pow(minDC / max(widthC * 0.40, px), 2.0)) * fadeC;
+        float haloC = exp(-minDC / (widthC * 2.4)) * 0.42 * fadeC * uGlow;
+        vec3 tintC = mix(uColorC, vec3(0.92, 0.99, 1.0), coreC * 0.45);
+        glowRgb += tintC * clamp(coreC * 0.65 + haloC, 0.0, 1.0);
+      }
+    }
+
+    vec2 headPos = ribbonPoint(0.0, phase, aspect);
+    vec2 dHead = p - headPos;
+    if (abs(dHead.x) < 0.15 && abs(dHead.y) < 0.15) {
+      float headStar = sparkleStar(dHead, 0.052 * uThickness);
+      float headHalo = exp(-length(dHead) * 16.0) * 0.65 * uGlow;
+      glowRgb += mix(uColorA, vec3(1.0, 0.98, 0.9), headStar * 0.6) * clamp(headStar * 0.85 + headHalo, 0.0, 1.0);
+    }
+
+    if (uNotes > 0.01) {
+      for (int i = 0; i < 6; i++) {
+        float fi = float(i);
+        float life = fract(phase * 2.0 + fi / 6.0);
+        float noteAlpha = smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.68, 1.0, life)) * uNotes;
+        if (noteAlpha <= 0.01) continue;
+
+        vec2 h = hash22(vec2(fi * 3.17 + 1.3, 7.91));
+        vec2 origin = ribbonPoint(-life * arcLen * 0.95, phase, aspect);
+        float driftX = (h.x - 0.5) * 0.14 * life + 0.018 * sin(life * 9.0 + fi * 2.1);
+        float driftY = (0.04 + 0.12 * h.y) * life * (h.x > 0.25 ? 1.0 : -0.65);
+        vec2 pos = origin + vec2(driftX, driftY);
+        vec2 rel = p - pos;
+        float sz = (0.013 + 0.0055 * h.y) * (0.7 + 0.3 * uThickness);
+        float reach = sz * 4.5;
+        if (abs(rel.x) > reach || abs(rel.y) > reach) continue;
+
+        float tilt = (h.x - 0.5) * 0.28 + 0.08 * sin(life * 7.0 + fi);
+        vec2 q = rot(tilt) * rel;
+        float dNote = (i % 2 == 0) ? sdBeamedNotes(q, sz) : sdEighthNote(q, sz);
+        float fill = 1.0 - smoothstep(-px * 1.2, px * 1.4, dNote);
+        float aura = exp(-max(dNote, 0.0) / (sz * 1.4)) * 0.45 * uGlow;
+        vec3 nCol = mix(uColorA, uColorB, smoothstep(0.25, 0.9, h.x) * 0.45);
+        vec3 litNote = mix(nCol, vec3(1.0, 0.97, 0.85), fill * 0.5);
+        glowRgb += litNote * clamp((fill * 0.95 + aura * 0.55) * noteAlpha, 0.0, 1.0);
+      }
+    }
+
+    if (uSparkles > 0.01) {
+      for (int i = 0; i < 8; i++) {
+        float fi = float(i);
+        float life = fract(phase * 3.0 + fi / 8.0);
+        float twinkle = 0.45 + 0.55 * sin(phase * 25.1327 + fi * 4.3);
+        float fade = smoothstep(0.0, 0.1, life) * (1.0 - smoothstep(0.55, 1.0, life)) * twinkle * uSparkles;
+        if (fade <= 0.02) continue;
+
+        vec2 h = hash22(vec2(fi * 5.71 + 2.1, 13.4));
+        vec2 origin = ribbonPoint(-life * arcLen, phase, aspect);
+        vec2 spread = (h - 0.5) * vec2(0.18, 0.15) * (0.35 + 0.85 * life);
+        vec2 pos = origin + spread + vec2(0.0, 0.04 * life);
+        vec2 rel = p - pos;
+        float sz = 0.0095 + 0.012 * hash12(vec2(fi, 4.7));
+        if (abs(rel.x) > sz * 2.1 || abs(rel.y) > sz * 2.1) continue;
+
+        float st = sparkleStar(rel, sz);
+        vec3 sCol = mix(uColorA, mix(uColorB, uColorC, h.y), step(0.55, h.x));
+        glowRgb += mix(sCol, vec3(1.0, 0.98, 0.92), st * 0.45) * clamp(st * fade * 0.85, 0.0, 1.0);
+      }
+    }
+  }
+
+  float fxAlpha = clamp(max(glowRgb.r, max(glowRgb.g, glowRgb.b)), 0.0, 1.0);
+  vec3 fxRgb = fxAlpha > 1e-4 ? clamp(glowRgb / fxAlpha, 0.0, 1.0) : vec3(0.0);
+
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(fxRgb * fxAlpha + uBackground * bgA * (1.0 - fxAlpha), fxAlpha + bgA * (1.0 - fxAlpha));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+    { name: "Moonlight soprano", values: { uColorA: [0.56, 0.88, 1], uColorB: [0.51, 0.55, 0.97], uColorC: [0.94, 0.96, 1], uBackgroundAlpha: 1 } },
+    { name: "Warm ember song", values: { uColorA: [1, 0.55, 0.2], uColorB: [0.96, 0.25, 0.37], uColorC: [1, 0.89, 0.52], uBackgroundAlpha: 1 } },
+    { name: "Pure ribbons", values: { uNotes: 0, uSparkles: 0.4, uGlow: 1.25 } },
+  ],
+};
+
+export const transitionCosmicVortex: ShaderEffect = {
+  kind: "shader",
+  id: "transition-cosmic-vortex",
+  name: "Cosmic vortex",
+  description:
+    "Swirling magenta and teal paint ribbons, molten gold kintsugi veins and tumbling neon pixel chips spiral both pictures into a golden-white singularity flash.",
+  category: "transition",
+  video: "transition",
+  tags: ["transition", "vortex", "spiral", "cosmic", "ribbon", "gold", "pixel", "flash", "image", "slideshow"],
+  loop: 4,
+  source: glsl(
+    `// Cosmic vortex transition: pictures twist into logarithmic paint ribbons, molten gold filaments and pixel chips before resolving out of a singularity flash.
+uniform sampler2D uFrom;   // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="From image"
+uniform sampler2D uTo;     // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.city} label="To image"
+uniform bool uAnimate;     // @control default=true label="Animate"
+uniform float uProgress;   // @control min=0 max=1 default=0.5 label="Progress (when still)"
+uniform vec3 uColorA;      // @control color default=#EC4899 label="Vortex magenta"
+uniform vec3 uColorB;      // @control color default=#2DD4BF label="Vortex teal-cyan"
+uniform vec3 uGold;        // @control color default=#FDE047 label="Gold filament"
+uniform float uTwist;      // @control min=1 max=10 default=5.2 label="Spiral twist"
+uniform float uPixels;     // @control min=0 max=1 default=0.9 label="Pixel shards"
+uniform float uFlash;      // @control min=0 max=2 default=1 label="Singularity flash"
+${BACKDROP_CONTROLS}`,
+    HASH,
+    NOISE,
+    ROTATE,
+    PICTURE,
+    `float progress() {
+  return uAnimate ? smoothstep(0.08, 0.92, 0.5 - 0.5 * cos(iTime * 6.2831853 / 4.0)) : uProgress;
+}
+
+vec4 vortexSample(sampler2D tex, vec2 uv, vec2 chromaShift, float chromaAmt) {
+  vec4 center = pictureRGBA(tex, clamp(uv, 0.0, 1.0));
+  if (chromaAmt <= 0.0002) return center;
+  vec4 rTap = pictureRGBA(tex, clamp(uv + chromaShift, 0.0, 1.0));
+  vec4 bTap = pictureRGBA(tex, clamp(uv - chromaShift, 0.0, 1.0));
+  return vec4(rTap.r, center.g, bTap.b, center.a);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / iResolution.y;
+  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+
+  float t = progress();
+  float on = sin(3.14159265 * t);
+  float peak = pow(on, 1.35);
+
+  float spinFrom = uTwist * t * t * (1.25 - 0.55 * clamp(r, 0.0, 1.2));
+  float spinTo = -uTwist * (1.0 - t) * (1.0 - t) * (1.25 - 0.55 * clamp(r, 0.0, 1.2));
+  float zoomFrom = 1.0 + 0.55 * t * t;
+  float zoomTo = 1.0 + 0.55 * (1.0 - t) * (1.0 - t);
+
+  vec2 pFrom = (rot(spinFrom) * p) * zoomFrom;
+  vec2 pTo = (rot(spinTo) * p) * zoomTo;
+  vec2 uvFrom = vec2(pFrom.x / aspect + 0.5, pFrom.y + 0.5);
+  vec2 uvTo = vec2(pTo.x / aspect + 0.5, pTo.y + 0.5);
+
+  float chroma = 0.01 * peak * smoothstep(0.05, 0.65, r);
+  vec2 radDir = p / max(r, 1e-4) * vec2(1.0 / aspect, 1.0);
+  vec4 cFrom = vortexSample(uFrom, uvFrom, radDir * chroma, chroma);
+  vec4 cTo = vortexSample(uTo, uvTo, radDir * chroma, chroma);
+
+  float blendCut = smoothstep(0.32, 0.68, t);
+  vec4 col = mix(cFrom, cTo, blendCut);
+  col.rgb *= mix(1.0, 0.16 + 0.36 * smoothstep(0.05, 0.72, r), peak * 0.92);
+
+  vec2 dir = vec2(cos(ang), sin(ang));
+  float logR = log(max(r, 0.018));
+  float warp = (vnoise(dir * 2.2 + vec2(logR * 1.4 - t * 2.6, t * 1.8)) - 0.5) * 2.4;
+
+  float armA = 0.5 + 0.5 * sin(ang * 3.0 - logR * 4.6 - t * 12.0 + warp);
+  float armB = 0.5 + 0.5 * sin(ang * 4.0 - logR * 5.2 - t * 13.0 - warp * 0.8 + 2.094);
+  float ribbon1 = smoothstep(0.60, 0.92, armA) * 0.66;
+  float ribbon2 = smoothstep(0.62, 0.93, armB) * 0.72;
+  float goldLine = smoothstep(0.972, 0.997, abs(sin(ang * 2.0 - logR * 4.2 - t * 11.0 + warp * 1.35 + 0.7)));
+  float radialMask = smoothstep(0.03, 0.15, r) * (1.0 - smoothstep(0.68, 1.18, r));
+
+  vec3 vortexRgb = uColorA * ribbon1 * 0.70
+                 + uColorB * ribbon2 * 0.75
+                 + uGold * (goldLine * 1.10 + ribbon1 * ribbon2 * 0.28);
+  col.rgb = mix(col.rgb, clamp(col.rgb + vortexRgb, 0.0, 1.0), peak * radialMask);
+
+  if (uPixels > 0.01 && peak > 0.02) {
+    vec2 sp = rot(-t * 3.6) * p;
+    float gridScale = 22.0;
+    vec2 g = sp * gridScale;
+    vec2 cell = floor(g);
+    vec2 f = fract(g) - 0.5;
+    vec2 cellWorld = rot(t * 3.6) * ((cell + 0.5) / gridScale);
+    float rc = length(cellWorld);
+    float ac = atan(cellWorld.y, cellWorld.x);
+    float armBand = 0.5 + 0.5 * sin(ac * 2.0 - log(max(rc, 0.02)) * 3.6 - t * 10.0);
+    float h = hash12(cell * 1.73 + 3.1);
+    float isLit = step(0.68 - 0.25 * armBand * peak, h);
+    if (isLit > 0.5) {
+      vec2 jitter = (hash22(cell + 9.4) - 0.5) * 0.25;
+      vec2 q = f - jitter;
+      float sz = (0.14 + 0.18 * hash12(cell + 21.7)) * (0.65 + 0.45 * peak);
+      float box = max(abs(q.x), abs(q.y)) - sz;
+      float sqFill = 1.0 - smoothstep(-0.04, 0.04, box);
+      float sqGlow = exp(-max(box, 0.0) * 10.0) * 0.35;
+      vec3 sqCol = h > 0.90 ? vec3(1.0, 0.96, 1.0) : (h > 0.79 ? uColorB : uColorA);
+      float sqMask = smoothstep(0.06, 0.20, rc) * (1.0 - smoothstep(0.55, 1.02, rc)) * uPixels * peak;
+      col.rgb += sqCol * (sqFill * 0.85 + sqGlow) * sqMask;
+    }
+  }
+
+  float flashPeak = pow(on, 2.8) * uFlash;
+  float rays = 0.78 + 0.22 * cos(ang * 10.0 + t * 8.0);
+  float coreFlash = exp(-r * r * mix(48.0, 16.0, pow(on, 2.0))) * flashPeak * 1.1;
+  float haloFlash = exp(-r * 6.8) * rays * flashPeak * 0.48;
+  col.rgb += mix(uGold, vec3(1.0, 0.98, 0.94), clamp(coreFlash * 0.75, 0.0, 1.0)) * (coreFlash + haloFlash);
+
+  fragColor = vec4(clamp(col.rgb, 0.0, 1.0), col.a);
+}`,
+  ),
+  presets: [
+    { name: "Arcane gold", values: { uColorA: [0.93, 0.28, 0.6], uColorB: [0.18, 0.83, 0.75], uGold: [0.99, 0.88, 0.28] } },
+    { name: "Solar flare", values: { uColorA: [0.98, 0.45, 0.09], uColorB: [0.99, 0.75, 0.14], uGold: [1, 0.97, 0.82], uPixels: 0.3 } },
+    { name: "Neon cyber", values: { uColorA: [0.96, 0.25, 0.76], uColorB: [0.22, 0.74, 0.97], uGold: [0.65, 0.55, 0.98], uFlash: 0.7 } },
+    { name: "Clean spiral", values: { uPixels: 0, uFlash: 0.65, uTwist: 6.5 } },
+  ],
+};
+
 export const magicShaders: ShaderEffect[] = [
   magicPortal,
   forceField,
@@ -1102,4 +1483,6 @@ export const magicShaders: ShaderEffect[] = [
   powerAura,
   neonSplashBurst,
   cometWandSweep,
+  melodyRibbon,
+  transitionCosmicVortex,
 ];

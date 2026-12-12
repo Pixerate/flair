@@ -4088,9 +4088,10 @@ describe("magic effects", () => {
     "power-aura",
     "neon-splash-burst",
     "comet-wand-sweep",
+    "melody-ribbon",
   ];
 
-  it("places magic under Particles & FX and returns all 9 effects with the magic tag", () => {
+  it("places magic under Particles & FX and returns all 10 effects with the magic tag", () => {
     expect(categoryGroup("magic").name).toBe("Particles & FX");
     const found = findEffects({ category: "magic" });
     expect(found.map((e) => e.id)).toEqual(MAGIC_IDS);
@@ -4191,5 +4192,40 @@ describe("magic effects", () => {
     const block = getEffect("arcane-block-transform") as ShaderEffect;
     expect(block).toMatchObject({ category: "ui", transparent: true });
     expect(effectDefaults(block, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+  });
+
+  it("defines the 5 video-reference shaders with clean categories, defaults and presets", () => {
+    const melody = getEffect("melody-ribbon") as ShaderEffect;
+    expect(melody).toMatchObject({ category: "magic", transparent: true, loop: 8, rest: 4 });
+    expect(effectDefaults(melody).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(melody, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+    expect(effectControls(melody).map((c) => c.name)).toEqual(
+      expect.arrayContaining(["uColorA", "uColorB", "uColorC", "uNotes", "uSparkles", "uAnimate", "uProgress"]),
+    );
+
+    const beam = getEffect("searchlight-beam") as ShaderEffect;
+    expect(beam).toMatchObject({ category: "overlay", transparent: true, loop: 8 });
+    expect(effectDefaults(beam).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(beam, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+    expect(effectControls(beam).map((c) => c.name)).toEqual(
+      expect.arrayContaining(["uOrigin", "uAngle", "uSweep", "uSpread", "uHaloRing", "uDust"]),
+    );
+
+    const vine = getEffect("vine-growth") as ShaderEffect;
+    expect(vine).toMatchObject({ category: "overlay", transparent: true, loop: 8, rest: 4.5 });
+    expect(effectDefaults(vine).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(vine, { preset: "Still canopy" }).uAnimate).toBe(false);
+
+    const crystal = getEffect("crystal-cluster") as ShaderEffect;
+    expect(crystal).toMatchObject({ category: "overlay", transparent: true, loop: 8, rest: 4.5 });
+    expect(effectDefaults(crystal).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(crystal, { preset: "Still cluster" }).uAnimate).toBe(false);
+
+    const vortex = getEffect("transition-cosmic-vortex") as ShaderEffect;
+    expect(vortex).toMatchObject({ category: "transition", video: "transition", loop: 4 });
+    expect(isTransitionEffect(vortex)).toBe(true);
+    expect(effectControls(vortex).map((c) => c.name)).toEqual(
+      expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uTwist", "uPixels", "uFlash"]),
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE } from "../glsl.js";
+import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
 import type { ShaderEffect } from "../types.js";
 
 /**
@@ -815,6 +815,511 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+export const searchlightBeam: ShaderEffect = {
+  kind: "shader",
+  id: "searchlight-beam",
+  name: "Searchlight beam",
+  description:
+    "Volumetric lighthouse cone sweeping across the frame through haze, with a blazing lantern core, optical halo ring and drifting illuminated dust motes.",
+  category: "overlay",
+  transparent: true,
+  loop: 8,
+  rest: 2.5,
+  tags: ["overlay", "light", "beam", "searchlight", "lighthouse", "spotlight", "dust", "halo", "glow"],
+  source: glsl(
+    `// Searchlight beam: volumetric lighthouse cone sweeping through atmospheric haze with a lantern core, halo ring and golden dust motes.
+uniform vec3 uColor;            // @control color default=#FFD470 label="Beam colour"
+uniform vec3 uCoreColor;        // @control color default=#FFF8DC label="Lantern core"
+uniform vec3 uBackground;       // @control color default=#0C1426 label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"
+uniform vec2 uOrigin;           // @control min=0 max=1 default=0.86,0.72 label="Lantern origin"
+uniform float uAngle;           // @control min=-180 max=180 default=176 label="Base angle (deg)"
+uniform float uSweep;           // @control min=0 max=90 default=16 label="Sweep arc (deg)"
+uniform float uSpread;          // @control min=6 max=55 default=30 label="Cone width (deg)"
+uniform float uReach;           // @control min=0.4 max=2.5 default=1.55 label="Beam reach"
+uniform float uIntensity;       // @control min=0.2 max=2 default=1.05 label="Intensity"
+uniform float uHaloRing;        // @control min=0 max=1 default=0.6 label="Lantern halo ring"
+uniform float uDust;            // @control min=0 max=1 default=0.8 label="Dust motes"
+uniform float uDualBeam;        // @control min=0 max=1 default=0.22 label="Back spill"
+uniform bool uAnimate;          // @control default=true label="Animate"
+uniform float uProgress;        // @control min=0 max=1 default=0.35 label="Sweep (when still)"`,
+    HASH,
+    NOISE,
+    `float angleDiff(float a, float b) {
+  return atan(sin(a - b), cos(a - b));
+}
+
+float beamCone(vec2 d, float dist, float dirAng, float halfRad, float phase) {
+  float a = atan(d.y, d.x);
+  float diff = abs(angleDiff(a, dirAng));
+  float edge = 1.0 - smoothstep(halfRad * 0.35, halfRad * 1.15, diff);
+  float inner = exp(-pow(diff / max(halfRad * 0.50, 0.02), 2.0));
+  if (edge <= 0.001) return 0.0;
+
+  float rayNoise = vnoise(vec2(diff * 14.0 + phase * 1.2, dist * 2.0 - phase * 0.7));
+  float haze = 0.78 + 0.28 * vnoise(d * 3.0 + vec2(-phase * 1.5, phase * 0.4));
+  float rays = 0.80 + 0.28 * rayNoise;
+  float atten = exp(-dist / max(uReach * 0.88, 0.2)) * smoothstep(0.0, 0.03, dist);
+  return (edge * 0.56 + inner * 0.52) * rays * haze * atten;
+}
+
+float dustLayer(vec2 p, float scale, float phase, float seed) {
+  vec2 q = p * scale + vec2(phase * 0.65, -phase * 0.32);
+  vec2 cell = floor(q);
+  vec2 f = fract(q);
+  vec2 h = hash22(cell + seed);
+  vec2 center = 0.2 + 0.6 * h + 0.14 * vec2(sin(phase * 6.28318 + h.x * 6.28), cos(phase * 6.28318 + h.y * 6.28));
+  float d = length(f - center);
+  float r = 0.04 + 0.075 * h.x;
+  float twinkle = 0.45 + 0.55 * sin(phase * 12.56637 + h.y * 19.0);
+  return exp(-pow(d / r, 2.0)) * twinkle * step(0.36, hash12(cell * 1.9 + seed));
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / iResolution.y;
+  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
+  vec2 orig = vec2((uOrigin.x - 0.5) * aspect, uOrigin.y - 0.5);
+  vec2 d = p - orig;
+  float dist = length(d);
+
+  float phase = uAnimate ? fract(iTime / 8.0) : uProgress;
+  float sweepWave = uAnimate ? sin(phase * 6.2831853) : mix(-1.0, 1.0, uProgress);
+  float dirAng = radians(uAngle + sweepWave * uSweep);
+  float halfRad = radians(uSpread * 0.5);
+
+  float mainBeam = beamCone(d, dist, dirAng, halfRad, phase);
+  float backBeam = uDualBeam > 0.01 ? beamCone(d, dist, dirAng + 3.14159265, halfRad * 0.85, phase) * uDualBeam * 0.55 : 0.0;
+  float beam = (mainBeam + backBeam) * uIntensity;
+
+  float core = exp(-dist * dist * 380.0) * 1.35 * uIntensity;
+  float bloom = exp(-dist * 5.8) * 0.72 * uIntensity;
+  float ringRadius = 0.135;
+  float ring = exp(-pow((dist - ringRadius) / 0.014, 2.0)) * 0.34 * uHaloRing * uIntensity;
+  float glint = exp(-abs(d.y) * 90.0) * exp(-abs(d.x) * 4.5) * 0.32 * uIntensity;
+
+  float lightMask = clamp(beam * 1.4 + bloom * 0.85, 0.0, 1.0);
+  float motes = 0.0;
+  if (uDust > 0.01 && lightMask > 0.03) {
+    float m1 = dustLayer(p, 10.5, phase, 4.2);
+    float m2 = dustLayer(p, 18.0, phase * 1.2, 17.8) * 0.75;
+    motes = (m1 + m2) * lightMask * uDust * 1.15;
+  }
+
+  vec3 beamHue = mix(uColor, uCoreColor, clamp(core * 0.85 + beam * 0.25, 0.0, 1.0));
+  vec3 lightRgb = uColor * (beam * 0.78 + bloom * 0.68 + ring * 0.92)
+                + beamHue * (motes * 0.88 + core * 0.45)
+                + uCoreColor * (core * 0.72 + glint);
+
+  float fxAlpha = clamp(max(lightRgb.r, max(lightRgb.g, lightRgb.b)), 0.0, 1.0);
+  vec3 fxRgb = fxAlpha > 1e-4 ? clamp(lightRgb / fxAlpha, 0.0, 1.0) : vec3(0.0);
+
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(fxRgb * fxAlpha + uBackground * bgA * (1.0 - fxAlpha), fxAlpha + bgA * (1.0 - fxAlpha));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+    { name: "Stage spotlight", values: { uOrigin: [0.5, 0.95], uAngle: -90, uSweep: 24, uSpread: 34, uHaloRing: 0.25, uDualBeam: 0, uColor: [0.78, 0.9, 1], uBackgroundAlpha: 1 } },
+    { name: "Harbour dusk", values: { uColor: [1, 0.74, 0.36], uDualBeam: 0.4, uHaloRing: 0.85, uBackgroundAlpha: 1 } },
+    { name: "Clean cone", values: { uDust: 0, uHaloRing: 0 } },
+  ],
+};
+
+export const vineGrowth: ShaderEffect = {
+  kind: "shader",
+  id: "vine-growth",
+  name: "Vine growth",
+  description:
+    "Branching botanical vines unfurling curved painterly fronds along arching stems with luminous leaf veins, dark outlines, glowing tips and gentle breeze sway.",
+  category: "overlay",
+  transparent: true,
+  loop: 8,
+  rest: 4.5,
+  tags: ["overlay", "organic", "vine", "leaf", "botanical", "foliage", "growth", "glow", "nature"],
+  source: glsl(
+    `// Vine growth: branching botanical vines unfurling curved tapered fronds, midrib highlights and bioluminescent bud tips.
+uniform vec3 uColorA;           // @control color default=#0B5952 label="Deep foliage"
+uniform vec3 uColorB;           // @control color default=#4ED8A8 label="Leaf highlight"
+uniform vec3 uAccent;           // @control color default=#D9FF9E label="Vein & bud glow"
+uniform vec3 uBackground;       // @control color default=#0B161A label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"
+uniform float uDensity;         // @control min=0.5 max=1.8 default=1.2 label="Leaf density"
+uniform float uLeafSize;        // @control min=0.6 max=1.8 default=1.05 label="Leaf size"
+uniform float uGlow;            // @control min=0 max=1.5 default=0.5 label="Bioluminescent rim"
+uniform float uSway;            // @control min=0 max=1 default=0.45 label="Breeze sway"
+uniform bool uAnimate;          // @control default=true label="Animate"
+uniform float uProgress;        // @control min=0 max=1 default=0.85 label="Growth (when still)"`,
+    HASH,
+    ROTATE,
+    `vec2 bezPos(vec2 a, vec2 b, vec2 c, float t) {
+  float mt = 1.0 - t;
+  return mt * mt * a + 2.0 * mt * t * b + t * t * c;
+}
+vec2 bezTan(vec2 a, vec2 b, vec2 c, float t) {
+  return 2.0 * (1.0 - t) * (b - a) + 2.0 * t * (c - b);
+}
+
+float sdLeaf(vec2 q, float len, float wid, float side) {
+  float u = clamp(q.x / max(len, 1e-4), 0.0, 1.0);
+  float curve = u * u * wid * 0.45 * side;
+  float env = 4.0 * u * (1.0 - u) * (1.22 - 0.30 * u) * wid;
+  float dx = max(0.0, max(-q.x, q.x - len));
+  float dy = abs(q.y - curve) - env;
+  return dx > 0.0 ? length(vec2(dx, max(dy, 0.0))) : dy;
+}
+
+vec4 overPremul(vec4 acc, vec3 rgb, float a) {
+  float k = clamp(a, 0.0, 1.0);
+  return vec4(acc.rgb * (1.0 - k) + rgb * k, acc.a * (1.0 - k) + k);
+}
+
+float childGrow(float parentGrow, float forkT) {
+  return clamp((parentGrow - forkT) / max(1.0 - forkT, 0.1), 0.0, 1.0);
+}
+
+vec4 drawBranch(vec4 acc, vec2 p, vec2 a, vec2 b, vec2 c, float grow, float baseThick, float seed, float px, int leafPairs) {
+  if (grow <= 0.005) return acc;
+
+  float pad = 0.115 * uLeafSize;
+  vec2 lo = min(min(a, b), c) - vec2(pad);
+  vec2 hi = max(max(a, b), c) + vec2(pad);
+  if (p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y) return acc;
+
+  vec2 chord = c - a;
+  float proj = clamp(dot(p - a, chord) / max(dot(chord, chord), 1e-6), 0.0, 1.0);
+  float archR = 0.5 * length(b - 0.5 * (a + c)) + pad;
+  vec2 dChord = p - (a + chord * proj);
+  if (dot(dChord, dChord) > archR * archR) return acc;
+
+  float minStem = 1e6;
+  float bestT = 0.0;
+  vec2 prev = a;
+  for (int i = 1; i <= 6; i++) {
+    float t = (float(i) / 6.0) * grow;
+    vec2 cur = bezPos(a, b, c, t);
+    vec2 pa = p - prev;
+    vec2 ba = cur - prev;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    float d = length(pa - ba * h);
+    if (d < minStem) {
+      minStem = d;
+      bestT = mix((float(i - 1) / 6.0) * grow, t, h);
+    }
+    prev = cur;
+  }
+
+  float stemR = baseThick * (1.0 - 0.65 * bestT);
+  float stemCov = 1.0 - smoothstep(-px * 1.1, px * 1.3, minStem - stemR);
+  if (stemCov > 0.002) {
+    vec3 stemCol = mix(uColorA * 0.78, uColorB * 0.85, bestT * 0.65);
+    stemCol += uAccent * (0.24 * uGlow * smoothstep(stemR * 0.6, 0.0, minStem));
+    acc = overPremul(acc, clamp(stemCol, 0.0, 1.0), stemCov);
+  }
+
+  for (int i = 0; i < 8; i++) {
+    if (i >= leafPairs) break;
+    float fi = float(i);
+    float t = clamp((fi + 0.35) / float(leafPairs), 0.05, 0.94);
+    if (t > grow) break;
+
+    float unfurl = smoothstep(t, min(t + 0.22, 1.02), grow);
+    if (unfurl <= 0.01) continue;
+
+    vec2 basePos = bezPos(a, b, c, t);
+    float reach = 0.125 * uLeafSize * unfurl;
+    vec2 dBase = p - basePos;
+    if (dot(dBase, dBase) > reach * reach) continue;
+
+    vec2 tanDir = normalize(bezTan(a, b, c, t) + vec2(1e-5, 0.0));
+    float taper = (0.48 + 0.56 * sin(t * 2.85 + 0.25)) * unfurl;
+
+    for (int side = -1; side <= 1; side += 2) {
+      float fs = float(side);
+      vec2 attach = basePos + tanDir * (side > 0 ? 0.018 * taper : 0.0);
+      float leafLen = (0.068 + 0.022 * hash12(vec2(fi + fs, seed))) * uLeafSize * taper;
+      float leafWid = leafLen * 0.31;
+
+      float jitter = (hash12(vec2(fi * 3.1 + fs, seed + 2.7)) - 0.5) * 0.20;
+      float angOff = fs * (0.62 + 0.18 * (1.0 - unfurl)) + jitter;
+      float cO = cos(angOff);
+      float sO = sin(angOff);
+      // Leaf axis uAxis = rotate(tanDir, angOff), rotated vector without atan().
+      vec2 uAx = vec2(tanDir.x * cO - tanDir.y * sO, tanDir.x * sO + tanDir.y * cO);
+      vec2 dA = p - attach;
+      vec2 q = vec2(dot(dA, uAx), dot(dA, vec2(-uAx.y, uAx.x)));
+      if (q.x < -0.01 || q.x > leafLen + 0.02 || abs(q.y) > leafWid * 1.45 + 0.02) continue;
+
+      float dL = sdLeaf(q, leafLen, leafWid, fs);
+      float cov = 1.0 - smoothstep(-px * 1.1, px * 1.3, dL);
+      if (cov > 0.002) {
+        float uCoord = clamp(q.x / max(leafLen, 1e-4), 0.0, 1.0);
+        float curveY = q.y - uCoord * uCoord * leafWid * 0.45 * fs;
+        float upper = smoothstep(-leafWid * 0.4, leafWid * 0.45, curveY * fs);
+        float vein = exp(-abs(curveY) / max(leafWid * 0.13, px)) * smoothstep(1.0, 0.15, uCoord);
+        float rim = smoothstep(-leafWid * 0.42, 0.0, dL) * 0.48;
+        vec3 leafCol = mix(uColorA, uColorB, 0.26 + 0.46 * uCoord + 0.26 * upper);
+        leafCol = mix(leafCol, uAccent, clamp((vein * 0.42 + rim * 0.45) * (0.3 + 0.65 * uGlow), 0.0, 0.85));
+        float outline = smoothstep(-px * 2.2, 0.0, dL) * 0.24;
+        leafCol *= (1.0 - outline);
+        acc = overPremul(acc, clamp(leafCol, 0.0, 1.0), cov);
+      }
+    }
+  }
+
+  vec2 tip = bezPos(a, b, c, grow);
+  vec2 dTip = p - tip;
+  if (dot(dTip, dTip) < 0.0025) {
+    float tipGlow = exp(-dot(dTip, dTip) * 1100.0) * uGlow * smoothstep(0.02, 0.18, grow) * (1.0 - smoothstep(0.88, 1.0, grow) * 0.6);
+    acc = overPremul(acc, uAccent, tipGlow * 0.72);
+  }
+  return acc;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
+  float px = 1.0 / iResolution.y;
+
+  float tLoop = fract(iTime / 8.0);
+  float grow = uAnimate ? smoothstep(0.0, 0.50, tLoop) : uProgress;
+  float endFade = uAnimate ? (1.0 - smoothstep(0.88, 1.0, tLoop)) : 1.0;
+
+  vec4 acc = vec4(0.0);
+  if (abs(p.x) <= 0.84 && p.y >= -0.56 && p.y <= 0.58) {
+    float windT = uAnimate ? iTime * 1.5707963 : uProgress * 4.0;
+    float swayAmt = uSway * 0.022 * smoothstep(-0.45, 0.45, p.y);
+    vec2 pw = p - vec2(sin(windT + p.y * 4.2) * swayAmt, cos(windT * 0.7 + p.x * 3.5) * swayAmt * 0.35);
+
+    int mainLeaves = int(clamp(round(5.0 * uDensity), 3.0, 7.0));
+    int subLeaves = int(clamp(round(3.0 * uDensity), 2.0, 5.0));
+
+    float gCenter = clamp(grow * 1.12, 0.0, 1.0);
+    float gLeft = clamp((grow - 0.05) * 1.14, 0.0, 1.0);
+    float gRight = clamp((grow - 0.09) * 1.16, 0.0, 1.0);
+
+    if (pw.x < 0.08) {
+      vec2 lA = vec2(-0.08, -0.48), lB = vec2(-0.36, -0.12), lC = vec2(-0.58, 0.28);
+      acc = drawBranch(acc, pw, lA, lB, lC, gLeft, 0.011, 1.1, px, mainLeaves);
+      acc = drawBranch(acc, pw, bezPos(lA, lB, lC, 0.34), vec2(-0.50, -0.26), vec2(-0.66, -0.04), childGrow(gLeft, 0.34), 0.0072, 2.3, px, subLeaves);
+      acc = drawBranch(acc, pw, bezPos(lA, lB, lC, 0.62), vec2(-0.28, 0.22), vec2(-0.30, 0.43), childGrow(gLeft, 0.62), 0.0068, 3.7, px, subLeaves);
+    }
+
+    if (abs(pw.x) < 0.46) {
+      vec2 cA = vec2(0.02, -0.50), cB = vec2(-0.12, 0.04), cC = vec2(0.14, 0.45);
+      acc = drawBranch(acc, pw, cA, cB, cC, gCenter, 0.0125, 4.9, px, mainLeaves);
+      acc = drawBranch(acc, pw, bezPos(cA, cB, cC, 0.42), vec2(0.16, -0.02), vec2(0.30, 0.18), childGrow(gCenter, 0.42), 0.0075, 5.4, px, subLeaves);
+      acc = drawBranch(acc, pw, bezPos(cA, cB, cC, 0.68), vec2(-0.14, 0.28), vec2(-0.22, 0.45), childGrow(gCenter, 0.68), 0.0068, 6.2, px, subLeaves);
+    }
+
+    if (pw.x > -0.04) {
+      vec2 rA = vec2(0.14, -0.48), rB = vec2(0.40, -0.10), rC = vec2(0.60, 0.28);
+      acc = drawBranch(acc, pw, rA, rB, rC, gRight, 0.011, 7.8, px, mainLeaves);
+      acc = drawBranch(acc, pw, bezPos(rA, rB, rC, 0.36), vec2(0.54, -0.20), vec2(0.66, 0.04), childGrow(gRight, 0.36), 0.0072, 8.5, px, subLeaves);
+      acc = drawBranch(acc, pw, bezPos(rA, rB, rC, 0.64), vec2(0.30, 0.24), vec2(0.36, 0.44), childGrow(gRight, 0.64), 0.0068, 9.1, px, subLeaves);
+    }
+
+    acc *= endFade;
+  }
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(acc.rgb + uBackground * bgA * (1.0 - acc.a), acc.a + bgA * (1.0 - acc.a));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+    { name: "Autumn ivy", values: { uColorA: [0.48, 0.14, 0.08], uColorB: [0.92, 0.48, 0.16], uAccent: [1, 0.85, 0.45], uBackgroundAlpha: 1 } },
+    { name: "Moonlit fern", values: { uColorA: [0.08, 0.24, 0.42], uColorB: [0.35, 0.78, 0.88], uAccent: [0.82, 0.96, 1], uGlow: 0.9, uBackgroundAlpha: 1 } },
+    { name: "Still canopy", values: { uAnimate: false, uProgress: 0.95 } },
+  ],
+};
+
+export const crystalCluster: ShaderEffect = {
+  kind: "shader",
+  id: "crystal-cluster",
+  name: "Crystal cluster",
+  description:
+    "Radiating faceted ice-quartz and amethyst crystal spires emerging out of a frosted halo with crisp bevel ridges, specular shimmer and diamond tip glints.",
+  category: "overlay",
+  transparent: true,
+  loop: 8,
+  rest: 4.5,
+  tags: ["overlay", "crystal", "amethyst", "gem", "quartz", "frost", "ice", "facet", "shimmer", "glow"],
+  source: glsl(
+    `// Crystal cluster: radiating faceted amethyst and ice-quartz spires with specular ridges and diamond glints.
+uniform vec3 uColorA;           // @control color default=#7DD3FC label="Ice crystal base"
+uniform vec3 uColorB;           // @control color default=#9333EA label="Amethyst tip"
+uniform vec3 uHighlight;        // @control color default=#F5FAFF label="Facet specular"
+uniform vec3 uBackground;       // @control color default=#0E1324 label="Background"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Background opacity"
+uniform float uScale;           // @control min=0.5 max=1.6 default=1 label="Cluster scale"
+uniform float uShimmer;         // @control min=0 max=1.5 default=0.85 label="Facet shimmer"
+uniform float uFrost;           // @control min=0 max=1 default=0.55 label="Frost aura"
+uniform bool uAnimate;          // @control default=true label="Animate"
+uniform float uProgress;        // @control min=0 max=1 default=0.85 label="Growth (when still)"`,
+    ROTATE,
+    `float sdCrystal(vec2 q, float w, float h, float apexH) {
+  float bodyH = max(h - apexH, 0.002);
+  float taperW = w * (0.82 + 0.18 * clamp(q.y / bodyH, 0.0, 1.0));
+  float dSide = abs(q.x) - taperW;
+  float dBot = -q.y;
+  vec2 roofN = normalize(vec2(apexH, taperW));
+  float dRoof = dot(vec2(abs(q.x), q.y - bodyH), roofN) - taperW * roofN.x;
+  float dTop = q.y - h;
+  return max(max(dSide, dBot), max(dRoof, dTop));
+}
+
+vec4 overPremul(vec4 acc, vec3 rgb, float a) {
+  float k = clamp(a, 0.0, 1.0);
+  return vec4(acc.rgb * (1.0 - k) + rgb * k, acc.a * (1.0 - k) + k);
+}
+
+vec4 drawSpire(
+  vec4 acc,
+  vec2 p,
+  vec2 basePos,
+  float angle,
+  float wBase,
+  float h,
+  float grow,
+  float tintBias,
+  float lightPhase,
+  float px
+) {
+  if (grow <= 0.03) return acc;
+  float w = wBase * (0.35 + 0.65 * smoothstep(0.03, 0.35, grow));
+  float curH = max(h * grow, w * 1.45);
+  float apexH = min(curH * 0.36, w * 1.5);
+
+  vec2 d = p - basePos;
+  float maxR = curH + w * 1.6;
+  if (abs(d.x) > maxR || abs(d.y) > maxR) return acc;
+
+  vec2 q = rot(-angle) * d;
+  if (q.y < -0.02 || q.y > curH + 0.02 || abs(q.x) > w * 1.3) return acc;
+
+  float sd = sdCrystal(q, w, curH, apexH);
+  float cov = 1.0 - smoothstep(-px * 1.2, px * 1.2, sd);
+  if (cov <= 0.002) return acc;
+
+  float bodyH = max(curH - apexH, 0.002);
+  float u = clamp(q.y / max(curH, 1e-4), 0.0, 1.0);
+  float taperW = w * (0.82 + 0.18 * clamp(q.y / bodyH, 0.0, 1.0));
+  float xn = q.x / max(taperW, 1e-4);
+
+  float ridgeL = -0.36;
+  float ridgeR = 0.38;
+  bool inCrown = q.y > bodyH - (1.0 - abs(xn)) * apexH * 0.18;
+
+  float lightDir = sin(lightPhase + angle * 1.5);
+  float facetShade;
+  if (inCrown) {
+    facetShade = xn < 0.04 ? (0.94 + 0.20 * lightDir) : (1.16 - 0.14 * lightDir);
+  } else if (xn < ridgeL) {
+    facetShade = 0.64 + 0.14 * lightDir;
+  } else if (xn < ridgeR) {
+    facetShade = 1.02 + 0.12 * lightDir;
+  } else {
+    facetShade = 0.80 - 0.18 * lightDir;
+  }
+
+  float purpleMix = clamp(smoothstep(0.16, 0.82, u) * tintBias, 0.0, 1.0);
+  vec3 baseCol = mix(uColorA, uColorB, purpleMix);
+  float innerGlow = (1.0 - smoothstep(0.0, 0.85, abs(xn))) * (0.25 + 0.40 * (1.0 - u));
+  float striation = 0.96 + 0.04 * sin(q.y * 140.0 + xn * 6.0);
+  vec3 col = baseCol * facetShade * striation + mix(uColorA, uHighlight, 0.5) * innerGlow * 0.40;
+
+  float vRidge = min(abs(xn - ridgeL), abs(xn - ridgeR)) * taperW;
+  float crownSeam = abs(q.y - (bodyH - (1.0 - abs(xn)) * apexH * 0.18));
+  float edgeGlow = exp(-vRidge / max(px * 2.4, 0.0028)) * (inCrown ? 0.35 : 0.72)
+                 + exp(-crownSeam / max(px * 2.5, 0.003)) * 0.78
+                 + exp(-abs(sd) / max(px * 2.4, 0.003)) * 0.82;
+
+  float band = exp(-pow((u - fract(lightPhase * 0.16 + tintBias * 0.4)) / 0.14, 2.0)) * uShimmer * 0.42;
+  col += uHighlight * (edgeGlow * 0.56 + band * (inCrown ? 0.95 : 0.55));
+
+  float crystalAlpha = cov * clamp(0.86 + 0.14 * edgeGlow, 0.0, 1.0);
+  return overPremul(acc, clamp(col, 0.0, 1.0), crystalAlpha);
+}
+
+float starGlint(vec2 d, float sz) {
+  float r = length(d);
+  float c = exp(-r * r / max(sz * sz * 0.14, 1e-6));
+  float ax = exp(-abs(d.x) / (sz * 0.09)) * exp(-abs(d.y) / sz);
+  float ay = exp(-abs(d.y) / (sz * 0.09)) * exp(-abs(d.x) / sz);
+  return c + 0.75 * (ax + ay);
+}
+
+vec4 addGlint(vec4 acc, vec2 p, vec2 gPos, float idx, float grow, float lightPhase) {
+  vec2 rel = p - gPos;
+  float sz = 0.055;
+  if (abs(rel.x) > sz * 1.4 || abs(rel.y) > sz * 1.4) return acc;
+  float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(lightPhase * 2.0 + idx * 1.9), 2.0);
+  float gl = starGlint(rel, sz * (0.65 + 0.35 * tw)) * tw * uShimmer * smoothstep(0.4, 0.85, grow);
+  return overPremul(acc, uHighlight, clamp(gl * 0.9, 0.0, 1.0));
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y / uScale;
+  float px = 1.0 / (iResolution.y * uScale);
+
+  float tLoop = fract(iTime / 8.0);
+  float grow = uAnimate ? smoothstep(0.0, 0.36, tLoop) : uProgress;
+  float endFade = uAnimate ? (1.0 - smoothstep(0.90, 1.0, tLoop)) : 1.0;
+  float lightPhase = uAnimate ? iTime * 1.5707963 : uProgress * 6.2831853;
+
+  vec2 root = vec2(0.0, -0.30);
+  vec4 acc = vec4(0.0);
+
+  if (uFrost > 0.01) {
+    vec2 df = (p - (root + vec2(0.0, 0.14))) * vec2(0.85, 1.15);
+    float rf = length(df);
+    if (rf < 0.65) {
+      float ang = atan(df.y, df.x);
+      float rays = 0.6 + 0.4 * pow(abs(cos(ang * 6.0)), 3.0);
+      float mist = exp(-rf * 4.2) * rays * uFrost * grow * 0.46;
+      acc = overPremul(acc, mix(uColorA, uHighlight, 0.42), mist);
+    }
+  }
+
+  acc = drawSpire(acc, p, root + vec2(-0.08, 0.02),  0.15, 0.082, 0.56, clamp(grow * 1.20, 0.0, 1.0), 1.05, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2( 0.09, 0.01), -0.18, 0.092, 0.64, clamp((grow - 0.03) * 1.20, 0.0, 1.0), 1.20, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2(-0.19, 0.00),  0.48, 0.072, 0.46, clamp((grow - 0.06) * 1.22, 0.0, 1.0), 0.85, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2( 0.21, 0.00), -0.52, 0.070, 0.44, clamp((grow - 0.08) * 1.22, 0.0, 1.0), 0.80, lightPhase, px);
+
+  acc = drawSpire(acc, p, root + vec2(-0.27, -0.02),  0.80, 0.058, 0.36, clamp((grow - 0.10) * 1.25, 0.0, 1.0), 0.50, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2( 0.29, -0.02), -0.84, 0.056, 0.34, clamp((grow - 0.12) * 1.25, 0.0, 1.0), 0.46, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2(-0.02, -0.02), -0.06, 0.068, 0.42, clamp((grow - 0.09) * 1.24, 0.0, 1.0), 0.90, lightPhase, px);
+
+  acc = drawSpire(acc, p, root + vec2(-0.15, -0.04),  0.34, 0.050, 0.28, clamp((grow - 0.14) * 1.28, 0.0, 1.0), 0.32, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2( 0.15, -0.04), -0.36, 0.052, 0.30, clamp((grow - 0.15) * 1.28, 0.0, 1.0), 0.36, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2(-0.32, -0.04),  1.06, 0.044, 0.24, clamp((grow - 0.17) * 1.32, 0.0, 1.0), 0.22, lightPhase, px);
+  acc = drawSpire(acc, p, root + vec2( 0.33, -0.04), -1.08, 0.044, 0.23, clamp((grow - 0.18) * 1.32, 0.0, 1.0), 0.22, lightPhase, px);
+
+  if (uShimmer > 0.01 && grow > 0.4) {
+    acc = addGlint(acc, p, root + vec2( 0.09, 0.01) + rot(-0.18) * vec2(0.0, 0.62 * grow), 0.0, grow, lightPhase);
+    acc = addGlint(acc, p, root + vec2(-0.08, 0.02) + rot( 0.15) * vec2(0.0, 0.54 * grow), 1.0, grow, lightPhase);
+    acc = addGlint(acc, p, root + vec2(-0.19, 0.00) + rot( 0.48) * vec2(0.0, 0.44 * grow), 2.0, grow, lightPhase);
+    acc = addGlint(acc, p, root + vec2( 0.21, 0.00) + rot(-0.52) * vec2(0.0, 0.42 * grow), 3.0, grow, lightPhase);
+  }
+
+  acc *= endFade;
+  float bgA = clamp(uBackgroundAlpha, 0.0, 1.0);
+  vec4 outPremul = vec4(acc.rgb + uBackground * bgA * (1.0 - acc.a), acc.a + bgA * (1.0 - acc.a));
+  vec3 outRgb = outPremul.a > 1e-4 ? outPremul.rgb / outPremul.a : uBackground;
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), clamp(outPremul.a, 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "With background", values: { uBackgroundAlpha: 1 } },
+    { name: "Emerald quartz", values: { uColorA: [0.37, 0.92, 0.83], uColorB: [0.06, 0.72, 0.51], uBackgroundAlpha: 1 } },
+    { name: "Solar citrine", values: { uColorA: [0.99, 0.9, 0.54], uColorB: [0.92, 0.35, 0.05], uBackgroundAlpha: 1 } },
+    { name: "Still cluster", values: { uAnimate: false, uProgress: 0.9 } },
+  ],
+};
+
 export const overlayEffects: ShaderEffect[] = [
   rainOnGlass,
   snowfall,
@@ -828,4 +1333,7 @@ export const overlayEffects: ShaderEffect[] = [
   frostCreep,
   pixelSpeckles,
   neonSquareDrift,
+  searchlightBeam,
+  vineGrowth,
+  crystalCluster,
 ];
