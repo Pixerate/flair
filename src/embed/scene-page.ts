@@ -3,6 +3,12 @@
  * the scene's plan from the page, draws it with a {@link SceneCompositor}
  * on the page's clock, and wires the play, previous, next and timeline
  * controls. Bundled into `src/scene/runtime.generated.ts` by `pnpm scene:runtime`.
+ *
+ * With a `flair-scene-render` config in the page (see `renderScene` in
+ * `src/export/scene-render.ts`), it records instead: each frame asks
+ * `/state?i=` for its time, draws it exactly (videos sought to it) and posts
+ * its pixels to `/frame?i=` (PNG, or raw RGBA when `send` says), reporting a
+ * failure to `/error`.
  */
 
 import type { ScenePlan } from "../scene/plan-types.js";
@@ -10,9 +16,41 @@ import { SceneCompositor, shotIndexAt } from "./compositor.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** What a render page records: the frame count, and how pixels go back. */
+interface RenderConfig {
+  frames: number;
+  send: "png" | "rgba";
+  width?: number;
+  height?: number;
+  background?: string;
+}
+
+async function record(plan: ScenePlan, config: RenderConfig) {
+  const report = (message: string) => fetch("/error", { method: "POST", body: message });
+  try {
+    const compositor = new SceneCompositor(plan, { exact: true, ...(config.width ? { width: config.width, height: config.height } : {}), ...(config.background ? { background: config.background } : {}) });
+    await compositor.ready();
+    const ctx = compositor.canvas.getContext("2d")!;
+    for (let i = 0; i < config.frames; i++) {
+      const state = (await (await fetch(`/state?i=${i}`)).json()) as { time: number };
+      await compositor.draw(state.time * 1000);
+      const body =
+        config.send === "rgba"
+          ? ctx.getImageData(0, 0, compositor.width, compositor.height).data
+          : await new Promise<Blob>((resolve, reject) => compositor.canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The frame could not be read back as a PNG."))), "image/png"));
+      const r = await fetch(`/frame?i=${i}`, { method: "POST", body });
+      if (!r.ok) return;
+    }
+  } catch (e) {
+    await report((e as Error)?.message ?? String(e));
+  }
+}
+
 async function main() {
   const plan = JSON.parse($("flair-scene-plan").textContent ?? "{}") as ScenePlan;
   for (const note of plan.notes ?? []) console.warn(`Flair: ${note}`);
+  const render = document.getElementById("flair-scene-render");
+  if (render) return record(plan, JSON.parse(render.textContent ?? "{}") as RenderConfig);
   const canvas = $<HTMLCanvasElement>("scene");
   const play = $<HTMLButtonElement>("playBtn");
   const prev = $<HTMLButtonElement>("prevBtn");

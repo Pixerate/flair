@@ -895,10 +895,19 @@ const { scene, issues, poster, shots } = await demoVideoScene({
 - **Marks** are a mark's name with seconds added or taken away (`"p1+0.4"`, `"end-0.3"`), or seconds into the recording. `dur` is seconds.
 - **Footage** plays as one video layer on the app window, scaled into the stage with the theme's corners and shadow; its clips play at their own speeds through one `retime-clips` timing. Each camera key starts a shot: a `move` to a framing (`"stage"` for the whole window, others padded 8%) over `ms`, or a `hold` move (`camera-ken-burns`…) that plays for `ms` before the camera rests. A move waits until the cut into the footage has passed and the move before it has finished. Captions are drawn whole (pill, band and words) and fade as one.
 - **Cards** (`splash`, `title`, `end`) draw the theme's splash and headline effects with their `uProgress` ramped while the card plays, so the effect comes to rest before the cut out arrives; without them, words in the theme's fonts.
-- **Themes** (`DEMO_THEMES`: `apple`, `material`, `web`) hold the design language: colours, fonts, the window's scale, corner radius and shadow, the caption style (`pill`, `lower-third` or `plain`) and the catalog effects for the backdrop, the splash, headlines and the cut between shots (an overlay such as a sweep of light, or a transition that blends). Effects take the theme's colours: colour values may say `"accent1"`…`"accent3"`, `"page"`, `"surface"`, `"ink"` or `"muted"`, and colour controls left out take the accents in turn. A brand extends one: `{ ...DEMO_THEMES.apple, id: "brand", colors: { … }, effects: { cut: { effect: "comet-wand-sweep", overlay: { atCut: 0.42 } } } }`. Fonts are CSS families, drawn with what the rendering browser has.
+- **Themes** (`DEMO_THEMES`: `apple`, `material`, `web`) hold the design language: colours, fonts, the window's scale, corner radius and shadow, the caption style (`pill`, `lower-third` or `plain`) and the catalog effects for the backdrop, the splash, headlines and the cut between shots (an overlay such as a sweep of light, or a transition that blends). Effects take the theme's colours: colour values may say `"accent1"`…`"accent3"`, `"page"`, `"surface"`, `"ink"` or `"muted"`, and colour controls left out take the accents in turn. A brand extends one: `{ ...DEMO_THEMES.apple, id: "brand", colors: { … }, effects: { cut: { effect: "comet-wand-sweep", overlay: { atCut: 0.42 } } } }`.
+- **Fonts** are CSS families (`fonts.headline`, `fonts.body`), drawn with what the rendering browser has: `ui-serif` and `-apple-system` reach New York and SF Pro only in Safari and WebKit, so headless Chrome draws the `apple` theme in Georgia and the system sans-serif. For the same letters in every browser, give the theme `fonts.files`: `[{ family: "New York", src: "data:font/ttf;base64,…", weight: "1 1000" }]`. Each file is embedded as an `@font-face` in the words that name its family (captions, subheads, headlines, and the words a splash or headline effect draws), since a picture loads nothing from outside; a `src` that is a URL is fetched and inlined, and a file that cannot be read is a warning and falls back. Flair ships no font files: give ones you may use under their licence (Apple's from its developer site under Apple's terms; Roboto Flex for `material` is under the SIL Open Font License).
 - **Checks:** `issues` lists, by timeline shot (1-based; 0 for the whole video), errors in the plan (an unknown mark, framing, recording or theme) and warnings: a camera move still running when the cut out starts, a card shorter than the cuts either side of it, the scene's own issues, and a poster that is not still (a cut drawing, a caption fading, the camera moving or a card's effect playing). `poster` is the poster's ms and `HH:MM:SS:FF` timecode; `shots` gives each timeline shot's start and length.
 
-Record it with `recordScene` in the browser at the stage's size and frame rate, for a high-quality master that a transcoder takes to a store's specification. Agents write one with the `write_demo_video` tool, which replaces the scene, and refuses a plan with errors.
+Record it with `recordScene` in the browser at the stage's size and frame rate, or in Node with `flair demo render`, for a high-quality master that a transcoder takes to a store's specification. Agents write one with the `write_demo_video` tool, which replaces the scene, and refuses a plan with errors.
+
+```bash
+npx flair demo render plan.json --check                              # issues, each shot's start and length, the poster timecode
+npx flair demo render plan.json --no-video --stills 2,8,14,20,27     # stills (plan-2s.png…) and a contact sheet (plan-stills.png)
+npx flair demo render plan.json -o out/preview.mp4 --poster out/poster.png
+```
+
+`flair demo render` reads the plan as JSON (paths in it are relative to it; `"theme"` may name a theme `.json` file, and `fonts.files` may give font paths, read into `data:` URLs), compiles it with `demoVideoScene`, prints its errors and warnings by shot (and renders nothing while there is an error), then renders in headless Chrome with the scene compositor, the same drawing `recordScene` does: an H.264 master at the stage's size and frame rate (CRF 18, no audio; `.webm` and `.mov` too), the stills, and the poster frame, printed as an `HH:MM:SS:FF` timecode at the plan's frame rate for the upload step. Footage is made into VP9 WebM once (at most 2048 pixels and 60 fps, kept in the system's temporary folder), so any Chrome or Chromium seeks it exactly, whatever codecs it was built with. From code: `renderDemoVideo(plan, { outputPath, stills, poster })`, `prepareDemoVideo(plan, folder)` for a plan read from a file, and `renderScene(scene, { outputPath, times? })` for any scene, from `@pixerate/flair/node`. The [flair-demo-video skill](skills/flair-demo-video/SKILL.md) walks an agent through it.
 
 ---
 
@@ -1302,6 +1311,9 @@ npx flair export metal --out ./swift         # transpile all catalog shaders to 
 npx flair export metal-document doc.json out.json  # add Metal compiled from a saved authoring document's GLSL, for the Swift adapter
 npx flair controls ./headline.svg            # a vector effect's {{control}} declarations, and what keeps it from drawing (also .json)
 
+# Demo videos of an app (DemoVideo JSON)
+npx flair demo render plan.json -o preview.mp4 --stills 2,8,20 --poster poster.png   # --check, --no-video, --software
+
 # Agent skills for coding agents
 npx flair skills install                     # into .claude/skills (--dir for another folder, --skill to pick one)
 npx flair skills list
@@ -1432,19 +1444,20 @@ Use `npx flair effects --swift` (or `findEffects({ swiftReady: true })` / `findE
 
 #### Agent skills
 
-Flair ships two [agent skills](https://docs.claude.com/en/docs/claude-code/skills) in the package's `skills/` folder, for coding agents (Claude Code, Cursor and others) writing code that uses Flair:
+Flair ships three [agent skills](https://docs.claude.com/en/docs/claude-code/skills) in the package's `skills/` folder, for coding agents (Claude Code, Cursor and others) writing code that uses Flair:
 
 - **`flair-use`**: finding an effect (a generated index of every effect, one line each, by group), choosing an entry point (React, Svelte, embed, the lazy catalog, Node), controls, presets, camera moves, scenes, and checking the result.
 - **`flair-author`**: writing custom shader and vector effects, with `flair controls` as the check.
+- **`flair-demo-video`**: making a demo video of an app from its screen recordings: the `DemoVideo` plan (marks, clips, framings, camera keys, captions, cards), timing, themes and fonts, `flair demo render` with stills and the poster, and handing the master to a delivery spec.
 
-**Claude Code plugin.** This repository is a Claude Code plugin marketplace (`pixerate`) with one plugin, `flair`, holding both skills:
+**Claude Code plugin.** This repository is a Claude Code plugin marketplace (`pixerate`) with one plugin, `flair`, holding all three skills:
 
 ```text
 /plugin marketplace add Pixerate/flair
 /plugin install flair@pixerate
 ```
 
-Claude uses them by itself when a task involves Flair, or call them as `/flair:flair-use` and `/flair:flair-author`. Add `--scope project` to both (`claude plugin marketplace add Pixerate/flair --scope project`, `claude plugin install flair@pixerate --scope project`) and commit `.claude/settings.json` to give a whole repository the plugin. The plugin's version follows the package's, so it updates with each release. The skills run the project's own CLI, so install `@pixerate/flair` in the project too.
+Claude uses them by itself when a task involves Flair, or call them as `/flair:flair-use`, `/flair:flair-author` and `/flair:flair-demo-video`. Add `--scope project` to both (`claude plugin marketplace add Pixerate/flair --scope project`, `claude plugin install flair@pixerate --scope project`) and commit `.claude/settings.json` to give a whole repository the plugin. The plugin's version follows the package's, so it updates with each release. The skills run the project's own CLI, so install `@pixerate/flair` in the project too.
 
 **Copying them into a project** (any agent): `npx flair skills install` copies them into `.claude/skills` (`--dir` for another folder, such as one your agent reads; `--skill flair-use` for one of them). Run it again after upgrading Flair: it brings changed files up to date and leaves files of your own alone. From code, `installSkills({ dir, skills })` from `@pixerate/flair/node` does the same.
 

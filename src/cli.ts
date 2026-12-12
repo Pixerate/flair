@@ -851,6 +851,81 @@ templateCmd
   });
 
 // ==========================================
+// Demo videos
+// ==========================================
+const demoCmd = program
+  .command('demo')
+  .description('Demo videos of an app: a short plan (DemoVideo JSON) compiled with demoVideoScene and rendered');
+
+/** "2,8,20" as seconds, or a sentence. */
+function parseSeconds(flag: string, text: string): number[] {
+  const parts = text.split(',').map((p) => p.trim()).filter(Boolean);
+  const seconds = parts.map(Number);
+  const bad = parts.find((p, i) => !Number.isFinite(seconds[i]) || seconds[i]! < 0);
+  if (bad !== undefined || !parts.length) throw new Error(`${flag} takes seconds into the video, separated by commas (like 2,8,20), not "${text}".`);
+  return seconds;
+}
+
+demoCmd
+  .command('render <planFile>')
+  .description('Compile a demo video plan, print its issues, shots and poster timecode, and render it in headless Chrome: the video, stills with a contact sheet, and the poster frame')
+  .option('-o, --out <path>', 'The video: .mp4 (default <name>.mp4), .webm or .mov; stills are written next to it')
+  .option('--stills <seconds>', 'Write these moments as PNGs next to the video (out-2s.png…), with a contact sheet (out-stills.png): --stills 2,8,20')
+  .option('--poster <path>', "Write the poster frame (the plan's poster, else the first frame) as a PNG")
+  .option('--no-video', 'Write only the stills and the poster, not the video')
+  .option('--check', 'Only compile and check the plan: print its issues, shots and poster, render nothing', false)
+  .option('--software', 'Draw with software GL (SwiftShader): the same frames on every machine', false)
+  .action(async (planFile, options) => {
+    try {
+      const file = path.resolve(process.cwd(), planFile);
+      if (!fs.existsSync(file)) throw new Error(`There is no plan at ${file}.`);
+      let raw: any;
+      try {
+        raw = JSON.parse(fs.readFileSync(file, 'utf-8'));
+      } catch (err: any) {
+        throw new Error(`${path.basename(file)} is not JSON (${err.message}); give a DemoVideo: { "name", "stage", "theme", "recordings", "timeline", "poster"? }.`);
+      }
+      const { prepareDemoVideo, renderDemoVideo } = await import('./export/scene-render.js');
+      const base = path.dirname(file);
+      const plan = prepareDemoVideo(raw, base);
+      const stills = options.stills ? parseSeconds('--stills', options.stills) : [];
+      const out = options.out ?? `${typeof raw?.name === 'string' && raw.name ? raw.name : path.basename(file, path.extname(file))}.mp4`;
+      if (options.video === false && !stills.length && !options.poster && !options.check) throw new Error('With --no-video, say what to write: --stills 2,8,20 and/or --poster poster.png.');
+      const render = !options.check;
+      const result = await renderDemoVideo(plan, {
+        outputPath: out,
+        base,
+        ...(render ? {} : { video: false }),
+        ...(render && options.video === false ? { video: false } : {}),
+        ...(render && stills.length ? { stills } : {}),
+        ...(render && options.poster ? { poster: options.poster } : {}),
+        ...(options.software ? { software: true } : {}),
+        onStep: (m) => console.log(m),
+        onProgress: (frame, total) => process.stdout.write(`\rFrame ${frame}/${total} (${Math.round((frame / total) * 100)}%)${frame === total ? '\n' : ''}`),
+      });
+      const { demo } = result;
+      const s = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+      console.log(`${demo.scene.name}: ${demo.shots.length} shots, ${s(demo.shots.reduce((e, x) => Math.max(e, x.startMs + x.ms), 0))} at ${demo.scene.stage?.width}×${demo.scene.stage?.height}, ${demo.fps} fps`);
+      for (const [i, shot] of demo.shots.entries()) console.log(`  ${String(i + 1).padStart(2)}. ${shot.type.padEnd(8)} ${s(shot.startMs).padStart(8)} for ${s(shot.ms)}`);
+      const errors = demo.issues.filter((i) => i.severity === 'error');
+      const warnings = demo.issues.filter((i) => i.severity === 'warning');
+      const line = (i: { shot: number; message: string }) => `  • ${i.shot ? `Shot ${i.shot}: ` : ''}${i.message}`;
+      if (warnings.length) console.warn(`Warnings (${warnings.length}):\n${warnings.map(line).join('\n')}`);
+      if (errors.length) {
+        console.error(`Errors (${errors.length}), so nothing was rendered:\n${errors.map(line).join('\n')}`);
+        process.exit(1);
+      }
+      console.log(`Poster: ${demo.poster.timecode} (${s(demo.poster.ms)}) at ${demo.fps} fps${result.poster ? ` → ${result.poster}` : ''}`);
+      if (result.video) console.log(`Wrote ${result.video}`);
+      for (const still of result.stills) console.log(`Wrote ${still.path}`);
+      if (result.contactSheet) console.log(`Wrote ${result.contactSheet}`);
+    } catch (err: any) {
+      console.error(`\nDemo render failed: ${err.message}`);
+      process.exit(1);
+    }
+  });
+
+// ==========================================
 // Agent Skills
 // ==========================================
 const skillsCmd = program
@@ -870,13 +945,13 @@ skillsCmd
   .command('install')
   .description('Copy the skills into this project, so a coding agent finds them (default .claude/skills; run it again after upgrading Flair)')
   .option('--dir <dir>', 'Folder to copy them into, relative to here', '.claude/skills')
-  .option('--skill <name>', 'Only this skill (repeatable): flair-use or flair-author', collect, [])
+  .option('--skill <name>', 'Only this skill (repeatable): flair-use, flair-author or flair-demo-video', collect, [])
   .action(async (options) => {
     try {
-      const { installSkills } = await import('./skills.js');
+      const { installSkills, listNames } = await import('./skills.js');
       const result = installSkills({ dir: options.dir, skills: options.skill });
       const count = (status: string) => result.files.filter((f) => f.status === status).length;
-      console.log(`Installed ${result.skills.join(' and ')} into ${result.dir}: ${count('added')} added, ${count('updated')} updated, ${count('unchanged')} unchanged.`);
+      console.log(`Installed ${listNames(result.skills)} into ${result.dir}: ${count('added')} added, ${count('updated')} updated, ${count('unchanged')} unchanged.`);
     } catch (err: any) {
       console.error(`Error installing skills: ${err.message}`);
       process.exit(1);

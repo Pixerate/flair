@@ -5,12 +5,13 @@ description: Skills that teach coding agents (Claude Code, Cursor and others) to
 
 # Agent Skills & Claude Code Plugin
 
-Flair ships two agent skills for coding agents that write code *with* Flair: your app's components, pages and custom effects. They are a different thing from Flair's [agent tools](/editor-and-agents/mcp-tools/), which serve a model running *inside* your app at runtime.
+Flair ships three agent skills for coding agents that write code *with* Flair: your app's components, pages and custom effects. They are a different thing from Flair's [agent tools](/editor-and-agents/mcp-tools/), which serve a model running *inside* your app at runtime.
 
 | Skill | For |
 | --- | --- |
 | `flair-use` | Finding an effect (an index of every catalog effect, one line each, by group), choosing an entry point (React, Svelte, embed, the lazy catalog, Node), controls, presets, camera moves, scenes, and checking the result |
 | `flair-author` | Writing custom shader and vector effects, checked with `flair controls` |
+| `flair-demo-video` | Making a demo video of an app from its screen recordings: the `DemoVideo` plan, timing, themes and fonts, `flair demo render` with stills and the poster, and handing the master to a delivery spec |
 
 The skills are plain Markdown. Every workflow in them ends with a check that fails when something is wrong, and a test in Flair's repository makes sure everything they name (exports, entry points, CLI commands and flags, effect ids, presets) exists.
 
@@ -30,7 +31,7 @@ claude plugin marketplace add Pixerate/flair
 claude plugin install flair@pixerate
 ```
 
-Claude uses the skills by itself when a task involves Flair; you can also call them as `/flair:flair-use` and `/flair:flair-author`.
+Claude uses the skills by itself when a task involves Flair; you can also call them as `/flair:flair-use`, `/flair:flair-author` and `/flair:flair-demo-video`.
 
 - **For everyone on a repository**: run both commands with `--scope project` and commit the `.claude/settings.json` they write. Teammates get the plugin when they trust the folder.
 - **Updates**: the plugin's version follows `@pixerate/flair`'s, so it updates with each release: run `/plugin marketplace update pixerate`, or turn on auto-update for the marketplace under **Marketplaces** in `/plugin`.
