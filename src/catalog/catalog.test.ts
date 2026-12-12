@@ -4193,3 +4193,74 @@ describe("magic effects", () => {
     expect(effectDefaults(block, { preset: "With background" }).uBackgroundAlpha).toBe(1);
   });
 });
+
+describe("paint and painting effects", () => {
+  const PAINT_IDS = [
+    "impasto-canvas",
+    "acrylic-pour",
+    "watercolor-bloom",
+    "craquelure",
+    "image-impasto",
+    "image-pointillism",
+    "transition-brush-wipe",
+    "stencil-spray",
+    "paint-swatch",
+  ];
+
+  it("are all tagged paint and found by painting searches", () => {
+    for (const id of PAINT_IDS) {
+      const effect = getEffect(id);
+      expect(effect, id).toBeDefined();
+      expect(effect!.tags, id).toContain("paint");
+      expect(effect!.tags, id).toContain("painting");
+    }
+    for (const [word, expected] of [
+      ["impasto", "impasto-canvas"],
+      ["acrylic", "acrylic-pour"],
+      ["watercolour bloom", "watercolor-bloom"],
+      ["craquelure", "craquelure"],
+      ["pointillism", "image-pointillism"],
+      ["brush wipe", "transition-brush-wipe"],
+      ["stencil", "stencil-spray"],
+      ["paint swatch", "paint-swatch"],
+    ] as const) {
+      expect(findEffects({ text: word }).map((e) => e.id), word).toContain(expected);
+    }
+  });
+
+  it("configures overlay, filter, transition, and text modes cleanly", () => {
+    expect(getEffect("impasto-canvas")).toMatchObject({ kind: "shader", category: "organic", loop: 8 });
+    expect(getEffect("acrylic-pour")).toMatchObject({ kind: "shader", category: "organic" });
+    expect(getEffect("craquelure")).toMatchObject({ kind: "shader", category: "organic", loop: 10 });
+
+    const bloom = getEffect("watercolor-bloom") as ShaderEffect;
+    expect(bloom).toMatchObject({ category: "overlay", transparent: true, loop: 10 });
+    expect(effectDefaults(bloom).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(bloom, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+
+    const stencil = getEffect("stencil-spray") as ShaderEffect;
+    expect(stencil).toMatchObject({ category: "text", transparent: true, video: "none", loop: 5 });
+    expect(effectDefaults(stencil).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(stencil, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+    expect(effectDefaults(stencil).uText).toBe(textImage("REBEL"));
+
+    expect(getEffect("image-impasto")).toMatchObject({ kind: "shader", category: "image", video: "filter" });
+    expect(getEffect("image-pointillism")).toMatchObject({ kind: "shader", category: "image", video: "filter" });
+    expect(getEffect("transition-brush-wipe")).toMatchObject({ kind: "shader", category: "transition", video: "transition", loop: 4 });
+    expect(isTransitionEffect(getEffect("transition-brush-wipe")!)).toBe(true);
+  });
+
+  it("paint-swatch prefixes every SVG id, renders cleanly, and escapes labels", () => {
+    const swatch = getEffect("paint-swatch") as VectorEffect;
+    expect(swatch).toMatchObject({ kind: "vector", category: "overlay" });
+    const motion = renderVectorEffect(swatch, { count: 4, l1: "Cobalt & <Blue>" });
+    expect(svgMotionIssues(motion)).toEqual([]);
+    expect(JSON.stringify(motion)).not.toMatch(/\{\{|NaN|undefined/);
+    expect(motion.svg).toContain("Cobalt &amp; &lt;Blue&gt;");
+    for (const [, name] of motion.svg.matchAll(/\sid="([^"]+)"/g)) {
+      expect(name).toMatch(/^paintSwatch/);
+    }
+    const noCard = renderVectorEffect(swatch, effectDefaults(swatch, { preset: "Strokes only" }));
+    expect(noCard.svg).toContain('id="paintSwatchCard" display="none"');
+  });
+});

@@ -1,5 +1,1726 @@
 [
   {
+    "id": "transition-brush-wipe",
+    "name": "Brush wipe",
+    "kind": "shader",
+    "category": "transition",
+    "description": "Staggered back-and-forth paintbrush passes sweeping across the frame with dry bristle streaks and wet rim highlights, revealing the next picture beneath.",
+    "tags": [
+      "transition",
+      "paint",
+      "painting",
+      "brush",
+      "brushstroke",
+      "wipe",
+      "reveal",
+      "image",
+      "slideshow"
+    ],
+    "controls": [
+      {
+        "n": "uFrom",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "From image",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTo",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "To image",
+        "line": 3,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 4
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uStrokes",
+        "t": "int",
+        "d": 5,
+        "l": "Brush passes",
+        "min": 2,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": -12,
+        "l": "Stroke angle (°)",
+        "min": -60,
+        "max": 60,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uPaint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            248,
+            250,
+            252
+          ]
+        },
+        "l": "Wet paint tint",
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uTintAmount",
+        "t": "float",
+        "d": 0.45,
+        "l": "Fresh paint coat",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBristles",
+        "t": "float",
+        "d": 0.75,
+        "l": "Dry bristle fringe",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.65,
+        "l": "Wet rim sheen",
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 13
+      }
+    ],
+    "presets": [
+      "Gesso primer",
+      "Diagonal sweep",
+      "Direct paint",
+      "Gold glaze"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uFrom",
+          "label": "From image",
+          "wants": "picture"
+        },
+        {
+          "name": "uTo",
+          "label": "To image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "transition",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "transition",
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.976Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "acrylic-pour",
+    "name": "Acrylic pour",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Fluid-art pour and combed Ebru marbling: rich pigment bands swirling in Oklab space and blooming into Voronoi silicone cells with fine lacing.",
+    "tags": [
+      "paint",
+      "painting",
+      "acrylic",
+      "pour",
+      "marbling",
+      "fluid",
+      "cells",
+      "organic",
+      "background",
+      "artistic"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            23,
+            42
+          ]
+        },
+        "l": "Base pigment",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            182,
+            212
+          ]
+        },
+        "l": "Pour colour 1",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            236,
+            72,
+            153
+          ]
+        },
+        "l": "Pour colour 2",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uLace",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            251,
+            235
+          ]
+        },
+        "l": "Cell lacing",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 3.5,
+        "min": 1,
+        "max": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCells",
+        "t": "float",
+        "d": 0.65,
+        "l": "Silicone cells",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uComb",
+        "t": "float",
+        "d": 0.8,
+        "l": "Combed curls",
+        "max": 2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.6,
+        "l": "Wet sheen",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 0.25,
+        "l": "Flow speed",
+        "max": 1.5,
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Ocean cells",
+      "Turkish Ebru",
+      "Magma pour",
+      "Pastel swipe"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "paint": {
+      "map": "stroke",
+      "colors": [
+        "uColorB",
+        "uColorC"
+      ],
+      "live": true
+    },
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "craquelure",
+    "name": "Craquelure",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Aged oil varnish and ceramic crackle glaze with concave cupped islands catching side light, fine secondary hairline cracks, amber patina and optional kintsugi gold inlay.",
+    "tags": [
+      "paint",
+      "painting",
+      "craquelure",
+      "crackle",
+      "cracks",
+      "glaze",
+      "varnish",
+      "kintsugi",
+      "gold",
+      "organic",
+      "background",
+      "texture"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            27,
+            59,
+            54
+          ]
+        },
+        "l": "Glaze colour",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uUndercoat",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            214,
+            199,
+            178
+          ]
+        },
+        "l": "Ground / crack floor",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uGold",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            196,
+            81
+          ]
+        },
+        "l": "Gold inlay",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uInlay",
+        "t": "float",
+        "d": 0,
+        "l": "Kintsugi gold",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 7,
+        "l": "Crack scale",
+        "min": 2,
+        "max": 20,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uFine",
+        "t": "float",
+        "d": 0.65,
+        "l": "Hairline cracks",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCurl",
+        "t": "float",
+        "d": 0.75,
+        "l": "Cupped rim relief",
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uPatina",
+        "t": "float",
+        "d": 0.5,
+        "l": "Ageing & varnish",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.65,
+        "l": "Glaze sheen",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 0.5,
+        "l": "Light sweep",
+        "max": 2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 176
+      }
+    ],
+    "presets": [
+      "Old Master oil",
+      "Kintsugi celadon",
+      "Raku ceramic",
+      "Sun-baked fresco"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "loop": 10,
+    "animated": true,
+    "duration": 10000,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uBackground",
+        "uUndercoat"
+      ]
+    },
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "image-impasto",
+    "name": "Impasto",
+    "kind": "shader",
+    "category": "image",
+    "description": "A picture repainted in thick, edge-following oil brushstrokes with 3D bristle ridges, wet sheen and subtle canvas tooth.",
+    "tags": [
+      "image",
+      "paint",
+      "painting",
+      "painterly",
+      "impasto",
+      "oil-paint",
+      "brush",
+      "brushstroke",
+      "canvas",
+      "filter",
+      "artistic"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uStroke",
+        "t": "float",
+        "d": 12,
+        "l": "Brush size (px)",
+        "min": 4,
+        "max": 32,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uRelief",
+        "t": "float",
+        "d": 1,
+        "l": "Paint thickness",
+        "max": 2,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uBristles",
+        "t": "float",
+        "d": 0.7,
+        "l": "Bristle detail",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.55,
+        "l": "Wet sheen",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCanvas",
+        "t": "float",
+        "d": 0.35,
+        "l": "Canvas tooth",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uLight",
+        "t": "float",
+        "d": 135,
+        "l": "Light angle (°)",
+        "max": 360,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSaturation",
+        "t": "float",
+        "d": 1.2,
+        "l": "Pigment richness",
+        "max": 2,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBoil",
+        "t": "float",
+        "d": 0,
+        "l": "Redraw boil (fps)",
+        "max": 12,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Heavy knife",
+      "Post-impressionist",
+      "Dry brush on linen",
+      "Animated paint"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "image-pointillism",
+    "name": "Pointillism & gouache",
+    "kind": "shader",
+    "category": "image",
+    "description": "A picture built from discrete pigment dabs over toned paper: either neo-impressionist optical colour-split pointillism or flat matte poster gouache.",
+    "tags": [
+      "image",
+      "paint",
+      "painting",
+      "painterly",
+      "pointillism",
+      "gouache",
+      "dots",
+      "impressionist",
+      "stipple",
+      "filter",
+      "artistic"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uStyle",
+        "t": "int",
+        "d": 0,
+        "l": "Style (0 pointillism, 1 poster gouache)",
+        "max": 1,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uDabSize",
+        "t": "float",
+        "d": 7,
+        "l": "Dab size (px)",
+        "min": 3,
+        "max": 24,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uVibration",
+        "t": "float",
+        "d": 0.65,
+        "l": "Optical colour split",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uCoverage",
+        "t": "float",
+        "d": 0.82,
+        "l": "Dab density",
+        "min": 0.3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uGround",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            239,
+            232,
+            216
+          ]
+        },
+        "l": "Toned ground",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uChalk",
+        "t": "float",
+        "d": 0.45,
+        "l": "Matte chalkiness",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBoil",
+        "t": "float",
+        "d": 0,
+        "l": "Redraw boil (fps)",
+        "max": 12,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Sunday afternoon",
+      "Poster gouache",
+      "Dark ground",
+      "Boiling gouache"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "watercolor-bloom",
+    "name": "Watercolour bloom",
+    "kind": "shader",
+    "category": "overlay",
+    "description": "Wet-on-wet pigment blossoms expanding with jagged cauliflower backruns, dark pooled drying edges and cold-press paper granulation.",
+    "tags": [
+      "paint",
+      "painting",
+      "watercolour",
+      "watercolor",
+      "wash",
+      "bloom",
+      "wet-on-wet",
+      "pigment",
+      "paper",
+      "overlay",
+      "background",
+      "artistic"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            37,
+            99,
+            235
+          ]
+        },
+        "l": "Ultramarine",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            29,
+            72
+          ]
+        },
+        "l": "Alizarin crimson",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            158,
+            11
+          ]
+        },
+        "l": "Raw sienna",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            250,
+            246,
+            238
+          ]
+        },
+        "l": "Cold-press paper",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uSpread",
+        "t": "float",
+        "d": 1,
+        "l": "Wash spread",
+        "min": 0.3,
+        "max": 1.8,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uEdges",
+        "t": "float",
+        "d": 1.1,
+        "l": "Pooled rims",
+        "max": 2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uGranulation",
+        "t": "float",
+        "d": 0.6,
+        "l": "Paper granulation",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uCauliflower",
+        "t": "float",
+        "d": 0.55,
+        "l": "Backrun blooms",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 11
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.65,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "With background",
+      "Indigo & ochre",
+      "Sumi ink wash",
+      "Still wash"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 10,
+    "animated": true,
+    "duration": 10000,
+    "paint": {
+      "map": "stroke",
+      "colors": [
+        "uColorA",
+        "uColorB"
+      ],
+      "live": true
+    },
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "paint-swatch",
+    "name": "Paint swatch",
+    "kind": "vector",
+    "category": "overlay",
+    "description": "An atelier colour card where bristle-ragged gouache strokes sweep across one after another with wet ridge highlights, dry-brush flecks and pigment labels.",
+    "tags": [
+      "paint",
+      "painting",
+      "gouache",
+      "swatch",
+      "palette",
+      "brush",
+      "card",
+      "colour",
+      "overlay",
+      "artistic"
+    ],
+    "controls": [
+      {
+        "n": "count",
+        "t": "int",
+        "d": 3,
+        "l": "Strokes",
+        "min": 1,
+        "max": 4,
+        "b": 3,
+        "line": 1
+      },
+      {
+        "n": "c1",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            29,
+            78,
+            216
+          ]
+        },
+        "l": "Pigment 1",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "l1",
+        "t": "text",
+        "d": "Ultramarine",
+        "l": "Pigment 1 name",
+        "line": 3
+      },
+      {
+        "n": "c2",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            158,
+            11
+          ]
+        },
+        "l": "Pigment 2",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "l2",
+        "t": "text",
+        "d": "Yellow Ochre",
+        "l": "Pigment 2 name",
+        "line": 5
+      },
+      {
+        "n": "c3",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            185,
+            28,
+            28
+          ]
+        },
+        "l": "Pigment 3",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "l3",
+        "t": "text",
+        "d": "Alizarin",
+        "l": "Pigment 3 name",
+        "line": 7
+      },
+      {
+        "n": "c4",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            21,
+            128,
+            61
+          ]
+        },
+        "l": "Pigment 4",
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "l4",
+        "t": "text",
+        "d": "Viridian",
+        "l": "Pigment 4 name",
+        "line": 9
+      },
+      {
+        "n": "x",
+        "t": "float",
+        "d": 50,
+        "l": "Card x (%)",
+        "max": 100,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "y",
+        "t": "float",
+        "d": 50,
+        "l": "Card y (%)",
+        "max": 100,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "scale",
+        "t": "float",
+        "d": 1,
+        "min": 0.5,
+        "max": 1.6,
+        "s": 0.05,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "roughness",
+        "t": "float",
+        "d": 8,
+        "l": "Bristle edge",
+        "max": 20,
+        "s": 1,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "showCard",
+        "t": "bool",
+        "d": true,
+        "l": "Show paper card",
+        "line": 14
+      },
+      {
+        "n": "card",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            250,
+            246,
+            238
+          ]
+        },
+        "l": "Paper card",
+        "c": 1,
+        "line": 15
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            30,
+            41,
+            59
+          ]
+        },
+        "l": "Label colour",
+        "c": 1,
+        "line": 16
+      },
+      {
+        "n": "hold",
+        "t": "float",
+        "d": 2.5,
+        "l": "Hold (s)",
+        "min": 0.5,
+        "max": 20,
+        "s": 0.5,
+        "b": 3,
+        "line": 17
+      },
+      {
+        "n": "font",
+        "t": "text",
+        "d": "'Inter', 'Helvetica Neue', Arial, system-ui, sans-serif",
+        "line": 18
+      }
+    ],
+    "presets": [
+      "Impressionist",
+      "Bauhaus primaries",
+      "Botanical",
+      "Strokes only"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "l1",
+          "label": "Pigment 1 name",
+          "holds": "copy",
+          "default": "Ultramarine"
+        },
+        {
+          "name": "l2",
+          "label": "Pigment 2 name",
+          "holds": "copy",
+          "default": "Yellow Ochre"
+        },
+        {
+          "name": "l3",
+          "label": "Pigment 3 name",
+          "holds": "copy",
+          "default": "Alizarin"
+        },
+        {
+          "name": "l4",
+          "label": "Pigment 4 name",
+          "holds": "copy",
+          "default": "Viridian"
+        },
+        {
+          "name": "font",
+          "label": "Font",
+          "holds": "font",
+          "default": "'Inter', 'Helvetica Neue', Arial, system-ui, sans-serif"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 300,
+    "animated": true,
+    "duration": 4360,
+    "module": "painting",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "stencil-spray",
+    "name": "Stencil spray",
+    "kind": "shader",
+    "category": "text",
+    "description": "Cut-cardboard stencil spray-paint over any title or mask: offset shadow pass, speckled overspray mist, stencil bridges and gravity paint runs.",
+    "tags": [
+      "text",
+      "title",
+      "paint",
+      "painting",
+      "stencil",
+      "spray",
+      "airbrush",
+      "graffiti",
+      "street-art",
+      "drip",
+      "speckle",
+      "mask",
+      "overlay"
+    ],
+    "controls": [
+      {
+        "n": "uText",
+        "t": "sampler2D",
+        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%20256%22%20width%3D%221024%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22512%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20textLength%3D%22738.8%22%20lengthAdjust%3D%22spacingAndGlyphs%22%20font-family%3D%22%26%2339%3BArial%20Black%26%2339%3B%2C%20%26%2339%3BHelvetica%20Neue%26%2339%3B%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22199.7%22%20fill%3D%22%23fff%22%3EREBEL%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "l": "Text or mask",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uPaint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            239,
+            68,
+            68
+          ]
+        },
+        "l": "Spray paint",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uAccent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            17,
+            24,
+            39
+          ]
+        },
+        "l": "Shadow pass",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            214,
+            209,
+            199
+          ]
+        },
+        "l": "Concrete wall",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uSize",
+        "t": "float",
+        "d": 0.78,
+        "min": 0.3,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uOverspray",
+        "t": "float",
+        "d": 0.6,
+        "l": "Overspray halo",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uDrips",
+        "t": "float",
+        "d": 0.55,
+        "l": "Paint runs",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBridges",
+        "t": "float",
+        "d": 0.5,
+        "l": "Stencil bridges",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 11
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 1,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "With background",
+      "Neon tag",
+      "Clean crate stencil",
+      "Held overlay"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "svg",
+        "text",
+        "mask"
+      ],
+      "images": [
+        {
+          "name": "uText",
+          "label": "Text or mask",
+          "wants": "text"
+        }
+      ],
+      "texts": [],
+      "video": "none",
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "none",
+    "transparent": true,
+    "loop": 5,
+    "animated": true,
+    "duration": 5000,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "brush-wash",
+    "name": "Brush wash",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Paints a tapered watercolour or gouache brushstroke behind the words: a light wet wash sweeps across while checking, a firm stroke lays down on selection, and a two-tone brush daub settles behind what changed and dries away.",
+    "tags": [
+      "agent",
+      "writing",
+      "edit",
+      "paint",
+      "painting",
+      "brush",
+      "wash",
+      "watercolour",
+      "gouache",
+      "highlight",
+      "ribbon",
+      "caret",
+      "selection"
+    ],
+    "controls": [
+      {
+        "n": "color",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            59,
+            130,
+            246
+          ]
+        },
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "caretWidth",
+        "t": "float",
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
+        "line": 3
+      },
+      {
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
+        "line": 4
+      },
+      {
+        "n": "checkMs",
+        "t": "float",
+        "d": 420,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "selectMs",
+        "t": "float",
+        "d": 220,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "landMs",
+        "t": "float",
+        "d": 1100,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            139,
+            92,
+            246
+          ]
+        },
+        "l": "Second pigment",
+        "c": 1,
+        "s": 0.01,
+        "line": 8
+      },
+      {
+        "n": "brushWidth",
+        "t": "float",
+        "d": 0.78,
+        "min": 0.35,
+        "max": 1.15,
+        "s": 0.02,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "washAlpha",
+        "t": "float",
+        "d": 0.28,
+        "l": "Wash opacity",
+        "min": 0.1,
+        "max": 0.65,
+        "s": 0.01,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Watercolour cobalt",
+      "Warm ochre",
+      "Sage gouache",
+      "Dark theme"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "treatment",
+    "addedAt": "2026-12-12T10:30:01.975Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "impasto-canvas",
+    "name": "Impasto canvas",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Thick oil and palette-knife dabs layered over woven linen, with raised rim ridges, bristle grooves and wet gloss catching a drifting studio light.",
+    "tags": [
+      "paint",
+      "painting",
+      "painterly",
+      "impasto",
+      "oil-paint",
+      "palette-knife",
+      "canvas",
+      "linen",
+      "brush",
+      "organic",
+      "background",
+      "texture"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            29,
+            78,
+            216
+          ]
+        },
+        "l": "Primary paint",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            158,
+            11
+          ]
+        },
+        "l": "Secondary paint",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            63,
+            94
+          ]
+        },
+        "l": "Accent dab",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            234,
+            226,
+            211
+          ]
+        },
+        "l": "Linen canvas",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 7,
+        "l": "Stroke scale",
+        "min": 2,
+        "max": 20,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uThickness",
+        "t": "float",
+        "d": 1,
+        "l": "Impasto relief",
+        "min": 0.1,
+        "max": 2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBristles",
+        "t": "float",
+        "d": 0.65,
+        "l": "Bristle ridges",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.7,
+        "l": "Wet gloss",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uWeave",
+        "t": "float",
+        "d": 0.45,
+        "l": "Canvas weave",
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uCoverage",
+        "t": "float",
+        "d": 0.88,
+        "l": "Paint coverage",
+        "min": 0.2,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 0.6,
+        "l": "Light drift",
+        "max": 2,
+        "b": 3,
+        "line": 13
+      }
+    ],
+    "presets": [
+      "Starry swirl",
+      "Palette knife",
+      "Warm ochre",
+      "Scattered overlay"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "paint": {
+      "map": "stroke",
+      "colors": [
+        "uColorA",
+        "uColorB"
+      ],
+      "repeat": "repeat",
+      "size": 64
+    },
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:30:01.973Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "film-emulation",
     "name": "Film emulation",
     "kind": "shader",
@@ -1943,1986 +3664,5 @@
     "addedAt": "2026-12-08T10:57:13Z",
     "commitHash": "b0d49cb5c0d4c2c059e3081021bd6769bfd4267e",
     "order": 777
-  },
-  {
-    "id": "split-flap",
-    "name": "Split-flap display",
-    "kind": "vector",
-    "category": "text",
-    "description": "A mechanical departure-board grid of hinged cards that rattle through the alphabet and flip into a message, or cycle between several. Up to 4 rows and 48 cards; text that does not fit ends in an ellipsis card.",
-    "tags": [
-      "text",
-      "title",
-      "split-flap",
-      "departure-board",
-      "airport",
-      "flip",
-      "retro",
-      "broadcast",
-      "hero"
-    ],
-    "controls": [
-      {
-        "n": "text",
-        "t": "text",
-        "d": "NOW BOARDING",
-        "line": 1
-      },
-      {
-        "n": "text2",
-        "t": "text",
-        "d": "",
-        "l": "Message 2",
-        "line": 2
-      },
-      {
-        "n": "text3",
-        "t": "text",
-        "d": "",
-        "l": "Message 3",
-        "line": 3
-      },
-      {
-        "n": "columns",
-        "t": "int",
-        "d": 12,
-        "l": "Columns (up to 4 rows and 48 cards; longer text ends in an ellipsis)",
-        "min": 4,
-        "max": 24,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "charset",
-        "t": "int",
-        "d": 1,
-        "l": "Charset (letters, letters+digits, digits)",
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "order",
-        "t": "int",
-        "d": 0,
-        "l": "Order (left-to-right, random, centre-out)",
-        "max": 2,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "speed",
-        "t": "float",
-        "d": 14,
-        "l": "Flips per second",
-        "min": 4,
-        "max": 20,
-        "s": 1,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            13,
-            16
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "cell",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            24,
-            27,
-            32
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            246,
-            241,
-            222
-          ]
-        },
-        "l": "Text colour",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "hinge",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            5,
-            6,
-            8
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "font",
-        "t": "text",
-        "d": "system-ui, 'Helvetica Neue', Arial, sans-serif",
-        "line": 12
-      },
-      {
-        "n": "weight",
-        "t": "int",
-        "d": 800,
-        "min": 100,
-        "max": 900,
-        "s": 100,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "inline",
-        "t": "bool",
-        "d": false,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Airport",
-      "Station",
-      "Light board"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "text",
-          "label": "Text",
-          "holds": "copy",
-          "default": "NOW BOARDING"
-        },
-        {
-          "name": "text2",
-          "label": "Message 2",
-          "holds": "copy",
-          "default": ""
-        },
-        {
-          "name": "text3",
-          "label": "Message 3",
-          "holds": "copy",
-          "default": ""
-        },
-        {
-          "name": "font",
-          "label": "Font",
-          "holds": "font",
-          "default": "system-ui, 'Helvetica Neue', Arial, sans-serif"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1400,
-    "animated": true,
-    "duration": 2288,
-    "module": "text",
-    "addedAt": "2026-12-08T10:46:34Z",
-    "commitHash": "5c1ec1b24a7528b08c8e1f996c8ffc87b1230c51",
-    "order": 776
-  },
-  {
-    "id": "scroll-text-highlight",
-    "name": "Scroll text highlight",
-    "kind": "vector",
-    "category": "scroll",
-    "description": "Headline or reading text whose words or lines illuminate from muted to full ink as you scroll, with optional marker highlights; Inline sets it in a line of text.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "text",
-      "reading",
-      "highlight",
-      "editorial",
-      "storytelling",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "font",
-        "t": "text",
-        "d": "system-ui, -apple-system, ",
-        "line": 1
-      },
-      {
-        "n": "text",
-        "t": "text",
-        "d": "Built for stories that unfold as you scroll through every word.",
-        "l": "Text (up to 28 words)",
-        "line": 2
-      },
-      {
-        "n": "highlight",
-        "t": "text",
-        "d": "unfold,every word",
-        "l": "Highlight words",
-        "line": 3
-      },
-      {
-        "n": "byLines",
-        "t": "bool",
-        "d": false,
-        "l": "Step by line",
-        "line": 4
-      },
-      {
-        "n": "accentStyle",
-        "t": "int",
-        "d": 1,
-        "l": "Highlight style (none, pill, colour)",
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "l": "Active ink",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "muted",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            100,
-            116,
-            139
-          ]
-        },
-        "l": "Muted ink",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "mutedOpacity",
-        "t": "float",
-        "d": 0.4,
-        "min": 0.05,
-        "s": 0.05,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            253,
-            224,
-            71
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "align",
-        "t": "int",
-        "d": 0,
-        "l": "Align (left, centre)",
-        "max": 1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "weight",
-        "t": "int",
-        "d": 700,
-        "min": 300,
-        "max": 900,
-        "s": 100,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "inline",
-        "t": "bool",
-        "d": false,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Editorial",
-      "Dark indigo",
-      "Line by line"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "font",
-          "label": "Font",
-          "holds": "font",
-          "default": "system-ui, -apple-system, "
-        },
-        {
-          "name": "text",
-          "label": "Text (up to 28 words)",
-          "holds": "copy",
-          "default": "Built for stories that unfold as you scroll through every word."
-        },
-        {
-          "name": "highlight",
-          "label": "Highlight words",
-          "holds": "copy",
-          "default": "unfold,every word"
-        }
-      ],
-      "interactions": [
-        "scroll"
-      ],
-      "trigger": "scroll",
-      "transparent": false
-    },
-    "trigger": "scroll",
-    "animated": true,
-    "duration": 1600,
-    "module": "scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 775
-  },
-  {
-    "id": "scroll-compare",
-    "name": "Scroll compare",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "Two pictures compared across a divider that scrubs with the page's scroll, with an optional slanted wipe and dual-arrow handle.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "compare",
-      "before-after",
-      "split-screen",
-      "wipe",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Before image",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAfter",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "After image",
-        "line": 3,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.15,
-        "l": "Starts at",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.75,
-        "l": "Done at",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (horizontal, vertical)",
-        "max": 1,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Divider angle (degrees)",
-        "min": -45,
-        "max": 45,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSoftness",
-        "t": "float",
-        "d": 0,
-        "l": "Feather",
-        "max": 0.2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uLine",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Divider",
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uLineWidth",
-        "t": "float",
-        "d": 3,
-        "l": "Divider width",
-        "max": 16,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uHandle",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uHandleSize",
-        "t": "float",
-        "d": 0.055,
-        "max": 0.15,
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Slanted wipe",
-      "Soft blend",
-      "Vertical split"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Before image",
-          "wants": "picture"
-        },
-        {
-          "name": "uAfter",
-          "label": "After image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 774
-  },
-  {
-    "id": "scroll-tilt",
-    "name": "Scroll 3D tilt",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "A product screenshot or card pitching from a 3D perspective angle into flat alignment with a soft shadow and gloss sheen as it scrolls into view.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "3d",
-      "perspective",
-      "tilt",
-      "card",
-      "hero",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTilt",
-        "t": "float",
-        "d": 28,
-        "l": "Pitch (degrees)",
-        "min": -55,
-        "max": 55,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uTurn",
-        "t": "float",
-        "d": -8,
-        "l": "Yaw (degrees)",
-        "min": -40,
-        "max": 40,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.08,
-        "l": "Starts at",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.52,
-        "l": "Flat at",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 0.55,
-        "min": 0.1,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uScale",
-        "t": "float",
-        "d": 0.82,
-        "l": "Card scale",
-        "min": 0.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uCorner",
-        "t": "float",
-        "d": 0.06,
-        "l": "Corner radius",
-        "max": 0.25,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSheen",
-        "t": "float",
-        "d": 0.45,
-        "l": "Gloss sheen",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.5,
-        "l": "Drop shadow",
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uExitTilt",
-        "t": "bool",
-        "d": false,
-        "l": "Tilt on exit",
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Hero screenshot",
-      "Isometric pitch",
-      "Full bleed settle"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 773
-  },
-  {
-    "id": "scroll-mask-expand",
-    "name": "Scroll mask expand",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "A picture framed in a rounded card or pill window that expands smoothly to full-bleed as it scrolls into view.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "mask",
-      "reveal",
-      "card",
-      "hero",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.1,
-        "l": "Starts at",
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.55,
-        "l": "Done at",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uInset",
-        "t": "float",
-        "d": 0.22,
-        "l": "Initial inset",
-        "min": 0.05,
-        "max": 0.42,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.18,
-        "l": "Corner radius",
-        "max": 0.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uZoom",
-        "t": "float",
-        "d": 0.1,
-        "l": "Settle zoom",
-        "max": 0.35,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.35,
-        "l": "Drop shadow",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBorder",
-        "t": "float",
-        "d": 0.25,
-        "l": "Border glow",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBorderColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Border colour",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 13
-      }
-    ],
-    "presets": [
-      "Pill window",
-      "Minimal card",
-      "Cinema reveal"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 772
-  },
-  {
-    "id": "tile-fold",
-    "name": "Tile fold",
-    "kind": "shader",
-    "category": "3d",
-    "description": "Cuts a picture into instanced 3D tiles that fold, curl, or flip like a split-flap board with perspective and directional shading.",
-    "tags": [
-      "3d",
-      "tiles",
-      "grid",
-      "fold",
-      "split-flap",
-      "mosaic",
-      "instanced",
-      "transition"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Picture",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCols",
-        "t": "int",
-        "d": 8,
-        "l": "Columns",
-        "min": 1,
-        "max": 32,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uRows",
-        "t": "int",
-        "d": 6,
-        "min": 1,
-        "max": 32,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 5
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 page curl, 1 split-flap, 2 mosaic)",
-        "max": 2,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 900,
-        "unit": "pixels",
-        "min": 200,
-        "max": 3000,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uShade",
-        "t": "float",
-        "d": 0.45,
-        "l": "3D shading",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0.02,
-        "l": "Tile gap",
-        "max": 0.2,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 1024,
-          "stride": 8,
-          "byteStride": 32,
-          "fields": [
-            {
-              "name": "tileRect",
-              "key": "tileRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Tile rect (x, y, w, h norm)",
-              "line": 12
-            },
-            {
-              "name": "params",
-              "key": "params",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                1
-              ],
-              "label": "Delay, angle, lift, scale",
-              "line": 13
-            }
-          ],
-          "countControl": "uCols*uRows"
-        },
-        "l": "Tiles",
-        "max": 1024,
-        "s": 1,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Page curl",
-      "Split-flap",
-      "Mosaic cascade"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg",
-        "instances"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Picture",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Tiles",
-          "max": 1024,
-          "stride": 8,
-          "fields": [
-            "tileRect",
-            "params"
-          ]
-        }
-      ],
-      "video": "stills",
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "stills",
-    "transparent": true,
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/three-d",
-    "addedAt": "2026-12-08T10:11:38Z",
-    "commitHash": "22c706cac0a28c0fbacb2875d4882b80456ba183",
-    "order": 771
-  },
-  {
-    "id": "sprite-emitter",
-    "name": "Sprite emitter",
-    "kind": "shader",
-    "category": "particles",
-    "description": "Stateless instanced particle emitter with gravity, drag, sway, and 3D spin — supports procedural shapes or a sprite atlas.",
-    "tags": [
-      "particles",
-      "confetti",
-      "sparks",
-      "petals",
-      "instanced",
-      "emitter",
-      "3d"
-    ],
-    "controls": [
-      {
-        "n": "uAtlas",
-        "t": "sampler2D",
-        "d": "",
-        "l": "Sprite atlas (optional)",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uHasAtlas",
-        "t": "bool",
-        "d": false,
-        "l": "Use atlas",
-        "line": 3
-      },
-      {
-        "n": "uStyle",
-        "t": "int",
-        "d": 0,
-        "l": "Shape (0 confetti, 1 spark, 2 petal)",
-        "max": 2,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 240,
-        "l": "Particle count",
-        "min": 1,
-        "max": 4096,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uGravity",
-        "t": "float",
-        "d": 280,
-        "l": "Gravity (px/s²)",
-        "min": -800,
-        "max": 1200,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDrag",
-        "t": "float",
-        "d": 0.6,
-        "l": "Air drag",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSway",
-        "t": "float",
-        "d": 24,
-        "l": "Sway (px)",
-        "max": 120,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSpin",
-        "t": "float",
-        "d": 4,
-        "l": "3D spin",
-        "max": 12,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "min": 0.1,
-        "max": 4,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 16,
-        "unit": "pixels",
-        "min": 2,
-        "max": 80,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            92,
-            138
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            79,
-            139,
-            255
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uColorC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            209,
-            102
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 14
-      },
-      {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 4096,
-          "stride": 16,
-          "byteStride": 64,
-          "fields": [
-            {
-              "name": "origin",
-              "key": "origin",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Origin (x, y, size, seed)",
-              "line": 16
-            },
-            {
-              "name": "velocity",
-              "key": "velocity",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Velocity (vx, vy, life, phase)",
-              "line": 17
-            },
-            {
-              "name": "color",
-              "key": "color",
-              "type": "vec4",
-              "components": 4,
-              "offset": 8,
-              "default": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "label": "Colour RGBA",
-              "line": 18
-            },
-            {
-              "name": "atlasRect",
-              "key": "atlasRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 12,
-              "default": [
-                0,
-                0,
-                1,
-                1
-              ],
-              "label": "Atlas rect (x, y, w, h)",
-              "line": 19
-            }
-          ],
-          "countControl": "uCount"
-        },
-        "l": "Particles",
-        "max": 4096,
-        "s": 1,
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Confetti",
-      "Embers",
-      "Petals"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask",
-        "instances"
-      ],
-      "images": [
-        {
-          "name": "uAtlas",
-          "label": "Sprite atlas (optional)",
-          "wants": "mask"
-        }
-      ],
-      "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Particles",
-          "max": 4096,
-          "stride": 16,
-          "fields": [
-            "origin",
-            "velocity",
-            "color",
-            "atlasRect"
-          ]
-        }
-      ],
-      "video": "none",
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "none",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/particles",
-    "addedAt": "2026-12-08T10:11:38Z",
-    "commitHash": "22c706cac0a28c0fbacb2875d4882b80456ba183",
-    "order": 770
-  },
-  {
-    "id": "sprite-morph",
-    "name": "Sprite morph",
-    "kind": "shader",
-    "category": "morph",
-    "description": "Morphs many independent sprites or words from an atlas between two layouts with staggered timing, flight arcs, and 3D Y-axis turns.",
-    "tags": [
-      "morph",
-      "sprite",
-      "words",
-      "text",
-      "reflow",
-      "instanced",
-      "3d",
-      "flip",
-      "atlas"
-    ],
-    "controls": [
-      {
-        "n": "uAtlas",
-        "t": "sampler2D",
-        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201280%20256%22%20width%3D%221280%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22128%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EF%3C%2Ftext%3E%3Ctext%20x%3D%22384%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EL%3C%2Ftext%3E%3Ctext%20x%3D%22640%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EA%3C%2Ftext%3E%3Ctext%20x%3D%22896%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EI%3C%2Ftext%3E%3Ctext%20x%3D%221152%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E",
-        "l": "Sprite atlas",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 3
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uArc",
-        "t": "float",
-        "d": 0.15,
-        "l": "Flight arc",
-        "min": -1,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uFlip",
-        "t": "float",
-        "d": 180,
-        "unit": "degrees",
-        "l": "Y-axis flip",
-        "min": -360,
-        "max": 360,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uBackMirror",
-        "t": "bool",
-        "d": true,
-        "l": "Mirror back face",
-        "line": 7
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 900,
-        "unit": "pixels",
-        "min": 100,
-        "max": 3000,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uPixelCoords",
-        "t": "float",
-        "d": 0,
-        "l": "Pixel coordinates (0 norm, 1 px)",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGlow",
-        "t": "float",
-        "d": 0.12,
-        "l": "Edge glow",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uTint",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 2048,
-          "stride": 20,
-          "byteStride": 80,
-          "fields": [
-            {
-              "name": "fromRect",
-              "key": "fromRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "From rect (x, y, w, h)",
-              "line": 13
-            },
-            {
-              "name": "toRect",
-              "key": "toRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "To rect (x, y, w, h)",
-              "line": 14
-            },
-            {
-              "name": "atlasRect",
-              "key": "atlasRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 8,
-              "default": [
-                0,
-                0,
-                1,
-                1
-              ],
-              "label": "Atlas rect (x, y, w, h)",
-              "line": 15
-            },
-            {
-              "name": "params",
-              "key": "params",
-              "type": "vec4",
-              "components": 4,
-              "offset": 12,
-              "default": [
-                0,
-                1,
-                1,
-                1
-              ],
-              "label": "Delay, duration, flipScale, arcScale",
-              "line": 16
-            },
-            {
-              "name": "tint",
-              "key": "tint",
-              "type": "vec4",
-              "components": 4,
-              "offset": 16,
-              "default": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "label": "Tint RGBA",
-              "line": 17
-            }
-          ],
-          "defaultCount": 5
-        },
-        "l": "Sprites",
-        "max": 2048,
-        "s": 1,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Duo flip",
-      "Staggered glide",
-      "Scatter assemble"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask",
-        "instances"
-      ],
-      "images": [
-        {
-          "name": "uAtlas",
-          "label": "Sprite atlas",
-          "wants": "text"
-        }
-      ],
-      "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Sprites",
-          "max": 2048,
-          "stride": 20,
-          "fields": [
-            "fromRect",
-            "toRect",
-            "atlasRect",
-            "params",
-            "tint"
-          ]
-        }
-      ],
-      "video": "none",
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "none",
-    "transparent": true,
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/morph",
-    "addedAt": "2026-12-08T10:11:38Z",
-    "commitHash": "22c706cac0a28c0fbacb2875d4882b80456ba183",
-    "order": 769
-  },
-  {
-    "id": "transition-cube-spin",
-    "name": "Cube spin",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Two pictures turning in 3D perspective: a spinning cube, a flipping card, opening barn doors or a swinging door, with face shading and a glossy floor reflection. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "3d",
-      "cube",
-      "flip",
-      "door",
-      "swing",
-      "perspective",
-      "reflection",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 cube, 1 flip, 2 barn doors, 3 swing)",
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (0 left, 1 right, 2 up, 3 down; barn doors: 0/1 and 2/3 alike)",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 0.55,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uZoomOut",
-        "t": "float",
-        "d": 0.25,
-        "l": "Midpoint zoom-out",
-        "max": 0.6,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uReflection",
-        "t": "float",
-        "d": 0.35,
-        "l": "Floor reflection",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.5,
-        "l": "Shading & shadow",
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uStage",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            14,
-            23
-          ]
-        },
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Cube left",
-      "Card flip",
-      "Barn doors",
-      "Swing in",
-      "Flat & fast"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/three-d",
-    "addedAt": "2026-12-08T09:31:53Z",
-    "commitHash": "1e9824a50f95c2546e83004b41d6214988dcc300",
-    "order": 768
-  },
-  {
-    "id": "power-aura",
-    "name": "Power aura",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",
-    "tags": [
-      "magic",
-      "aura",
-      "anime",
-      "power-up",
-      "streak",
-      "sparks",
-      "cutout",
-      "image",
-      "fantasy"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "cutout"
-        },
-        "l": "Subject",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uInner",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            245,
-            184
-          ]
-        },
-        "l": "Inner aura",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uOuter",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            184,
-            0
-          ]
-        },
-        "l": "Outer aura",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uKey",
-        "t": "float",
-        "d": 0.25,
-        "l": "Remove background",
-        "max": 0.5,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uHeight",
-        "t": "float",
-        "d": 0.35,
-        "l": "Flame reach",
-        "min": 0.1,
-        "max": 0.6,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uStreaks",
-        "t": "float",
-        "d": 0.8,
-        "l": "Rising streaks",
-        "max": 1.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSparks",
-        "t": "float",
-        "d": 0.6,
-        "l": "Arc sparks",
-        "max": 1.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1.4,
-        "min": 0.2,
-        "max": 3,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Golden saiyan",
-      "Blue spirit",
-      "Dark ki"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Subject",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "animated": true,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T00:02:37Z",
-    "commitHash": "88dc95e9843ceb08f1f6be6fa274a48326e34e9f",
-    "order": 767
   }
 ]

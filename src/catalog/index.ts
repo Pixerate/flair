@@ -111,6 +111,8 @@ import { beautyEffects } from "./beauty.js";
 import { cinematicShaders } from "./shaders/cinematic.js";
 import { cinematicEffects } from "./cinematic.js";
 import { sketchShaders } from "./shaders/sketch.js";
+import { paintShaders } from "./shaders/paint.js";
+import { paintingEffects } from "./painting.js";
 import { trailShaders } from "./shaders/trail.js";
 import { particlesShaders } from "./shaders/particles.js";
 import { debrisShaders } from "./shaders/debris.js";
@@ -357,6 +359,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ...cinematicShaders,
   ...beautyShaders,
   ...sketchShaders,
+  ...paintShaders,
   crt,
   filmGrain,
   ...overlayEffects,
@@ -424,7 +427,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
 ];
 
 /** Every effect in the catalog, shaders first, grouped by category. */
-export const EFFECTS: readonly EffectDefinition[] = [...SHADER_EFFECTS, ...vectorEffects, ...textEffects, ...morphEffects, ...interactionEffects, ...pyroEffects, ...timewarpEffects, ...meltEffects, ...electricEffects, ...fireEffects, ...hologramEffects, ...pixelEffects, ...splatterEffects, ...bubbleEffects, ...stickerEffects, ...trailEffects, ...impactEffects, ...comicEffects, ...animeEffects, ...emergencyEffects, ...filmEffects, ...crtEffects, ...glowEffects, ...shadowEffects, ...lightingEffects, ...scrollEffects, ...broadcastEffects, ...annotationEffects, ...uiEffects, ...loaderEffects, ...momentEffects, ...gameEffects, ...montageVectors, ...dataEffects, ...iconEffects, ...webEffects, ...promoEffects, ...horrorEffects, ...beautyEffects, ...memeEffects, ...cinematicEffects, ...cameraEffects, ...timingEffects, ...textTreatments]
+export const EFFECTS: readonly EffectDefinition[] = [...SHADER_EFFECTS, ...vectorEffects, ...textEffects, ...morphEffects, ...interactionEffects, ...pyroEffects, ...timewarpEffects, ...meltEffects, ...electricEffects, ...fireEffects, ...hologramEffects, ...pixelEffects, ...splatterEffects, ...bubbleEffects, ...stickerEffects, ...trailEffects, ...impactEffects, ...comicEffects, ...animeEffects, ...emergencyEffects, ...filmEffects, ...crtEffects, ...glowEffects, ...shadowEffects, ...lightingEffects, ...scrollEffects, ...broadcastEffects, ...annotationEffects, ...uiEffects, ...loaderEffects, ...momentEffects, ...gameEffects, ...montageVectors, ...dataEffects, ...iconEffects, ...webEffects, ...promoEffects, ...horrorEffects, ...beautyEffects, ...memeEffects, ...cinematicEffects, ...paintingEffects, ...cameraEffects, ...timingEffects, ...textTreatments]
   .map(withNeubrutal)
   .sort((a, b) => EFFECT_CATEGORIES.indexOf(a.category) - EFFECT_CATEGORIES.indexOf(b.category));
 

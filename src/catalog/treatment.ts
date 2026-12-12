@@ -2367,6 +2367,133 @@ export const cometSweep: TextTreatmentEffect = {
   ],
 };
 
+/** Primary and companion brushstroke curves (7 points = 2 cubic Bézier segments) across a range box. */
+const BRUSH_WASH_CURVE: readonly (readonly [number, number])[] = [
+  [0, 0.56],
+  [0.16, 0.46],
+  [0.34, 0.6],
+  [0.5, 0.51],
+  [0.67, 0.42],
+  [0.84, 0.57],
+  [1, 0.49],
+];
+
+const BRUSH_EDGE_CURVE: readonly (readonly [number, number])[] = [
+  [0.02, 0.72],
+  [0.2, 0.78],
+  [0.36, 0.68],
+  [0.54, 0.75],
+  [0.72, 0.8],
+  [0.88, 0.69],
+  [0.98, 0.74],
+];
+
+/**
+ * Brush wash: a tapered watercolour or gouache brushstroke painted behind the
+ * words: a light wet wash sweeps across while checking, a firm stroke lays
+ * down on selection, and a two-tone brush daub with a pooled lower rim settles
+ * behind what changed and dries away.
+ */
+export const brushWash: TextTreatmentEffect = {
+  kind: "text-treatment",
+  id: "brush-wash",
+  name: "Brush wash",
+  description: "Paints a tapered watercolour or gouache brushstroke behind the words: a light wet wash sweeps across while checking, a firm stroke lays down on selection, and a two-tone brush daub settles behind what changed and dries away.",
+  category: "treatment",
+  tags: ["agent", "writing", "edit", "paint", "painting", "brush", "wash", "watercolour", "gouache", "highlight", "ribbon", "caret", "selection"],
+  controls: [
+    ...commonControls("#3B82F6", { checkMs: 420, selectMs: 220, landMs: 1100 }),
+    colorControl("accent", "#8B5CF6", "Second pigment"),
+    numberControl("brushWidth", 0.78, 0.35, 1.15, "Brush width", 0.02),
+    numberControl("washAlpha", 0.28, 0.1, 0.65, "Wash opacity", 0.01),
+    { name: "darkTheme", type: "bool", default: false, label: "Dark theme" },
+  ],
+  stages: withDarkTheme({
+    caret: caretStage(),
+    thinking: thinkingStage(),
+    checking: {
+      duration: "{{checkMs}}",
+      perPixel: 1.1,
+      reduced: { at: 0.5, fade: "in-out" },
+      layers: [
+        {
+          type: "ribbon",
+          z: "behind",
+          anchor: "range",
+          points: BRUSH_WASH_CURVE,
+          width: "{{brushWidth}}",
+          taper: 0.35,
+          endTaper: 0.3,
+          alpha: "{{washAlpha}}",
+          colorStops: [[0, "{{color}}", 0.35], [0.55, "{{color}}", 1], [1, "{{accent}}", 0.85]],
+          reveal: track([[0, 0.08], [0.75, 1]], "ease-out"),
+          erase: track([[0.25, 0], [1, 0.98]], "ease-in"),
+        },
+      ],
+    },
+    selecting: {
+      duration: "{{selectMs}}",
+      layers: [
+        {
+          type: "ribbon",
+          z: "behind",
+          anchor: "range",
+          points: BRUSH_WASH_CURVE,
+          width: "{{brushWidth}}",
+          taper: 0.4,
+          endTaper: 0.25,
+          alpha: "{{washAlpha}}",
+          reveal: track([[0, 0], [1, 1]], "ease-out"),
+        },
+        ...caretLayers(),
+      ],
+    },
+    typing: {
+      duration: 1060,
+      loop: true,
+      layers: [{ type: "cover" }, { type: "fill", z: "above", padX: 1, alpha: 0.12, radius: 2 }, { type: "ghost" }, ...caretLayers()],
+    },
+    landed: {
+      duration: "{{landMs}}",
+      reduced: { at: 0.45, fade: "out" },
+      layers: [
+        {
+          type: "ribbon",
+          z: "behind",
+          anchor: "range",
+          points: BRUSH_WASH_CURVE,
+          width: "{{brushWidth}}",
+          taper: 0.38,
+          endTaper: 0.26,
+          alpha: "{{washAlpha}}",
+          colorStops: [[0, "{{color}}", 0.9], [0.6, "{{color}}", 1], [1, "{{accent}}", 0.95]],
+          reveal: track([[0, 0], [0.35, 1]], "ease-out"),
+          opacity: holdThenFade(0.55),
+        },
+        {
+          type: "ribbon",
+          z: "behind",
+          anchor: "range",
+          points: BRUSH_EDGE_CURVE,
+          width: 0.22,
+          taper: 0.3,
+          endTaper: 0.25,
+          color: "{{accent}}",
+          alpha: 0.22,
+          reveal: track([[0.05, 0], [0.42, 1]], "ease-out"),
+          opacity: holdThenFade(0.5),
+        },
+      ],
+    },
+  }),
+  presets: [
+    { name: "Watercolour cobalt", values: { color: [59 / 255, 130 / 255, 246 / 255], accent: [139 / 255, 92 / 255, 246 / 255] } },
+    { name: "Warm ochre", values: { color: [245 / 255, 158 / 255, 11 / 255], accent: [225 / 255, 29 / 255, 72 / 255] } },
+    { name: "Sage gouache", values: { color: [16 / 255, 185 / 255, 129 / 255], accent: [20 / 255, 184 / 255, 166 / 255], washAlpha: 0.34 } },
+    { name: "Dark theme", values: { darkTheme: true, color: [96 / 255, 165 / 255, 250 / 255], accent: [167 / 255, 139 / 255, 250 / 255], washAlpha: 0.35 } },
+  ],
+};
+
 /** The catalog's text treatments, the default first. */
 export const textTreatments: readonly TextTreatmentEffect[] = [
   softSweep,
@@ -2386,6 +2513,7 @@ export const textTreatments: readonly TextTreatmentEffect[] = [
   focusDim,
   caretGlow,
   cometSweep,
+  brushWash,
 ];
 
 /** A catalog text treatment by id, or undefined. */

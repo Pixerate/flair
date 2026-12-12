@@ -122,6 +122,9 @@ export const PAINT_HINTS: Readonly<Record<string, EffectPaintHint>> = {
     values: { uCoverage: 1, uScatter: 0.2, uCells: 4, uHeight: 0.045, uGap: 0.05, uTilt: 0, uElevation: 45, uSoftness: 0.22, uVariation: 0.35 },
     size: 90,
   },
+  "impasto-canvas": { map: "stroke", colors: ["uColorA", "uColorB"], repeat: "repeat", size: 64 },
+  "acrylic-pour": { map: "stroke", colors: ["uColorB", "uColorC"], live: true },
+  "watercolor-bloom": { map: "stroke", colors: ["uColorA", "uColorB"], live: true },
 
   // Textures and fields fixed to the canvas: strokes uncover them.
   "conic-sweep": { map: "canvas", colors: ["uColorA", "uColorB"] },
@@ -148,6 +151,7 @@ export const PAINT_HINTS: Readonly<Record<string, EffectPaintHint>> = {
   "rain-streaks": { map: "canvas", colors: ["uColor"], live: true },
   "leaves-blowing": { map: "canvas", colors: ["uColor1", "uColor2"], live: true },
   "neon-square-drift": { map: "canvas", colors: ["uColorA", "uColorC"], values: { uFloorGlow: 0, uCount: 24, uSize: 0.08 }, live: true },
+  craquelure: { map: "canvas", colors: ["uBackground", "uUndercoat"] },
   // Left out on purpose: the instanced sprite effects. `sprite-emitter` launches its particles from a
   // band near the top of the frame and lets them fall, so a stroke elsewhere uncovers a sparse, uneven
   // fragment of one fountain rather than a field (unlike snowfall or embers, which fill the canvas
