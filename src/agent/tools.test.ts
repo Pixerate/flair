@@ -289,6 +289,38 @@ describe('layers through the scene tools', () => {
     }
   });
 
+  it('draws an effect over a cut with "overlay", and says what is wrong with one', async () => {
+    const sweep = { effect: 'comet-wand-sweep', ms: 1000, overlay: { atCut: 0.4, overscan: { left: 0.25 }, fadeOut: 0.25 } };
+    const res = await applySceneTool(board, 'batch_scene', { steps: [{ tool: 'update_shot', params: { shot: 2, set: { transition: sweep } } }, { tool: 'preview_scene' }] });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.issues).toEqual([]);
+      expect(res.scene.shots[1]!.transition).toEqual(sweep);
+    }
+    const found = await applySceneTool(board, 'find_layer_effects', { text: 'comet wand' });
+    expect((found.output.effects as { id: string; overCut?: boolean }[]).find((e) => e.id === 'comet-wand-sweep')).toMatchObject({ overCut: true, goesIn: 'layers' });
+
+    const issues = (set: Record<string, unknown>) => issuesAfter(set, 2);
+    expect((await issues({ transition: { effect: 'transition-wipe', overlay: true } }))[0]).toMatch(/"transition-wipe" blends one shot into the next, so it cannot be drawn over the cut; leave out "overlay"/);
+    expect((await issues({ transition: { effect: 'aurora', overlay: true } }))[0]).toMatch(/"aurora" fills the screen.*"comet-wand-sweep"/);
+    expect((await issues({ transition: { effect: 'comet-wand-swep', overlay: true } }))[0]).toMatch(/no effect "comet-wand-swep".*Did you mean .*"comet-wand-sweep"/);
+    expect((await issues({ transition: { effect: 'comet-wand-sweep', overlay: { atCut: 2, overscan: { side: 1 }, dip: -1, fade: 1 } } }))).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/"overlay" has no field "fade"; it takes "atCut", "overscan", "dip", "fadeOut"/),
+        expect.stringMatching(/"atCut" is how far through the effect the cut falls, 0 to 1/),
+        expect.stringMatching(/"overscan" has no edge "side"/),
+        expect.stringMatching(/"dip" is ms/),
+      ]),
+    );
+    expect((await issues({ transition: { effect: 'comet-wand-sweep', overlay: true, values: { uProgress: 0.5 } } }))[0]).toMatch(/sets "uProgress", which the player drives/);
+    expect((await issues({ transition: { effect: 'shooting-star', overlay: true } })).join(' ')).toMatch(/"shooting-star" has no "uProgress" control, so it cannot be played across the cut/);
+    // An overlay longer than the shots either side of its cut, or over a camera move.
+    expect(await issues({ transition: { effect: 'comet-wand-sweep', ms: 2000, overlay: true } })).toEqual([expect.stringMatching(/starts 1000 ms before the cut, but shot 1 lasts only 600 ms/)]);
+    expect(await issues({ camera: { frame: ['card'], in: 'camera-glide' }, transition: { effect: 'comet-wand-sweep', ms: 1000, overlay: true } })).toEqual([
+      expect.stringMatching(/camera moves in \(camera-glide\) while the overlay "comet-wand-sweep" is still crossing, for 500 ms after the cut; let the camera cut here/),
+    ]);
+  });
+
   it('says what is wrong with a layer and what to use instead', async () => {
     expect((await issuesAfter({ layers: [{ effect: 'aurara' }] }))[0]).toMatch(/no catalog effect "aurara".*Did you mean "aurora".*find_layer_effects/);
     expect((await issuesAfter({ layers: [{ effect: 'transition-wipe' }] }))[0]).toMatch(/is a transition: .*"transition": \{ "effect": "transition-wipe" \}/);
@@ -577,7 +609,7 @@ describe('retiming a layer\'s video through the scene tools', () => {
     const res = await applySceneTool(clip, 'find_layer_effects', { kind: 'timing', limit: 20 });
     expect(res.ok).toBe(true);
     const found = res.output.effects as { id: string; goesIn: string; accepts: string[]; controls: { name: string }[]; presets: string[] }[];
-    expect(res.output.total).toBe(9);
+    expect(res.output.total).toBe(10);
     expect(found.map((e) => e.id)).toContain('long-exposure');
     for (const e of found) expect(e).toMatchObject({ goesIn: 'timing', accepts: ['video'] });
     const speed = found.find((e) => e.id === 'retime-speed')!;
@@ -643,6 +675,15 @@ describe('retiming a layer\'s video through the scene tools', () => {
     expect((await issues({ subject: { image: 'a.png' }, timing: 'retime-speed' }))[0]).toMatch(/its subject is an image, with only the one frame; give it \{ "video": url \} or leave "timing" out/);
     expect((await issues({ effect: 'long-exposure', subject: { video: 'a.mp4' } }))[0]).toMatch(/"long-exposure", a timing effect.*goes in the layer's "timing": "long-exposure"/);
     expect((await issues({ subject: { video: 'a.mp4' }, timing: { effect: 'retime-step', values: { rate: 100 } } }))[0]).toMatch(/"timing": "retime-step"/);
+  });
+
+  it('plays clips of a video at their own speeds with retime-clips, and refuses a list it cannot read', async () => {
+    const clips = await applySceneTool(clip, 'retime_layer', { shot: 1, layer: 'wave', timing: { effect: 'retime-clips', values: { clips: '0-2.4@2, 2.4-8' } } });
+    expect(clips.ok).toBe(true);
+    if (clips.ok) expect(clips.output.timing).toEqual({ effect: 'retime-clips', values: { clips: '0-2.4@2, 2.4-8', smooth: true } });
+    const bad = await applySceneTool(clip, 'retime_layer', { shot: 1, layer: 'wave', timing: { effect: 'retime-clips', values: { clips: '0-2@fast' } } });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.error).toMatch(/Clip 1 \("0-2@fast"\) is not "from-to" or "from-to@rate".*Nothing was changed/);
   });
 
   it('previews a retimed scene', async () => {

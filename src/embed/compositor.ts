@@ -3,7 +3,7 @@
  * plan (no catalog), so the standalone scene page can carry it. Shader
  * layers render with `ShaderFrames`, vector layers with `svgView`, both on
  * the scene's clock, and a shot's transition blends the last shot's final
- * frame into the new one. A layer with a `timing` shows its video retimed
+ * frame into the new one, or is drawn over the cut (an overlay). A layer with a `timing` shows its video retimed
  * (`TimingRenderer`): the footage frames the timing effect picks, blended.
  */
 
@@ -12,7 +12,7 @@ import { textImage } from "../catalog/images.js";
 import { boardHeight, projectPoint, type View } from "../scene/camera.js";
 import type { SceneElement, Rect } from "../scene/geometry.js";
 import { isSlot, type SceneSubject, type SlotSubject } from "../scene/layers.js";
-import { keyAt, planLayerOpacity, SCENE_PLAN_VERSION, type PlanDraw, type PlanFilter, type PlanLayer, type PlanTiming, type PlanTransition, type ScenePlan } from "../scene/plan-types.js";
+import { keyAt, overlayAlpha, planLayerOpacity, SCENE_PLAN_VERSION, type PlanDraw, type PlanFilter, type PlanLayer, type PlanTiming, type PlanTransition, type ScenePlan } from "../scene/plan-types.js";
 import { ShaderFrames } from "../shader/frames.js";
 import { seekVideo, type LiveSource } from "../shader/textures.js";
 import { svgDuration, svgView, type SvgView } from "../vector/svg.js";
@@ -124,6 +124,8 @@ export class SceneCompositor {
   /** Layers' retimed videos, by layer key. */
   private readonly retimed = new Map<string, Retimed>();
   private readonly transitions = new Map<number, { frames: ShaderFrames; from: HTMLCanvasElement; to: HTMLCanvasElement; fromDrawn: boolean }>();
+  /** Overlay transitions' shaders, by the shot they lead into, each on a canvas enlarged by its overscan. */
+  private readonly overlays = new Map<number, ShaderFrames>();
   private readonly host: HTMLDivElement;
   private readonly elements: { id: string; keys: { ms: number; element: SceneElement | null }[] }[];
   private readyPromise: Promise<void> | undefined;
@@ -161,6 +163,13 @@ export class SceneCompositor {
       if (drawer) this.drawers.set(layer.key, drawer);
     }
     for (const t of this.plan.transitions) {
+      if (t.overlay) {
+        const { left, right, top, bottom } = t.overlay.overscan;
+        const frames = new ShaderFrames({ source: t.draw.source, values: { ...t.draw.values }, width: Math.round(this.width * (1 + left + right)), height: Math.round(this.height * (1 + top + bottom)), alpha: true });
+        waits.push(frames.ready());
+        this.overlays.set(t.shot, frames);
+        continue;
+      }
       const from = newCanvas(this.width, this.height);
       const to = newCanvas(this.width, this.height);
       // The pictures are the two canvases, so the image controls load nothing of their own.
@@ -458,7 +467,7 @@ export class SceneCompositor {
 
   private async drawLayer(ctx: CanvasRenderingContext2D, space: BoardSpace, layer: PlanLayer, ms: number) {
     const drawer = this.drawers.get(layer.key);
-    const opacity = planLayerOpacity(layer, ms);
+    const opacity = planLayerOpacity(layer, ms, this.plan.transitions);
     if (!drawer || opacity <= 0) return;
     const box = this.layerBox(layer, ms);
     if (!("screen" in layer.place) && !box) return;
@@ -538,7 +547,7 @@ export class SceneCompositor {
     await this.ready();
     // Retimed videos read their frames first, so a page never shows the canvas half drawn while they seek.
     await Promise.all(this.plan.layers.filter((l) => ms >= l.startMs && ms < l.endMs).map((l) => this.retimed.get(l.key)?.at(ms - l.startMs)));
-    const t = this.plan.transitions.find((x) => ms >= x.startMs && ms < x.startMs + x.ms);
+    const t = this.plan.transitions.find((x) => !x.overlay && ms >= x.startMs && ms < x.startMs + x.ms);
     const ready = t && this.transitions.get(t.shot);
     if (t && ready) {
       await this.drawTransition(t, ready, ms);
@@ -546,6 +555,28 @@ export class SceneCompositor {
       await this.drawScene(this.ctx, ms);
     }
     if (this.options.words !== false) this.drawWords(this.ctx, ms);
+    for (const o of this.plan.transitions) if (o.overlay && ms >= o.startMs && ms < o.startMs + o.ms) this.drawOverlay(o, ms);
+  }
+
+  /** An overlay transition over the frame: its shader at `progress`, on its enlarged canvas, cropped to the screen. */
+  private drawOverlay(t: PlanTransition, ms: number) {
+    const frames = this.overlays.get(t.shot);
+    const overlay = t.overlay;
+    if (!frames || !overlay) return;
+    const progress = Math.min(1, Math.max(0, (ms - t.startMs) / t.ms));
+    const alpha = overlayAlpha(overlay, progress);
+    if (alpha <= 0) return;
+    frames.updateValues({ [t.controls.progress]: progress });
+    frames.render((ms - t.startMs) / 1000, { delta: 1 / this.plan.fps });
+    const sx = (overlay.overscan.left / (1 + overlay.overscan.left + overlay.overscan.right)) * frames.canvas.width;
+    const sy = (overlay.overscan.top / (1 + overlay.overscan.top + overlay.overscan.bottom)) * frames.canvas.height;
+    const sw = frames.canvas.width / (1 + overlay.overscan.left + overlay.overscan.right);
+    const sh = frames.canvas.height / (1 + overlay.overscan.top + overlay.overscan.bottom);
+    this.ctx.save();
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.globalAlpha = alpha;
+    this.ctx.drawImage(frames.canvas, sx, sy, sw, sh, 0, 0, this.width, this.height);
+    this.ctx.restore();
   }
 
   private async drawTransition(t: PlanTransition, parts: { frames: ShaderFrames; from: HTMLCanvasElement; to: HTMLCanvasElement; fromDrawn: boolean }, ms: number) {
@@ -568,6 +599,8 @@ export class SceneCompositor {
   dispose(): void {
     for (const d of this.drawers.values()) d.dispose();
     for (const t of this.transitions.values()) t.frames.dispose();
+    for (const o of this.overlays.values()) o.dispose();
+    this.overlays.clear();
     this.drawers.clear();
     this.retimed.clear();
     this.transitions.clear();

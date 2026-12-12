@@ -232,7 +232,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "sticker": "sticker-slap sticker-peel holo-sticker sticker-sheet stamp-badge washi-tape seal-badge die-cut-sticker sticker-label speech-sticker sticker-wrap",
   "text": "typewriter scramble-text kinetic-stagger caption-word-bounce caption-karaoke caption-pop neon-sign stroke-draw-text split-reveal highlighter word-cycle liquid-fill glitch-text extruded-text circle-text zalgo-text fogged-mirror-writing scratched-text ransom-note carved-pumpkin-text split-flap text-on-path possessed-text rune-glow bleeding-text",
   "timewarp": "time-lapse-clock",
-  "timing": "retime-speed retime-ramp retime-reverse retime-boomerang retime-freeze retime-stutter retime-step frame-echo long-exposure",
+  "timing": "retime-speed retime-ramp retime-clips retime-reverse retime-boomerang retime-freeze retime-stutter retime-step frame-echo long-exposure",
   "trail": "motion-streak dotted-trail",
   "treatment": "soft-sweep marker-swipe glow-underline shimmer scan-line presence design-frame ribbon-curl scribble-fix hand-loop beam-outline thinking-dots scramble-type karaoke-wipe focus-dim caret-glow comet-sweep",
   "ui": "marquee number-ticker animated-badge swipe-stack pack-opening ai-prompt-bar insight-cards detail-panel logo-cloud bubble-menu",

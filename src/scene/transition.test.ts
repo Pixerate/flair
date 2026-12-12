@@ -11,6 +11,8 @@ import { standaloneSceneHtml } from './standalone.js';
 import { scenePlan } from './plan.js';
 import type { Scene } from './types.js';
 import { validateScene } from './validate.js';
+import { overlaysAt, sceneTimeline, transitionAt } from './timeline.js';
+import { overlayAlpha, planLayerOpacity } from './plan-types.js';
 
 const stage: Stage = { width: 1920, height: 1080, caption: 0 };
 const left = viewAt(500, 540, 2, stage);
@@ -225,5 +227,54 @@ describe('camera moves while a shot holds', () => {
     const shot: Scene = { name: 'crash', shots: [{ camera: { frame: ['a'], during: 'camera-crash-zoom' }, hold: 2000, run: [card('a', 300)] }] };
     const [entry] = cameraTrack(shot);
     expect(entry!.end.zoom / entry!.to.zoom).toBeCloseTo(3.4, 3);
+  });
+});
+
+describe('overlay transitions over a cut', () => {
+  const swept: Scene = {
+    name: 'swept',
+    shots: [
+      { hold: 2000, camera: { x: 0, y: 0, width: 960, height: 540 }, layers: [{ id: 'one', effect: 'aurora' }, { id: 'drift', effect: 'neon-square-drift', until: { shots: 2 } }] },
+      { hold: 2000, camera: { x: 960, y: 0, width: 960, height: 540 }, layers: [{ id: 'two', effect: 'aurora' }], transition: { effect: 'comet-wand-sweep', ms: 1600, overlay: { atCut: 0.42, overscan: { left: 0.25 }, fadeOut: 0.25 } } },
+    ],
+  };
+
+  it('takes no time of the shot\'s own: the shots stay back to back and the camera cuts', () => {
+    const timeline = sceneTimeline(swept);
+    expect(timeline.durationMs).toBe(4000);
+    expect(timeline.shots[1]).toMatchObject({ startMs: 2000, moveMs: 0, transitionMs: 0 });
+    const [t] = timeline.transitions;
+    expect(t).toMatchObject({ shot: 1, ms: 1600, cutMs: 2000, overlay: { atCut: 0.42, overscan: { left: 0.25, right: 0, top: 0, bottom: 0 }, dip: 300, fadeOut: 0.25 } });
+    expect(t!.startMs).toBeCloseTo(2000 - 0.42 * 1600, 6);
+    // It reaches atCut on the cut, and is not a blend.
+    expect(overlaysAt(timeline, 2000)[0]!.progress).toBeCloseTo(0.42, 6);
+    expect(transitionAt(timeline, 2000)).toBeUndefined();
+    expect(overlaysAt(timeline, 1000)).toEqual([]);
+    expect(cameraAt(timeline.shots[1]!, 0, stage)).toEqual(timeline.shots[1]!.to);
+  });
+
+  it('plans it with its overlay, the shots dipping under it and the backdrop left alone', async () => {
+    const plan = await scenePlan(swept);
+    const t = plan.transitions[0]!;
+    expect(t.overlay).toMatchObject({ cutMs: 2000, atCut: 0.42, dip: 300 });
+    expect(t.draw.values.uAnimate).toBe(false);
+    expect(t.draw.effect).toBe('comet-wand-sweep');
+    const layer = (key: string) => plan.layers.find((l) => l.key === key)!;
+    expect(planLayerOpacity(layer('one'), 1500, plan.transitions)).toBe(1);
+    expect(planLayerOpacity(layer('one'), 1850, plan.transitions)).toBeCloseTo(0.5, 6);
+    expect(planLayerOpacity(layer('two'), 2150, plan.transitions)).toBeCloseTo(0.5, 6);
+    expect(planLayerOpacity(layer('two'), 2400, plan.transitions)).toBe(1);
+    expect(planLayerOpacity(layer('drift'), 1999, plan.transitions)).toBe(1);
+    // Without the transitions, the opacity is the layer's own.
+    expect(planLayerOpacity(layer('one'), 1850)).toBe(1);
+    expect(overlayAlpha(t.overlay!, 0.5)).toBe(1);
+    expect(overlayAlpha(t.overlay!, 0.875)).toBeCloseTo(0.5, 6);
+    expect(overlayAlpha(t.overlay!, 1)).toBe(0);
+    expect(validateScene(swept)).toEqual([]);
+  });
+
+  it('notes it in exports that cannot draw it, rather than a cross dissolve', () => {
+    expect(exportFcp7Xml(swept)).not.toContain('<transitionitem>');
+    expect(exportMotn(swept)).toContain('overlay over the cut: comet-wand-sweep');
   });
 });

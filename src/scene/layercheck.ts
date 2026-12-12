@@ -6,13 +6,13 @@ import { montageValues } from '../catalog/montage.js';
 import { didYouMean } from '../motion/params.js';
 import { checkControlValue, parseControls, type ControlDef } from '../shader/controls.js';
 import { SHADER_ENTRY_POINTS, shaderEntryProblem } from '../shader/instances.js';
-import { ASSET_REF, DEFAULT_TRANSITION_MS, isAsset, isSlot, LAYER_ROLES, LAYER_TIMING_FIELDS, subjectKind, SUBJECT_KINDS, type SceneLayer } from './layers.js';
+import { ASSET_REF, DEFAULT_OVERLAY_DIP_MS, DEFAULT_TRANSITION_MS, isAsset, OVERLAY_FIELDS, isSlot, LAYER_ROLES, LAYER_TIMING_FIELDS, subjectKind, SUBJECT_KINDS, type SceneLayer } from './layers.js';
 import type { Scene } from './types.js';
 
 const list = (names: readonly string[]) => names.map((n) => `"${n}"`).join(', ');
 
 export const LAYER_FIELDS = ['id', 'effect', 'source', 'preset', 'values', 'subject', 'items', 'timing', 'then', 'role', 'rect', 'ids', 'padding', 'from', 'until', 'opacity', 'fade'];
-export const TRANSITION_FIELDS = ['effect', 'ms', 'preset', 'values'];
+export const TRANSITION_FIELDS = ['effect', 'ms', 'preset', 'values', 'overlay'];
 
 /** The longest transition, in ms. */
 export const MAX_TRANSITION_MS = 10000;
@@ -20,6 +20,32 @@ export const MAX_TRANSITION_MS = 10000;
 /** The catalog's transitions, for sentences that list them. */
 export function transitionIds(): string[] {
   return layerEffectIds().filter((id) => layerEffect(id)!.transition);
+}
+
+/** A few transparent shaders that play well over a cut, for sentences that suggest them. */
+const OVERLAY_EXAMPLES = ['comet-wand-sweep', 'shine-sweep', 'glare-sweep', 'lens-flare'];
+
+/** What is wrong with an overlay transition's `overlay`, as sentences. */
+function overlayIssues(overlay: unknown): string[] {
+  if (overlay === true) return [];
+  if (!isObject(overlay)) return [`The transition's "overlay" is true or { "atCut"?, "overscan"?, "dip"?, "fadeOut"? }, to draw the effect over the cut.`];
+  const issues: string[] = [];
+  for (const key of Object.keys(overlay)) if (!(OVERLAY_FIELDS as readonly string[]).includes(key)) issues.push(`The transition's "overlay" has no field "${key}"; it takes ${list(OVERLAY_FIELDS)}.`);
+  const share = (v: unknown) => typeof v === 'number' && v >= 0 && v <= 1;
+  if (overlay.atCut !== undefined && !share(overlay.atCut)) issues.push(`The overlay's "atCut" is how far through the effect the cut falls, 0 to 1 (default 0.5).`);
+  if (overlay.fadeOut !== undefined && !share(overlay.fadeOut)) issues.push(`The overlay's "fadeOut" is the share of the effect, at its end, it fades out over, 0 to 1 (default 0).`);
+  if (overlay.dip !== undefined && !(typeof overlay.dip === 'number' && overlay.dip >= 0 && overlay.dip <= MAX_TRANSITION_MS))
+    issues.push(`The overlay's "dip" is ms the shots' layers fade over either side of the cut, 0 to ${MAX_TRANSITION_MS} (default ${DEFAULT_OVERLAY_DIP_MS}).`);
+  if (overlay.overscan !== undefined) {
+    const scan = overlay.overscan;
+    if (!isObject(scan)) issues.push(`The overlay's "overscan" is { "left"?, "right"?, "top"?, "bottom"? }, each a share of the screen (0 to 2) drawn past that edge.`);
+    else
+      for (const [k, v] of Object.entries(scan)) {
+        if (!['left', 'right', 'top', 'bottom'].includes(k)) issues.push(`The overlay's "overscan" has no edge "${k}"; its edges are "left", "right", "top", "bottom".`);
+        else if (!(typeof v === 'number' && v >= 0 && v <= 2)) issues.push(`The overlay's "overscan" "${k}" is a share of the screen drawn past that edge, 0 to 2.`);
+      }
+  }
+  return issues;
 }
 
 /** What the old built-in scene effects are now: a catalog effect to use instead, and where it goes. */
@@ -282,7 +308,7 @@ export function checkLayer(layer: unknown, ctx: LayerContext): string[] {
 
 /** What is wrong with a shot's transition, as sentences. */
 export function checkTransition(transition: unknown, shot: number): string[] {
-  if (!isObject(transition)) return [`A shot's "transition" is { "effect": id, "ms"?, "preset"?, "values"? }, with a catalog transition: ${list(transitionIds())}.`];
+  if (!isObject(transition)) return [`A shot's "transition" is { "effect": id, "ms"?, "preset"?, "values"?, "overlay"? }, with a catalog transition: ${list(transitionIds())}; or with "overlay", a shader drawn over the cut such as ${list(OVERLAY_EXAMPLES)}.`];
   const issues: string[] = [];
   for (const key of Object.keys(transition)) {
     if (!TRANSITION_FIELDS.includes(key)) issues.push(`The transition has no field "${key}"; it takes ${list(TRANSITION_FIELDS)}.`);
@@ -290,11 +316,17 @@ export function checkTransition(transition: unknown, shot: number): string[] {
   if (shot === 0) issues.push('The first shot has nothing to come from, so it has no transition; give it to a later shot.');
   const id = transition.effect;
   const entry = typeof id === 'string' ? layerEffect(id) : undefined;
-  if (!entry || !entry.transition) {
+  if (transition.overlay !== undefined) {
+    issues.push(...overlayIssues(transition.overlay));
+    if (!entry) issues.push(`There is no effect ${JSON.stringify(id)} to draw over the cut.${typeof id === 'string' ? didYouMean(id, layerEffectIds()) : ''} An overlay is a shader that draws on a clear canvas and takes "uProgress", such as ${list(OVERLAY_EXAMPLES)}.`);
+    else if (entry.transition) issues.push(`"${id}" blends one shot into the next, so it cannot be drawn over the cut; leave out "overlay", or use an overlay such as ${list(OVERLAY_EXAMPLES)}.`);
+    else if (entry.kind !== 'shader') issues.push(`"${id}" is a vector effect; an overlay is a shader that draws on a clear canvas and takes "uProgress", such as ${list(OVERLAY_EXAMPLES)}.`);
+    else if (!entry.transparent) issues.push(`"${id}" fills the screen, so over the cut it would hide both shots; an overlay draws on a clear canvas, such as ${list(OVERLAY_EXAMPLES)}.`);
+  } else if (!entry || !entry.transition) {
     const transitions = transitionIds();
     issues.push(
       entry
-        ? `"${id}" is not a transition (it does not blend one picture into another); it goes in "layers". The transitions are ${list(transitions)}.`
+        ? `"${id}" is not a transition (it does not blend one picture into another); it goes in "layers"${entry.kind === 'shader' && entry.transparent ? `, or over the cut with "overlay": true` : ''}. The transitions are ${list(transitions)}.`
         : `There is no transition ${JSON.stringify(id)}.${typeof id === 'string' ? didYouMean(id, transitions) : ''} The transitions are ${list(transitions)}.`,
     );
   }
@@ -367,7 +399,12 @@ export async function checkSceneLayers(scene: Scene): Promise<{ shot: number; me
       }
     });
     const t = shot?.transition;
-    if (t && typeof t.effect === 'string') check(s + 1, t.effect, t.preset, t.values, 'The transition', ['uFrom', 'uTo', 'uProgress', 'uAnimate']);
+    if (t && typeof t.effect === 'string') {
+      check(s + 1, t.effect, t.preset, t.values, 'The transition', ['uFrom', 'uTo', 'uProgress', 'uAnimate']);
+      const meta = t.overlay !== undefined ? getEffectMeta(t.effect) : undefined;
+      if (meta && meta.kind === 'shader' && !meta.controls.some((c) => c.name === 'uProgress'))
+        issues.push({ shot: s + 1, message: `"${t.effect}" has no "uProgress" control, so it cannot be played across the cut; an overlay takes one, such as ${list(OVERLAY_EXAMPLES)}.` });
+    }
   });
   return issues;
 }

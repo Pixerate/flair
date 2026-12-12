@@ -1,5 +1,65 @@
 [
   {
+    "id": "retime-clips",
+    "name": "Clips at speeds",
+    "kind": "timing",
+    "category": "timing",
+    "description": "Stretches of footage played back to back, each at its own speed: typing at double speed, then the result at normal speed, in one video.",
+    "tags": [
+      "timing",
+      "retime",
+      "speed",
+      "clips",
+      "segments",
+      "edit",
+      "demo",
+      "screen-recording",
+      "video"
+    ],
+    "controls": [
+      {
+        "n": "clips",
+        "t": "text",
+        "d": "0-2@2, 2-5@1",
+        "l": "Clips (seconds of footage from-to@speed)",
+        "s": 0.01,
+        "line": 1
+      },
+      {
+        "n": "smooth",
+        "t": "bool",
+        "d": true,
+        "l": "Blend frames",
+        "s": 0.01,
+        "line": 2
+      }
+    ],
+    "presets": [
+      "Fast then normal",
+      "Skip the middle"
+    ],
+    "inputs": {
+      "accepts": [
+        "video"
+      ],
+      "images": [
+        {
+          "name": "footage",
+          "label": "Footage",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "animated": true,
+    "module": "timing",
+    "addedAt": "2026-12-12T09:59:45.064Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "film-emulation",
     "name": "Film emulation",
     "kind": "shader",
@@ -3766,163 +3826,5 @@
     "addedAt": "2026-12-08T09:31:53Z",
     "commitHash": "1e9824a50f95c2546e83004b41d6214988dcc300",
     "order": 768
-  },
-  {
-    "id": "power-aura",
-    "name": "Power aura",
-    "kind": "shader",
-    "category": "magic",
-    "description": "A flickering anime power-up aura wrapping a full-colour cutout subject with jagged flame bands, rising energy streaks and crackling sparks.",
-    "tags": [
-      "magic",
-      "aura",
-      "anime",
-      "power-up",
-      "streak",
-      "sparks",
-      "cutout",
-      "image",
-      "fantasy"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "cutout"
-        },
-        "l": "Subject",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uInner",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            245,
-            184
-          ]
-        },
-        "l": "Inner aura",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uOuter",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            184,
-            0
-          ]
-        },
-        "l": "Outer aura",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uKey",
-        "t": "float",
-        "d": 0.25,
-        "l": "Remove background",
-        "max": 0.5,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uHeight",
-        "t": "float",
-        "d": 0.35,
-        "l": "Flame reach",
-        "min": 0.1,
-        "max": 0.6,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uStreaks",
-        "t": "float",
-        "d": 0.8,
-        "l": "Rising streaks",
-        "max": 1.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSparks",
-        "t": "float",
-        "d": 0.6,
-        "l": "Arc sparks",
-        "max": 1.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1.4,
-        "min": 0.2,
-        "max": 3,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Golden saiyan",
-      "Blue spirit",
-      "Dark ki"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Subject",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "animated": true,
-    "module": "shaders/magic",
-    "addedAt": "2026-12-08T00:02:37Z",
-    "commitHash": "88dc95e9843ceb08f1f6be6fa274a48326e34e9f",
-    "order": 767
   }
 ]

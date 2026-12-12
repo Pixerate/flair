@@ -132,6 +132,18 @@ export const SCENE_PLAN_SCHEMA = {
           ms: num,
           draw: shader,
           controls: { type: 'object', required: ['from', 'to', 'progress', 'animate'], properties: { from: str, to: str, progress: str, animate: str } },
+          overlay: {
+            type: 'object',
+            description: 'Drawn over the cut at cutMs rather than blending the shots: progress reaches atCut on the cut; the canvas reaches overscan (shares of the screen) past each edge and is cropped; layers that stop or start on the cut fade over dip ms; the last fadeOut share fades away.',
+            required: ['cutMs', 'atCut', 'overscan', 'dip', 'fadeOut'],
+            properties: {
+              cutMs: num,
+              atCut: num,
+              overscan: { type: 'object', required: ['left', 'right', 'top', 'bottom'], properties: { left: num, right: num, top: num, bottom: num } },
+              dip: num,
+              fadeOut: num,
+            },
+          },
         },
       },
     },
