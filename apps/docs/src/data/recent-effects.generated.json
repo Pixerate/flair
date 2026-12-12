@@ -171,500 +171,196 @@
     "animated": true,
     "duration": 4000,
     "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.976Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 796
   },
   {
-    "id": "acrylic-pour",
-    "name": "Acrylic pour",
-    "kind": "shader",
-    "category": "organic",
-    "description": "Fluid-art pour and combed Ebru marbling: rich pigment bands swirling in Oklab space and blooming into Voronoi silicone cells with fine lacing.",
+    "id": "brush-wash",
+    "name": "Brush wash",
+    "kind": "text-treatment",
+    "category": "treatment",
+    "description": "Paints a tapered watercolour or gouache brushstroke behind the words: a light wet wash sweeps across while checking, a firm stroke lays down on selection, and a two-tone brush daub settles behind what changed and dries away.",
     "tags": [
+      "agent",
+      "writing",
+      "edit",
       "paint",
       "painting",
-      "acrylic",
-      "pour",
-      "marbling",
-      "fluid",
-      "cells",
-      "organic",
-      "background",
-      "artistic"
-    ],
-    "controls": [
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "l": "Base pigment",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            6,
-            182,
-            212
-          ]
-        },
-        "l": "Pour colour 1",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uColorC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            236,
-            72,
-            153
-          ]
-        },
-        "l": "Pour colour 2",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uLace",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            251,
-            235
-          ]
-        },
-        "l": "Cell lacing",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uScale",
-        "t": "float",
-        "d": 3.5,
-        "min": 1,
-        "max": 10,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uCells",
-        "t": "float",
-        "d": 0.65,
-        "l": "Silicone cells",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uComb",
-        "t": "float",
-        "d": 0.8,
-        "l": "Combed curls",
-        "max": 2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uGloss",
-        "t": "float",
-        "d": 0.6,
-        "l": "Wet sheen",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 0.25,
-        "l": "Flow speed",
-        "max": 1.5,
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Ocean cells",
-      "Turkish Ebru",
-      "Magma pour",
-      "Pastel swipe"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "paint": {
-      "map": "stroke",
-      "colors": [
-        "uColorB",
-        "uColorC"
-      ],
-      "live": true
-    },
-    "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "craquelure",
-    "name": "Craquelure",
-    "kind": "shader",
-    "category": "organic",
-    "description": "Aged oil varnish and ceramic crackle glaze with concave cupped islands catching side light, fine secondary hairline cracks, amber patina and optional kintsugi gold inlay.",
-    "tags": [
-      "paint",
-      "painting",
-      "craquelure",
-      "crackle",
-      "cracks",
-      "glaze",
-      "varnish",
-      "kintsugi",
-      "gold",
-      "organic",
-      "background",
-      "texture"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            27,
-            59,
-            54
-          ]
-        },
-        "l": "Glaze colour",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uUndercoat",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            214,
-            199,
-            178
-          ]
-        },
-        "l": "Ground / crack floor",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uGold",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            196,
-            81
-          ]
-        },
-        "l": "Gold inlay",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uInlay",
-        "t": "float",
-        "d": 0,
-        "l": "Kintsugi gold",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uScale",
-        "t": "float",
-        "d": 7,
-        "l": "Crack scale",
-        "min": 2,
-        "max": 20,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uFine",
-        "t": "float",
-        "d": 0.65,
-        "l": "Hairline cracks",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uCurl",
-        "t": "float",
-        "d": 0.75,
-        "l": "Cupped rim relief",
-        "max": 1.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uPatina",
-        "t": "float",
-        "d": 0.5,
-        "l": "Ageing & varnish",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGloss",
-        "t": "float",
-        "d": 0.65,
-        "l": "Glaze sheen",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 0.5,
-        "l": "Light sweep",
-        "max": 2,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 176
-      }
-    ],
-    "presets": [
-      "Old Master oil",
-      "Kintsugi celadon",
-      "Raku ceramic",
-      "Sun-baked fresco"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "paint": {
-      "map": "canvas",
-      "colors": [
-        "uBackground",
-        "uUndercoat"
-      ]
-    },
-    "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "image-impasto",
-    "name": "Impasto",
-    "kind": "shader",
-    "category": "image",
-    "description": "A picture repainted in thick, edge-following oil brushstrokes with 3D bristle ridges, wet sheen and subtle canvas tooth.",
-    "tags": [
-      "image",
-      "paint",
-      "painting",
-      "painterly",
-      "impasto",
-      "oil-paint",
       "brush",
-      "brushstroke",
-      "canvas",
-      "filter",
-      "artistic"
+      "wash",
+      "watercolour",
+      "gouache",
+      "highlight",
+      "ribbon",
+      "caret",
+      "selection"
     ],
     "controls": [
       {
-        "n": "uImage",
-        "t": "sampler2D",
+        "n": "color",
+        "t": "vec3",
         "d": {
-          "sample": "portrait"
+          "c255": [
+            59,
+            130,
+            246
+          ]
         },
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
+        "l": "Agent colour",
+        "c": 1,
+        "s": 0.01,
+        "line": 1
       },
       {
-        "n": "uStroke",
+        "n": "caretWidth",
         "t": "float",
-        "d": 12,
-        "l": "Brush size (px)",
-        "min": 4,
-        "max": 32,
+        "d": 2,
+        "min": 1,
+        "max": 6,
+        "s": 0.5,
         "b": 3,
+        "line": 2
+      },
+      {
+        "n": "nameTag",
+        "t": "bool",
+        "d": true,
+        "s": 0.01,
         "line": 3
       },
       {
-        "n": "uRelief",
-        "t": "float",
-        "d": 1,
-        "l": "Paint thickness",
-        "max": 2,
-        "b": 3,
+        "n": "blink",
+        "t": "bool",
+        "d": false,
+        "l": "Blink caret",
+        "s": 0.01,
         "line": 4
       },
       {
-        "n": "uBristles",
+        "n": "checkMs",
         "t": "float",
-        "d": 0.7,
-        "l": "Bristle detail",
+        "d": 420,
+        "l": "Check (ms)",
+        "min": 80,
+        "max": 2000,
+        "s": 10,
         "b": 3,
         "line": 5
       },
       {
-        "n": "uGloss",
+        "n": "selectMs",
         "t": "float",
-        "d": 0.55,
-        "l": "Wet sheen",
+        "d": 220,
+        "l": "Select (ms)",
+        "max": 1000,
+        "s": 10,
         "b": 3,
         "line": 6
       },
       {
-        "n": "uCanvas",
+        "n": "landMs",
         "t": "float",
-        "d": 0.35,
-        "l": "Canvas tooth",
+        "d": 1100,
+        "l": "Land (ms)",
+        "min": 100,
+        "max": 4000,
+        "s": 10,
         "b": 3,
         "line": 7
       },
       {
-        "n": "uLight",
-        "t": "float",
-        "d": 135,
-        "l": "Light angle (°)",
-        "max": 360,
-        "b": 3,
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            139,
+            92,
+            246
+          ]
+        },
+        "l": "Second pigment",
+        "c": 1,
+        "s": 0.01,
         "line": 8
       },
       {
-        "n": "uSaturation",
+        "n": "brushWidth",
         "t": "float",
-        "d": 1.2,
-        "l": "Pigment richness",
-        "max": 2,
+        "d": 0.78,
+        "min": 0.35,
+        "max": 1.15,
+        "s": 0.02,
         "b": 3,
         "line": 9
       },
       {
-        "n": "uBoil",
+        "n": "washAlpha",
         "t": "float",
-        "d": 0,
-        "l": "Redraw boil (fps)",
-        "max": 12,
+        "d": 0.28,
+        "l": "Wash opacity",
+        "min": 0.1,
+        "max": 0.65,
+        "s": 0.01,
         "b": 3,
         "line": 10
       },
       {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
+        "n": "darkTheme",
+        "t": "bool",
+        "d": false,
+        "s": 0.01,
         "line": 11
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 12
       }
     ],
     "presets": [
-      "Heavy knife",
-      "Post-impressionist",
-      "Dry brush on linen",
-      "Animated paint"
+      "Watercolour cobalt",
+      "Warm ochre",
+      "Sage gouache",
+      "Dark theme"
     ],
     "inputs": {
       "accepts": [
-        "image",
-        "video",
-        "svg"
+        "text"
       ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
+      "images": [],
       "texts": [],
-      "video": "filter",
       "interactions": [],
       "transparent": false
     },
-    "swiftReady": true,
-    "video": "filter",
     "animated": true,
-    "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
+    "module": "treatment",
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 795
   },
   {
-    "id": "image-pointillism",
-    "name": "Pointillism & gouache",
+    "id": "stencil-spray",
+    "name": "Stencil spray",
     "kind": "shader",
-    "category": "image",
-    "description": "A picture built from discrete pigment dabs over toned paper: either neo-impressionist optical colour-split pointillism or flat matte poster gouache.",
+    "category": "text",
+    "description": "Cut-cardboard stencil spray-paint over any title or mask: offset shadow pass, speckled overspray mist, stencil bridges and gravity paint runs.",
     "tags": [
-      "image",
+      "text",
+      "title",
       "paint",
       "painting",
-      "painterly",
-      "pointillism",
-      "gouache",
-      "dots",
-      "impressionist",
-      "stipple",
-      "filter",
-      "artistic"
+      "stencil",
+      "spray",
+      "airbrush",
+      "graffiti",
+      "street-art",
+      "drip",
+      "speckle",
+      "mask",
+      "overlay"
     ],
     "controls": [
       {
-        "n": "uImage",
+        "n": "uText",
         "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
+        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%20256%22%20width%3D%221024%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22512%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20textLength%3D%22738.8%22%20lengthAdjust%3D%22spacingAndGlyphs%22%20font-family%3D%22%26%2339%3BArial%20Black%26%2339%3B%2C%20%26%2339%3BHelvetica%20Neue%26%2339%3B%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22199.7%22%20fill%3D%22%23fff%22%3EREBEL%3C%2Ftext%3E%3C%2Fsvg%3E",
+        "l": "Text or mask",
         "line": 2,
         "x": {
           "filter": "linear",
@@ -672,186 +368,30 @@
         }
       },
       {
-        "n": "uStyle",
-        "t": "int",
-        "d": 0,
-        "l": "Style (0 pointillism, 1 poster gouache)",
-        "max": 1,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uDabSize",
-        "t": "float",
-        "d": 7,
-        "l": "Dab size (px)",
-        "min": 3,
-        "max": 24,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uVibration",
-        "t": "float",
-        "d": 0.65,
-        "l": "Optical colour split",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uCoverage",
-        "t": "float",
-        "d": 0.82,
-        "l": "Dab density",
-        "min": 0.3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uGround",
+        "n": "uPaint",
         "t": "vec3",
         "d": {
           "c255": [
             239,
-            232,
-            216
+            68,
+            68
           ]
         },
-        "l": "Toned ground",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uChalk",
-        "t": "float",
-        "d": 0.45,
-        "l": "Matte chalkiness",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBoil",
-        "t": "float",
-        "d": 0,
-        "l": "Redraw boil (fps)",
-        "max": 12,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Sunday afternoon",
-      "Poster gouache",
-      "Dark ground",
-      "Boiling gouache"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "animated": true,
-    "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "watercolor-bloom",
-    "name": "Watercolour bloom",
-    "kind": "shader",
-    "category": "overlay",
-    "description": "Wet-on-wet pigment blossoms expanding with jagged cauliflower backruns, dark pooled drying edges and cold-press paper granulation.",
-    "tags": [
-      "paint",
-      "painting",
-      "watercolour",
-      "watercolor",
-      "wash",
-      "bloom",
-      "wet-on-wet",
-      "pigment",
-      "paper",
-      "overlay",
-      "background",
-      "artistic"
-    ],
-    "controls": [
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            37,
-            99,
-            235
-          ]
-        },
-        "l": "Ultramarine",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            29,
-            72
-          ]
-        },
-        "l": "Alizarin crimson",
+        "l": "Spray paint",
         "c": 1,
         "line": 3
       },
       {
-        "n": "uColorC",
+        "n": "uAccent",
         "t": "vec3",
         "d": {
           "c255": [
-            245,
-            158,
-            11
+            17,
+            24,
+            39
           ]
         },
-        "l": "Raw sienna",
+        "l": "Shadow pass",
         "c": 1,
         "line": 4
       },
@@ -860,12 +400,12 @@
         "t": "vec3",
         "d": {
           "c255": [
-            250,
-            246,
-            238
+            214,
+            209,
+            199
           ]
         },
-        "l": "Cold-press paper",
+        "l": "Concrete wall",
         "c": 1,
         "line": 5
       },
@@ -878,37 +418,34 @@
         "line": 6
       },
       {
-        "n": "uSpread",
+        "n": "uSize",
         "t": "float",
-        "d": 1,
-        "l": "Wash spread",
+        "d": 0.78,
         "min": 0.3,
-        "max": 1.8,
         "b": 3,
         "line": 7
       },
       {
-        "n": "uEdges",
+        "n": "uOverspray",
         "t": "float",
-        "d": 1.1,
-        "l": "Pooled rims",
-        "max": 2,
+        "d": 0.6,
+        "l": "Overspray halo",
         "b": 3,
         "line": 8
       },
       {
-        "n": "uGranulation",
+        "n": "uDrips",
         "t": "float",
-        "d": 0.6,
-        "l": "Paper granulation",
+        "d": 0.55,
+        "l": "Paint runs",
         "b": 3,
         "line": 9
       },
       {
-        "n": "uCauliflower",
+        "n": "uBridges",
         "t": "float",
-        "d": 0.55,
-        "l": "Backrun blooms",
+        "d": 0.5,
+        "l": "Stencil bridges",
         "b": 3,
         "line": 10
       },
@@ -921,7 +458,7 @@
       {
         "n": "uProgress",
         "t": "float",
-        "d": 0.65,
+        "d": 1,
         "l": "Progress (when still)",
         "b": 3,
         "line": 12
@@ -929,34 +466,39 @@
     ],
     "presets": [
       "With background",
-      "Indigo & ochre",
-      "Sumi ink wash",
-      "Still wash"
+      "Neon tag",
+      "Clean crate stencil",
+      "Held overlay"
     ],
     "inputs": {
-      "accepts": [],
-      "images": [],
+      "accepts": [
+        "image",
+        "svg",
+        "text",
+        "mask"
+      ],
+      "images": [
+        {
+          "name": "uText",
+          "label": "Text or mask",
+          "wants": "text"
+        }
+      ],
       "texts": [],
+      "video": "none",
       "interactions": [],
       "transparent": true
     },
     "swiftReady": true,
+    "video": "none",
     "transparent": true,
-    "loop": 10,
+    "loop": 5,
     "animated": true,
-    "duration": 10000,
-    "paint": {
-      "map": "stroke",
-      "colors": [
-        "uColorA",
-        "uColorB"
-      ],
-      "live": true
-    },
+    "duration": 5000,
     "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 794
   },
   {
     "id": "paint-swatch",
@@ -1212,68 +754,70 @@
     "animated": true,
     "duration": 4360,
     "module": "painting",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 793
   },
   {
-    "id": "stencil-spray",
-    "name": "Stencil spray",
+    "id": "watercolor-bloom",
+    "name": "Watercolour bloom",
     "kind": "shader",
-    "category": "text",
-    "description": "Cut-cardboard stencil spray-paint over any title or mask: offset shadow pass, speckled overspray mist, stencil bridges and gravity paint runs.",
+    "category": "overlay",
+    "description": "Wet-on-wet pigment blossoms expanding with jagged cauliflower backruns, dark pooled drying edges and cold-press paper granulation.",
     "tags": [
-      "text",
-      "title",
       "paint",
       "painting",
-      "stencil",
-      "spray",
-      "airbrush",
-      "graffiti",
-      "street-art",
-      "drip",
-      "speckle",
-      "mask",
-      "overlay"
+      "watercolour",
+      "watercolor",
+      "wash",
+      "bloom",
+      "wet-on-wet",
+      "pigment",
+      "paper",
+      "overlay",
+      "background",
+      "artistic"
     ],
     "controls": [
       {
-        "n": "uText",
-        "t": "sampler2D",
-        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%20256%22%20width%3D%221024%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22512%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20textLength%3D%22738.8%22%20lengthAdjust%3D%22spacingAndGlyphs%22%20font-family%3D%22%26%2339%3BArial%20Black%26%2339%3B%2C%20%26%2339%3BHelvetica%20Neue%26%2339%3B%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22199.7%22%20fill%3D%22%23fff%22%3EREBEL%3C%2Ftext%3E%3C%2Fsvg%3E",
-        "l": "Text or mask",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uPaint",
+        "n": "uColorA",
         "t": "vec3",
         "d": {
           "c255": [
-            239,
-            68,
-            68
+            37,
+            99,
+            235
           ]
         },
-        "l": "Spray paint",
+        "l": "Ultramarine",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            29,
+            72
+          ]
+        },
+        "l": "Alizarin crimson",
         "c": 1,
         "line": 3
       },
       {
-        "n": "uAccent",
+        "n": "uColorC",
         "t": "vec3",
         "d": {
           "c255": [
-            17,
-            24,
-            39
+            245,
+            158,
+            11
           ]
         },
-        "l": "Shadow pass",
+        "l": "Raw sienna",
         "c": 1,
         "line": 4
       },
@@ -1282,12 +826,12 @@
         "t": "vec3",
         "d": {
           "c255": [
-            214,
-            209,
-            199
+            250,
+            246,
+            238
           ]
         },
-        "l": "Concrete wall",
+        "l": "Cold-press paper",
         "c": 1,
         "line": 5
       },
@@ -1300,34 +844,37 @@
         "line": 6
       },
       {
-        "n": "uSize",
+        "n": "uSpread",
         "t": "float",
-        "d": 0.78,
+        "d": 1,
+        "l": "Wash spread",
         "min": 0.3,
+        "max": 1.8,
         "b": 3,
         "line": 7
       },
       {
-        "n": "uOverspray",
+        "n": "uEdges",
         "t": "float",
-        "d": 0.6,
-        "l": "Overspray halo",
+        "d": 1.1,
+        "l": "Pooled rims",
+        "max": 2,
         "b": 3,
         "line": 8
       },
       {
-        "n": "uDrips",
+        "n": "uGranulation",
         "t": "float",
-        "d": 0.55,
-        "l": "Paint runs",
+        "d": 0.6,
+        "l": "Paper granulation",
         "b": 3,
         "line": 9
       },
       {
-        "n": "uBridges",
+        "n": "uCauliflower",
         "t": "float",
-        "d": 0.5,
-        "l": "Stencil bridges",
+        "d": 0.55,
+        "l": "Backrun blooms",
         "b": 3,
         "line": 10
       },
@@ -1340,7 +887,7 @@
       {
         "n": "uProgress",
         "t": "float",
-        "d": 1,
+        "d": 0.65,
         "l": "Progress (when still)",
         "b": 3,
         "line": 12
@@ -1348,198 +895,628 @@
     ],
     "presets": [
       "With background",
-      "Neon tag",
-      "Clean crate stencil",
-      "Held overlay"
+      "Indigo & ochre",
+      "Sumi ink wash",
+      "Still wash"
     ],
     "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask"
-      ],
-      "images": [
-        {
-          "name": "uText",
-          "label": "Text or mask",
-          "wants": "text"
-        }
-      ],
+      "accepts": [],
+      "images": [],
       "texts": [],
-      "video": "none",
       "interactions": [],
       "transparent": true
     },
     "swiftReady": true,
-    "video": "none",
     "transparent": true,
-    "loop": 5,
+    "loop": 10,
     "animated": true,
-    "duration": 5000,
+    "duration": 10000,
     "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 792
   },
   {
-    "id": "brush-wash",
-    "name": "Brush wash",
-    "kind": "text-treatment",
-    "category": "treatment",
-    "description": "Paints a tapered watercolour or gouache brushstroke behind the words: a light wet wash sweeps across while checking, a firm stroke lays down on selection, and a two-tone brush daub settles behind what changed and dries away.",
+    "id": "image-pointillism",
+    "name": "Pointillism & gouache",
+    "kind": "shader",
+    "category": "image",
+    "description": "A picture built from discrete pigment dabs over toned paper: either neo-impressionist optical colour-split pointillism or flat matte poster gouache.",
     "tags": [
-      "agent",
-      "writing",
-      "edit",
+      "image",
       "paint",
       "painting",
-      "brush",
-      "wash",
-      "watercolour",
+      "painterly",
+      "pointillism",
       "gouache",
-      "highlight",
-      "ribbon",
-      "caret",
-      "selection"
+      "dots",
+      "impressionist",
+      "stipple",
+      "filter",
+      "artistic"
     ],
     "controls": [
       {
-        "n": "color",
-        "t": "vec3",
+        "n": "uImage",
+        "t": "sampler2D",
         "d": {
-          "c255": [
-            59,
-            130,
-            246
-          ]
+          "sample": "landscape"
         },
-        "l": "Agent colour",
-        "c": 1,
-        "s": 0.01,
-        "line": 1
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
       },
       {
-        "n": "caretWidth",
-        "t": "float",
-        "d": 2,
-        "min": 1,
-        "max": 6,
-        "s": 0.5,
+        "n": "uStyle",
+        "t": "int",
+        "d": 0,
+        "l": "Style (0 pointillism, 1 poster gouache)",
+        "max": 1,
         "b": 3,
-        "line": 2
-      },
-      {
-        "n": "nameTag",
-        "t": "bool",
-        "d": true,
-        "s": 0.01,
         "line": 3
       },
       {
-        "n": "blink",
-        "t": "bool",
-        "d": false,
-        "l": "Blink caret",
-        "s": 0.01,
+        "n": "uDabSize",
+        "t": "float",
+        "d": 7,
+        "l": "Dab size (px)",
+        "min": 3,
+        "max": 24,
+        "b": 3,
         "line": 4
       },
       {
-        "n": "checkMs",
+        "n": "uVibration",
         "t": "float",
-        "d": 420,
-        "l": "Check (ms)",
-        "min": 80,
-        "max": 2000,
-        "s": 10,
+        "d": 0.65,
+        "l": "Optical colour split",
         "b": 3,
         "line": 5
       },
       {
-        "n": "selectMs",
+        "n": "uCoverage",
         "t": "float",
-        "d": 220,
-        "l": "Select (ms)",
-        "max": 1000,
-        "s": 10,
+        "d": 0.82,
+        "l": "Dab density",
+        "min": 0.3,
         "b": 3,
         "line": 6
       },
       {
-        "n": "landMs",
-        "t": "float",
-        "d": 1100,
-        "l": "Land (ms)",
-        "min": 100,
-        "max": 4000,
-        "s": 10,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "accent",
+        "n": "uGround",
         "t": "vec3",
         "d": {
           "c255": [
-            139,
-            92,
-            246
+            239,
+            232,
+            216
           ]
         },
-        "l": "Second pigment",
+        "l": "Toned ground",
         "c": 1,
-        "s": 0.01,
+        "line": 7
+      },
+      {
+        "n": "uChalk",
+        "t": "float",
+        "d": 0.45,
+        "l": "Matte chalkiness",
+        "b": 3,
         "line": 8
       },
       {
-        "n": "brushWidth",
+        "n": "uBoil",
         "t": "float",
-        "d": 0.78,
-        "min": 0.35,
-        "max": 1.15,
-        "s": 0.02,
+        "d": 0,
+        "l": "Redraw boil (fps)",
+        "max": 12,
         "b": 3,
         "line": 9
       },
       {
-        "n": "washAlpha",
-        "t": "float",
-        "d": 0.28,
-        "l": "Wash opacity",
-        "min": 0.1,
-        "max": 0.65,
-        "s": 0.01,
-        "b": 3,
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
         "line": 10
       },
       {
-        "n": "darkTheme",
-        "t": "bool",
-        "d": false,
-        "s": 0.01,
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
         "line": 11
       }
     ],
     "presets": [
-      "Watercolour cobalt",
-      "Warm ochre",
-      "Sage gouache",
-      "Dark theme"
+      "Sunday afternoon",
+      "Poster gouache",
+      "Dark ground",
+      "Boiling gouache"
     ],
     "inputs": {
       "accepts": [
-        "text"
+        "image",
+        "video",
+        "svg"
       ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 791
+  },
+  {
+    "id": "image-impasto",
+    "name": "Impasto",
+    "kind": "shader",
+    "category": "image",
+    "description": "A picture repainted in thick, edge-following oil brushstrokes with 3D bristle ridges, wet sheen and subtle canvas tooth.",
+    "tags": [
+      "image",
+      "paint",
+      "painting",
+      "painterly",
+      "impasto",
+      "oil-paint",
+      "brush",
+      "brushstroke",
+      "canvas",
+      "filter",
+      "artistic"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uStroke",
+        "t": "float",
+        "d": 12,
+        "l": "Brush size (px)",
+        "min": 4,
+        "max": 32,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uRelief",
+        "t": "float",
+        "d": 1,
+        "l": "Paint thickness",
+        "max": 2,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uBristles",
+        "t": "float",
+        "d": 0.7,
+        "l": "Bristle detail",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.55,
+        "l": "Wet sheen",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCanvas",
+        "t": "float",
+        "d": 0.35,
+        "l": "Canvas tooth",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uLight",
+        "t": "float",
+        "d": 135,
+        "l": "Light angle (°)",
+        "max": 360,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSaturation",
+        "t": "float",
+        "d": 1.2,
+        "l": "Pigment richness",
+        "max": 2,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBoil",
+        "t": "float",
+        "d": 0,
+        "l": "Redraw boil (fps)",
+        "max": 12,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "Heavy knife",
+      "Post-impressionist",
+      "Dry brush on linen",
+      "Animated paint"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "animated": true,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 790
+  },
+  {
+    "id": "craquelure",
+    "name": "Craquelure",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Aged oil varnish and ceramic crackle glaze with concave cupped islands catching side light, fine secondary hairline cracks, amber patina and optional kintsugi gold inlay.",
+    "tags": [
+      "paint",
+      "painting",
+      "craquelure",
+      "crackle",
+      "cracks",
+      "glaze",
+      "varnish",
+      "kintsugi",
+      "gold",
+      "organic",
+      "background",
+      "texture"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            27,
+            59,
+            54
+          ]
+        },
+        "l": "Glaze colour",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uUndercoat",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            214,
+            199,
+            178
+          ]
+        },
+        "l": "Ground / crack floor",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uGold",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            196,
+            81
+          ]
+        },
+        "l": "Gold inlay",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uInlay",
+        "t": "float",
+        "d": 0,
+        "l": "Kintsugi gold",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 7,
+        "l": "Crack scale",
+        "min": 2,
+        "max": 20,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uFine",
+        "t": "float",
+        "d": 0.65,
+        "l": "Hairline cracks",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uCurl",
+        "t": "float",
+        "d": 0.75,
+        "l": "Cupped rim relief",
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uPatina",
+        "t": "float",
+        "d": 0.5,
+        "l": "Ageing & varnish",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.65,
+        "l": "Glaze sheen",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 0.5,
+        "l": "Light sweep",
+        "max": 2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 176
+      }
+    ],
+    "presets": [
+      "Old Master oil",
+      "Kintsugi celadon",
+      "Raku ceramic",
+      "Sun-baked fresco"
+    ],
+    "inputs": {
+      "accepts": [],
       "images": [],
       "texts": [],
       "interactions": [],
       "transparent": false
     },
+    "swiftReady": true,
+    "loop": 10,
     "animated": true,
-    "module": "treatment",
-    "addedAt": "2026-12-12T10:30:01.975Z",
-    "commitHash": "",
-    "order": 0
+    "duration": 10000,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 789
+  },
+  {
+    "id": "acrylic-pour",
+    "name": "Acrylic pour",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Fluid-art pour and combed Ebru marbling: rich pigment bands swirling in Oklab space and blooming into Voronoi silicone cells with fine lacing.",
+    "tags": [
+      "paint",
+      "painting",
+      "acrylic",
+      "pour",
+      "marbling",
+      "fluid",
+      "cells",
+      "organic",
+      "background",
+      "artistic"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            23,
+            42
+          ]
+        },
+        "l": "Base pigment",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            182,
+            212
+          ]
+        },
+        "l": "Pour colour 1",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            236,
+            72,
+            153
+          ]
+        },
+        "l": "Pour colour 2",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uLace",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            251,
+            235
+          ]
+        },
+        "l": "Cell lacing",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 3.5,
+        "min": 1,
+        "max": 10,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uCells",
+        "t": "float",
+        "d": 0.65,
+        "l": "Silicone cells",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uComb",
+        "t": "float",
+        "d": 0.8,
+        "l": "Combed curls",
+        "max": 2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.6,
+        "l": "Wet sheen",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 0.25,
+        "l": "Flow speed",
+        "max": 1.5,
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Ocean cells",
+      "Turkish Ebru",
+      "Magma pour",
+      "Pastel swipe"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/paint",
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 788
   },
   {
     "id": "impasto-canvas",
@@ -1706,19 +1683,10 @@
     "loop": 8,
     "animated": true,
     "duration": 8000,
-    "paint": {
-      "map": "stroke",
-      "colors": [
-        "uColorA",
-        "uColorB"
-      ],
-      "repeat": "repeat",
-      "size": 64
-    },
     "module": "shaders/paint",
-    "addedAt": "2026-12-12T10:30:01.973Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-12T10:39:53Z",
+    "commitHash": "cb712322232c16600677a3101fcb9f6feb484d75",
+    "order": 787
   },
   {
     "id": "film-emulation",

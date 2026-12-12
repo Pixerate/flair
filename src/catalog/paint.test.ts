@@ -100,10 +100,10 @@ describe("paint hints", () => {
     });
   });
 
-  it("maps the paint surfaces along strokes or onto the canvas", () => {
-    expect(paintHint("impasto-canvas")).toEqual({ map: "stroke", colors: ["uColorA", "uColorB"], repeat: "repeat", size: 64 });
-    expect(paintHint("acrylic-pour")).toEqual({ map: "stroke", colors: ["uColorB", "uColorC"], live: true });
-    expect(paintHint("watercolor-bloom")).toEqual({ map: "stroke", colors: ["uColorA", "uColorB"], live: true });
-    expect(paintHint("craquelure")).toEqual({ map: "canvas", colors: ["uBackground", "uUndercoat"] });
+  it("leaves paint-medium shaders out of paint hints so editors use their native paint simulation", () => {
+    expect(paintHint("impasto-canvas")).toBeUndefined();
+    expect(paintHint("acrylic-pour")).toBeUndefined();
+    expect(paintHint("watercolor-bloom")).toBeUndefined();
+    expect(paintHint("craquelure")).toBeUndefined();
   });
 });
