@@ -3691,15 +3691,15 @@ public struct CometWandSweep: FlairEffect, Codable, Sendable, Equatable {
     }
 }
 
-/// **Melody ribbon** (`melody-ribbon`, category: `magic`).
-/// Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight path with a star head, floating musical notes and fairy-dust sparkles.
+/// **Melody ribbon** (`melody-ribbon`, category: `path`).
+/// Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight, or along any path (round a closed one, drawn on and off along an open one), with a star head, floating musical notes and fairy-dust sparkles.
 public struct MelodyRibbon: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "melody-ribbon"
     public static let effectName = "Melody ribbon"
-    public static let category = "magic"
-    public static let effectDescription = "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight path with a star head, floating musical notes and fairy-dust sparkles."
-    public static let tags: [String] = ["magic", "music", "note", "melody", "ribbon", "sparkle", "fairy", "overlay", "trail"]
-    public static let phase: Int = 1
+    public static let category = "path"
+    public static let effectDescription = "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight, or along any path (round a closed one, drawn on and off along an open one), with a star head, floating musical notes and fairy-dust sparkles."
+    public static let tags: [String] = ["magic", "music", "note", "melody", "ribbon", "sparkle", "fairy", "overlay", "trail", "path"]
+    public static let phase: Int = 2
     public static let functionName = "flair_melody_ribbon_frag"
     public static let uniformByteLength: Int = 1088
     public static let isTransparent: Bool = true
@@ -3717,6 +3717,11 @@ public struct MelodyRibbon: FlairEffect, Codable, Sendable, Equatable {
         FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Flow speed", min: 0.2, max: 2.0, step: 0.009),
         FlairControlDescriptor(name: "uAnimate", property: "animate", type: .bool, label: "Animate", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uProgress", property: "progress", type: .float, label: "Progress (when still)", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uPath", property: "path", type: .path, label: "Path (instead of the figure-eight)", min: 0.0, max: 1.0, step: 0.005, pathFit: .contain, pathMargin: 0.12),
+        FlairControlDescriptor(name: "uLength", property: "length", type: .float, label: "Ribbon length (share of a path)", min: 0.1, max: 1.0, step: 0.0045),
+    ]
+    public static let samplerBindings: [FlairSamplerBinding] = [
+        FlairSamplerBinding(name: "uPath", property: "path", type: .path, binding: 1, filter: .nearest, wrap: .clamp, pathFit: .contain, pathMargin: 0.12),
     ]
     public static let presets: [String: MelodyRibbon] = {
         var map: [String: MelodyRibbon] = [:]
@@ -3751,6 +3756,10 @@ public struct MelodyRibbon: FlairEffect, Codable, Sendable, Equatable {
     public var animate: Bool = true
     /// Progress (when still) (`uProgress`).
     public var progress: Float = 0.5
+    /// Path (instead of the figure-eight) (`uPath`).
+    public var path: FlairTextureInput = .none
+    /// Ribbon length (share of a path) (`uLength`).
+    public var length: Float = 0.78
 
     public init() {}
 
@@ -3768,6 +3777,21 @@ public struct MelodyRibbon: FlairEffect, Codable, Sendable, Equatable {
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.2, max: 2.0), to: buffer, at: 1072)
         FlairUniformEncoder.writeBool(animate, to: buffer, at: 1076)
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(progress, min: 0.0, max: 1.0), to: buffer, at: 1080)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(length, min: 0.1, max: 1.0), to: buffer, at: 1084)
+    }
+
+    public func textureInput(for binding: Int) -> FlairTextureInput {
+        switch binding {
+        case 1: return self.path
+        default: return .none
+        }
+    }
+
+    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
+        switch binding {
+        case 1: self.path = input
+        default: break
+        }
     }
 
     public init(from decoder: Decoder) throws {
@@ -3784,6 +3808,8 @@ public struct MelodyRibbon: FlairEffect, Codable, Sendable, Equatable {
         self.speed = bag.decodeFloat("uSpeed", "speed", default: 1.0, min: 0.2, max: 2.0)
         self.animate = bag.decodeBool("uAnimate", "animate", default: true)
         self.progress = bag.decodeFloat("uProgress", "progress", default: 0.5, min: 0.0, max: 1.0)
+        self.path = bag.decodeTexture("uPath", "path", default: .none, fit: .contain, margin: 0.12)
+        self.length = bag.decodeFloat("uLength", "length", default: 0.78, min: 0.1, max: 1.0)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3800,6 +3826,8 @@ public struct MelodyRibbon: FlairEffect, Codable, Sendable, Equatable {
         bag.encodeFloat(self.speed, for: "uSpeed")
         bag.encodeBool(self.animate, for: "uAnimate")
         bag.encodeFloat(self.progress, for: "uProgress")
+        bag.encodeTexture(self.path, for: "uPath")
+        bag.encodeFloat(self.length, for: "uLength")
         try bag.encode(to: encoder)
     }
 }

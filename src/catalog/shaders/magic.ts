@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
+import { FBM, glsl, HASH, NOISE, PATH, ROTATE } from "../glsl.js";
 import { SAMPLE_IMAGES, textImage } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
@@ -1097,12 +1097,12 @@ export const melodyRibbon: ShaderEffect = {
   id: "melody-ribbon",
   name: "Melody ribbon",
   description:
-    "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight path with a star head, floating musical notes and fairy-dust sparkles.",
-  category: "magic",
+    "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight, or along any path (round a closed one, drawn on and off along an open one), with a star head, floating musical notes and fairy-dust sparkles.",
+  category: "path",
   transparent: true,
   loop: 8,
   rest: 4,
-  tags: ["magic", "music", "note", "melody", "ribbon", "sparkle", "fairy", "overlay", "trail"],
+  tags: ["magic", "music", "note", "melody", "ribbon", "sparkle", "fairy", "overlay", "trail", "path"],
   source: glsl(
     `// Melody ribbon: interwoven golden-violet light ribbons winding in graceful loops with glowing musical notes and sparkles.
 uniform vec3 uColorA;           // @control color default=#FFD24A label="Ribbon gold"
@@ -1116,15 +1116,76 @@ uniform float uSparkles;        // @control min=0 max=1 default=0.85 label="Fair
 uniform float uGlow;            // @control min=0.3 max=2 default=1.05 label="Bloom"
 uniform float uSpeed;           // @control min=0.2 max=2 default=1 label="Flow speed"
 uniform bool uAnimate;          // @control default=true label="Animate"
-uniform float uProgress;        // @control min=0 max=1 default=0.5 label="Progress (when still)"`,
+uniform float uProgress;        // @control min=0 max=1 default=0.5 label="Progress (when still)"
+uniform sampler2D uPath;        // @control path default="" margin=0.12 label="Path (instead of the figure-eight)"
+uniform float uLength;          // @control min=0.1 max=1 default=0.78 label="Ribbon length (share of a path)"`,
     HASH,
     ROTATE,
+    PATH,
     `vec2 ribbonPoint(float s, float phase, float aspect) {
   float a = (s - phase) * 6.2831853;
   float rx = min(aspect * 0.37, 0.60);
   float x = sin(a) * rx + 0.08 * sin(a * 2.0 + 0.9);
   float y = 0.22 * sin(a * 2.0 + 0.35) + 0.09 * cos(a - 0.5);
   return vec2(x, y);
+}
+
+// Along uPath (gLen > 0): its length, whether it closes, how far along the head is and how long the ribbon is, in
+// pixels. Round a closed path the head laps it; along an open one it enters at the start and leaves past the end.
+float gLen;
+bool gClosed;
+float gHead;
+float gTail;
+
+// The ribbon's point back of the way from its head (0) to its tail end (1), in frame units (as p), and 1, or 0 where
+// that is off an open path's ends.
+vec3 melodyPoint(float back, float phase, float aspect) {
+  if (gLen <= 0.0) return vec3(ribbonPoint(-back * 0.78, phase, aspect), 1.0);
+  float a = gHead - back * gTail;
+  float on = 1.0;
+  if (gClosed) {
+    a = mod(a, gLen);
+  } else {
+    on = step(0.0, a) * step(a, gLen);
+    a = clamp(a, 0.0, gLen);
+  }
+  return vec3((pathAt(uPath, a).xy - 0.5 * iResolution.xy) / iResolution.y, on);
+}
+
+// Adds the passes of the ribbon along uPath near fragCoord fc, between lo and hi (pixels along the path; headAt is
+// where the head is on that stretch), to the nearest distances so far of the three ribbons and their places on the
+// ribbon (0 at the head, 1 at the tail end): every pass, so ribbons crossing themselves draw over each other.
+void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, inout vec2 bestA, inout vec2 bestB, inout vec2 bestC) {
+  if (hi <= lo) return;
+  // Points closer along the path than the stretch of one pass inside the reach are the same pass.
+  vec4 hits[4];
+  int count = pathHits(uPath, fc, 0.12 * iResolution.y, 0.3 * iResolution.y, lo, hi, hits);
+  for (int j = 0; j < 4; j++) {
+    if (j >= count) break;
+    float u = (headAt - hits[j].y) / gTail;
+    float d = hits[j].x / iResolution.y;
+    float sd = d * hits[j].z;
+    float env = 4.0 * u * (1.0 - u);
+    float angW = u * 7.8 - phase * 6.28318;
+    float waveB = sin(angW) * 0.068 * (0.25 + 0.75 * env);
+    float waveC = cos(angW * 0.82 + 1.1) * 0.052 * (0.2 + 0.8 * env);
+    if (d < bestA.x) bestA = vec2(d, u);
+    float dB = abs(sd - waveB);
+    if (dB < bestB.x) bestB = vec2(dB, u);
+    float dC = abs(sd + waveC + 0.015);
+    if (dC < bestC.x) bestC = vec2(dC, u);
+  }
+}
+
+// uPath's bounds in frame units (as p): min x, min y, max x, max y.
+vec4 pathBox() {
+  vec3 f = pathFrame(uPath);
+  vec4 b = texelFetch(uPath, ivec2(1, 1), 0);
+  vec2 lo = b.xy * f.z + f.xy;
+  vec2 hi = b.zw * f.z + f.xy;
+  vec2 a = (vec2(lo.x, iResolution.y - hi.y) - 0.5 * iResolution.xy) / iResolution.y;
+  vec2 c = (vec2(hi.x, iResolution.y - lo.y) - 0.5 * iResolution.xy) / iResolution.y;
+  return vec4(a, c);
 }
 
 float sdSeg(vec2 p, vec2 a, vec2 b) {
@@ -1179,13 +1240,47 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float rx = min(aspect * 0.37, 0.60);
   float phase = uAnimate ? fract(iTime * uSpeed / 8.0) : uProgress;
 
+  gLen = pathLength(uPath);
+  gClosed = false;
+  gHead = 0.0;
+  gTail = 0.0;
+  vec4 box = vec4(-rx - 0.18, -0.42, rx + 0.18, 0.42);
+  if (gLen > 0.0) {
+    gClosed = length(pathAt(uPath, 0.0).xy - pathAt(uPath, gLen).xy) < 2.0;
+    gTail = clamp(uLength, 0.1, 1.0) * gLen;
+    gHead = gClosed ? phase * gLen : phase * (gLen + gTail);
+    box = pathBox() + vec4(-0.2, -0.2, 0.2, 0.2);
+  }
+
   vec3 glowRgb = vec3(0.0);
 
-  if (abs(p.x) <= rx + 0.18 && abs(p.y) <= 0.42) {
+  if (p.x >= box.x && p.y >= box.y && p.x <= box.z && p.y <= box.w) {
     float arcLen = 0.78;
     float wBase = 0.0115 * uThickness;
+    float minDA = 1e6;
+    float bestUA = 0.0;
+    float minDB = 1e6;
+    float bestUB = 0.0;
+    float minDC = 1e6;
+    float bestUC = 0.0;
 
-    if (abs(p.x) <= rx + 0.14 && abs(p.y) <= 0.37) {
+    if (gLen > 0.0) {
+      // The three ribbons along the path: the gold one on it, the other two waving either side as they do
+      // round the figure-eight (to first order: the offset measured straight out from the path). Round a closed
+      // path the ribbon can run on past its start: that part is its tail end, back at the end of the path.
+      vec2 bestA = vec2(1e6, 0.0);
+      vec2 bestB = vec2(1e6, 0.0);
+      vec2 bestC = vec2(1e6, 0.0);
+      float lo = gHead - gTail;
+      ribbonPasses(fragCoord, max(lo, 0.0), min(gHead, gLen), gHead, phase, bestA, bestB, bestC);
+      if (gClosed && lo < 0.0) ribbonPasses(fragCoord, gLen + lo, gLen, gHead + gLen, phase, bestA, bestB, bestC);
+      minDA = bestA.x;
+      bestUA = bestA.y;
+      minDB = bestB.x;
+      bestUB = bestB.y;
+      minDC = bestC.x;
+      bestUC = bestC.y;
+    } else if (abs(p.x) <= rx + 0.14 && abs(p.y) <= 0.37) {
       const int SEGS = 12;
       float dStep = -(arcLen / float(SEGS)) * 6.2831853;
       float cSt = cos(dStep);
@@ -1196,13 +1291,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       vec2 prevA = vec2(cs.y * rx + 0.08 * sin(a0 * 2.0 + 0.9), 0.22 * sin(a0 * 2.0 + 0.35) + 0.09 * cos(a0 - 0.5));
       vec2 prevB = prevA + vec2(0.0, 0.028);
       vec2 prevC = prevA - vec2(0.0, 0.022);
-
-      float minDA = 1e6;
-      float bestUA = 0.0;
-      float minDB = 1e6;
-      float bestUB = 0.0;
-      float minDC = 1e6;
-      float bestUC = 0.0;
 
       for (int i = 1; i <= SEGS; i++) {
         float u = float(i) / float(SEGS);
@@ -1241,38 +1329,38 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         prevB = curB;
         prevC = curC;
       }
-
-      if (minDA < 0.12) {
-        float fadeA = smoothstep(1.0, 0.10, bestUA);
-        float widthA = wBase * (0.35 + 0.95 * (1.0 - bestUA));
-        float coreA = exp(-pow(minDA / max(widthA * 0.34, px), 2.0)) * fadeA;
-        float haloA = exp(-minDA / (widthA * 2.5)) * 0.58 * fadeA * uGlow;
-        vec3 tintA = mix(uColorA, vec3(1.0, 0.97, 0.86), coreA * 0.65);
-        glowRgb += tintA * clamp(coreA * 0.85 + haloA, 0.0, 1.0);
-      }
-
-      if (minDB < 0.12) {
-        float fadeB = smoothstep(1.0, 0.16, bestUB) * smoothstep(0.02, 0.18, bestUB);
-        float widthB = wBase * 0.88 * (0.35 + 0.75 * (1.0 - bestUB));
-        float coreB = exp(-pow(minDB / max(widthB * 0.38, px), 2.0)) * fadeB;
-        float haloB = exp(-minDB / (widthB * 2.8)) * 0.56 * fadeB * uGlow;
-        vec3 tintB = mix(uColorB, vec3(0.98, 0.88, 1.0), coreB * 0.50);
-        glowRgb += tintB * clamp(coreB * 0.75 + haloB, 0.0, 1.0);
-      }
-
-      if (minDC < 0.12) {
-        float fadeC = smoothstep(0.96, 0.14, bestUC) * smoothstep(0.04, 0.22, bestUC);
-        float widthC = wBase * 0.65 * (0.35 + 0.65 * (1.0 - bestUC));
-        float coreC = exp(-pow(minDC / max(widthC * 0.40, px), 2.0)) * fadeC;
-        float haloC = exp(-minDC / (widthC * 2.4)) * 0.42 * fadeC * uGlow;
-        vec3 tintC = mix(uColorC, vec3(0.92, 0.99, 1.0), coreC * 0.45);
-        glowRgb += tintC * clamp(coreC * 0.65 + haloC, 0.0, 1.0);
-      }
     }
 
-    vec2 headPos = ribbonPoint(0.0, phase, aspect);
-    vec2 dHead = p - headPos;
-    if (abs(dHead.x) < 0.15 && abs(dHead.y) < 0.15) {
+    if (minDA < 0.12) {
+      float fadeA = smoothstep(1.0, 0.10, bestUA);
+      float widthA = wBase * (0.35 + 0.95 * (1.0 - bestUA));
+      float coreA = exp(-pow(minDA / max(widthA * 0.34, px), 2.0)) * fadeA;
+      float haloA = exp(-minDA / (widthA * 2.5)) * 0.58 * fadeA * uGlow;
+      vec3 tintA = mix(uColorA, vec3(1.0, 0.97, 0.86), coreA * 0.65);
+      glowRgb += tintA * clamp(coreA * 0.85 + haloA, 0.0, 1.0);
+    }
+
+    if (minDB < 0.12) {
+      float fadeB = smoothstep(1.0, 0.16, bestUB) * smoothstep(0.02, 0.18, bestUB);
+      float widthB = wBase * 0.88 * (0.35 + 0.75 * (1.0 - bestUB));
+      float coreB = exp(-pow(minDB / max(widthB * 0.38, px), 2.0)) * fadeB;
+      float haloB = exp(-minDB / (widthB * 2.8)) * 0.56 * fadeB * uGlow;
+      vec3 tintB = mix(uColorB, vec3(0.98, 0.88, 1.0), coreB * 0.50);
+      glowRgb += tintB * clamp(coreB * 0.75 + haloB, 0.0, 1.0);
+    }
+
+    if (minDC < 0.12) {
+      float fadeC = smoothstep(0.96, 0.14, bestUC) * smoothstep(0.04, 0.22, bestUC);
+      float widthC = wBase * 0.65 * (0.35 + 0.65 * (1.0 - bestUC));
+      float coreC = exp(-pow(minDC / max(widthC * 0.40, px), 2.0)) * fadeC;
+      float haloC = exp(-minDC / (widthC * 2.4)) * 0.42 * fadeC * uGlow;
+      vec3 tintC = mix(uColorC, vec3(0.92, 0.99, 1.0), coreC * 0.45);
+      glowRgb += tintC * clamp(coreC * 0.65 + haloC, 0.0, 1.0);
+    }
+
+    vec3 head = melodyPoint(0.0, phase, aspect);
+    vec2 dHead = p - head.xy;
+    if (head.z > 0.5 && abs(dHead.x) < 0.15 && abs(dHead.y) < 0.15) {
       float headStar = sparkleStar(dHead, 0.052 * uThickness);
       float headHalo = exp(-length(dHead) * 16.0) * 0.65 * uGlow;
       glowRgb += mix(uColorA, vec3(1.0, 0.98, 0.9), headStar * 0.6) * clamp(headStar * 0.85 + headHalo, 0.0, 1.0);
@@ -1284,9 +1372,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float life = fract(phase * 2.0 + fi / 6.0);
         float noteAlpha = smoothstep(0.0, 0.12, life) * (1.0 - smoothstep(0.68, 1.0, life)) * uNotes;
         if (noteAlpha <= 0.01) continue;
+        vec3 from = melodyPoint(life * 0.95, phase, aspect);
+        if (from.z < 0.5) continue;
 
         vec2 h = hash22(vec2(fi * 3.17 + 1.3, 7.91));
-        vec2 origin = ribbonPoint(-life * arcLen * 0.95, phase, aspect);
+        vec2 origin = from.xy;
         float driftX = (h.x - 0.5) * 0.14 * life + 0.018 * sin(life * 9.0 + fi * 2.1);
         float driftY = (0.04 + 0.12 * h.y) * life * (h.x > 0.25 ? 1.0 : -0.65);
         vec2 pos = origin + vec2(driftX, driftY);
@@ -1313,9 +1403,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float twinkle = 0.45 + 0.55 * sin(phase * 25.1327 + fi * 4.3);
         float fade = smoothstep(0.0, 0.1, life) * (1.0 - smoothstep(0.55, 1.0, life)) * twinkle * uSparkles;
         if (fade <= 0.02) continue;
+        vec3 from = melodyPoint(life, phase, aspect);
+        if (from.z < 0.5) continue;
 
         vec2 h = hash22(vec2(fi * 5.71 + 2.1, 13.4));
-        vec2 origin = ribbonPoint(-life * arcLen, phase, aspect);
+        vec2 origin = from.xy;
         vec2 spread = (h - 0.5) * vec2(0.18, 0.15) * (0.35 + 0.85 * life);
         vec2 pos = origin + spread + vec2(0.0, 0.04 * life);
         vec2 rel = p - pos;
