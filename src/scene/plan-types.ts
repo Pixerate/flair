@@ -69,6 +69,10 @@ export interface PlanLayer {
   opacity: number;
   fade: number;
   place: PlanPlacement;
+  /** Scene units its box's corners are rounded by, clipping what it draws (placed layers only). */
+  radius?: number;
+  /** A drop shadow under its box: a CSS colour, and blur and offsets in scene units. */
+  shadow?: { color: string; blur: number; x: number; y: number };
   draw: PlanDraw;
   /** A picture, video URL, SVG or words; or the slot, when it was not filled when the plan was made. */
   subject?: SceneSubject | SubjectSlot;

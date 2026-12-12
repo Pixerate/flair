@@ -15,6 +15,7 @@ import { applySceneBatch } from './batch.js';
 import { exportScene, type SceneExport } from '../export/scene-export.js';
 import { checkSchema } from './schema.js';
 import { didYouMean } from '../motion/params.js';
+import { demoVideoScene, type DemoVideo } from '../scene/demo.js';
 
 export interface AgentToolDefinition {
   name: string;
@@ -24,7 +25,7 @@ export interface AgentToolDefinition {
 
 /** How a shot arranges layers, a transition, copies and paths, for the tools' descriptions. */
 const SHOT_GUIDE =
-  'A shot\'s "layers" are catalog effects ({"effect": id, "preset"?, "values"?}), custom shaders ({"source": GLSL with void mainImage, or an instanced sprite pass with mainVertex and mainSprite}) or bare pictures, each with an optional "subject" ({"image": url}, {"video": url}, {"svg": markup}, {"text": words}, {"slot": name} that the host fills when it plays or records, or {"asset": "provider:id"} for artwork from the host\'s asset library, when it has one), "items" for a montage effect in place of a subject (a list of {"image": url} or {"svg": markup}, each with an optional "device" and "label"; set_layer_items sets it), a "timing" that retimes a video subject ("retime-speed", or {"effect": "long-exposure", "preset"?, "values"?}; retime_layer sets it), "then", picture filters run over what it draws in order ([{"effect": "film-look"}, {"effect": "bloom", "preset": "Dreamy"}]; apply_look sets "effect" and "then" from a look that find_looks finds), a "role" ("background", "subject" or "overlay"), a place on the board ("rect" {x, y, width, height} or "ids" of elements; without either it fills the screen), "from"/"until" (ms after the shot starts, or {"shots": n}; by default it lasts until the next shot), "opacity" and "fade" (ms). find_layer_effects finds effects and what they take. A shot\'s "transition" is a catalog transition from the last shot ({"effect": "transition-push", "ms"?, "preset"?, "values"?}, {"effect": "transition-dip", "preset": "Dip to black"}, {"effect": "transition-wipe"}, or "transition-cube-spin" for 3D perspective moves; find_layer_effects lists their presets); without a camera "in" the camera cuts and the transition does the move. With "overlay", a transparent shader that takes "uProgress" is drawn over the cut instead while the shots cut beneath it, taking no time of its own: {"effect": "comet-wand-sweep", "ms": 1600, "overlay": {"atCut": 0.42, "overscan": {"left": 0.25}, "fadeOut": 0.25}} ("atCut": how far through the effect the cut falls, default 0.5; "overscan": canvas drawn past each edge and cropped, so it enters and leaves off-screen; "dip": ms the layers stopping or starting on the cut fade over, default 300; "fadeOut": the share at its end it fades over). Let the camera cut under an overlay and move once it has passed; the issues after an edit say when an overlay runs past its shots or over a camera move. A run command {"type": "replicate", "element": {...}, "pattern": "grid"|"line"|"circle"|"spiral", "count"} draws copies <id>_0…, and a behavior {"type": "path", "target": id, "waypoints": [{"point": [x, y]}, ...], "orient"?} moves an element along a curve while the shot holds.';
+  'A shot\'s "layers" are catalog effects ({"effect": id, "preset"?, "values"?}), custom shaders ({"source": GLSL with void mainImage, or an instanced sprite pass with mainVertex and mainSprite}) or bare pictures, each with an optional "subject" ({"image": url}, {"video": url}, {"svg": markup}, {"text": words}, {"slot": name} that the host fills when it plays or records, or {"asset": "provider:id"} for artwork from the host\'s asset library, when it has one), "items" for a montage effect in place of a subject (a list of {"image": url} or {"svg": markup}, each with an optional "device" and "label"; set_layer_items sets it), a "timing" that retimes a video subject ("retime-speed", or {"effect": "long-exposure", "preset"?, "values"?}; retime_layer sets it), "then", picture filters run over what it draws in order ([{"effect": "film-look"}, {"effect": "bloom", "preset": "Dreamy"}]; apply_look sets "effect" and "then" from a look that find_looks finds), a "role" ("background", "subject" or "overlay"), a place on the board ("rect" {x, y, width, height} or "ids" of elements; without either it fills the screen), "from"/"until" (ms after the shot starts, or {"shots": n}; by default it lasts until the next shot), "opacity" and "fade" (ms), and for a placed layer "radius" (rounded corners, stage pixels) and "shadow" ({"color"?, "blur"?, "x"?, "y"?}, a drop shadow under it). find_layer_effects finds effects and what they take. A shot\'s "transition" is a catalog transition from the last shot ({"effect": "transition-push", "ms"?, "preset"?, "values"?}, {"effect": "transition-dip", "preset": "Dip to black"}, {"effect": "transition-wipe"}, or "transition-cube-spin" for 3D perspective moves; find_layer_effects lists their presets); without a camera "in" the camera cuts and the transition does the move. With "overlay", a transparent shader that takes "uProgress" is drawn over the cut instead while the shots cut beneath it, taking no time of its own: {"effect": "comet-wand-sweep", "ms": 1600, "overlay": {"atCut": 0.42, "overscan": {"left": 0.25}, "fadeOut": 0.25}} ("atCut": how far through the effect the cut falls, default 0.5; "overscan": canvas drawn past each edge and cropped, so it enters and leaves off-screen; "dip": ms the layers stopping or starting on the cut fade over, default 300; "fadeOut": the share at its end it fades over). Let the camera cut under an overlay and move once it has passed; the issues after an edit say when an overlay runs past its shots or over a camera move. A run command {"type": "replicate", "element": {...}, "pattern": "grid"|"line"|"circle"|"spiral", "count"} draws copies <id>_0…, and a behavior {"type": "path", "target": id, "waypoints": [{"point": [x, y]}, ...], "orient"?} moves an element along a curve while the shot holds.';
 
 export const FLAIR_AGENT_TOOLS: AgentToolDefinition[] = [
   {
@@ -261,6 +262,23 @@ export const FLAIR_AGENT_TOOLS: AgentToolDefinition[] = [
         name: { type: 'string', description: 'The new scene\'s name, lowercase words and dashes (default the template\'s id).' },
       },
       required: ['template'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'write_demo_video',
+    description:
+      'Replaces the scene with a demo video of an app, compiled from a short plan: a stage, a theme ("apple", "material", "web", or a DemoTheme of colours, fonts, window corners and shadow, caption style and catalog effects), screen recordings with their marks and framings, and a timeline of splash, title, footage and end shots. Footage plays its clips at their own speeds on the app window, with camera keys and captions at marks; the theme\'s cut is drawn between shots, and camera moves wait for it. Refused, with nothing changed, when the plan has errors (an unknown mark, framing, recording or theme). Returns each timeline shot\'s start and length, the poster frame and its timecode, warnings by timeline shot (a poster that is not still, a move under a cut), and the scene\'s issues. Edit the result with the other tools, or change the plan and write it again.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        plan: {
+          type: 'object',
+          description:
+            'The DemoVideo: {"name": "notes-preview", "stage": {"width": 1920, "height": 1080, "fps": 30}, "theme": "apple", "recordings": {"notes": {"video": url, "marks": {"p1": 2.0, "p1-typed": 6.1, "end": 12}, "pointSize": [1280, 800], "framings": {"table": [700, 400, 500, 300]}}}, "timeline": [{"type": "splash", "dur": 3, "text": "Notes"}, {"type": "title", "dur": 2.5, "headline": "…", "subhead"?}, {"type": "footage", "source": "notes", "clips": [{"from": "p1-0.5", "to": "p1-typed", "rate": 2}, {"from": "p1-typed", "to": "end"}], "open"?: framing, "camera"?: [{"at": mark, "move": "camera-glide", "frame": "table", "ms": 1000}, {"at": mark, "hold": "camera-ken-burns", "ms": 2000, "values"?}], "captions"?: [{"at": mark, "dur": 3, "text": "…", "align"?: "center"|"right"}]}, {"type": "end", "dur": 3.4, "headline": "…", "subhead"?, "icon"?: url}], "poster"?: seconds or "splash+2.6"}. Marks are a recording\'s mark names with seconds added or taken away ("p1+0.4"), or seconds; "dur" is seconds; framings are [x, y, width, height] in window points, or "stage" for the whole window.',
+        },
+      },
+      required: ['plan'],
       additionalProperties: false,
     },
   },
@@ -817,6 +835,30 @@ async function runSceneTool(scene: Scene, toolName: string, input: Record<string
           summary,
           shotCount: result.scene.shots.length,
           ...(result.openSlots.length && { openSlots: result.openSlots, note: `The host fills ${result.openSlots.map((s) => `"${s}"`).join(', ')} at play time.` }),
+          issues,
+        },
+      };
+    }
+
+    case 'write_demo_video': {
+      const made = await demoVideoScene(input.plan as DemoVideo);
+      const errors = made.issues.filter((i) => i.severity === 'error');
+      const at = (i: { shot: number; message: string }) => (i.shot > 0 ? `Timeline shot ${i.shot}: ${i.message}` : i.message);
+      if (errors.length) return fail(`${errors.map(at).join(' ')} Nothing was changed.`);
+      const issues = await sceneIssues(made.scene);
+      // Scene issues are said once, by scene shot; the warnings keep what is the plan's own.
+      const warnings = made.issues.filter((w) => !issues.some((i) => i.message === w.message)).map(at);
+      const seconds = (ms: number) => Math.round(ms) / 1000;
+      return {
+        ok: true,
+        scene: made.scene,
+        issues,
+        output: {
+          ok: true,
+          summary: `Wrote the demo video "${made.scene.name}": ${made.shots.length} timeline shot${made.shots.length === 1 ? '' : 's'}, ${seconds(made.shots.reduce((t, s) => t + s.ms, 0))} s at ${made.fps} fps, as ${shotsWord(made.scene.shots.length)}.`,
+          timeline: made.shots.map((s, i) => ({ shot: i + 1, type: s.type, start: seconds(s.startMs), seconds: seconds(s.ms) })),
+          poster: { seconds: seconds(made.poster.ms), timecode: made.poster.timecode },
+          ...(warnings.length ? { warnings } : {}),
           issues,
         },
       };

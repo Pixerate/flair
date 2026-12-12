@@ -931,3 +931,60 @@ describe('looks through the scene tools', () => {
     expect(await issues(Array.from({ length: 7 }, () => ({ effect: 'film-look' })))).toEqual([expect.stringMatching(/has 7 filters in "then"; it takes at most 6/)]);
   });
 });
+
+describe('write_demo_video', () => {
+  const start: Scene = { name: 'blank', shots: [{ hold: 500 }] };
+  const plan = {
+    name: 'notes-preview',
+    stage: { width: 1920, height: 1080, fps: 30 },
+    theme: 'apple',
+    recordings: { notes: { video: 'https://example.com/notes.mp4', marks: { p1: 2, 'p1-typed': 6, end: 12 }, pointSize: [1280, 800], framings: { table: [700, 400, 500, 300] } } },
+    timeline: [
+      { type: 'title', dur: 2.5, headline: 'Notes, fast.' },
+      { type: 'footage', source: 'notes', clips: [{ from: 'p1', to: 'p1-typed', rate: 2 }, { from: 'p1-typed', to: 'end' }], camera: [{ at: 'p1+1', move: 'camera-glide', frame: 'table', ms: 800 }], captions: [{ at: 'p1-typed', dur: 2, text: 'It tidies up.' }] },
+      { type: 'end', dur: 3, headline: 'Just write.' },
+    ],
+    poster: 'title+2',
+  };
+
+  it('replaces the scene with the compiled demo video, saying where each shot starts and where the poster is', async () => {
+    const res = await applySceneTool(start, 'write_demo_video', { plan });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.scene.name).toBe('notes-preview');
+    expect(res.issues).toEqual([]);
+    expect(res.output).toMatchObject({
+      ok: true,
+      summary: expect.stringMatching(/^Wrote the demo video "notes-preview": 3 timeline shots, 13\.5 s at 30 fps, as \d+ shots\.$/),
+      timeline: [
+        { shot: 1, type: 'title', start: 0, seconds: 2.5 },
+        { shot: 2, type: 'footage', start: 2.5, seconds: 8 },
+        { shot: 3, type: 'end', start: 10.5, seconds: 3 },
+      ],
+      poster: { seconds: 2, timecode: '00:00:02:00' },
+      issues: [],
+    });
+    expect(res.output.warnings).toBeUndefined();
+    // The model gets a summary, not the scene.
+    expect(res.output.scene).toBeUndefined();
+  });
+
+  it('warns, by timeline shot, when the poster is not still', async () => {
+    const res = await applySceneTool(start, 'write_demo_video', { plan: { ...plan, poster: 2.5 } });
+    expect(res.ok && res.output.warnings).toEqual([expect.stringMatching(/^Timeline shot 2: The poster \(2\.5 s\) falls while a cut is drawing/)]);
+  });
+
+  it('refuses a plan with errors, saying what to give, and leaves the scene alone', async () => {
+    const refused = async (input: Record<string, unknown>) => {
+      const res = await applySceneTool(start, 'write_demo_video', input);
+      expect(res.ok).toBe(false);
+      return res.ok ? '' : res.error;
+    };
+    expect(await refused({})).toMatch(/arguments\.plan is required/);
+    expect(await refused({ plan: { ...plan, theme: 'glass' } })).toMatch(/There is no theme "glass"; the themes are "apple", "material" and "web".*Nothing was changed\.$/);
+    const badMark = { ...plan, timeline: [{ type: 'footage', source: 'notes', clips: [{ from: 'p2', to: 'end' }] }] };
+    expect(await refused({ plan: badMark })).toMatch(/^Timeline shot 1: Clip 1's "from": There is no mark "p2"; the marks are "p1", "p1-typed", "end"\. Nothing was changed\.$/);
+    const badFraming = { ...plan, timeline: [{ type: 'footage', source: 'notes', clips: [{ from: 'p1', to: 'end' }], camera: [{ at: 'p1', move: 'camera-glide', frame: 'sidebar', ms: 500 }] }] };
+    expect(await refused({ plan: badFraming })).toMatch(/no framing "sidebar" in "notes"; its framings are "table", or "stage"/);
+  });
+});
