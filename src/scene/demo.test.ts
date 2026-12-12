@@ -183,6 +183,49 @@ describe('demoVideoScene', () => {
   });
 });
 
+describe('demo video fonts', () => {
+  const face = `data:font/woff2;base64,${btoa('wOF2fake')}`;
+  const withFonts = (files: unknown): DemoTheme => ({ ...brand, effects: { ...brand.effects, headline: undefined }, fonts: { headline: "'Brand Serif', Georgia, serif", body: "'Brand Sans', system-ui", files: files as never } });
+  const svgOf = (layer: { subject?: unknown } | undefined) => decodeURIComponent(String((layer?.subject as { svg?: string })?.svg ?? ''));
+
+  it('embeds each font file in the words that name its family', async () => {
+    const theme = withFonts([
+      { family: 'Brand Serif', src: face, weight: 700 },
+      { family: 'Brand Sans', src: face, weight: '100 900' },
+    ]);
+    const r = await demoVideoScene(video({ theme }));
+    expect(errors(r)).toEqual([]);
+    const layers = r.scene.shots.flatMap((s) => s.layers ?? []);
+    // The splash effect draws its words from a picture that carries the headline face.
+    const splash = svgOf(layers.find((l) => l.id === 's1-splash'));
+    expect(splash).toContain('@font-face{font-family:"Brand Serif";src:url(data:font/woff2;base64,');
+    expect(splash).toContain('format("woff2");font-weight:700');
+    expect(splash).not.toContain('Brand Sans"');
+    // Captions carry the body face only.
+    const caption = layers.find((l) => l.id === 's2-caption1')!.subject as { svg: string };
+    expect(caption.svg).toContain('font-family:"Brand Sans"');
+    expect(caption.svg).toContain('font-weight:100 900');
+    expect(caption.svg).not.toContain('"Brand Serif"');
+    // Headline words (no headline effect) carry the headline face; the subhead the body face.
+    expect((layers.find((l) => l.id === 's3-headline')!.subject as { svg: string }).svg).toContain('"Brand Serif"');
+    expect((layers.find((l) => l.id === 's3-subhead')!.subject as { svg: string }).svg).toContain('"Brand Sans"');
+  });
+
+  it('leaves words as text when the theme has no files, and warns when a file cannot be read', async () => {
+    const plain = await demoVideoScene(video());
+    expect(plain.scene.shots[0]!.layers!.find((l) => l.id === 's1-splash')!.subject).toEqual({ text: 'Notes', font: brand.fonts.headline, weight: 700 });
+    const r = await demoVideoScene(video({ theme: withFonts([{ family: 'Brand Sans', src: 'http://127.0.0.1:9/none.woff2' }]) }));
+    expect(errors(r)).toEqual([]);
+    expect(r.issues.find((i) => /font file for "Brand Sans"/.test(i.message))?.message).toMatch(/could not be read .*fallback families/);
+    expect((r.scene.shots.flatMap((s) => s.layers ?? []).find((l) => l.id === 's2-caption1')!.subject as { svg: string }).svg).not.toContain('@font-face');
+  });
+
+  it('refuses files that are not { family, src }', async () => {
+    const r = await demoVideoScene(video({ theme: withFonts([{ family: 'X' }]) }));
+    expect(errors(r)[0]).toMatch(/fonts\.files are \[\{ "family", "src"/);
+  });
+});
+
 describe('demo video helpers', () => {
   it('reads marks and timecodes', () => {
     expect(demoMarkTime({ p1: 2 }, 'p1+0.4')).toEqual({ seconds: 2.4 });

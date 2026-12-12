@@ -1,7 +1,7 @@
-import { textWidthEm } from '../catalog/images.js';
+import { textImage, textWidthEm } from '../catalog/images.js';
 import { layerEffect } from '../catalog/layer-index.js';
 import { parseColor, type ControlValue } from '../shader/controls.js';
-import { DEMO_THEME_COLORS, DEMO_THEMES, type DemoEffect, type DemoTheme } from './demo-themes.js';
+import { DEMO_THEMES, type DemoEffect, type DemoFontFile, type DemoTheme } from './demo-themes.js';
 import type { Rect } from './geometry.js';
 import { transitionOverlay, type SceneLayer, type ShotTransition } from './layers.js';
 import { layerOpacityAt, overlaysAt, sceneTimeline, shotAt, transitionAt } from './timeline.js';
@@ -143,6 +143,56 @@ const round = (n: number) => Math.round(n * 1000) / 1000;
 
 type Lazy = typeof import('../catalog/lazy.js');
 
+const FONT_TYPES: Record<string, string> = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
+const FONT_FORMATS: Record<string, string> = { 'font/woff2': 'woff2', 'font/woff': 'woff', 'font/ttf': 'truetype', 'font/otf': 'opentype', 'font/sfnt': 'truetype', 'application/font-woff': 'woff' };
+
+function base64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** The families a CSS font stack names, lowercased and unquoted. */
+const families = (stack: string) => stack.split(',').map((f) => f.trim().replace(/^['"]|['"]$/g, '').toLowerCase());
+
+/**
+ * The theme's font files as `@font-face` rules with `data:` URLs (a picture
+ * loads nothing from outside), and a function giving the rules a font stack
+ * needs. A file that cannot be read is a warning, and its words fall back.
+ */
+async function themeFonts(files: DemoFontFile[] | undefined, warn: (m: string) => void): Promise<(stack: string) => string> {
+  const faces: { family: string; css: string }[] = [];
+  for (const f of files ?? []) {
+    let url = f.src;
+    if (!/^data:/i.test(url)) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ext = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase() ?? '';
+        const type = FONT_TYPES[ext] ?? res.headers.get('content-type')?.split(';')[0] ?? 'font/ttf';
+        url = `data:${type};base64,${base64(new Uint8Array(await res.arrayBuffer()))}`;
+      } catch (e) {
+        warn(`The theme's font file for "${f.family}" (${f.src.slice(0, 80)}) could not be read (${(e as Error).message}); its words draw in the fallback families. Give a data: URL or a URL this page can fetch (flair demo render reads paths).`);
+        continue;
+      }
+    }
+    const type = /^data:([^;,]+)/i.exec(url)?.[1]?.toLowerCase() ?? '';
+    const format = FONT_FORMATS[type];
+    const family = f.family.replace(/["\\]/g, '');
+    faces.push({
+      family: family.toLowerCase(),
+      css: `@font-face{font-family:"${family}";src:url(${url})${format ? ` format("${format}")` : ''};font-weight:${f.weight ?? 'normal'};font-style:${f.style ?? 'normal'};}`,
+    });
+  }
+  return (stack) => {
+    const named = families(stack);
+    return faces.filter((f) => named.includes(f.family)).map((f) => f.css).join('');
+  };
+}
+
+/** A `<style>` for an SVG, holding `css`. */
+const styleTag = (css: string | undefined) => (css ? `<defs><style><![CDATA[${css}]]></style></defs>` : '');
+
 /** A theme effect as an object, or undefined. */
 const effectSpec = (e: string | DemoEffect | undefined): DemoEffect | undefined => (typeof e === 'string' ? { effect: e } : isObject(e) && typeof e.effect === 'string' ? e : undefined);
 
@@ -193,24 +243,31 @@ function themeOf(theme: DemoVideo['theme']): DemoTheme | string {
   }
   if (!(typeof theme.window.scale === 'number' && theme.window.scale >= 0.3 && theme.window.scale <= 1)) return "The theme's window.scale is the share of the stage the window fits within, 0.3 to 1.";
   if (!['pill', 'lower-third', 'plain'].includes(theme.caption.style)) return 'The theme\'s caption.style is "pill", "lower-third" or "plain".';
+  const files = theme.fonts.files;
+  if (files !== undefined && !(Array.isArray(files) && files.every((f) => isObject(f) && typeof f.family === 'string' && f.family.trim() && typeof f.src === 'string' && f.src)))
+    return 'The theme\'s fonts.files are [{ "family", "src", "weight"?, "style"? }]: the family its fonts name, and the font file (a data: URL, a URL, or for flair demo render a path).';
   return theme;
 }
 
 /** The stage-sized SVG of one line of words, centred on `y` (or right-aligned at `x`). */
-function wordsSvg(stage: { width: number; height: number }, text: string, o: { font: string; size: number; weight: number | string; color: string; y: number; align?: 'center' | 'right'; tracking?: number }): string {
+function wordsSvg(stage: { width: number; height: number }, text: string, o: { font: string; size: number; weight: number | string; color: string; y: number; align?: 'center' | 'right'; tracking?: number; css?: string }): string {
   const x = o.align === 'right' ? stage.width * 0.95 : stage.width / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${stage.width} ${stage.height}" width="${stage.width}" height="${stage.height}"><text x="${round(x)}" y="${round(o.y)}" dy="0.35em" text-anchor="${o.align === 'right' ? 'end' : 'middle'}" font-family="${escapeXml(o.font)}" font-weight="${o.weight}" font-size="${round(o.size)}"${o.tracking ? ` letter-spacing="${round(o.tracking * o.size)}"` : ''} fill="${escapeXml(o.color)}">${escapeXml(text)}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${stage.width} ${stage.height}" width="${stage.width}" height="${stage.height}">${styleTag(o.css)}<text x="${round(x)}" y="${round(o.y)}" dy="0.35em" text-anchor="${o.align === 'right' ? 'end' : 'middle'}" font-family="${escapeXml(o.font)}" font-weight="${o.weight}" font-size="${round(o.size)}"${o.tracking ? ` letter-spacing="${round(o.tracking * o.size)}"` : ''} fill="${escapeXml(o.color)}">${escapeXml(text)}</text></svg>`;
 }
 
-/** A caption drawn whole (its pill or band and its words), as a stage-sized SVG, so it fades as one. */
-export function demoCaptionSvg(stage: { width: number; height: number }, theme: DemoTheme, text: string, align: 'center' | 'right' = 'center'): string {
+/**
+ * A caption drawn whole (its pill or band and its words), as a stage-sized
+ * SVG, so it fades as one. `css` goes in its `<style>` (the `@font-face`
+ * rules of the theme's body font).
+ */
+export function demoCaptionSvg(stage: { width: number; height: number }, theme: DemoTheme, text: string, align: 'center' | 'right' = 'center', css?: string): string {
   const k = stage.height / 1080;
   const size = theme.caption.size * k;
   const font = theme.fonts.body;
   const width = textWidthEm(text) * size * 0.92;
   const right = align === 'right' || theme.caption.position === 'bottom-right';
   const ink = escapeXml(theme.colors.ink);
-  const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${stage.width} ${stage.height}" width="${stage.width}" height="${stage.height}">${body}</svg>`;
+  const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${stage.width} ${stage.height}" width="${stage.width}" height="${stage.height}">${styleTag(css)}${body}</svg>`;
   const words = (x: number, y: number, anchor: string) =>
     `<text x="${round(x)}" y="${round(y)}" dy="0.35em" text-anchor="${anchor}" font-family="${escapeXml(font)}" font-weight="600" font-size="${round(size)}" fill="${ink}">${escapeXml(text)}</text>`;
   if (theme.caption.style === 'pill') {
@@ -320,6 +377,7 @@ export async function demoVideoScene(plan: DemoVideo): Promise<DemoVideoScene> {
   const k = H / 1080;
   const lazy: Lazy = await import('../catalog/lazy.js');
   const themeIssue = (m: string) => warn(0, m);
+  const faces = await themeFonts(theme.fonts.files, themeIssue);
 
   // The cut between shots: drawn over it, or blending one shot into the next.
   const cutSpec = effectSpec(theme.effects.cut);
@@ -349,6 +407,11 @@ export async function demoVideoScene(plan: DemoVideo): Promise<DemoVideoScene> {
   const settle = leadIn;
 
   const font = { headline: theme.fonts.headline, body: theme.fonts.body };
+  /** Words a headline effect draws: as text, or (with the theme's font files) as a picture that carries them. */
+  const headlineSubject = (text: string): SceneLayer['subject'] => {
+    const css = faces(font.headline);
+    return css ? { svg: textImage(text, { font: font.headline, weight: 700, css }) } : { text, font: font.headline, weight: 700 };
+  };
   const built: Built[] = [];
   const n = plan.timeline.length;
 
@@ -368,7 +431,7 @@ export async function demoVideoScene(plan: DemoVideo): Promise<DemoVideoScene> {
     const words = (text: string, size: number, y: number, o: { headline?: boolean; color?: string; from?: number; id: string }) =>
       layers.push({
         id: o.id,
-        subject: { svg: wordsSvg({ width: W, height: H }, text, { font: o.headline ? font.headline : font.body, size: size * k, weight: o.headline ? 700 : 400, color: o.color ?? theme.colors.ink, y: y * k, tracking: o.headline ? -0.025 : 0 }) },
+        subject: { svg: wordsSvg({ width: W, height: H }, text, { font: o.headline ? font.headline : font.body, size: size * k, weight: o.headline ? 700 : 400, color: o.color ?? theme.colors.ink, y: y * k, tracking: o.headline ? -0.025 : 0, css: faces(o.headline ? font.headline : font.body) }) },
         role: 'overlay',
         ...(fade ? { fade } : {}),
         ...(o.from ? { from: o.from } : {}),
@@ -383,7 +446,7 @@ export async function demoVideoScene(plan: DemoVideo): Promise<DemoVideoScene> {
     };
     if (shot.type === 'splash') {
       const spec = effectSpec(theme.effects.splash);
-      if (spec && layerEffect(spec.effect)) played(spec, { id: `${id}-splash`, subject: { text: shot.text, font: font.headline, weight: 700 } });
+      if (spec && layerEffect(spec.effect)) played(spec, { id: `${id}-splash`, subject: headlineSubject(shot.text) });
       else {
         if (spec) themeIssue(`The theme's splash "${spec.effect}" is not in the catalog; the opening shows its words.`);
         words(shot.text, 160, 540, { headline: true, id: `${id}-words` });
@@ -395,7 +458,7 @@ export async function demoVideoScene(plan: DemoVideo): Promise<DemoVideoScene> {
         layers.push({ id: `${id}-icon`, subject: { image: shot.icon }, rect: { x: W / 2 - 85 * k, y: (top - 290) * k, width: 170 * k, height: 170 * k }, radius: 38 * k, ...(fade ? { fade } : {}), role: 'subject', ...spanning });
       if (spec && layerEffect(spec.effect)) {
         const w = W * 0.78;
-        played(spec, { id: `${id}-headline`, subject: { text: shot.headline, font: font.headline, weight: 700 }, rect: { x: (W - w) / 2, y: top * k - w / 8, width: w, height: w / 4 }, role: 'subject' });
+        played(spec, { id: `${id}-headline`, subject: headlineSubject(shot.headline), rect: { x: (W - w) / 2, y: top * k - w / 8, width: w, height: w / 4 }, role: 'subject' });
       } else {
         if (spec) themeIssue(`The theme's headline "${spec.effect}" is not in the catalog; headlines are words.`);
         words(shot.headline, 150, top, { headline: true, id: `${id}-headline` });
@@ -544,7 +607,7 @@ export async function demoVideoScene(plan: DemoVideo): Promise<DemoVideoScene> {
       if (until <= from) return warn(i + 1, `Caption ${j + 1} starts at the end of the footage, so it never shows.`);
       const cid = `${id}-caption${j + 1}`;
       captions.push(cid);
-      layers.push({ id: cid, subject: { svg: demoCaptionSvg({ width: W, height: H }, theme, c.text, c.align === 'right' ? 'right' : 'center') }, role: 'overlay', from, until, fade: WORDS_FADE_MS });
+      layers.push({ id: cid, subject: { svg: demoCaptionSvg({ width: W, height: H }, theme, c.text, c.align === 'right' ? 'right' : 'center', faces(font.body)) }, role: 'overlay', from, until, fade: WORDS_FADE_MS });
     });
     shots[0]!.layers = layers;
     return { shots, ms, fading: captions, ramps: [] };

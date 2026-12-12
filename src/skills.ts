@@ -12,7 +12,13 @@ import { fileURLToPath } from "node:url";
 export const FLAIR_SKILLS = [
   { name: "flair-use", description: "Finding catalog effects and putting them on a page, in React or Svelte, in a scene or a recording, and checking the result." },
   { name: "flair-author", description: "Writing custom shader and vector effects: declared controls, presets, and checking them with `flair controls`." },
+  { name: "flair-demo-video", description: "Making a demo video of an app from its screen recordings: a DemoVideo plan, framings, timing, a theme, checking stills and the poster, and handing off to a delivery spec." },
 ] as const;
+
+/** Names as a list a sentence reads: "a", "a and b", "a, b and c". */
+export function listNames(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
 
 export type FlairSkillName = (typeof FLAIR_SKILLS)[number]["name"];
 
@@ -82,7 +88,7 @@ export function installSkills(options: InstallSkillsOptions = {}): InstalledSkil
   const wanted = options.skills?.length ? [...new Set(options.skills)] : names;
   const unknown = wanted.filter((s) => !names.includes(s));
   if (unknown.length)
-    throw new Error(`There is no skill ${unknown.map((s) => `"${s}"`).join(", ")}; Flair ships ${names.join(" and ")}.`);
+    throw new Error(`There is no skill ${unknown.map((s) => `"${s}"`).join(", ")}; Flair ships ${listNames(names)}.`);
 
   const dir = path.resolve(options.cwd ?? process.cwd(), options.dir ?? DEFAULT_SKILLS_DIR);
   const blocked = [dir, ...wanted.map((s) => path.join(dir, s))].find((p) => fs.existsSync(p) && !fs.statSync(p).isDirectory());

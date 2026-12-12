@@ -45,7 +45,7 @@ In code: `instantiateTemplate(sceneTemplate("product-reveal")!, values)` (from `
 
 ## A demo video of an app
 
-To turn an app's screen recordings into a demo video (a store preview, a launch video), write a plan rather than the shots: `await demoVideoScene(plan)` (from `@pixerate/flair`) compiles `{ name, stage: { width, height, fps }, theme: "apple" | "material" | "web" | DemoTheme, recordings: { name: { video, marks, pointSize, framings } }, timeline: [splash | title | footage | end], poster? }` into a scene, returning `{ scene, issues, poster, shots }`. Footage shots name their `clips` (`{ from, to, rate? }` between marks like `"p1-0.5"`), camera keys and captions at marks; `DEMO_THEMES` holds the design languages to extend with a brand. Fix every `issues` entry with severity `error`, and move the poster until no warning names it.
+To turn an app's screen recordings into a demo video (a store preview, a launch video), write a plan rather than the shots: `await demoVideoScene(plan)` (from `@pixerate/flair`) compiles `{ name, stage: { width, height, fps }, theme: "apple" | "material" | "web" | DemoTheme, recordings: { name: { video, marks, pointSize, framings } }, timeline: [splash | title | footage | end], poster? }` into a scene, returning `{ scene, issues, poster, shots }`. Footage shots name their `clips` (`{ from, to, rate? }` between marks like `"p1-0.5"`), camera keys and captions at marks; `DEMO_THEMES` holds the design languages to extend with a brand. Fix every `issues` entry with severity `error`, and move the poster until no warning names it. To render it, check its stills and hand it to a delivery spec, use the flair-demo-video skill (`npx flair demo render plan.json`).
 
 ## Checking a scene
 

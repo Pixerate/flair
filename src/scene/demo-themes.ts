@@ -22,6 +22,21 @@ export interface DemoEffect {
 }
 
 /**
+ * A font file a theme draws with, as an `@font-face`: its CSS `family` (the
+ * name the theme's `fonts` families use), where it is (`src`: a `data:` URL,
+ * or a URL `demoVideoScene` fetches and inlines; `flair demo render` reads a
+ * path relative to the plan), and the `weight` (`700`, or `"100 900"` for a
+ * variable font) and `style` it covers. Flair ships no font files: give ones
+ * your team may use, under their own licence.
+ */
+export interface DemoFontFile {
+  family: string;
+  src: string;
+  weight?: number | string;
+  style?: 'normal' | 'italic';
+}
+
+/**
  * The brand and design language of a demo video, as data: its colours, fonts,
  * how the app window sits on the stage, how captions look, and the catalog
  * effects it uses for the backdrop, the opening, headlines and cuts. An app's
@@ -36,8 +51,13 @@ export interface DemoTheme {
   id: string;
   /** CSS colours: the page behind everything (a gradient from `surface` at the top to `page`), text (`ink`, `muted`), and three accents. */
   colors: { page: string; surface: string; ink: string; muted: string; accents: [string, string, string] };
-  /** CSS font families (with fallbacks) for headlines and for subheads and captions. */
-  fonts: { headline: string; body: string };
+  /**
+   * CSS font families (with fallbacks) for headlines and for subheads and
+   * captions, and the font `files` that draw them: each is embedded in the
+   * words that name its family, so every browser draws the same letters.
+   * Without files, a family draws only where the rendering browser has it.
+   */
+  fonts: { headline: string; body: string; files?: DemoFontFile[] };
   /**
    * The app window on the stage: the share of the stage it fits within
    * (`scale`, 0.3 to 1), its corner radius in window points, and its shadow
@@ -60,9 +80,13 @@ export const DEMO_THEME_COLORS = ['accent1', 'accent2', 'accent3', 'page', 'surf
  * - `material`: Roboto Flex, Material 3 surface tones, lower-third captions, shared-axis-style pushes.
  * - `web`: system fonts, neutral greys, plain captions, cuts.
  *
- * Fonts are CSS families: what they draw depends on the fonts the rendering
- * browser has (New York is in WebKit and macOS only), so give an app's own
- * theme families every renderer has when the render must match.
+ * Their fonts are CSS families with no files: what they draw depends on the
+ * rendering browser. `ui-serif` and `-apple-system` (New York and SF Pro)
+ * reach Apple's fonts only in Safari and WebKit; headless Chrome, which
+ * `flair demo render` uses, falls back to Georgia and the system sans-serif.
+ * For the same letters everywhere, extend a theme with `fonts.files`: an
+ * app's own licensed font files, or open fonts such as Roboto Flex (SIL Open
+ * Font License) for `material`.
  */
 export const DEMO_THEMES: Record<'apple' | 'material' | 'web', DemoTheme> = {
   apple: {

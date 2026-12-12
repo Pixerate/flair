@@ -688,6 +688,19 @@ export interface RenderJob {
    * sends raw RGBA, and the average is encoded here.
    */
   subframes?: number;
+  /**
+   * The page to run instead of the shader page `renderPageHtml(page)`
+   * makes (`page` still gives its size and frame count). It follows the
+   * same protocol: `/state?i=` for each frame, pixels posted to `/frame?i=`
+   * (PNG, or raw RGBA for a GIF), failures to `/error`.
+   */
+  html?: string;
+  /** The page posts raw RGBA frames (rows top down, `page.width` × `page.height`) rather than PNG files, which spares encoding each one twice. */
+  raw?: boolean;
+  /** Chrome's window, when it should differ from the page's size (a scene render keeps it large: video stalls in a very small window). */
+  window?: { width: number; height: number };
+  /** Answers requests the render server does not know (media the page loads); returns false to leave a 404. */
+  serve?: (url: URL, req: http.IncomingMessage, res: http.ServerResponse) => boolean;
   onProgress?: (frame: number, total: number) => void;
 }
 
@@ -911,8 +924,8 @@ export async function runRender(job: RenderJob): Promise<string> {
       ? await gifSink(plan, page.width, page.height, fps)
       : plan.format === 'png'
         ? pngSink(plan)
-        : ffmpegSink(plan, fps, average ? { width: page.width, height: page.height } : undefined);
-  const html = renderPageHtml(average ? { ...page, frames: total * subframes, send: 'rgba' } : page);
+        : ffmpegSink(plan, fps, average || job.raw ? { width: page.width, height: page.height } : undefined);
+  const html = job.html ?? renderPageHtml(average ? { ...page, frames: total * subframes, send: 'rgba' } : page);
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flair-chrome-'));
 
   return new Promise<string>((resolve, reject) => {
@@ -1016,7 +1029,7 @@ export async function runRender(job: RenderJob): Promise<string> {
             average.result(averaged);
             frame = Math.floor(i / subframes);
             data = plan.format === 'png' ? encodePng(averaged, page.width, page.height) : Buffer.from(averaged);
-          }
+          } else if (job.raw && plan.format === 'png') data = encodePng(data, page.width, page.height);
           sink
             .write(frame, data)
             .then(async () => {
@@ -1048,6 +1061,7 @@ export async function runRender(job: RenderJob): Promise<string> {
         });
         return;
       }
+      if (job.serve?.(url, req, res)) return;
       res.writeHead(404);
       res.end();
     });
@@ -1058,7 +1072,7 @@ export async function runRender(job: RenderJob): Promise<string> {
 
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address() as import('node:net').AddressInfo;
-      chrome = spawn(chromeBin, chromeArgs(userDataDir, page.width, page.height, `http://127.0.0.1:${port}/`, job.chromeFlags, { software: job.software }), {
+      chrome = spawn(chromeBin, chromeArgs(userDataDir, job.window?.width ?? page.width, job.window?.height ?? page.height, `http://127.0.0.1:${port}/`, job.chromeFlags, { software: job.software }), {
         stdio: ['ignore', 'ignore', 'pipe'],
       });
       chrome.stderr?.on('data', (chunk) => {
