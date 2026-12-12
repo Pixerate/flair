@@ -51,7 +51,7 @@ describe("installSkills", () => {
 
   it("refuses an unknown skill, naming the ones there are, and writes nothing", () => {
     expect(() => installSkills({ cwd: project, skills: ["flair-use", "flair-shaders"] })).toThrow(
-      'There is no skill "flair-shaders"; Flair ships flair-use and flair-author.',
+      'There is no skill "flair-shaders"; Flair ships flair-use, flair-author and flair-demo-video.',
     );
     expect(readdirSync(project)).toEqual([]);
   });
@@ -108,7 +108,7 @@ describe("flair skills (the CLI)", () => {
   it("installs the skills into .claude/skills, or --dir", async () => {
     const done = await flair("skills", "install");
     expect(done.exited).toBeUndefined();
-    expect(done.out).toMatch(/^Installed flair-use and flair-author into .*\.claude\/skills: \d+ added, 0 updated, 0 unchanged\.$/);
+    expect(done.out).toMatch(/^Installed flair-use, flair-author and flair-demo-video into .*\.claude\/skills: \d+ added, 0 updated, 0 unchanged\.$/);
     expect(existsSync(join(project, ".claude/skills/flair-use/SKILL.md"))).toBe(true);
 
     const other = await flair("skills", "install", "--dir", "tools/skills", "--skill", "flair-author");
@@ -119,7 +119,7 @@ describe("flair skills (the CLI)", () => {
   it("refuses an unknown skill with the ones there are", async () => {
     const refused = await flair("skills", "install", "--skill", "flair-shaders");
     expect(refused.exited).toBe(1);
-    expect(refused.err).toBe('Error installing skills: There is no skill "flair-shaders"; Flair ships flair-use and flair-author.');
+    expect(refused.err).toBe('Error installing skills: There is no skill "flair-shaders"; Flair ships flair-use, flair-author and flair-demo-video.');
     expect(existsSync(join(project, ".claude"))).toBe(false);
   });
 
@@ -286,7 +286,7 @@ describe("the skills", () => {
         const sub = [...commands.keys()].some((k) => k.startsWith(`${first} `));
         if (sub) expect(commands.has(`${first} ${second}`), `${file}: flair ${first} has no subcommand "${second}"`).toBe(true);
         for (const [, flag] of (rest ?? "").matchAll(/(?:^|\s)--([a-z][\w-]*)/g))
-          expect(commands.get(key)!.has(flag!), `${file}: flair ${key} has no --${flag}`).toBe(true);
+          expect(commands.get(key)!.has(flag!.replace(/^no-/, "")), `${file}: flair ${key} has no --${flag}`).toBe(true);
       }
     }
   });

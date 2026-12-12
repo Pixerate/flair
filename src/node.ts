@@ -2,7 +2,8 @@
  * Node-only tools: rendering a shader, or a catalog effect applied to a
  * picture, video, SVG, words or a path, to MP4, WebM, MOV, GIF, PNG frames
  * or (vector effects) animated SVG, through headless Chrome (and ffmpeg for
- * video). Kept out of the main entry so it stays browser-safe.
+ * video); scenes (a demo video's among them) to video, GIF or PNG frames
+ * with `renderScene`. Kept out of the main entry so it stays browser-safe.
  *
  * @packageDocumentation
  */
@@ -22,6 +23,7 @@ export {
   type PointerMode,
   type RenderJob,
 } from "./export/recorder.js";
+export { prepareDemoVideo, renderDemoVideo, renderScene, type DemoRenderOptions, type DemoRenderResult, type SceneRenderOptions } from "./export/scene-render.js";
 export {
   backdropSize,
   checkRegion,

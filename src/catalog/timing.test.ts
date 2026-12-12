@@ -9,6 +9,8 @@ import {
   getTimingEffect,
   longExposure,
   MAX_TIMING_FRAMES,
+  parseRetimeClips,
+  retimeClips,
   retimeBoomerang,
   retimeFreeze,
   retimeRamp,
@@ -146,6 +148,34 @@ describe("timing effects", () => {
     // Fading, the oldest frame weighs least.
     const faded = timingSample(longExposure, { time: 3000, footage: FOOTAGE }, { fade: 1 }).frames;
     expect(faded[0]!.weight).toBeLessThan(faded[faded.length - 1]!.weight);
+  });
+
+  it("retime-clips plays stretches of footage back to back, each at its own speed", () => {
+    const values = { clips: "0-2@2, 2-5, 5.5-6@0.5", smooth: false };
+    const frameStart = (ms: number) => (Math.floor((ms * 30) / 1000 + 1e-6) * 1000) / 30;
+    // 1 s at 2×, then 3 s at 1×, then 1 s at 0.5×.
+    expect(timingLength(retimeClips, FOOTAGE, values)).toBeCloseTo(5000, 6);
+    expect(only(retimeClips, 500, values)).toBeCloseTo(1000, 0);
+    expect(only(retimeClips, 1000, values)).toBeCloseTo(2000, 0);
+    expect(only(retimeClips, 2500, values)).toBeCloseTo(frameStart(3500), 6);
+    // The last clip starts at 5.5 s of footage, 4 s in.
+    expect(only(retimeClips, 4000, values)).toBeCloseTo(frameStart(5500), 6);
+    // Past the end it holds the last clip's last frame.
+    expect(only(retimeClips, 9000, values)).toBeLessThan(6000);
+    // A clip running past the footage is held within it; an empty list is the footage at 1×.
+    expect(timingLength(retimeClips, FOOTAGE, { clips: "4-10@2" })).toBeCloseTo(1000, 6);
+    expect(timingLength(retimeClips, FOOTAGE, { clips: "" })).toBeCloseTo(FOOTAGE, 6);
+    expect(parseRetimeClips("0-2.4@2x, 2.4-8").clips).toEqual([{ from: 0, to: 2400, rate: 2 }, { from: 2400, to: 8000, rate: 1 }]);
+  });
+
+  it("retime-clips refuses a list it cannot read, saying how to write one", () => {
+    expect(parseRetimeClips("0-2@fast").issues[0]).toMatch(/Clip 1 \("0-2@fast"\) is not "from-to" or "from-to@rate"/);
+    expect(parseRetimeClips("3-1").issues[0]).toMatch(/ends no later than it starts/);
+    expect(parseRetimeClips("0-1@40").issues[0]).toMatch(/a rate is 0.05 to 16/);
+    const checked = timingValues(retimeClips, { values: { clips: "0-2, oops" } });
+    expect(checked.issues).toEqual([expect.stringMatching(/"retime-clips": Clip 2 \("oops"\)/)]);
+    expect(checked.values.clips).toBe(retimeClips.controls[0]!.default);
+    expect(() => timingLength(retimeClips, FOOTAGE, { clips: "2-1" })).toThrow(/ends no later than it starts/);
   });
 
   it("refuses bad footage, times and values with sentences, never guesses", () => {

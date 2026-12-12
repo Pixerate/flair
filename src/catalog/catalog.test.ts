@@ -2159,6 +2159,63 @@ describe("glow effects", () => {
   });
 });
 
+describe("optical illusions", () => {
+  const ids = [
+    "peripheral-drift", "op-art-waves", "op-art-bulge", "scintillating-grid", "cafe-wall", "ouchi-float", "kinegram", "anaglyph-3d", "lenticular-flip", "afterimage",
+    "motion-aftereffect", "stepping-feet", "hidden-in-motion", "kinetic-depth", "autostereogram", "penrose-triangle", "fraser-spiral", "pinna-rings", "checker-shadow", "same-grey", "troxler-fade",
+  ];
+  const source = (id: string) => (getEffect(id) as ShaderEffect).source;
+
+  it("browse under Backgrounds and are found by the words people use", () => {
+    expect(categoryGroup("optical").name).toBe("Backgrounds");
+    expect(findEffects({ category: "optical" }).map((e) => e.id)).toEqual(ids);
+    for (const id of ids) {
+      expect(getEffect(id)!.presets?.length ?? 0, id).toBeGreaterThan(2);
+      expect(getEffect(id)!.tags, id).toEqual(expect.arrayContaining(["optical", "illusion"]));
+    }
+    for (const word of ["illusion", "op art", "anaglyph", "lenticular", "afterimage", "cafe wall", "hermann grid", "scanimation", "magic eye", "stereogram", "penrose", "impossible", "waterfall illusion", "checker shadow", "same colour", "troxler"]) {
+      expect(findEffects({ text: word, category: "optical" }).length, word).toBeGreaterThan(0);
+    }
+  });
+
+  it("take pictures and video where they are picture tricks, and answer the pointer where they say so", () => {
+    expect(getEffect("anaglyph-3d")).toMatchObject({ video: "filter" });
+    expect(getEffect("afterimage")).toMatchObject({ video: "filter" });
+    expect(getEffect("lenticular-flip")).toMatchObject({ video: "interactive" });
+    expect(effectInputs(getEffect("anaglyph-3d")!).accepts).toContain("video");
+    expect(effectInputs(getEffect("lenticular-flip")!).interactions).toEqual(expect.arrayContaining(["pointer", "hover"]));
+    expect(effectInputs(getEffect("op-art-bulge")!).interactions).toEqual(expect.arrayContaining(["pointer", "hover"]));
+  });
+
+  it("stay slow: every moving pattern's cycle is four seconds or more", () => {
+    for (const id of ids) {
+      const loop = (getEffect(id) as ShaderEffect).loop;
+      if (loop !== undefined) expect(loop, id).toBeGreaterThanOrEqual(4);
+    }
+    // The aftereffect's spiral passes a point arms × turns times a second: under 3 Hz at the controls' limits.
+    const controls = effectControls(getEffect("motion-aftereffect")!);
+    const max = (name: string) => controls.find((c) => c.name === name)!.limits!.max!;
+    expect(max("uArms") * max("uTurns")).toBeLessThan(3);
+    for (const id of ["motion-aftereffect", "afterimage"]) expect(source(id), id).toContain("smoothstep(uStare, uStare + 0.12, tt)");
+    for (const id of ["checker-shadow", "same-grey"]) expect(source(id), id).toMatch(/smoothstep\(0\.\d+, 0\.\d+, tt\) - smoothstep/);
+    // The afterimage switches its picture once a cycle, with a short ease rather than a cut.
+    expect(source("afterimage")).toContain("smoothstep(uStare, uStare + 0.12, tt)");
+  });
+
+  it("hide shapes in text or a mask, and keep the checker shadow's two squares the same grey", () => {
+    for (const id of ["hidden-in-motion", "autostereogram"]) {
+      expect(getEffect(id), id).toMatchObject({ video: "none" });
+      expect(effectInputs(getEffect(id)!).accepts, id).toEqual(expect.arrayContaining(["text", "mask"]));
+    }
+    // The shadow darkens by the dark-to-light ratio, whatever colours are chosen.
+    expect(source("checker-shadow")).toContain("luma(uDarkSquare) / max(luma(uLightSquare), 1e-3)");
+  });
+
+  it("draw their fine patterns antialiased", () => {
+    for (const id of ["op-art-waves", "op-art-bulge", "cafe-wall", "ouchi-float"]) expect(source(id), id).toMatch(/checkerAA\(|bandAA\(/);
+  });
+});
+
 describe("relief effects", () => {
   const ids = ["relief-hex-tiles", "relief-hex-ink", "relief-paper-text", "relief-paper-waves", "relief-emboss"];
   const source = (id: string) => (getEffect(id) as ShaderEffect).source;
@@ -4227,5 +4284,76 @@ describe("magic effects", () => {
     expect(effectControls(vortex).map((c) => c.name)).toEqual(
       expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uTwist", "uPixels", "uFlash"]),
     );
+  });
+});
+
+describe("paint and painting effects", () => {
+  const PAINT_IDS = [
+    "impasto-canvas",
+    "acrylic-pour",
+    "watercolor-bloom",
+    "craquelure",
+    "image-impasto",
+    "image-pointillism",
+    "transition-brush-wipe",
+    "stencil-spray",
+    "paint-swatch",
+  ];
+
+  it("are all tagged paint and found by painting searches", () => {
+    for (const id of PAINT_IDS) {
+      const effect = getEffect(id);
+      expect(effect, id).toBeDefined();
+      expect(effect!.tags, id).toContain("paint");
+      expect(effect!.tags, id).toContain("painting");
+    }
+    for (const [word, expected] of [
+      ["impasto", "impasto-canvas"],
+      ["acrylic", "acrylic-pour"],
+      ["watercolour bloom", "watercolor-bloom"],
+      ["craquelure", "craquelure"],
+      ["pointillism", "image-pointillism"],
+      ["brush wipe", "transition-brush-wipe"],
+      ["stencil", "stencil-spray"],
+      ["paint swatch", "paint-swatch"],
+    ] as const) {
+      expect(findEffects({ text: word }).map((e) => e.id), word).toContain(expected);
+    }
+  });
+
+  it("configures overlay, filter, transition, and text modes cleanly", () => {
+    expect(getEffect("impasto-canvas")).toMatchObject({ kind: "shader", category: "organic", loop: 8 });
+    expect(getEffect("acrylic-pour")).toMatchObject({ kind: "shader", category: "organic" });
+    expect(getEffect("craquelure")).toMatchObject({ kind: "shader", category: "organic", loop: 10 });
+
+    const bloom = getEffect("watercolor-bloom") as ShaderEffect;
+    expect(bloom).toMatchObject({ category: "overlay", transparent: true, loop: 10 });
+    expect(effectDefaults(bloom).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(bloom, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+
+    const stencil = getEffect("stencil-spray") as ShaderEffect;
+    expect(stencil).toMatchObject({ category: "text", transparent: true, video: "none", loop: 5 });
+    expect(effectDefaults(stencil).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(stencil, { preset: "With background" }).uBackgroundAlpha).toBe(1);
+    expect(effectDefaults(stencil).uText).toBe(textImage("REBEL"));
+
+    expect(getEffect("image-impasto")).toMatchObject({ kind: "shader", category: "image", video: "filter" });
+    expect(getEffect("image-pointillism")).toMatchObject({ kind: "shader", category: "image", video: "filter" });
+    expect(getEffect("transition-brush-wipe")).toMatchObject({ kind: "shader", category: "transition", video: "transition", loop: 4 });
+    expect(isTransitionEffect(getEffect("transition-brush-wipe")!)).toBe(true);
+  });
+
+  it("paint-swatch prefixes every SVG id, renders cleanly, and escapes labels", () => {
+    const swatch = getEffect("paint-swatch") as VectorEffect;
+    expect(swatch).toMatchObject({ kind: "vector", category: "overlay" });
+    const motion = renderVectorEffect(swatch, { count: 4, l1: "Cobalt & <Blue>" });
+    expect(svgMotionIssues(motion)).toEqual([]);
+    expect(JSON.stringify(motion)).not.toMatch(/\{\{|NaN|undefined/);
+    expect(motion.svg).toContain("Cobalt &amp; &lt;Blue&gt;");
+    for (const [, name] of motion.svg.matchAll(/\sid="([^"]+)"/g)) {
+      expect(name).toMatch(/^paintSwatch/);
+    }
+    const noCard = renderVectorEffect(swatch, effectDefaults(swatch, { preset: "Strokes only" }));
+    expect(noCard.svg).toContain('id="paintSwatchCard" display="none"');
   });
 });

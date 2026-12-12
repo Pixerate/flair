@@ -69,7 +69,8 @@ export function sceneExportNotes(scene: Scene, format: SceneExportFormat, textLa
   }
   for (const t of timeline.transitions) {
     const where = `Shot ${t.shot + 1}'s transition "${t.transition.effect}"`;
-    if (lottie) notes.push(`${where} is a marker in ${format === 'lottie' ? 'the Lottie file' : name}, where the shots cut.`);
+    if (t.overlay) notes.push(`${where} is drawn over the cut, which ${format === 'lottie' ? 'the Lottie file' : name} cannot carry: the shots cut there${lottie ? ' (a marker shows where it plays)' : ''}. Record the scene with recordScene, or the effect with recordEffect and lay it over the cut.`);
+    else if (lottie) notes.push(`${where} is a marker in ${format === 'lottie' ? 'the Lottie file' : name}, where the shots cut.`);
     else if (format === 'motn') notes.push(`${where} is a comment in Motion, where the shots cut; add a transition there.`);
     else notes.push(`${where} is a cross dissolve in ${name}, ${t.ms} ms long.`);
   }

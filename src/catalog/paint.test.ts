@@ -99,4 +99,11 @@ describe("paint hints", () => {
       size: 90,
     });
   });
+
+  it("leaves paint-medium shaders out of paint hints so editors use their native paint simulation", () => {
+    expect(paintHint("impasto-canvas")).toBeUndefined();
+    expect(paintHint("acrylic-pour")).toBeUndefined();
+    expect(paintHint("watercolor-bloom")).toBeUndefined();
+    expect(paintHint("craquelure")).toBeUndefined();
+  });
 });

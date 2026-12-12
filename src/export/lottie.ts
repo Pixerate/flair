@@ -441,7 +441,7 @@ export function exportLottie(scene: Scene, options: LottieExportOptions = {}): L
   layers.splice(camera?.layers.length ?? 0, 0, ...above.reverse());
   layers.push(...below.reverse());
   const notes = sceneExportNotes(scene, 'lottie');
-  const markers = timeline.transitions.map((t) => ({ tm: frameOf(t.startMs), cm: `transition: ${t.transition.effect}`, dr: frameOf(t.ms) }));
+  const markers = timeline.transitions.map((t) => ({ tm: frameOf(t.startMs), cm: `${t.overlay ? 'overlay' : 'transition'}: ${t.transition.effect}`, dr: frameOf(t.ms) }));
 
   return {
     v: '5.5.2',

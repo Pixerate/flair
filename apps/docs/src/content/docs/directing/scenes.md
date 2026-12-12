@@ -96,7 +96,20 @@ Camera moves move the scene's camera across the whole board. The catalog's trans
 - `scenePlan(scene)` works it out into plain JSON (shots, the camera at every frame, elements, layers and transitions with their shaders or pictures) that any player can draw; its JSON Schema is `@pixerate/flair/schemas/scene-plan.json`.
 - `mountScene(host, scene)` plays it in a page and `recordScene(scene, { format })` records it to MP4, WebM, GIF or PNG frames (`@pixerate/flair/embed`).
 - `await standaloneSceneHtml(scene)` (`flair scene html`) is a self-contained page that plays it.
+- `renderScene(scene, { outputPath })` (`@pixerate/flair/node`) renders it in headless Chrome with the same compositor, to MP4, WebM, MOV, GIF or PNG frames; `times` draws only some moments, as stills.
 - `flair scene lottie | motn | fcp7 | edl` exports it, camera moves included; each format names the layers and transitions it cannot carry in full (`sceneExportNotes`).
+
+## Demo videos of an app
+
+`demoVideoScene(plan)` compiles a short `DemoVideo` plan (a stage, a theme, the app's screen recordings with their marks and framings, and a timeline of splash, title, footage and end shots) into a scene: the footage on the app's window with the theme's corners and shadow, clips retimed at their own speeds, camera moves that wait for the cut in and the move ahead, captions faded whole, and the theme's cut between shots. `DEMO_THEMES` (`apple`, `material`, `web`) are the starting points a brand extends; give a theme `fonts.files` so every browser draws its letters.
+
+```bash
+npx flair demo render plan.json --check                           # issues, shots and the poster timecode
+npx flair demo render plan.json --no-video --stills 2,8,14,20     # stills and a contact sheet to check
+npx flair demo render plan.json -o preview.mp4 --poster poster.png
+```
+
+The render is a master for a delivery spec to encode, with the poster frame as an `HH:MM:SS:FF` timecode. The `flair-demo-video` [agent skill](/editor-and-agents/agent-skills/) walks a coding agent through it, and the `write_demo_video` agent tool writes one into a scene.
 
 ## Moving from scene media and effects
 

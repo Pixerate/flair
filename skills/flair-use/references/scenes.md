@@ -29,8 +29,8 @@ A scene is plain JSON: a board (`stage`, 1920 × 1080 by default) and `shots`. E
 }
 ```
 
-- **Layers**: `effect` (a catalog id, with `preset` and `values`) or `source` (your own GLSL, see the flair-author skill). `subject` is `{ image }`, `{ video }`, `{ svg }`, `{ text }` or `{ slot: "name" }`, filled by the host when it plays or records. `role` is `background`, `subject` or `overlay`; `rect` or `ids` place it on the board; `from`, `until`, `fade` and `opacity` time it. A layer with a `{ video }` subject (or a slot filled with a video) can be retimed with a timing effect: `"timing": "retime-speed"` or `{ "timing": { "effect": "long-exposure", "preset": "Light trails" } }` (the timing effects are the `timing` category in [pictures.md](effects/pictures.md)).
-- **Transitions**: an effect from [transitions.md](effects/transitions.md), with `ms`.
+- **Layers**: `effect` (a catalog id, with `preset` and `values`) or `source` (your own GLSL, see the flair-author skill). `subject` is `{ image }`, `{ video }`, `{ svg }`, `{ text }` or `{ slot: "name" }`, filled by the host when it plays or records. `role` is `background`, `subject` or `overlay`; `rect` or `ids` place it on the board; `from`, `until`, `fade` and `opacity` time it. A layer with a `{ video }` subject (or a slot filled with a video) can be retimed with a timing effect: `"timing": "retime-speed"` or `{ "timing": { "effect": "long-exposure", "preset": "Light trails" } }` (the timing effects are the `timing` category in [pictures.md](effects/pictures.md)). `retime-clips` plays stretches of one recording at their own speeds: `{ "effect": "retime-clips", "values": { "clips": "0-2.4@2, 2.4-8" } }` is footage seconds 0 to 2.4 at 2×, then 2.4 to 8 at 1×.
+- **Transitions**: an effect from [transitions.md](effects/transitions.md), with `ms`. Or, with `"overlay"`, a transparent effect that takes `uProgress` drawn over the cut while the shots cut beneath it, taking no time of its own: `{ "effect": "comet-wand-sweep", "ms": 1600, "overlay": { "atCut": 0.42, "overscan": { "left": 0.25 }, "fadeOut": 0.25 } }` (`atCut`: how far through it the cut falls; `overscan`: canvas past each edge, cropped, so it enters and leaves off-screen; `dip`: ms the shots' own layers fade either side of the cut; `fadeOut`: the share at its end it fades over). Let the camera cut under it and move once it has passed; `validateScene` says when an overlay runs past its shots or over a camera move.
 - **Camera**: `frame` (element ids) or a box, `in` and `during` camera moves ([camera.md](effects/camera.md)), and `tilt`, `turn`, `roll` for 3D.
 
 ## Starting from a template
@@ -42,6 +42,10 @@ npx flair template fill product-reveal --set productName="Orbit Mug" --set produ
 ```
 
 In code: `instantiateTemplate(sceneTemplate("product-reveal")!, values)` (from `@pixerate/flair` and `@pixerate/flair/catalog`) returns `{ ok, scene, issues, openSlots }` or `{ ok: false, errors }`.
+
+## A demo video of an app
+
+To turn an app's screen recordings into a demo video (a store preview, a launch video), write a plan rather than the shots: `await demoVideoScene(plan)` (from `@pixerate/flair`) compiles `{ name, stage: { width, height, fps }, theme: "apple" | "material" | "web" | DemoTheme, recordings: { name: { video, marks, pointSize, framings } }, timeline: [splash | title | footage | end], poster? }` into a scene, returning `{ scene, issues, poster, shots }`. Footage shots name their `clips` (`{ from, to, rate? }` between marks like `"p1-0.5"`), camera keys and captions at marks; `DEMO_THEMES` holds the design languages to extend with a brand. Fix every `issues` entry with severity `error`, and move the poster until no warning names it. To render it, check its stills and hand it to a delivery spec, use the flair-demo-video skill (`npx flair demo render plan.json`).
 
 ## Checking a scene
 
@@ -64,4 +68,4 @@ In code: `validateScene(scene)` returns issues (`[{ shot, message }]`; none mean
 
 ## Agents directing scenes at runtime
 
-If the app itself lets a model edit scenes, give the model `FLAIR_AGENT_TOOLS` and apply each call with `applySceneTool(scene, name, input)` (from `@pixerate/flair`); its tools include `find_layer_effects`, `retime_layer`, `set_layer_items`, `find_camera_moves`, `use_template`, `preview_scene` and `export_scene`. That is the app's agent surface, separate from this skill.
+If the app itself lets a model edit scenes, give the model `FLAIR_AGENT_TOOLS` and apply each call with `applySceneTool(scene, name, input)` (from `@pixerate/flair`); its tools include `find_layer_effects`, `retime_layer`, `set_layer_items`, `find_camera_moves`, `use_template`, `write_demo_video`, `preview_scene` and `export_scene`. That is the app's agent surface, separate from this skill.

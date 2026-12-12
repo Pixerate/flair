@@ -154,6 +154,97 @@ export const retimeRamp: TimingEffect = {
   ],
 };
 
+/** One stretch of footage in a {@link retimeClips} list: footage ms from `from` to `to`, played at `rate`. */
+export interface RetimeClip {
+  from: number;
+  to: number;
+  rate: number;
+}
+
+/** The slowest and fastest a clip in `retime-clips` plays. */
+const CLIP_RATE = { min: 0.05, max: 16 } as const;
+
+const CLIP = /^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(?:@\s*(\d+(?:\.\d+)?)\s*x?)?\s*$/i;
+
+/**
+ * The clips a `retime-clips` list is written as: `"0-2.4@2, 2.4-8"` is
+ * footage seconds 0 to 2.4 at 2×, then 2.4 to 8 at 1× (a clip without
+ * `@rate` plays at 1×). Times are returned in ms. Problems are sentences;
+ * an empty list is the whole footage at 1×.
+ */
+export function parseRetimeClips(text: string): { clips: RetimeClip[]; issues: string[] } {
+  const clips: RetimeClip[] = [];
+  const issues: string[] = [];
+  const parts = text.split(",").filter((p) => p.trim() !== "");
+  for (const [i, part] of parts.entries()) {
+    const m = CLIP.exec(part);
+    if (!m) {
+      issues.push(`Clip ${i + 1} ("${part.trim()}") is not "from-to" or "from-to@rate", in seconds of footage, like "0-2.4@2".`);
+      continue;
+    }
+    const from = Number(m[1]) * 1000;
+    const to = Number(m[2]) * 1000;
+    const rate = m[3] === undefined ? 1 : Number(m[3]);
+    if (!(to > from)) issues.push(`Clip ${i + 1} ("${part.trim()}") ends no later than it starts; write the later time second.`);
+    else if (!(rate >= CLIP_RATE.min && rate <= CLIP_RATE.max)) issues.push(`Clip ${i + 1} ("${part.trim()}") plays at ${rate}×; a rate is ${CLIP_RATE.min} to ${CLIP_RATE.max}.`);
+    else clips.push({ from, to, rate });
+  }
+  return { clips, issues };
+}
+
+/** The clips to play: the list as written, each held within the footage, or the whole footage at 1× for an empty list. */
+function clipsOf(values: Values, footage: number): RetimeClip[] {
+  const v = values.clips;
+  const { clips, issues } = parseRetimeClips(typeof v === "string" ? v : "");
+  const kept = (issues.length ? [] : clips)
+    .map((c) => ({ from: Math.min(c.from, footage), to: Math.min(c.to, footage), rate: c.rate }))
+    .filter((c) => c.to > c.from);
+  return kept.length ? kept : [{ from: 0, to: footage, rate: 1 }];
+}
+
+export const retimeClips: TimingEffect = {
+  kind: "timing",
+  id: "retime-clips",
+  name: "Clips at speeds",
+  description: "Stretches of footage played back to back, each at its own speed: typing at double speed, then the result at normal speed, in one video.",
+  category: "timing",
+  tags: ["timing", "retime", "speed", "clips", "segments", "edit", "demo", "screen-recording", "video"],
+  controls: [
+    { name: "clips", type: "text", label: "Clips (seconds of footage from-to@speed)", default: "0-2@2, 2-5@1" },
+    { ...SMOOTH, default: true },
+  ],
+  motion: {
+    length: (footage, values) => clipsOf(values, footage).reduce((sum, c) => sum + (c.to - c.from) / c.rate, 0),
+    sample({ time, footage, fps }, values) {
+      const clips = clipsOf(values, footage);
+      let at = 0;
+      let clip = clips[clips.length - 1]!;
+      let into = (clip.to - clip.from) / clip.rate;
+      for (const c of clips) {
+        const span = (c.to - c.from) / c.rate;
+        if (time < at + span) {
+          clip = c;
+          into = Math.max(0, time - at);
+          break;
+        }
+        at += span;
+      }
+      // The clip's last frame is the one before `to`: the next clip starts on `to`.
+      const s = Math.min(clip.from + into * clip.rate, clip.to - 1e-3);
+      return { frames: atSpeed(s, clip.rate, 1000 / fps, flag(values, "smooth", true)) };
+    },
+    check(values) {
+      const v = values.clips;
+      if (typeof v !== "string") return [];
+      return parseRetimeClips(v).issues.map((message) => ({ control: "clips", message }));
+    },
+  },
+  presets: [
+    { name: "Fast then normal", values: { clips: "0-3@2.5, 3-6@1" } },
+    { name: "Skip the middle", values: { clips: "0-2, 4-6" } },
+  ],
+};
+
 export const retimeReverse: TimingEffect = {
   kind: "timing",
   id: "retime-reverse",
@@ -379,7 +470,7 @@ export const longExposure: TimingEffect = {
 };
 
 /** Retimes of video footage: speed changes, ramps, reverses, freezes, stutters, echoes and long exposures. */
-export const timingEffects: TimingEffect[] = [retimeSpeed, retimeRamp, retimeReverse, retimeBoomerang, retimeFreeze, retimeStutter, retimeStep, frameEcho, longExposure];
+export const timingEffects: TimingEffect[] = [retimeSpeed, retimeRamp, retimeClips, retimeReverse, retimeBoomerang, retimeFreeze, retimeStutter, retimeStep, frameEcho, longExposure];
 
 const byId = new Map(timingEffects.map((e) => [e.id, e]));
 
@@ -402,7 +493,13 @@ export function timingValues(
   effect: TimingEffect,
   options: { preset?: string; values?: Readonly<Record<string, unknown>> } = {},
 ): { values: Record<string, ControlValue>; issues: string[] } {
-  return listedValues(effect, options);
+  const out = listedValues(effect, options);
+  for (const problem of effect.motion.check?.(out.values) ?? []) {
+    out.issues.push(`"${effect.id}": ${problem.message}`);
+    const control = effect.controls.find((c) => c.name === problem.control);
+    if (control) out.values[problem.control] = control.default;
+  }
+  return out;
 }
 
 /** Checks footage's length and frame rate, throwing a sentence naming the valid range. */

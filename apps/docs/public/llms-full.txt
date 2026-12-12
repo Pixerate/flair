@@ -2,7 +2,7 @@
 
 > Visual effects and motion graphics for the web.
 > Source: https://flair.pixerate.com
-> Generated on: 2026-12-12T19:14:20.823Z
+> Generated on: 2026-12-12T19:43:41.343Z
 
 ================================================================================
 
@@ -164,6 +164,7 @@ Flair includes over 300 GLSL ES 3.00 fragment shaders designed for high performa
 - **Cinematic**: Anamorphic lens streaks, rack focus with bokeh, bleach bypass, Technicolor, day for night, letterbox bars, academy leader, cinema projector, trailer title slam, dolly zoom, focus-pull and flare-wipe transitions.
 - **Grade**: A colourist-style colour grade (exposure, white balance, contrast and highlight roll-off in linear light, lift/gamma/gain, matte fade, vibrance, hue secondaries, split toning, skin protection) with looks as presets; film emulation (a characteristic curve per dye layer, dye coupling, halation and grain) with film stocks as presets; and a grade from a 3D LUT (a `.cube` file through `cubeLutDataUrl`, or a LUT image), trilinear or tetrahedral. Finished grades made with them are in the [looks catalog](/#looks): `LOOKS`, `findLooks` and `lookStack` from `@pixerate/flair/catalog`.
 - **Relief**: Raised hexagon tiles, ink-splashed hexagons, paper-cut waves, letters cut into or raised from paper, embossed pictures.
+- **Optical illusions**: Peripheral drift (rotating snakes), op art waves and bulge, scintillating and Hermann grids, café wall, Ouchi float, barrier-grid animation, red-cyan anaglyph, lenticular flip, colour afterimage, motion aftereffect, stepping feet, a shape hidden in moving noise, an ambiguous spinning sphere, magic-eye autostereogram, Penrose triangle, Fraser spiral, Pinna rings, checker shadow, same-grey contrast, Troxler fading.
 - **Beauty**: Skin smoothing, dewy glow, soft focus, lip tint, blush, eyeshadow, highlighter, product shine.
 - **Distortions & Glitch**: CRT scanlines, pixelation, ripple, chromatic split.
 - **Transitions**: Cross-zooms, light leaks, twister, wipes, dissolve.
@@ -452,7 +453,20 @@ Camera moves move the scene's camera across the whole board. The catalog's trans
 - `scenePlan(scene)` works it out into plain JSON (shots, the camera at every frame, elements, layers and transitions with their shaders or pictures) that any player can draw; its JSON Schema is `@pixerate/flair/schemas/scene-plan.json`.
 - `mountScene(host, scene)` plays it in a page and `recordScene(scene, { format })` records it to MP4, WebM, GIF or PNG frames (`@pixerate/flair/embed`).
 - `await standaloneSceneHtml(scene)` (`flair scene html`) is a self-contained page that plays it.
+- `renderScene(scene, { outputPath })` (`@pixerate/flair/node`) renders it in headless Chrome with the same compositor, to MP4, WebM, MOV, GIF or PNG frames; `times` draws only some moments, as stills.
 - `flair scene lottie | motn | fcp7 | edl` exports it, camera moves included; each format names the layers and transitions it cannot carry in full (`sceneExportNotes`).
+
+## Demo videos of an app
+
+`demoVideoScene(plan)` compiles a short `DemoVideo` plan (a stage, a theme, the app's screen recordings with their marks and framings, and a timeline of splash, title, footage and end shots) into a scene: the footage on the app's window with the theme's corners and shadow, clips retimed at their own speeds, camera moves that wait for the cut in and the move ahead, captions faded whole, and the theme's cut between shots. `DEMO_THEMES` (`apple`, `material`, `web`) are the starting points a brand extends; give a theme `fonts.files` so every browser draws its letters.
+
+```bash
+npx flair demo render plan.json --check                           # issues, shots and the poster timecode
+npx flair demo render plan.json --no-video --stills 2,8,14,20     # stills and a contact sheet to check
+npx flair demo render plan.json -o preview.mp4 --poster poster.png
+```
+
+The render is a master for a delivery spec to encode, with the poster frame as an `HH:MM:SS:FF` timecode. The `flair-demo-video` [agent skill](/editor-and-agents/agent-skills/) walks a coding agent through it, and the `write_demo_video` agent tool writes one into a scene.
 
 ## Moving from scene media and effects
 
@@ -629,12 +643,13 @@ Description: Skills that teach coding agents (Claude Code, Cursor and others) to
 
 # Agent Skills & Claude Code Plugin
 
-Flair ships two agent skills for coding agents that write code *with* Flair: your app's components, pages and custom effects. They are a different thing from Flair's [agent tools](/editor-and-agents/mcp-tools/), which serve a model running *inside* your app at runtime.
+Flair ships three agent skills for coding agents that write code *with* Flair: your app's components, pages and custom effects. They are a different thing from Flair's [agent tools](/editor-and-agents/mcp-tools/), which serve a model running *inside* your app at runtime.
 
 | Skill | For |
 | --- | --- |
 | `flair-use` | Finding an effect (an index of every catalog effect, one line each, by group), choosing an entry point (React, Svelte, embed, the lazy catalog, Node), controls, presets, camera moves, scenes, and checking the result |
 | `flair-author` | Writing custom shader and vector effects, checked with `flair controls` |
+| `flair-demo-video` | Making a demo video of an app from its screen recordings: the `DemoVideo` plan, timing, themes and fonts, `flair demo render` with stills and the poster, and handing the master to a delivery spec |
 
 The skills are plain Markdown. Every workflow in them ends with a check that fails when something is wrong, and a test in Flair's repository makes sure everything they name (exports, entry points, CLI commands and flags, effect ids, presets) exists.
 
@@ -654,7 +669,7 @@ claude plugin marketplace add Pixerate/flair
 claude plugin install flair@pixerate
 ```
 
-Claude uses the skills by itself when a task involves Flair; you can also call them as `/flair:flair-use` and `/flair:flair-author`.
+Claude uses the skills by itself when a task involves Flair; you can also call them as `/flair:flair-use`, `/flair:flair-author` and `/flair:flair-demo-video`.
 
 - **For everyone on a repository**: run both commands with `--scope project` and commit the `.claude/settings.json` they write. Teammates get the plugin when they trust the folder.
 - **Updates**: the plugin's version follows `@pixerate/flair`'s, so it updates with each release: run `/plugin marketplace update pixerate`, or turn on auto-update for the marketplace under **Marketplaces** in `/plugin`.
