@@ -125,6 +125,7 @@ import { atmosphereShaders } from "./shaders/atmosphere.js";
 import { glowShaders } from "./shaders/glow.js";
 import { shadowShaders } from "./shaders/shadow.js";
 import { reliefShaders } from "./shaders/relief.js";
+import { opticalShaders } from "./shaders/optical.js";
 import { gradeShaders } from "./shaders/grade.js";
 import { distortionShaders } from "./shaders/distortion.js";
 import { lightingShaders } from "./shaders/lighting.js";
@@ -398,6 +399,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ...glowShaders,
   ...shadowShaders,
   ...reliefShaders,
+  ...opticalShaders,
   ...gradeShaders,
   ...distortionShaders,
   ...audioShaders,

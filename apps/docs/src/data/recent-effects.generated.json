@@ -1,5 +1,1387 @@
 [
   {
+    "id": "op-art-waves",
+    "name": "Op art waves",
+    "kind": "shader",
+    "category": "optical",
+    "description": "Black and white stripes bent into slow travelling waves that crowd together and open out across the frame, so the flat page seems to ripple and shimmer, in the manner of 1960s op art.",
+    "tags": [
+      "optical",
+      "illusion",
+      "op-art",
+      "stripe",
+      "wave",
+      "hypnotic",
+      "monochrome",
+      "background",
+      "pattern"
+    ],
+    "controls": [
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            17,
+            17,
+            17
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uPaper",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            241,
+            234
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uStripes",
+        "t": "float",
+        "d": 44,
+        "l": "Stripes (down the frame)",
+        "min": 8,
+        "max": 120,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uWeight",
+        "t": "float",
+        "d": 0.5,
+        "l": "Stripe weight",
+        "min": 0.1,
+        "max": 0.9,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uAmplitude",
+        "t": "float",
+        "d": 0.07,
+        "l": "Wave depth",
+        "max": 0.3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWaves",
+        "t": "float",
+        "d": 2.5,
+        "min": 0.5,
+        "max": 6,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uPinch",
+        "t": "float",
+        "d": 0.6,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 0,
+        "l": "Angle (°)",
+        "min": -90,
+        "max": 90,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 2,
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Fine and deep",
+      "Diagonal",
+      "Colour",
+      "Still"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uInk",
+        "uPaper"
+      ],
+      "live": true
+    },
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "op-art-bulge",
+    "name": "Op art bulge",
+    "kind": "shader",
+    "category": "optical",
+    "description": "A flat chequerboard with a dot in every square swelling into a sphere where the squares and dots grow and take on colour, the bulge drifting slowly round the frame or following the pointer.",
+    "tags": [
+      "optical",
+      "illusion",
+      "op-art",
+      "checkerboard",
+      "sphere",
+      "bulge",
+      "3d",
+      "interactive",
+      "background"
+    ],
+    "controls": [
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            20,
+            20,
+            20
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uPaper",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            243,
+            239,
+            230
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uAccent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            226,
+            65,
+            59
+          ]
+        },
+        "l": "Dots in the bulge",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uCells",
+        "t": "float",
+        "d": 18,
+        "l": "Squares (down the frame)",
+        "min": 6,
+        "max": 40,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uBulge",
+        "t": "float",
+        "d": 0.62,
+        "max": 0.9,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uRadius",
+        "t": "float",
+        "d": 0.36,
+        "l": "Bulge size",
+        "min": 0.15,
+        "max": 0.8,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDots",
+        "t": "float",
+        "d": 0.7,
+        "l": "Dot size",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "l": "Drift",
+        "max": 2,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uFollow",
+        "t": "bool",
+        "d": true,
+        "l": "Follow the pointer",
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Monochrome",
+      "Pop colour",
+      "Big and deep",
+      "Squares only"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [
+        "hover",
+        "pointer"
+      ],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "loop": 10,
+    "animated": true,
+    "duration": 10000,
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "scintillating-grid",
+    "name": "Scintillating grid",
+    "kind": "shader",
+    "category": "optical",
+    "description": "Grey lines on black with a white disc at every crossing, where dark dots flicker in and out of the discs you are not looking at; or the Hermann grid, its white lines pooling grey at the crossings.",
+    "tags": [
+      "optical",
+      "illusion",
+      "grid",
+      "hermann-grid",
+      "flicker",
+      "minimal",
+      "background",
+      "pattern"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            0,
+            0,
+            0
+          ]
+        },
+        "l": "Squares",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uLine",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            124,
+            124,
+            124
+          ]
+        },
+        "l": "Lines",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uDisc",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Discs",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uCells",
+        "t": "float",
+        "d": 8,
+        "l": "Squares (down the frame)",
+        "min": 3,
+        "max": 24,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uLineWidth",
+        "t": "float",
+        "d": 0.15,
+        "min": 0.04,
+        "max": 0.4,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDiscSize",
+        "t": "float",
+        "d": 0.12,
+        "max": 0.3,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 0,
+        "l": "Angle (°)",
+        "min": -45,
+        "max": 45,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uDrift",
+        "t": "float",
+        "d": 0.25,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 43
+      }
+    ],
+    "presets": [
+      "Hermann grid",
+      "Blue",
+      "Tilted",
+      "Still"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "loop": 12,
+    "animated": true,
+    "duration": 12000,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uLine",
+        "uDisc"
+      ]
+    },
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "cafe-wall",
+    "name": "Café wall",
+    "kind": "shader",
+    "category": "optical",
+    "description": "Rows of black and white tiles with grey mortar between them, each row shifted from the last so the straight, parallel rows look wedged and sloping; the shift eases in and out so the slope comes and goes.",
+    "tags": [
+      "optical",
+      "illusion",
+      "cafe-wall",
+      "tiles",
+      "geometric",
+      "monochrome",
+      "background",
+      "pattern"
+    ],
+    "controls": [
+      {
+        "n": "uDark",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            18,
+            18,
+            18
+          ]
+        },
+        "l": "Dark tiles",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uLight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            243,
+            238
+          ]
+        },
+        "l": "Light tiles",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uMortarColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            140,
+            140,
+            140
+          ]
+        },
+        "l": "Mortar",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uRows",
+        "t": "float",
+        "d": 9,
+        "min": 4,
+        "max": 30,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uMortar",
+        "t": "float",
+        "d": 0.08,
+        "l": "Mortar width",
+        "max": 0.3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uShift",
+        "t": "float",
+        "d": 0.25,
+        "l": "Shift a row",
+        "max": 0.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uBreathe",
+        "t": "bool",
+        "d": true,
+        "l": "Ease the shift in and out",
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 2,
+        "b": 3,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "Black mortar (no illusion)",
+      "Held",
+      "Blue and cream",
+      "Small tiles"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uDark",
+        "uLight"
+      ],
+      "live": true
+    },
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "ouchi-float",
+    "name": "Ouchi float",
+    "kind": "shader",
+    "category": "optical",
+    "description": "A disc of chequered bricks laid across a field of the same bricks laid the other way; as the whole picture circles gently the disc seems to come loose and slide about on its own.",
+    "tags": [
+      "optical",
+      "illusion",
+      "op-art",
+      "checkerboard",
+      "float",
+      "monochrome",
+      "background"
+    ],
+    "controls": [
+      {
+        "n": "uDark",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            17,
+            17,
+            17
+          ]
+        },
+        "l": "Dark bricks",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uLight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            243,
+            238
+          ]
+        },
+        "l": "Light bricks",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uBricks",
+        "t": "float",
+        "d": 30,
+        "l": "Bricks (down the frame)",
+        "min": 10,
+        "max": 60,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uLength",
+        "t": "float",
+        "d": 4,
+        "l": "Brick length",
+        "min": 2,
+        "max": 6,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uRadius",
+        "t": "float",
+        "d": 0.24,
+        "l": "Disc size",
+        "min": 0.1,
+        "max": 0.45,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWobble",
+        "t": "float",
+        "d": 0.5,
+        "l": "Circling",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 2,
+        "b": 3,
+        "line": 8
+      }
+    ],
+    "presets": [
+      "Fine",
+      "Big disc",
+      "Colour",
+      "Still"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "kinegram",
+    "name": "Barrier-grid animation",
+    "kind": "shader",
+    "category": "optical",
+    "description": "A scrambled print of several frames sliced into thin interleaved strips, brought to life by a striped grid sliding over it: a spinning wheel, a turning spiral or rings spreading out, and the jumble shows again where the grid stops.",
+    "tags": [
+      "optical",
+      "illusion",
+      "kinegram",
+      "scanimation",
+      "moire",
+      "animation",
+      "monochrome",
+      "background"
+    ],
+    "controls": [
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            21,
+            21,
+            21
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uPaper",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            240,
+            230
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uGrid",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            11,
+            11
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uFrames",
+        "t": "int",
+        "d": 4,
+        "min": 2,
+        "max": 8,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uSlit",
+        "t": "float",
+        "d": 4,
+        "l": "Slit width (px)",
+        "min": 1,
+        "max": 12,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uFps",
+        "t": "float",
+        "d": 6,
+        "l": "Frames a second",
+        "max": 12,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uShape",
+        "t": "int",
+        "d": 0,
+        "l": "Picture (wheel, spiral, rings)",
+        "max": 2,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSize",
+        "t": "float",
+        "d": 0.7,
+        "l": "Picture size",
+        "min": 0.2,
+        "max": 0.95,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uCover",
+        "t": "float",
+        "d": 1,
+        "l": "Grid covers",
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Spiral",
+      "Rings",
+      "Half covered",
+      "Without the grid"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "anaglyph-3d",
+    "name": "Anaglyph 3D",
+    "kind": "shader",
+    "category": "optical",
+    "description": "A picture or video split into red and cyan views for red-cyan 3D glasses, its bright parts pushed further apart so they pop out, in full colour or the grey of an old comic.",
+    "tags": [
+      "optical",
+      "illusion",
+      "anaglyph",
+      "3d",
+      "stereo",
+      "red-cyan",
+      "retro",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "mirror"
+        }
+      },
+      {
+        "n": "uSeparation",
+        "t": "float",
+        "d": 0.008,
+        "max": 0.03,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uDepth",
+        "t": "float",
+        "d": 0.6,
+        "l": "Depth from brightness",
+        "min": -1,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uColour",
+        "t": "float",
+        "d": 0.6,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uSwap",
+        "t": "bool",
+        "d": false,
+        "l": "Cyan on the left",
+        "line": 6
+      },
+      {
+        "n": "uWobble",
+        "t": "float",
+        "d": 0,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "Grey anaglyph",
+      "Pop out",
+      "Flat",
+      "Wobble"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "lenticular-flip",
+    "name": "Lenticular flip",
+    "kind": "shader",
+    "category": "optical",
+    "description": "Two pictures interleaved under the ridges of a lenticular print, flipping from one to the other ridge by ridge as the pointer tilts it, with a gloss sliding along the ridges and a faint ghost of the other picture.",
+    "tags": [
+      "optical",
+      "illusion",
+      "lenticular",
+      "flip",
+      "tilt",
+      "card",
+      "interactive",
+      "hover",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "First image",
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "mirror"
+        }
+      },
+      {
+        "n": "uImageB",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "Second image",
+        "line": 3,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "mirror"
+        }
+      },
+      {
+        "n": "uRidges",
+        "t": "float",
+        "d": 90,
+        "min": 20,
+        "max": 240,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uGhost",
+        "t": "float",
+        "d": 0.06,
+        "l": "Ghosting",
+        "max": 0.5,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.35,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 2,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Tilt on its own when idle",
+        "line": 8
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Fine ridges",
+      "Cheap print",
+      "Clean",
+      "Hand only"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "First image",
+          "wants": "picture"
+        },
+        {
+          "name": "uImageB",
+          "label": "Second image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "interactive",
+      "interactions": [
+        "hover",
+        "pointer"
+      ],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "interactive",
+    "loop": 6,
+    "animated": true,
+    "duration": 6000,
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "afterimage",
+    "name": "Afterimage",
+    "kind": "shader",
+    "category": "optical",
+    "description": "Stare at the dot on a picture in strange negative colours while a ring counts down; when it turns black and white the eye paints the real colours back in for a few seconds.",
+    "tags": [
+      "optical",
+      "illusion",
+      "afterimage",
+      "negative",
+      "colour",
+      "stare",
+      "image"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 2,
+        "x": {
+          "filter": "mipmap",
+          "wrap": "mirror"
+        }
+      },
+      {
+        "n": "uStare",
+        "t": "float",
+        "d": 12,
+        "l": "Stare (s)",
+        "min": 3,
+        "max": 30,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uAfter",
+        "t": "float",
+        "d": 6,
+        "l": "Black and white (s)",
+        "min": 2,
+        "max": 15,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uStrength",
+        "t": "float",
+        "d": 1.3,
+        "l": "Negative strength",
+        "min": 0.5,
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFullNegative",
+        "t": "bool",
+        "d": false,
+        "l": "Invert brightness too",
+        "line": 6
+      },
+      {
+        "n": "uDot",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            45,
+            45
+          ]
+        },
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uDotSize",
+        "t": "float",
+        "d": 0.01,
+        "min": 0.004,
+        "max": 0.03,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uCountdown",
+        "t": "bool",
+        "d": true,
+        "l": "Countdown ring",
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Full negative",
+      "Quick",
+      "Portrait",
+      "No countdown"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "filter",
+    "loop": 18,
+    "animated": true,
+    "duration": 18000,
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.090Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "peripheral-drift",
+    "name": "Peripheral drift",
+    "kind": "shader",
+    "category": "optical",
+    "description": "Rings of stepped black, blue, white and yellow segments on a field of discs that seem to turn on their own, each against its neighbours, out of the corner of the eye; it holds still where you look.",
+    "tags": [
+      "optical",
+      "illusion",
+      "op-art",
+      "rotating-snakes",
+      "hypnotic",
+      "background",
+      "pattern"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            62,
+            122,
+            58
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            0,
+            0,
+            0
+          ]
+        },
+        "l": "Darkest step",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uLow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            35,
+            71,
+            200
+          ]
+        },
+        "l": "Dark-side step",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uPaper",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Lightest step",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uHigh",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            233,
+            212,
+            28
+          ]
+        },
+        "l": "Light-side step",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uDiscs",
+        "t": "float",
+        "d": 2.5,
+        "l": "Discs (down the frame)",
+        "min": 1,
+        "max": 8,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSize",
+        "t": "float",
+        "d": 0.95,
+        "l": "Disc size",
+        "min": 0.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uRings",
+        "t": "float",
+        "d": 5,
+        "min": 2,
+        "max": 10,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSegments",
+        "t": "float",
+        "d": 20,
+        "l": "Segments a ring",
+        "min": 6,
+        "max": 40,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uSpin",
+        "t": "float",
+        "d": 0,
+        "l": "Real turn",
+        "min": -0.5,
+        "max": 0.5,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 56
+      }
+    ],
+    "presets": [
+      "Greyscale",
+      "Red and green",
+      "One big disc",
+      "Really turning"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uLow",
+        "uHigh"
+      ]
+    },
+    "module": "shaders/optical",
+    "addedAt": "2026-12-12T14:38:00.089Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "retime-clips",
     "name": "Clips at speeds",
     "kind": "timing",
@@ -1831,2000 +3213,5 @@
     "addedAt": "2026-12-08T10:57:13Z",
     "commitHash": "b0d49cb5c0d4c2c059e3081021bd6769bfd4267e",
     "order": 778
-  },
-  {
-    "id": "transition-push",
-    "name": "Push",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Push, slide over, slide away or split (barn doors) between two images, with easing, motion blur and an optional gap line. In split mode Direction picks the doors: 0 opens horizontally from the centre, 1 closes horizontally from the edges, 2 opens vertically, 3 closes vertically. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "push",
-      "slide",
-      "split",
-      "barn-door",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 push, 1 slide over, 2 slide away, 3 split)",
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (0 left, 1 right, 2 up, 3 down; split: 0/2 open, 1/3 close)",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uEase",
-        "t": "float",
-        "d": 0.7,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uMotionBlur",
-        "t": "float",
-        "d": 0,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0,
-        "l": "Gap (fraction of the shorter side)",
-        "max": 0.1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uGapColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Gap colour",
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 13
-      }
-    ],
-    "presets": [
-      "Push left",
-      "Slide up",
-      "Barn doors",
-      "Split up/down"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/image",
-    "addedAt": "2026-12-08T10:57:13Z",
-    "commitHash": "b0d49cb5c0d4c2c059e3081021bd6769bfd4267e",
-    "order": 777
-  },
-  {
-    "id": "split-flap",
-    "name": "Split-flap display",
-    "kind": "vector",
-    "category": "text",
-    "description": "A mechanical departure-board grid of hinged cards that rattle through the alphabet and flip into a message, or cycle between several. Up to 4 rows and 48 cards; text that does not fit ends in an ellipsis card.",
-    "tags": [
-      "text",
-      "title",
-      "split-flap",
-      "departure-board",
-      "airport",
-      "flip",
-      "retro",
-      "broadcast",
-      "hero"
-    ],
-    "controls": [
-      {
-        "n": "text",
-        "t": "text",
-        "d": "NOW BOARDING",
-        "line": 1
-      },
-      {
-        "n": "text2",
-        "t": "text",
-        "d": "",
-        "l": "Message 2",
-        "line": 2
-      },
-      {
-        "n": "text3",
-        "t": "text",
-        "d": "",
-        "l": "Message 3",
-        "line": 3
-      },
-      {
-        "n": "columns",
-        "t": "int",
-        "d": 12,
-        "l": "Columns (up to 4 rows and 48 cards; longer text ends in an ellipsis)",
-        "min": 4,
-        "max": 24,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "charset",
-        "t": "int",
-        "d": 1,
-        "l": "Charset (letters, letters+digits, digits)",
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "order",
-        "t": "int",
-        "d": 0,
-        "l": "Order (left-to-right, random, centre-out)",
-        "max": 2,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "speed",
-        "t": "float",
-        "d": 14,
-        "l": "Flips per second",
-        "min": 4,
-        "max": 20,
-        "s": 1,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            13,
-            16
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "cell",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            24,
-            27,
-            32
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            246,
-            241,
-            222
-          ]
-        },
-        "l": "Text colour",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "hinge",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            5,
-            6,
-            8
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "font",
-        "t": "text",
-        "d": "system-ui, 'Helvetica Neue', Arial, sans-serif",
-        "line": 12
-      },
-      {
-        "n": "weight",
-        "t": "int",
-        "d": 800,
-        "min": 100,
-        "max": 900,
-        "s": 100,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "inline",
-        "t": "bool",
-        "d": false,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Airport",
-      "Station",
-      "Light board"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "text",
-          "label": "Text",
-          "holds": "copy",
-          "default": "NOW BOARDING"
-        },
-        {
-          "name": "text2",
-          "label": "Message 2",
-          "holds": "copy",
-          "default": ""
-        },
-        {
-          "name": "text3",
-          "label": "Message 3",
-          "holds": "copy",
-          "default": ""
-        },
-        {
-          "name": "font",
-          "label": "Font",
-          "holds": "font",
-          "default": "system-ui, 'Helvetica Neue', Arial, sans-serif"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1400,
-    "animated": true,
-    "duration": 2288,
-    "module": "text",
-    "addedAt": "2026-12-08T10:46:34Z",
-    "commitHash": "5c1ec1b24a7528b08c8e1f996c8ffc87b1230c51",
-    "order": 776
-  },
-  {
-    "id": "scroll-text-highlight",
-    "name": "Scroll text highlight",
-    "kind": "vector",
-    "category": "scroll",
-    "description": "Headline or reading text whose words or lines illuminate from muted to full ink as you scroll, with optional marker highlights; Inline sets it in a line of text.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "text",
-      "reading",
-      "highlight",
-      "editorial",
-      "storytelling",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "font",
-        "t": "text",
-        "d": "system-ui, -apple-system, ",
-        "line": 1
-      },
-      {
-        "n": "text",
-        "t": "text",
-        "d": "Built for stories that unfold as you scroll through every word.",
-        "l": "Text (up to 28 words)",
-        "line": 2
-      },
-      {
-        "n": "highlight",
-        "t": "text",
-        "d": "unfold,every word",
-        "l": "Highlight words",
-        "line": 3
-      },
-      {
-        "n": "byLines",
-        "t": "bool",
-        "d": false,
-        "l": "Step by line",
-        "line": 4
-      },
-      {
-        "n": "accentStyle",
-        "t": "int",
-        "d": 1,
-        "l": "Highlight style (none, pill, colour)",
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "l": "Active ink",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "muted",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            100,
-            116,
-            139
-          ]
-        },
-        "l": "Muted ink",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "mutedOpacity",
-        "t": "float",
-        "d": 0.4,
-        "min": 0.05,
-        "s": 0.05,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            253,
-            224,
-            71
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "align",
-        "t": "int",
-        "d": 0,
-        "l": "Align (left, centre)",
-        "max": 1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "weight",
-        "t": "int",
-        "d": 700,
-        "min": 300,
-        "max": 900,
-        "s": 100,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "inline",
-        "t": "bool",
-        "d": false,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Editorial",
-      "Dark indigo",
-      "Line by line"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "font",
-          "label": "Font",
-          "holds": "font",
-          "default": "system-ui, -apple-system, "
-        },
-        {
-          "name": "text",
-          "label": "Text (up to 28 words)",
-          "holds": "copy",
-          "default": "Built for stories that unfold as you scroll through every word."
-        },
-        {
-          "name": "highlight",
-          "label": "Highlight words",
-          "holds": "copy",
-          "default": "unfold,every word"
-        }
-      ],
-      "interactions": [
-        "scroll"
-      ],
-      "trigger": "scroll",
-      "transparent": false
-    },
-    "trigger": "scroll",
-    "animated": true,
-    "duration": 1600,
-    "module": "scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 775
-  },
-  {
-    "id": "scroll-compare",
-    "name": "Scroll compare",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "Two pictures compared across a divider that scrubs with the page's scroll, with an optional slanted wipe and dual-arrow handle.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "compare",
-      "before-after",
-      "split-screen",
-      "wipe",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Before image",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAfter",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "After image",
-        "line": 3,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.15,
-        "l": "Starts at",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.75,
-        "l": "Done at",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (horizontal, vertical)",
-        "max": 1,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Divider angle (degrees)",
-        "min": -45,
-        "max": 45,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSoftness",
-        "t": "float",
-        "d": 0,
-        "l": "Feather",
-        "max": 0.2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uLine",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Divider",
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uLineWidth",
-        "t": "float",
-        "d": 3,
-        "l": "Divider width",
-        "max": 16,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uHandle",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uHandleSize",
-        "t": "float",
-        "d": 0.055,
-        "max": 0.15,
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Slanted wipe",
-      "Soft blend",
-      "Vertical split"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Before image",
-          "wants": "picture"
-        },
-        {
-          "name": "uAfter",
-          "label": "After image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 774
-  },
-  {
-    "id": "scroll-tilt",
-    "name": "Scroll 3D tilt",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "A product screenshot or card pitching from a 3D perspective angle into flat alignment with a soft shadow and gloss sheen as it scrolls into view.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "3d",
-      "perspective",
-      "tilt",
-      "card",
-      "hero",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTilt",
-        "t": "float",
-        "d": 28,
-        "l": "Pitch (degrees)",
-        "min": -55,
-        "max": 55,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uTurn",
-        "t": "float",
-        "d": -8,
-        "l": "Yaw (degrees)",
-        "min": -40,
-        "max": 40,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.08,
-        "l": "Starts at",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.52,
-        "l": "Flat at",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 0.55,
-        "min": 0.1,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uScale",
-        "t": "float",
-        "d": 0.82,
-        "l": "Card scale",
-        "min": 0.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uCorner",
-        "t": "float",
-        "d": 0.06,
-        "l": "Corner radius",
-        "max": 0.25,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSheen",
-        "t": "float",
-        "d": 0.45,
-        "l": "Gloss sheen",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.5,
-        "l": "Drop shadow",
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uExitTilt",
-        "t": "bool",
-        "d": false,
-        "l": "Tilt on exit",
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Hero screenshot",
-      "Isometric pitch",
-      "Full bleed settle"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 773
-  },
-  {
-    "id": "scroll-mask-expand",
-    "name": "Scroll mask expand",
-    "kind": "shader",
-    "category": "scroll",
-    "description": "A picture framed in a rounded card or pill window that expands smoothly to full-bleed as it scrolls into view.",
-    "tags": [
-      "interactive",
-      "scroll",
-      "mask",
-      "reveal",
-      "card",
-      "hero",
-      "image",
-      "landing-page"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uStart",
-        "t": "float",
-        "d": 0.1,
-        "l": "Starts at",
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uEnd",
-        "t": "float",
-        "d": 0.55,
-        "l": "Done at",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uInset",
-        "t": "float",
-        "d": 0.22,
-        "l": "Initial inset",
-        "min": 0.05,
-        "max": 0.42,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.18,
-        "l": "Corner radius",
-        "max": 0.5,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uZoom",
-        "t": "float",
-        "d": 0.1,
-        "l": "Settle zoom",
-        "max": 0.35,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.35,
-        "l": "Drop shadow",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBorder",
-        "t": "float",
-        "d": 0.25,
-        "l": "Border glow",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBorderColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Border colour",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when not scrolled",
-        "line": 13
-      }
-    ],
-    "presets": [
-      "Pill window",
-      "Minimal card",
-      "Cinema reveal"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [
-        "scroll"
-      ],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/scroll",
-    "addedAt": "2026-12-08T10:20:12Z",
-    "commitHash": "55e006ff3152f356d4df9c2835855d855faa2495",
-    "order": 772
-  },
-  {
-    "id": "tile-fold",
-    "name": "Tile fold",
-    "kind": "shader",
-    "category": "3d",
-    "description": "Cuts a picture into instanced 3D tiles that fold, curl, or flip like a split-flap board with perspective and directional shading.",
-    "tags": [
-      "3d",
-      "tiles",
-      "grid",
-      "fold",
-      "split-flap",
-      "mosaic",
-      "instanced",
-      "transition"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Picture",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCols",
-        "t": "int",
-        "d": 8,
-        "l": "Columns",
-        "min": 1,
-        "max": 32,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uRows",
-        "t": "int",
-        "d": 6,
-        "min": 1,
-        "max": 32,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 5
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 page curl, 1 split-flap, 2 mosaic)",
-        "max": 2,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 900,
-        "unit": "pixels",
-        "min": 200,
-        "max": 3000,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uShade",
-        "t": "float",
-        "d": 0.45,
-        "l": "3D shading",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0.02,
-        "l": "Tile gap",
-        "max": 0.2,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 1024,
-          "stride": 8,
-          "byteStride": 32,
-          "fields": [
-            {
-              "name": "tileRect",
-              "key": "tileRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Tile rect (x, y, w, h norm)",
-              "line": 12
-            },
-            {
-              "name": "params",
-              "key": "params",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                1
-              ],
-              "label": "Delay, angle, lift, scale",
-              "line": 13
-            }
-          ],
-          "countControl": "uCols*uRows"
-        },
-        "l": "Tiles",
-        "max": 1024,
-        "s": 1,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Page curl",
-      "Split-flap",
-      "Mosaic cascade"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg",
-        "instances"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Picture",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Tiles",
-          "max": 1024,
-          "stride": 8,
-          "fields": [
-            "tileRect",
-            "params"
-          ]
-        }
-      ],
-      "video": "stills",
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "stills",
-    "transparent": true,
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/three-d",
-    "addedAt": "2026-12-08T10:11:38Z",
-    "commitHash": "22c706cac0a28c0fbacb2875d4882b80456ba183",
-    "order": 771
-  },
-  {
-    "id": "sprite-emitter",
-    "name": "Sprite emitter",
-    "kind": "shader",
-    "category": "particles",
-    "description": "Stateless instanced particle emitter with gravity, drag, sway, and 3D spin — supports procedural shapes or a sprite atlas.",
-    "tags": [
-      "particles",
-      "confetti",
-      "sparks",
-      "petals",
-      "instanced",
-      "emitter",
-      "3d"
-    ],
-    "controls": [
-      {
-        "n": "uAtlas",
-        "t": "sampler2D",
-        "d": "",
-        "l": "Sprite atlas (optional)",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uHasAtlas",
-        "t": "bool",
-        "d": false,
-        "l": "Use atlas",
-        "line": 3
-      },
-      {
-        "n": "uStyle",
-        "t": "int",
-        "d": 0,
-        "l": "Shape (0 confetti, 1 spark, 2 petal)",
-        "max": 2,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 240,
-        "l": "Particle count",
-        "min": 1,
-        "max": 4096,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uGravity",
-        "t": "float",
-        "d": 280,
-        "l": "Gravity (px/s²)",
-        "min": -800,
-        "max": 1200,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDrag",
-        "t": "float",
-        "d": 0.6,
-        "l": "Air drag",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSway",
-        "t": "float",
-        "d": 24,
-        "l": "Sway (px)",
-        "max": 120,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSpin",
-        "t": "float",
-        "d": 4,
-        "l": "3D spin",
-        "max": 12,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "min": 0.1,
-        "max": 4,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 16,
-        "unit": "pixels",
-        "min": 2,
-        "max": 80,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            92,
-            138
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            79,
-            139,
-            255
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uColorC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            209,
-            102
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 14
-      },
-      {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 4096,
-          "stride": 16,
-          "byteStride": 64,
-          "fields": [
-            {
-              "name": "origin",
-              "key": "origin",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Origin (x, y, size, seed)",
-              "line": 16
-            },
-            {
-              "name": "velocity",
-              "key": "velocity",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "Velocity (vx, vy, life, phase)",
-              "line": 17
-            },
-            {
-              "name": "color",
-              "key": "color",
-              "type": "vec4",
-              "components": 4,
-              "offset": 8,
-              "default": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "label": "Colour RGBA",
-              "line": 18
-            },
-            {
-              "name": "atlasRect",
-              "key": "atlasRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 12,
-              "default": [
-                0,
-                0,
-                1,
-                1
-              ],
-              "label": "Atlas rect (x, y, w, h)",
-              "line": 19
-            }
-          ],
-          "countControl": "uCount"
-        },
-        "l": "Particles",
-        "max": 4096,
-        "s": 1,
-        "line": 15
-      }
-    ],
-    "presets": [
-      "Confetti",
-      "Embers",
-      "Petals"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask",
-        "instances"
-      ],
-      "images": [
-        {
-          "name": "uAtlas",
-          "label": "Sprite atlas (optional)",
-          "wants": "mask"
-        }
-      ],
-      "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Particles",
-          "max": 4096,
-          "stride": 16,
-          "fields": [
-            "origin",
-            "velocity",
-            "color",
-            "atlasRect"
-          ]
-        }
-      ],
-      "video": "none",
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "none",
-    "transparent": true,
-    "animated": true,
-    "module": "shaders/particles",
-    "addedAt": "2026-12-08T10:11:38Z",
-    "commitHash": "22c706cac0a28c0fbacb2875d4882b80456ba183",
-    "order": 770
-  },
-  {
-    "id": "sprite-morph",
-    "name": "Sprite morph",
-    "kind": "shader",
-    "category": "morph",
-    "description": "Morphs many independent sprites or words from an atlas between two layouts with staggered timing, flight arcs, and 3D Y-axis turns.",
-    "tags": [
-      "morph",
-      "sprite",
-      "words",
-      "text",
-      "reflow",
-      "instanced",
-      "3d",
-      "flip",
-      "atlas"
-    ],
-    "controls": [
-      {
-        "n": "uAtlas",
-        "t": "sampler2D",
-        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201280%20256%22%20width%3D%221280%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22128%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EF%3C%2Ftext%3E%3Ctext%20x%3D%22384%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EL%3C%2Ftext%3E%3Ctext%20x%3D%22640%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EA%3C%2Ftext%3E%3Ctext%20x%3D%22896%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3EI%3C%2Ftext%3E%3Ctext%20x%3D%221152%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20font-family%3D%22'Arial%20Black'%2C%20'Helvetica%20Neue'%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22200%22%20fill%3D%22%23fff%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E",
-        "l": "Sprite atlas",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 3
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uArc",
-        "t": "float",
-        "d": 0.15,
-        "l": "Flight arc",
-        "min": -1,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uFlip",
-        "t": "float",
-        "d": 180,
-        "unit": "degrees",
-        "l": "Y-axis flip",
-        "min": -360,
-        "max": 360,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uBackMirror",
-        "t": "bool",
-        "d": true,
-        "l": "Mirror back face",
-        "line": 7
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 900,
-        "unit": "pixels",
-        "min": 100,
-        "max": 3000,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uPixelCoords",
-        "t": "float",
-        "d": 0,
-        "l": "Pixel coordinates (0 norm, 1 px)",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uGlow",
-        "t": "float",
-        "d": 0.12,
-        "l": "Edge glow",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uTint",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "uItems",
-        "t": "instances",
-        "d": [],
-        "instances": {
-          "max": 2048,
-          "stride": 20,
-          "byteStride": 80,
-          "fields": [
-            {
-              "name": "fromRect",
-              "key": "fromRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 0,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "From rect (x, y, w, h)",
-              "line": 13
-            },
-            {
-              "name": "toRect",
-              "key": "toRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 4,
-              "default": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "label": "To rect (x, y, w, h)",
-              "line": 14
-            },
-            {
-              "name": "atlasRect",
-              "key": "atlasRect",
-              "type": "vec4",
-              "components": 4,
-              "offset": 8,
-              "default": [
-                0,
-                0,
-                1,
-                1
-              ],
-              "label": "Atlas rect (x, y, w, h)",
-              "line": 15
-            },
-            {
-              "name": "params",
-              "key": "params",
-              "type": "vec4",
-              "components": 4,
-              "offset": 12,
-              "default": [
-                0,
-                1,
-                1,
-                1
-              ],
-              "label": "Delay, duration, flipScale, arcScale",
-              "line": 16
-            },
-            {
-              "name": "tint",
-              "key": "tint",
-              "type": "vec4",
-              "components": 4,
-              "offset": 16,
-              "default": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "label": "Tint RGBA",
-              "line": 17
-            }
-          ],
-          "defaultCount": 5
-        },
-        "l": "Sprites",
-        "max": 2048,
-        "s": 1,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Duo flip",
-      "Staggered glide",
-      "Scatter assemble"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask",
-        "instances"
-      ],
-      "images": [
-        {
-          "name": "uAtlas",
-          "label": "Sprite atlas",
-          "wants": "text"
-        }
-      ],
-      "texts": [],
-      "instances": [
-        {
-          "name": "uItems",
-          "label": "Sprites",
-          "max": 2048,
-          "stride": 20,
-          "fields": [
-            "fromRect",
-            "toRect",
-            "atlasRect",
-            "params",
-            "tint"
-          ]
-        }
-      ],
-      "video": "none",
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "video": "none",
-    "transparent": true,
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/morph",
-    "addedAt": "2026-12-08T10:11:38Z",
-    "commitHash": "22c706cac0a28c0fbacb2875d4882b80456ba183",
-    "order": 769
-  },
-  {
-    "id": "transition-cube-spin",
-    "name": "Cube spin",
-    "kind": "shader",
-    "category": "transition",
-    "description": "Two pictures turning in 3D perspective: a spinning cube, a flipping card, opening barn doors or a swinging door, with face shading and a glossy floor reflection. Loops back and forth; or turn Animate off and set Progress.",
-    "tags": [
-      "transition",
-      "3d",
-      "cube",
-      "flip",
-      "door",
-      "swing",
-      "perspective",
-      "reflection",
-      "image",
-      "slideshow"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "From image",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uTo",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "To image",
-        "line": 3,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 4
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.5,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uMode",
-        "t": "int",
-        "d": 0,
-        "l": "Mode (0 cube, 1 flip, 2 barn doors, 3 swing)",
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDirection",
-        "t": "int",
-        "d": 0,
-        "l": "Direction (0 left, 1 right, 2 up, 3 down; barn doors: 0/1 and 2/3 alike)",
-        "max": 3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uPerspective",
-        "t": "float",
-        "d": 0.55,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uZoomOut",
-        "t": "float",
-        "d": 0.25,
-        "l": "Midpoint zoom-out",
-        "max": 0.6,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uReflection",
-        "t": "float",
-        "d": 0.35,
-        "l": "Floor reflection",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uShadow",
-        "t": "float",
-        "d": 0.5,
-        "l": "Shading & shadow",
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uStage",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            14,
-            23
-          ]
-        },
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Cube left",
-      "Card flip",
-      "Barn doors",
-      "Swing in",
-      "Flat & fast"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uFrom",
-          "label": "From image",
-          "wants": "picture"
-        },
-        {
-          "name": "uTo",
-          "label": "To image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "transition",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "transition",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/three-d",
-    "addedAt": "2026-12-08T09:31:53Z",
-    "commitHash": "1e9824a50f95c2546e83004b41d6214988dcc300",
-    "order": 768
   }
 ]

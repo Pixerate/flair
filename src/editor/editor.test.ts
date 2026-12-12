@@ -267,6 +267,26 @@ describe("commands and agent tools", () => {
     expect(editor.commands.execute("values.set", { values: { uBlush: 1 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uBlush/) });
   });
 
+  it("lets agents find optical illusions by category and words, and tune one within its controls", async () => {
+    const editor = createEffectEditor({ from: "aurora" });
+    const provider = createEffectToolProvider(editor);
+    type Search = { total: number; effects: { id: string; category: string }[] };
+    const found = await callTool(provider, "run_command", { id: "catalog.search", params: { category: "optical", limit: 50 } });
+    const result = (found.structuredContent as { result: Search }).result;
+    expect(result.total).toBe(10);
+    expect(result.effects.every((e) => e.category === "optical")).toBe(true);
+    const illusions = editor.commands.execute<Search>("catalog.search", { group: "Backgrounds", text: "illusion", limit: 50 });
+    expect(illusions.ok && illusions.result.effects.map((e) => e.id)).toEqual(expect.arrayContaining(["cafe-wall", "peripheral-drift"]));
+    const wrong = await callTool(provider, "run_command", { id: "catalog.search", params: { category: "illusion" } });
+    expect(wrong.isError).toBe(true);
+    expect(JSON.stringify(wrong)).toMatch(/optical/);
+    expect(editor.commands.execute("effect.load", { id: "cafe-wall", preset: "Black mortar (no illusion)" })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uShift: 0.4, uBreathe: false, uMortarColor: "#777777" } })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uShift: 2 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uShift/) });
+    expect(editor.commands.execute("effect.load", { id: "kinegram" })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uFrames: 9 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uFrames/) });
+  });
+
   it("lets agents find relief effects by group and words, and tune one within its controls", async () => {
     const editor = createEffectEditor({ from: "aurora" });
     const provider = createEffectToolProvider(editor);

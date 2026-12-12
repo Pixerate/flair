@@ -58,6 +58,7 @@ export type EffectCategory =
   | "glow"
   | "shadow"
   | "relief"
+  | "optical"
   | "distortion"
   | "audio"
   | "scroll"
@@ -120,6 +121,7 @@ export const EFFECT_CATEGORIES: readonly EffectCategory[] = [
   "glow",
   "shadow",
   "relief",
+  "optical",
   "distortion",
   "audio",
   "scroll",
@@ -145,7 +147,7 @@ export interface EffectCategoryGroup {
 
 /** Every category in exactly one group, the groups in browsing order. */
 export const EFFECT_CATEGORY_GROUPS: readonly EffectCategoryGroup[] = [
-  { name: "Backgrounds", categories: ["gradient", "organic", "pattern", "relief", "space", "3d", "weather", "water", "atmosphere"] },
+  { name: "Backgrounds", categories: ["gradient", "organic", "pattern", "relief", "optical", "space", "3d", "weather", "water", "atmosphere"] },
   { name: "Light", categories: ["light", "lighting", "glow", "shadow", "electric", "fire", "hologram"] },
   { name: "Pictures", categories: ["image", "grade", "cinematic", "film", "beauty", "distortion", "retro", "crt", "comic", "anime", "horror", "emergency", "meme", "timewarp", "timing", "melt", "montage"] },
   { name: "Particles & FX", categories: ["overlay", "splatter", "bubble", "particles", "trail", "debris", "impact", "pyrotechnics", "magic"] },
