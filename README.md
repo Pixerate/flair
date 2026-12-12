@@ -19,7 +19,7 @@ Flair gives products a library of good-looking, configurable visual effects — 
 
 ### Core Capabilities
 
-- 🎨 **Effect catalog (`@pixerate/flair/catalog`, `/catalog/lazy`)**: **787 effects** with controls and presets across 59 categories in 11 groups — **515** WebGL2 shaders, **239** animated SVGs, **17** inline text treatments, **9** footage retimings and **7** camera moves. [Browse them live](https://pixerate.github.io/flair/) or jump to [the catalog table](#-the-catalog).
+- 🎨 **Effect catalog (`@pixerate/flair/catalog`, `/catalog/lazy`)**: **798 effects** with controls and presets across 60 categories in 11 groups — **525** WebGL2 shaders, **239** animated SVGs, **17** inline text treatments, **10** footage retimings and **7** camera moves. [Browse them live](https://pixerate.github.io/flair/) or jump to [the catalog table](#-the-catalog).
 - ⚡ **Shader engine**: Shadertoy-style GLSL ES 3.00 fragment and instanced sprite shaders with inline `// @control` uniforms, line-numbered compile errors, pointer/click/trail (`iPointer`, `iClicks`, `iTrail`), sound (`iAudio`, `iSpectrum`, `iBeat`) and scroll (`iScroll`) inputs, multi-pass pipelines, offscreen frame extraction, shared-context thumbnails and Metal/Swift export.
 - ✒️ **Vector motion (`@pixerate/flair/vector`) & primitives (`@pixerate/flair/motion`)**: declarative SVG animation (`SvgMotion`) with `{{control}}` placeholders, springs and cubic-beziers, stroke draw-ons, path motion, shape morphs, letter-by-letter text, DOM number counters, and 25 reusable [motion primitives](#motion-primitives) — pure at any timestamp (`svgFrame`) or interactive (`SvgPlayer`).
 - 🧩 **Drop-in embeds (`@pixerate/flair/embed`, `/react`, `/svelte`)**: mount any shader or vector effect onto an image, `<video>`, SVG, text or audio source in one call (`mountEffect`, `<FlairEffect>`, `use:flairEffect`), play one-shot UI overlays (`playMoment`), respect `prefers-reduced-motion`, and record MP4, WebM, GIF or PNG in the browser (`recordEffect`) or Node (`exportEffect`).
@@ -1070,6 +1070,7 @@ frames.render(t, { audio: track.at(t), scroll: [0.5, 0.5, 0, 0] });
 | glow | aura, bloom (with an angled anamorphic streak), pulsing halo, neon outline, backlight glow, rim light, glow ring pulse, glow button |
 | shadow | long shadow, drop shadow lift, light sweep shadows, contact shadow, window shadows, shadow puppets, lift card, exploded layers |
 | relief | hexagon relief, ink-splashed hexagons, paper relief text, paper-cut waves, embossed picture |
+| optical | peripheral drift, op art waves, op art bulge, scintillating grid, café wall, Ouchi float, barrier-grid animation, anaglyph 3D, lenticular flip, afterimage |
 | distortion | twirl, pinch & bulge, fisheye, mirror tiles, wave warp, ribbed glass, shower glass, datamosh, polar warp, texture displace, corner pin |
 | audio | spectrum bars, circular spectrum, waveform line, bass pulse, audio particles, audio plasma, vinyl, black hole spectrum, cymatics, liquid chrome, aurora curtain, neon skyline, fractal pulse, ferrofluid spikes, saturn rings, solar prominence, plasma globe, pulsar, nebula pillars, black hole silhouette, arcane sigil, spell trace, ripple dot |
 | scroll | scroll reveal, parallax layers, scroll progress glow, scroll velocity blur, scroll zoom, scroll draw, scroll counter, scroll steps |
