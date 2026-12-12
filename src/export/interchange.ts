@@ -313,7 +313,7 @@ export function exportFcp7Xml(scene: Scene, options: Fcp7ExportOptions = {}): st
   const frameOf = (ms: number) => Math.round((ms / 1000) * frameRate);
   timings.forEach(({ shot, index, startFrame, endFrame, durationFrames }) => {
     // A transition into the shot: a cross dissolve from the cut, as long as the transition.
-    const into = timeline.transitions.find((t) => t.shot === index);
+    const into = timeline.transitions.find((t) => t.shot === index && !t.overlay);
     if (into) {
       lines.push(`          <!-- ${escapeXml(into.transition.effect)} -->`);
       lines.push('          <transitionitem>');
@@ -559,7 +559,7 @@ export function exportCmx3600Edl(scene: Scene, options: EdlExportOptions = {}): 
 
     // Standard CMX 3600 line format:
     // Event  Reel      Track  Transition  SourceIn     SourceOut    RecordIn     RecordOut
-    const into = timeline.transitions.find((t) => t.shot === index);
+    const into = timeline.transitions.find((t) => t.shot === index && !t.overlay);
     if (into) {
       // A dissolve: the outgoing source for no time, then the incoming one dissolving in over the transition's frames.
       const frames = Math.min(999, Math.max(1, Math.round((into.ms / 1000) * frameRate)));

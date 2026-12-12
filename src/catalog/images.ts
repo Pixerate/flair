@@ -144,6 +144,12 @@ export interface TextImageOptions {
   /** The picture's size (default 1024 × 256). */
   width?: number;
   height?: number;
+  /**
+   * CSS for the picture's own `<style>`, such as `@font-face` rules for
+   * `font`: a picture loads nothing from outside, so each font's `src` is a
+   * `data:` URL.
+   */
+  css?: string;
 }
 
 /**
@@ -161,7 +167,8 @@ export function textImage(text: string, options: TextImageOptions = {}): string 
   const size = options.size ?? Math.min(height * 0.78, (width * 0.9) / ems);
   const length = Math.min(width * 0.96, ems * size);
   const font = options.font ?? "'Arial Black', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><text x="${width / 2}" y="${height / 2}" dy="0.35em" text-anchor="middle" textLength="${+length.toFixed(1)}" lengthAdjust="spacingAndGlyphs" font-family="${escapeXml(font)}" font-weight="${escapeXml(String(options.weight ?? 900))}" font-size="${+size.toFixed(1)}" fill="#fff">${escapeXml(text)}</text></svg>`;
+  const style = options.css ? `<defs><style><![CDATA[${options.css.replace(/]]>/g, "")}]]></style></defs>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${style}<text x="${width / 2}" y="${height / 2}" dy="0.35em" text-anchor="middle" textLength="${+length.toFixed(1)}" lengthAdjust="spacingAndGlyphs" font-family="${escapeXml(font)}" font-weight="${escapeXml(String(options.weight ?? 900))}" font-size="${+size.toFixed(1)}" fill="#fff">${escapeXml(text)}</text></svg>`;
   // UTF-8 percent-encoded rather than base64 (btoa only takes Latin-1); quotes and brackets are encoded too, so it is safe unquoted.
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg).replace(/['()*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }

@@ -92,6 +92,45 @@ describe("SceneCompositor", () => {
     compositor.dispose();
   });
 
+  it("draws an overlay transition over the cut, cropped from its overscan, with the shots dipping under it", async () => {
+    const { calls } = fakeCanvases();
+    const overlaid: Scene = {
+      name: "overlaid",
+      stage: { width: 320, height: 180 },
+      shots: [
+        { hold: 400, layers: [{ id: "one", source: SHADER }] },
+        { hold: 400, layers: [{ id: "two", source: SHADER }], transition: { effect: "comet-wand-sweep", ms: 400, overlay: { overscan: { left: 0.25 }, dip: 200, fadeOut: 0.5 } } },
+      ],
+    };
+    const plan = await scenePlan(overlaid);
+    expect(plan.transitions[0]).toMatchObject({ startMs: 200, ms: 400, overlay: { cutMs: 400, atCut: 0.5, dip: 200, fadeOut: 0.5 } });
+    expect(plan.durationMs).toBe(800);
+    const compositor = new SceneCompositor(plan, { words: false });
+    await compositor.ready();
+    const record = () => {
+      calls.length = 0;
+    };
+    const drawn = () => calls.filter((c) => c.args[0] === compositor.canvas && c.name === "drawImage");
+
+    record();
+    await compositor.draw(300);
+    // No blend: the scene is drawn straight onto the output, then the overlay over it, cropped to the screen.
+    const images = drawn();
+    expect(images).toHaveLength(2);
+    const [canvas, sx, sy, sw, sh, dx, dy, dw, dh] = images[1]!.args.slice(1) as [HTMLCanvasElement, ...number[]];
+    expect([canvas.width, canvas.height]).toEqual([400, 180]);
+    expect([sx, sy, sw, sh, dx, dy, dw, dh]).toEqual([80, 0, 320, 180, 0, 0, 320, 180]);
+
+    // Outside the overlay, only the layer is drawn.
+    record();
+    await compositor.draw(100);
+    expect(drawn()).toHaveLength(1);
+    record();
+    await compositor.draw(700);
+    expect(drawn()).toHaveLength(1);
+    compositor.dispose();
+  });
+
   it("runs a layer's filters over its picture in turn, and draws the last one", async () => {
     const { calls, gl, contexts } = fakeCanvases();
     const plan = await scenePlan({ name: "graded", stage: { width: 320, height: 180 }, shots: [{ hold: 400, layers: [{ id: "shot", source: SHADER, then: [{ effect: "film-look" }, { effect: "bloom", preset: "Dreamy" }] }] }] });

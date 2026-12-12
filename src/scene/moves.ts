@@ -3,7 +3,7 @@ import type { CameraEffect, CameraRole } from '../catalog/types.js';
 import type { ControlValue } from '../shader/controls.js';
 import type { Stage, View } from './camera.js';
 import type { Shot } from './types.js';
-import { DEFAULT_TRANSITION_MS } from './layers.js';
+import { DEFAULT_TRANSITION_MS, transitionOverlay } from './layers.js';
 
 /**
  * A camera move from the catalog, as a shot names it: its id
@@ -104,11 +104,20 @@ export function shotInMove(shot: Shot): ShotMove | undefined {
   return resolveCameraMove(spec, 'transition').move ?? resolveCameraMove(DEFAULT_CAMERA_MOVE, 'transition').move;
 }
 
-/** How long a shot's transition takes, in ms (0 without one). */
-export function shotTransitionMs(shot: Shot): number {
+/** How long a shot's transition takes, in ms (0 without one), an overlay's included. */
+export function transitionLengthMs(shot: Shot): number {
   const t = shot.transition;
   if (!t || typeof t !== 'object') return 0;
   return typeof t.ms === 'number' && t.ms >= 0 ? t.ms : DEFAULT_TRANSITION_MS;
+}
+
+/**
+ * How long a shot's transition takes out of its lead-in, in ms: 0 without
+ * one, and 0 for an overlay, which plays over the cut and takes no time of
+ * the shot's own (see {@link transitionLengthMs}).
+ */
+export function shotTransitionMs(shot: Shot): number {
+  return transitionOverlay(shot.transition) ? 0 : transitionLengthMs(shot);
 }
 
 /** The move a shot's camera makes while it holds (its `during`), or undefined. */

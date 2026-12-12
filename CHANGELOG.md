@@ -1,5 +1,62 @@
 # @pixerate/flair
 
+## 0.169.0
+
+### Minor Changes
+
+- 7a8ee45: `flair demo render plan.json -o out.mp4 [--stills 2,8,20] [--poster poster.png]` compiles a demo video plan with `demoVideoScene`, prints its issues, shots and the poster as an `HH:MM:SS:FF` timecode, and renders it in headless Chrome: the video, stills with a contact sheet, and the poster PNG (`--check` only compiles, `--no-video` writes only stills and the poster). `@pixerate/flair/node` gains `renderScene` (any scene to MP4, WebM, MOV, GIF or PNG frames, drawn by the scene compositor, local videos made seekable as VP9 WebM once), `renderDemoVideo` and `prepareDemoVideo`. Demo themes take font files (`fonts.files`), embedded as `@font-face` in the words that name their family, so headless Chrome draws a brand's fonts too. New agent skill `flair-demo-video`: recordings and marks into a plan, framings, timing, themes and fonts, checking with stills and the poster, and handing the master to a delivery spec.
+
+## 0.168.0
+
+### Minor Changes
+
+- ad28e8f: Eleven more optical illusions in the `optical` category: motion the eye makes up, depth and shape, and brightness. Like the first batch, none flashes; the aftereffect's spiral stays under 3 alternations a second at any setting, and the proofs ease in once a cycle.
+
+  - `motion-aftereffect`: stare at a turning spiral, then a still picture seems to swirl the other way (the waterfall illusion).
+  - `stepping-feet`: two blocks gliding at one speed over stripes seem to take turns stepping.
+  - `hidden-in-motion`: a word or logo made of noise, visible only while it moves (takes text or a mask).
+  - `kinetic-depth`: a sphere of dots whose spin seems to flip; depth shading settles it.
+  - `autostereogram`: a magic-eye picture hiding a word or shape in depth (takes text or a mask; negative depth for cross-eyed viewing).
+  - `penrose-triangle`: an impossible triangle that turns to show the open zigzag it is and back.
+  - `fraser-spiral`: concentric rings of twisted cord that look like a spiral; a preset traces one ring.
+  - `pinna-rings`: rings of edged squares that seem to turn against each other as the picture zooms.
+  - `checker-shadow`: Adelson's checker shadow, with a bar that slides in to show the two squares are one grey; the shadow keeps them equal for any colours.
+  - `same-grey`: a flat grey bar on a gradient that seems to change, until the gradient fades.
+  - `troxler-fade`: soft blobs of colour that fade while you keep your eyes on the cross.
+
+## 0.167.0
+
+### Minor Changes
+
+- 23af1e9: A new `optical` catalog category, browsed under Backgrounds: optical illusions, patterns the eye animates, tilts or colours by itself, and tricks played with pictures. Every one is tagged `optical` and `illusion`, none flashes, and moving patterns take four seconds or more a cycle.
+
+  - `peripheral-drift`: discs of stepped black, blue, white and yellow segments that seem to turn against each other (rotating snakes). It paints as a canvas texture.
+  - `op-art-waves`: black and white stripes bent into slow travelling waves that crowd and open out (loops in 8 s). It paints as live canvas.
+  - `op-art-bulge`: a dotted chequerboard swelling into a sphere that drifts or follows the pointer (loops in 10 s).
+  - `scintillating-grid`: grey lines and white discs where dark dots flicker in the eye; the Hermann grid as a preset. It paints as a canvas texture.
+  - `cafe-wall`: rows of shifted tiles with grey mortar that look wedged, the shift easing in and out (loops in 8 s). It paints as live canvas.
+  - `ouchi-float`: a disc of bricks laid across a field of bricks the other way, seeming to slide on its own as the picture circles (loops in 4 s).
+  - `kinegram`: a barrier-grid animation (scanimation): interleaved frames of a wheel, spiral or rings brought to life by a sliding striped grid.
+  - `anaglyph-3d`: a picture or video split into red and cyan views, bright parts popping out, as a live video filter.
+  - `lenticular-flip`: two pictures flipping ridge by ridge as the pointer tilts a lenticular print.
+  - `afterimage`: stare at a picture in negative colours, then see colour return to its black-and-white version.
+
+## 0.166.0
+
+### Minor Changes
+
+- 2f4816a: Demo videos of an app: `demoVideoScene(plan)` compiles a short plan (a stage, a theme, screen recordings with their marks and framings, and a timeline of splash, title, footage and end shots) into a scene, with footage clips at their own speeds on the app window, camera keys and captions at marks, the theme's cut between shots, and checks for camera moves under a cut and a poster frame that is not still. `DEMO_THEMES` (`apple`, `material`, `web`) hold the design language to extend with a brand. Placed layers take `radius` and `shadow`, and agents write a demo video with the `write_demo_video` tool. Retimed video records at up to 2048 pixels along its longer side.
+
+## 0.165.0
+
+### Minor Changes
+
+- 95b6433: Scenes can draw an effect over a cut and play one video at several speeds, the first pieces of demo-video plans (#290).
+
+  - **Overlay transitions.** A shot's `transition` takes `overlay` (`true`, or `{ atCut, overscan, dip, fadeOut }`): a transparent shader that takes `uProgress` (a sweep of light such as `comet-wand-sweep`) is drawn over the cut while the shots cut beneath it, taking no time of its own. `uProgress` reaches `atCut` on the cut; `overscan` draws it on a canvas reaching past the screen's edges and crops it, so it enters and leaves off-screen; the layers stopping or starting on the cut fade over `dip` ms; `fadeOut` fades its tail away. `scenePlan` carries it as a transition with `overlay`, `SceneCompositor` (and so `mountScene`, `recordScene` and the standalone page) draws it, and `validateScene` checks its fields and its timing: it fits within the shots either side of its cut, and no camera move runs under it. `overlaysAt`, `planOverlayDip`, `overlayAlpha` and `transitionOverlay` are exported. The exporters cut there and say so in their notes, rather than writing a cross dissolve.
+  - **`retime-clips`.** A timing effect that plays stretches of footage back to back, each at its own speed: `{ "clips": "0-2.4@2, 2.4-8" }` is footage seconds 0 to 2.4 at 2×, then 2.4 to 8 at 1×. A list it cannot read is refused with a sentence saying how to write one; `parseRetimeClips` reads one. Timing effects can now check their values beyond type and range (`TimingMotion.check`).
+  - **Agents.** The scene tools' guide describes overlay transitions, `find_layer_effects` marks effects that can be drawn over a cut (`overCut`), and edits report an overlay that is malformed, runs past its shots or crosses a camera move.
+
 ## 0.164.0
 
 ### Minor Changes

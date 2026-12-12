@@ -127,6 +127,8 @@ import { atmosphereShaders } from "./shaders/atmosphere.js";
 import { glowShaders } from "./shaders/glow.js";
 import { shadowShaders } from "./shaders/shadow.js";
 import { reliefShaders } from "./shaders/relief.js";
+import { opticalShaders } from "./shaders/optical.js";
+import { opticalMoreShaders } from "./shaders/optical-more.js";
 import { gradeShaders } from "./shaders/grade.js";
 import { distortionShaders } from "./shaders/distortion.js";
 import { lightingShaders } from "./shaders/lighting.js";
@@ -232,12 +234,14 @@ export {
   FrameBlender,
   getTimingEffect,
   MAX_TIMING_FRAMES,
+  parseRetimeClips,
   timingControls,
   timingEffects,
   timingLength,
   timingSample,
   timingValues,
   TimingRenderer,
+  type RetimeClip,
   type TimingFootage,
 } from "./timing.js";
 export {
@@ -399,6 +403,8 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ...glowShaders,
   ...shadowShaders,
   ...reliefShaders,
+  ...opticalShaders,
+  ...opticalMoreShaders,
   ...gradeShaders,
   ...distortionShaders,
   ...audioShaders,

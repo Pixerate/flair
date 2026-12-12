@@ -251,7 +251,7 @@ export function exportMotn(scene: Scene, options: MotnExportOptions = {}): strin
     lines.push(`    <group name="${shotLabel}" id="${nodeId++}">`);
     lines.push(`      <timing in="${item.startFrame}" out="${item.endFrame}" offset="${item.startFrame}"/>`);
     const into = timeline.transitions.find((t) => t.shot === idx);
-    if (into) lines.push(`      <!-- transition in: ${escapeXml(into.transition.effect)}, ${into.ms} ms -->`);
+    if (into) lines.push(`      <!-- ${into.overlay ? 'overlay over the cut' : 'transition in'}: ${escapeXml(into.transition.effect)}, ${into.ms} ms -->`);
     for (const t of timeline.layers.filter((l) => l.shot === idx && (l.layer.rect || l.layer.ids))) lines.push(...layerPlaceholder(t, layerBoard(t, timeline), frameOf, nodeId++, width, height, '      '));
 
     if (item.shot.run) {

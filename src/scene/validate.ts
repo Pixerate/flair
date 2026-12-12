@@ -1,9 +1,10 @@
 import { MAX_TILT } from './camera.js';
-import { cameraMoveIds, DEFAULT_CAMERA_MOVE, resolveCameraMove } from './moves.js';
+import { cameraMoveIds, DEFAULT_CAMERA_MOVE, resolveCameraMove, shotInMove, transitionLengthMs } from './moves.js';
+import { shotMoveMs } from './cameratrack.js';
 import { checkLayer, checkTransition, legacyEffectIssues } from './layercheck.js';
 import { replicaIds, replicateIssues } from './replicator.js';
 import { BEHAVIOR_TYPES } from './behavior.js';
-import { layerKey } from './layers.js';
+import { layerKey, transitionOverlay } from './layers.js';
 import { rigTargets } from './rig.js';
 import { isElementCommand, isReplicateCommand, type Scene, type Shot } from './types.js';
 
@@ -185,5 +186,70 @@ export function validateScene(scene: Scene): SceneIssue[] {
     }
   }
 
+  for (const issue of overlayTimingIssues(scene)) say(issue.shot, issue.message);
+  return issues;
+}
+
+/**
+ * The timing rules for transitions drawn over a cut: the overlay starts
+ * within the shot before the cut and ends within the shot after it, the
+ * shot before has finished its camera move by the time it arrives, and the
+ * shot after does not move its camera in while it is still crossing (let
+ * the camera cut under it, and move in a later shot).
+ */
+export function overlayTimingIssues(scene: Scene): SceneIssue[] {
+  const issues: SceneIssue[] = [];
+  const shots = Array.isArray(scene?.shots) ? scene.shots : [];
+  const lengthOf = (i: number) => {
+    const shot = shots[i];
+    return shot && typeof shot === 'object' ? shotMoveMs(shot, i) + (typeof shot.hold === 'number' && shot.hold >= 0 ? shot.hold : 800) : 0;
+  };
+  // Where each shot starts, and which carry a transition: the cuts an overlay has to fit between.
+  const startOf: number[] = [];
+  let t = 0;
+  shots.forEach((_, i) => {
+    startOf.push(t);
+    t += lengthOf(i);
+  });
+  const total = t;
+  const hasCut = (i: number) => i > 0 && !!shots[i] && typeof shots[i] === 'object' && !!shots[i]!.transition && typeof shots[i]!.transition === 'object';
+  const span = (from: number, to: number) => (to - from > 1 ? `shots ${from + 1} to ${to}` : `shot ${from + 1}`);
+  shots.forEach((shot, i) => {
+    if (!hasCut(i)) return;
+    const overlay = transitionOverlay(shot.transition);
+    if (!overlay) return;
+    const ms = transitionLengthMs(shot);
+    const lead = Math.round(overlay.atCut * ms);
+    const tail = ms - lead;
+    const cutAt = startOf[i]!;
+    // Back to the cut before it (or the start), and on to the cut after it (or the end).
+    let first = i - 1;
+    while (first > 0 && !hasCut(first)) first--;
+    let next = i + 1;
+    while (next < shots.length && !hasCut(next)) next++;
+    const before = cutAt - startOf[first]!;
+    const after = (next < shots.length ? startOf[next]! : total) - cutAt;
+    const effect = String(shot.transition!.effect);
+    if (lead > before)
+      issues.push({ shot: i + 1, message: `The overlay "${effect}" starts ${lead} ms before the cut, but ${span(first, i)} ${i - first > 1 ? 'last' : 'lasts'} only ${before} ms since the cut before; make ${i - first > 1 ? 'them' : 'that shot'} longer, or the overlay shorter or its "atCut" earlier.` });
+    if (tail > after && next < shots.length)
+      issues.push({ shot: i + 1, message: `The overlay "${effect}" runs ${tail} ms past the cut, but ${span(i, next)} ${next - i > 1 ? 'last' : 'lasts'} only ${after} ms before the next cut, so it would still be drawing over it; make ${next - i > 1 ? 'them' : 'this shot'} longer or the overlay shorter.` });
+    // Camera moves into the shots either side: finished before the overlay arrives, and none while it is still crossing.
+    for (let j = Math.max(1, first); j < next; j++) {
+      const other = shots[j];
+      const move = other && typeof other === 'object' ? shotInMove(other) : undefined;
+      if (!move || !(move.ms > 0) || move.move.id === 'camera-cut') continue;
+      if (j < i && startOf[j]! + move.ms > cutAt - lead)
+        issues.push({ shot: j + 1, message: `The camera is still moving in (${move.move.id}, ${move.ms} ms) when the overlay into shot ${i + 1} arrives, ${Math.round(cutAt - lead - startOf[j]!)} ms into this shot; hold it longer or make the move shorter, so it finishes first.` });
+      if (j >= i && startOf[j]! < cutAt + tail)
+        issues.push({
+          shot: j + 1,
+          message:
+            j === i
+              ? `The camera moves in (${move.move.id}) while the overlay "${effect}" is still crossing, for ${tail} ms after the cut; let the camera cut here ("in": "camera-cut") and move it in the next shot once the overlay has passed.`
+              : `The camera moves in (${move.move.id}) ${Math.round(startOf[j]! - cutAt)} ms after the cut into shot ${i + 1}, while the overlay "${effect}" is still crossing (for ${tail} ms); start the move once it has passed.`,
+        });
+    }
+  });
   return issues;
 }

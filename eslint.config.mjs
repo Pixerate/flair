@@ -153,6 +153,7 @@ const NODE_ONLY_FILES = [
   "src/export/metal-document.ts",
   "src/export/timing.ts",
   "src/export/recorder.ts",
+  "src/export/scene-render.ts",
 ];
 
 export default [
