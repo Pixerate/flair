@@ -576,4 +576,22 @@ describe("follow-up treatments and layer capabilities", () => {
     const landedFrost = textTreatmentPlan(e, { stage: "landed", time: 900, target: { lines: [lines[0]!], caret } });
     expect(landedFrost.layers.some((l) => l.source === "frost")).toBe(true);
   });
+
+  it("brush-wash paints tapered brushstroke ribbons behind the text across checking, selecting, and landed", () => {
+    const e = getTextTreatment("brush-wash")!;
+    expect(e).toBeDefined();
+    expect(e.tags).toEqual(expect.arrayContaining(["paint", "painting", "brush", "wash"]));
+
+    const checking = textTreatmentPlan(e, { stage: "checking", time: 200, target: { lines: [lines[0]!], caret } });
+    expect(checking.layers.some((l) => l.source === "ribbon" && l.z === "behind")).toBe(true);
+
+    const selecting = textTreatmentPlan(e, { stage: "selecting", time: 140, target: { lines: [lines[0]!], caret } });
+    expect(selecting.layers.some((l) => l.source === "ribbon" && l.z === "behind")).toBe(true);
+
+    const landed = textTreatmentPlan(e, { stage: "landed", time: 450, target: { lines: [lines[0]!], caret } });
+    expect(landed.layers.filter((l) => l.source === "ribbon" && l.z === "behind")).toHaveLength(2);
+
+    const dark = textTreatmentPlan(e, { stage: "landed", time: 450, target: { lines: [lines[0]!], caret }, preset: "Dark theme" });
+    expect(dark.layers.filter((l) => l.source === "ribbon").every((l) => l.blend === "screen")).toBe(true);
+  });
 });
