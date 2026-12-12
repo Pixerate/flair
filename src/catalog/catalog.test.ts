@@ -2160,7 +2160,10 @@ describe("glow effects", () => {
 });
 
 describe("optical illusions", () => {
-  const ids = ["peripheral-drift", "op-art-waves", "op-art-bulge", "scintillating-grid", "cafe-wall", "ouchi-float", "kinegram", "anaglyph-3d", "lenticular-flip", "afterimage"];
+  const ids = [
+    "peripheral-drift", "op-art-waves", "op-art-bulge", "scintillating-grid", "cafe-wall", "ouchi-float", "kinegram", "anaglyph-3d", "lenticular-flip", "afterimage",
+    "motion-aftereffect", "stepping-feet", "hidden-in-motion", "kinetic-depth", "autostereogram", "penrose-triangle", "fraser-spiral", "pinna-rings", "checker-shadow", "same-grey", "troxler-fade",
+  ];
   const source = (id: string) => (getEffect(id) as ShaderEffect).source;
 
   it("browse under Backgrounds and are found by the words people use", () => {
@@ -2170,7 +2173,7 @@ describe("optical illusions", () => {
       expect(getEffect(id)!.presets?.length ?? 0, id).toBeGreaterThan(2);
       expect(getEffect(id)!.tags, id).toEqual(expect.arrayContaining(["optical", "illusion"]));
     }
-    for (const word of ["illusion", "op art", "anaglyph", "lenticular", "afterimage", "cafe wall", "hermann grid", "scanimation"]) {
+    for (const word of ["illusion", "op art", "anaglyph", "lenticular", "afterimage", "cafe wall", "hermann grid", "scanimation", "magic eye", "stereogram", "penrose", "impossible", "waterfall illusion", "checker shadow", "same colour", "troxler"]) {
       expect(findEffects({ text: word, category: "optical" }).length, word).toBeGreaterThan(0);
     }
   });
@@ -2189,8 +2192,23 @@ describe("optical illusions", () => {
       const loop = (getEffect(id) as ShaderEffect).loop;
       if (loop !== undefined) expect(loop, id).toBeGreaterThanOrEqual(4);
     }
+    // The aftereffect's spiral passes a point arms × turns times a second: under 3 Hz at the controls' limits.
+    const controls = effectControls(getEffect("motion-aftereffect")!);
+    const max = (name: string) => controls.find((c) => c.name === name)!.limits!.max!;
+    expect(max("uArms") * max("uTurns")).toBeLessThan(3);
+    for (const id of ["motion-aftereffect", "afterimage"]) expect(source(id), id).toContain("smoothstep(uStare, uStare + 0.12, tt)");
+    for (const id of ["checker-shadow", "same-grey"]) expect(source(id), id).toMatch(/smoothstep\(0\.\d+, 0\.\d+, tt\) - smoothstep/);
     // The afterimage switches its picture once a cycle, with a short ease rather than a cut.
     expect(source("afterimage")).toContain("smoothstep(uStare, uStare + 0.12, tt)");
+  });
+
+  it("hide shapes in text or a mask, and keep the checker shadow's two squares the same grey", () => {
+    for (const id of ["hidden-in-motion", "autostereogram"]) {
+      expect(getEffect(id), id).toMatchObject({ video: "none" });
+      expect(effectInputs(getEffect(id)!).accepts, id).toEqual(expect.arrayContaining(["text", "mask"]));
+    }
+    // The shadow darkens by the dark-to-light ratio, whatever colours are chosen.
+    expect(source("checker-shadow")).toContain("luma(uDarkSquare) / max(luma(uLightSquare), 1e-3)");
   });
 
   it("draw their fine patterns antialiased", () => {

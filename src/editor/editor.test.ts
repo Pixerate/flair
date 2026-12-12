@@ -273,7 +273,7 @@ describe("commands and agent tools", () => {
     type Search = { total: number; effects: { id: string; category: string }[] };
     const found = await callTool(provider, "run_command", { id: "catalog.search", params: { category: "optical", limit: 50 } });
     const result = (found.structuredContent as { result: Search }).result;
-    expect(result.total).toBe(10);
+    expect(result.total).toBe(21);
     expect(result.effects.every((e) => e.category === "optical")).toBe(true);
     const illusions = editor.commands.execute<Search>("catalog.search", { group: "Backgrounds", text: "illusion", limit: 50 });
     expect(illusions.ok && illusions.result.effects.map((e) => e.id)).toEqual(expect.arrayContaining(["cafe-wall", "peripheral-drift"]));
@@ -285,6 +285,11 @@ describe("commands and agent tools", () => {
     expect(editor.commands.execute("values.set", { values: { uShift: 2 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uShift/) });
     expect(editor.commands.execute("effect.load", { id: "kinegram" })).toMatchObject({ ok: true });
     expect(editor.commands.execute("values.set", { values: { uFrames: 9 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uFrames/) });
+    expect(editor.commands.execute("effect.load", { id: "autostereogram", preset: "Cross-eyed" })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uDepth: -1, uRepeats: 12 } })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uDepth: 2 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uDepth/) });
+    expect(editor.commands.execute("effect.load", { id: "motion-aftereffect" })).toMatchObject({ ok: true });
+    expect(editor.commands.execute("values.set", { values: { uTurns: 2 } })).toMatchObject({ ok: false, message: expect.stringMatching(/uTurns/) });
   });
 
   it("lets agents find relief effects by group and words, and tune one within its controls", async () => {

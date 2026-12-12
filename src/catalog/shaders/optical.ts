@@ -10,6 +10,8 @@ import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
  * anaglyph, a lenticular flip card, a colour afterimage). Every effect here
  * is tagged "optical" and "illusion".
  *
+ * More are in `optical-more.ts`: motion, depth and brightness illusions.
+ *
  * Kept gentle: none flashes, the moving patterns drift slowly (a cycle takes
  * four seconds or more), and the afterimage switches its picture once a
  * cycle. Players show a still under prefers-reduced-motion, and the static
@@ -21,7 +23,7 @@ import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
  * - `checkerAA(p)`: a box-filtered checkerboard of unit cells, 0 or 1;
  * - `bandAA(v, duty)`: 1 in the middle `duty` of each unit period of v, 0 elsewhere.
  */
-const PATTERN_AA = `
+export const PATTERN_AA = `
 float checkerAA(vec2 p) {
   vec2 w = fwidth(p) + 1e-4;
   vec2 i = 2.0 * (abs(fract((p - 0.5 * w) * 0.5) - 0.5) - abs(fract((p + 0.5 * w) * 0.5) - 0.5)) / w;
@@ -35,7 +37,7 @@ float bandAA(float v, float duty) {
 }`.trim();
 
 /** Rec. 601 luma, for the picture illusions. */
-const LUMA = `float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }`;
+export const LUMA = `float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }`;
 
 export const peripheralDrift: ShaderEffect = {
   kind: "shader",

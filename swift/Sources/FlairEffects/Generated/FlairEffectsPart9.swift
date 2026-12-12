@@ -6,6 +6,1070 @@ import simd
 
 
 
+/// **Black hole spectrum** (`black-hole-spectrum`, category: `audio`).
+/// A black hole whose accretion disk is the spectrum: bass on the outer rings, treble by the horizon, bent over and under the hole by gravity, its photon ring flashing on each beat.
+public struct BlackHoleSpectrum: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "black-hole-spectrum"
+    public static let effectName = "Black hole spectrum"
+    public static let category = "audio"
+    public static let effectDescription = "A black hole whose accretion disk is the spectrum: bass on the outer rings, treble by the horizon, bent over and under the hole by gravity, its photon ring flashing on each beat."
+    public static let tags: [String] = ["audio", "music", "black-hole", "space", "spectrum", "lensing", "3d", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_black_hole_spectrum_frag"
+    public static let uniformByteLength: Int = 1072
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uTilt", property: "tilt", type: .float, label: "Disk tilt (degrees)", min: 2.0, max: 60.0, step: 0.29),
+        FlairControlDescriptor(name: "uLens", property: "lens", type: .float, label: "Lensing", min: 0.0, max: 1.5, step: 0.0075),
+        FlairControlDescriptor(name: "uSpin", property: "spin", type: .float, label: "Spin", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uDoppler", property: "doppler", type: .float, label: "Doppler beaming", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uReact", property: "react", type: .float, label: "Reactivity", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uFlash", property: "flash", type: .float, label: "Beat flash", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uColorHot", property: "colorHot", type: .vec3, label: "Inner colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uColorCool", property: "colorCool", type: .vec3, label: "Outer colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uStars", property: "stars", type: .float, label: "Stars", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: BlackHoleSpectrum] = {
+        var map: [String: BlackHoleSpectrum] = [:]
+        do { var p = BlackHoleSpectrum(); p.tilt = 6.0; p.doppler = 0.35; p.colorHot = flairVec3(1.0, 0.93, 0.8); p.colorCool = flairVec3(0.95, 0.55, 0.2); map["Interstellar"] = p }
+        do { var p = BlackHoleSpectrum(); p.spin = 1.4; p.colorHot = flairVec3(0.85, 0.95, 1.0); p.colorCool = flairVec3(0.25, 0.4, 1.0); map["Blue giant"] = p }
+        do { var p = BlackHoleSpectrum(); p.tilt = 45.0; p.lens = 0.8; map["Top down"] = p }
+        return map
+    }()
+
+    /// Disk tilt (degrees) (`uTilt`).
+    public var tilt: Float = 9.0
+    /// Lensing (`uLens`).
+    public var lens: Float = 1.0
+    /// Spin (`uSpin`).
+    public var spin: Float = 0.8
+    /// Doppler beaming (`uDoppler`).
+    public var doppler: Float = 0.6
+    /// Reactivity (`uReact`).
+    public var react: Float = 1.0
+    /// Beat flash (`uFlash`).
+    public var flash: Float = 1.0
+    /// Inner colour (`uColorHot`).
+    public var colorHot: SIMD3<Float> = flairVec3(1.0, 0.905882, 0.701961)
+    /// Outer colour (`uColorCool`).
+    public var colorCool: SIMD3<Float> = flairVec3(1.0, 0.352941, 0.121569)
+    /// Stars (`uStars`).
+    public var stars: Float = 0.7
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(tilt, min: 2.0, max: 60.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(lens, min: 0.0, max: 1.5), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(spin, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(doppler, min: 0.0, max: 1.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(react, min: 0.0, max: 2.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(flash, min: 0.0, max: 2.0), to: buffer, at: 1012)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorHot, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorCool, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(stars, min: 0.0, max: 1.0), to: buffer, at: 1052)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1056)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.tilt = bag.decodeFloat("uTilt", "tilt", default: 9.0, min: 2.0, max: 60.0)
+        self.lens = bag.decodeFloat("uLens", "lens", default: 1.0, min: 0.0, max: 1.5)
+        self.spin = bag.decodeFloat("uSpin", "spin", default: 0.8, min: 0.0, max: 2.0)
+        self.doppler = bag.decodeFloat("uDoppler", "doppler", default: 0.6, min: 0.0, max: 1.0)
+        self.react = bag.decodeFloat("uReact", "react", default: 1.0, min: 0.0, max: 2.0)
+        self.flash = bag.decodeFloat("uFlash", "flash", default: 1.0, min: 0.0, max: 2.0)
+        self.colorHot = bag.decodeVec3("uColorHot", "colorHot", default: flairVec3(1.0, 0.905882, 0.701961), isColor: true)
+        self.colorCool = bag.decodeVec3("uColorCool", "colorCool", default: flairVec3(1.0, 0.352941, 0.121569), isColor: true)
+        self.stars = bag.decodeFloat("uStars", "stars", default: 0.7, min: 0.0, max: 1.0)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.tilt, for: "uTilt")
+        bag.encodeFloat(self.lens, for: "uLens")
+        bag.encodeFloat(self.spin, for: "uSpin")
+        bag.encodeFloat(self.doppler, for: "uDoppler")
+        bag.encodeFloat(self.react, for: "uReact")
+        bag.encodeFloat(self.flash, for: "uFlash")
+        bag.encodeVec3(self.colorHot, for: "uColorHot")
+        bag.encodeVec3(self.colorCool, for: "uColorCool")
+        bag.encodeFloat(self.stars, for: "uStars")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Cymatics** (`cymatics`, category: `audio`).
+/// Sand on a vibrating metal plate gathering into Chladni figures: the music picks the pattern, simple for low notes and intricate for high ones, and every beat throws the sand.
+public struct Cymatics: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "cymatics"
+    public static let effectName = "Cymatics"
+    public static let category = "audio"
+    public static let effectDescription = "Sand on a vibrating metal plate gathering into Chladni figures: the music picks the pattern, simple for low notes and intricate for high ones, and every beat throws the sand."
+    public static let tags: [String] = ["audio", "music", "cymatics", "chladni", "sand", "pattern", "science", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_cymatics_frag"
+    public static let uniformByteLength: Int = 1072
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uComplexity", property: "complexity", type: .float, label: "Complexity", min: 2.0, max: 10.0, step: 0.04),
+        FlairControlDescriptor(name: "uLine", property: "line", type: .float, label: "Line width", min: 0.3, max: 3.0, step: 0.0135),
+        FlairControlDescriptor(name: "uGrain", property: "grain", type: .float, label: "Grain size", min: 0.002, max: 0.012, step: 0.00005),
+        FlairControlDescriptor(name: "uScatter", property: "scatter", type: .float, label: "Beat scatter", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uSand", property: "sand", type: .vec3, label: "Sand", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uPlate", property: "plate", type: .vec3, label: "Plate", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uRound", property: "round", type: .bool, label: "Round plate", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackgroundAlpha", property: "backgroundAlpha", type: .float, label: "Background opacity", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: Cymatics] = {
+        var map: [String: Cymatics] = [:]
+        do { var p = Cymatics(); p.sand = flairVec3(0.08, 0.08, 0.09); p.plate = flairVec3(0.85, 0.83, 0.78); p.background = flairVec3(0.93, 0.92, 0.9); map["Black sand"] = p }
+        do { var p = Cymatics(); p.sand = flairVec3(1.0, 0.98, 0.92); p.plate = flairVec3(0.55, 0.4, 0.15); p.round = true; map["Brass"] = p }
+        do { var p = Cymatics(); p.complexity = 9.0; p.line = 0.7; p.grain = 0.0025; map["Fine salt"] = p }
+        return map
+    }()
+
+    /// Complexity (`uComplexity`).
+    public var complexity: Float = 6.0
+    /// Line width (`uLine`).
+    public var line: Float = 1.0
+    /// Grain size (`uGrain`).
+    public var grain: Float = 0.006
+    /// Beat scatter (`uScatter`).
+    public var scatter: Float = 1.0
+    /// Sand (`uSand`).
+    public var sand: SIMD3<Float> = flairVec3(0.94902, 0.901961, 0.788235)
+    /// Plate (`uPlate`).
+    public var plate: SIMD3<Float> = flairVec3(0.117647, 0.12549, 0.14902)
+    /// Background (`uBackground`).
+    public var background: SIMD3<Float> = flairVec3(0.039216, 0.039216, 0.047059)
+    /// Round plate (`uRound`).
+    public var round: Bool = false
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+    /// Background opacity (`uBackgroundAlpha`).
+    public var backgroundAlpha: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(complexity, min: 2.0, max: 10.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(line, min: 0.3, max: 3.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(grain, min: 0.002, max: 0.012), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(scatter, min: 0.0, max: 2.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(sand, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(plate, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(background, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeBool(round, to: buffer, at: 1052)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1056)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backgroundAlpha, min: 0.0, max: 1.0), to: buffer, at: 1060)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.complexity = bag.decodeFloat("uComplexity", "complexity", default: 6.0, min: 2.0, max: 10.0)
+        self.line = bag.decodeFloat("uLine", "line", default: 1.0, min: 0.3, max: 3.0)
+        self.grain = bag.decodeFloat("uGrain", "grain", default: 0.006, min: 0.002, max: 0.012)
+        self.scatter = bag.decodeFloat("uScatter", "scatter", default: 1.0, min: 0.0, max: 2.0)
+        self.sand = bag.decodeVec3("uSand", "sand", default: flairVec3(0.94902, 0.901961, 0.788235), isColor: true)
+        self.plate = bag.decodeVec3("uPlate", "plate", default: flairVec3(0.117647, 0.12549, 0.14902), isColor: true)
+        self.background = bag.decodeVec3("uBackground", "background", default: flairVec3(0.039216, 0.039216, 0.047059), isColor: true)
+        self.round = bag.decodeBool("uRound", "round", default: false)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 1.0, min: 0.0, max: 1.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.complexity, for: "uComplexity")
+        bag.encodeFloat(self.line, for: "uLine")
+        bag.encodeFloat(self.grain, for: "uGrain")
+        bag.encodeFloat(self.scatter, for: "uScatter")
+        bag.encodeVec3(self.sand, for: "uSand")
+        bag.encodeVec3(self.plate, for: "uPlate")
+        bag.encodeVec3(self.background, for: "uBackground")
+        bag.encodeBool(self.round, for: "uRound")
+        bag.encodeBool(self.demo, for: "uDemo")
+        bag.encodeFloat(self.backgroundAlpha, for: "uBackgroundAlpha")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Liquid chrome** (`liquid-chrome`, category: `audio`).
+/// A speaker cone of mirror-like liquid metal in a studio: the bass pumps its middle, the spectrum ripples its surface, and each beat splashes drops off it.
+public struct LiquidChrome: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "liquid-chrome"
+    public static let effectName = "Liquid chrome"
+    public static let category = "audio"
+    public static let effectDescription = "A speaker cone of mirror-like liquid metal in a studio: the bass pumps its middle, the spectrum ripples its surface, and each beat splashes drops off it."
+    public static let tags: [String] = ["audio", "music", "chrome", "metal", "speaker", "liquid", "reflection", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_liquid_chrome_frag"
+    public static let uniformByteLength: Int = 1088
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uPump", property: "pump", type: .float, label: "Bass pump", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uRipple", property: "ripple", type: .float, label: "Ripples", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uSplash", property: "splash", type: .float, label: "Beat splash", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uTint", property: "tint", type: .vec3, label: "Metal tint", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uLightA", property: "lightA", type: .vec3, label: "Light 1", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uLightB", property: "lightB", type: .vec3, label: "Light 2", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackgroundAlpha", property: "backgroundAlpha", type: .float, label: "Background opacity", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: LiquidChrome] = {
+        var map: [String: LiquidChrome] = [:]
+        do { var p = LiquidChrome(); p.tint = flairVec3(1.0, 0.8, 0.45); p.lightA = flairVec3(1.0, 0.55, 0.2); p.lightB = flairVec3(1.0, 0.95, 0.8); map["Gold"] = p }
+        do { var p = LiquidChrome(); p.ripple = 1.6; p.tint = flairVec3(0.8, 0.82, 0.85); p.lightA = flairVec3(1.0, 1.0, 1.0); p.lightB = flairVec3(0.6, 0.7, 0.9); map["Mercury"] = p }
+        do { var p = LiquidChrome(); p.pump = 2.0; p.ripple = 0.5; p.splash = 1.5; map["Subwoofer"] = p }
+        return map
+    }()
+
+    /// Bass pump (`uPump`).
+    public var pump: Float = 1.0
+    /// Ripples (`uRipple`).
+    public var ripple: Float = 1.0
+    /// Beat splash (`uSplash`).
+    public var splash: Float = 1.0
+    /// Metal tint (`uTint`).
+    public var tint: SIMD3<Float> = flairVec3(0.901961, 0.921569, 0.960784)
+    /// Light 1 (`uLightA`).
+    public var lightA: SIMD3<Float> = flairVec3(1.0, 0.309804, 0.847059)
+    /// Light 2 (`uLightB`).
+    public var lightB: SIMD3<Float> = flairVec3(0.219608, 0.741176, 0.972549)
+    /// Background (`uBackground`).
+    public var background: SIMD3<Float> = flairVec3(0.031373, 0.031373, 0.047059)
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+    /// Background opacity (`uBackgroundAlpha`).
+    public var backgroundAlpha: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(pump, min: 0.0, max: 2.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(ripple, min: 0.0, max: 2.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(splash, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(tint, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(lightA, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(lightB, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(background, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1068)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backgroundAlpha, min: 0.0, max: 1.0), to: buffer, at: 1072)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.pump = bag.decodeFloat("uPump", "pump", default: 1.0, min: 0.0, max: 2.0)
+        self.ripple = bag.decodeFloat("uRipple", "ripple", default: 1.0, min: 0.0, max: 2.0)
+        self.splash = bag.decodeFloat("uSplash", "splash", default: 1.0, min: 0.0, max: 2.0)
+        self.tint = bag.decodeVec3("uTint", "tint", default: flairVec3(0.901961, 0.921569, 0.960784), isColor: true)
+        self.lightA = bag.decodeVec3("uLightA", "lightA", default: flairVec3(1.0, 0.309804, 0.847059), isColor: true)
+        self.lightB = bag.decodeVec3("uLightB", "lightB", default: flairVec3(0.219608, 0.741176, 0.972549), isColor: true)
+        self.background = bag.decodeVec3("uBackground", "background", default: flairVec3(0.031373, 0.031373, 0.047059), isColor: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 1.0, min: 0.0, max: 1.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.pump, for: "uPump")
+        bag.encodeFloat(self.ripple, for: "uRipple")
+        bag.encodeFloat(self.splash, for: "uSplash")
+        bag.encodeVec3(self.tint, for: "uTint")
+        bag.encodeVec3(self.lightA, for: "uLightA")
+        bag.encodeVec3(self.lightB, for: "uLightB")
+        bag.encodeVec3(self.background, for: "uBackground")
+        bag.encodeBool(self.demo, for: "uDemo")
+        bag.encodeFloat(self.backgroundAlpha, for: "uBackgroundAlpha")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Aurora curtain** (`aurora-curtain`, category: `audio`).
+/// Curtains of northern lights over mountains and a still lake: the spectrum lifts the curtain left to right, the bass sways it, the treble shimmers its lower edge and each beat sends a pulse up the folds.
+public struct AuroraCurtain: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "aurora-curtain"
+    public static let effectName = "Aurora curtain"
+    public static let category = "audio"
+    public static let effectDescription = "Curtains of northern lights over mountains and a still lake: the spectrum lifts the curtain left to right, the bass sways it, the treble shimmers its lower edge and each beat sends a pulse up the folds."
+    public static let tags: [String] = ["audio", "music", "aurora", "northern-lights", "sky", "night", "ambient", "background", "visualizer"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_aurora_curtain_frag"
+    public static let uniformByteLength: Int = 1088
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uHeight", property: "height", type: .float, label: "Height", min: 0.2, max: 1.5, step: 0.0065),
+        FlairControlDescriptor(name: "uSway", property: "sway", type: .float, label: "Sway", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uReact", property: "react", type: .float, label: "Reactivity", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uColorLow", property: "colorLow", type: .vec3, label: "Lower colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uColorHigh", property: "colorHigh", type: .vec3, label: "Upper colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uFringe", property: "fringe", type: .vec3, label: "Fringe", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uSky", property: "sky", type: .vec3, label: "Sky", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uLake", property: "lake", type: .bool, label: "Lake reflection", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: AuroraCurtain] = {
+        var map: [String: AuroraCurtain] = [:]
+        do { var p = AuroraCurtain(); p.colorLow = flairVec3(1.0, 0.25, 0.3); p.colorHigh = flairVec3(0.5, 0.1, 0.6); p.fringe = flairVec3(1.0, 0.8, 0.3); map["Crimson"] = p }
+        do { var p = AuroraCurtain(); p.sway = 0.5; p.colorLow = flairVec3(0.4, 1.0, 0.85); p.colorHigh = flairVec3(0.3, 0.5, 1.0); p.fringe = flairVec3(0.8, 1.0, 1.0); map["Arctic"] = p }
+        do { var p = AuroraCurtain(); p.height = 1.2; p.lake = false; map["No lake"] = p }
+        return map
+    }()
+
+    /// Height (`uHeight`).
+    public var height: Float = 0.9
+    /// Sway (`uSway`).
+    public var sway: Float = 1.0
+    /// Reactivity (`uReact`).
+    public var react: Float = 1.0
+    /// Lower colour (`uColorLow`).
+    public var colorLow: SIMD3<Float> = flairVec3(0.235294, 0.960784, 0.603922)
+    /// Upper colour (`uColorHigh`).
+    public var colorHigh: SIMD3<Float> = flairVec3(0.607843, 0.360784, 1.0)
+    /// Fringe (`uFringe`).
+    public var fringe: SIMD3<Float> = flairVec3(1.0, 0.309804, 0.603922)
+    /// Sky (`uSky`).
+    public var sky: SIMD3<Float> = flairVec3(0.015686, 0.031373, 0.078431)
+    /// Lake reflection (`uLake`).
+    public var lake: Bool = true
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(height, min: 0.2, max: 1.5), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(sway, min: 0.0, max: 2.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(react, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorLow, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorHigh, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(fringe, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(sky, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeBool(lake, to: buffer, at: 1068)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1072)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.height = bag.decodeFloat("uHeight", "height", default: 0.9, min: 0.2, max: 1.5)
+        self.sway = bag.decodeFloat("uSway", "sway", default: 1.0, min: 0.0, max: 2.0)
+        self.react = bag.decodeFloat("uReact", "react", default: 1.0, min: 0.0, max: 2.0)
+        self.colorLow = bag.decodeVec3("uColorLow", "colorLow", default: flairVec3(0.235294, 0.960784, 0.603922), isColor: true)
+        self.colorHigh = bag.decodeVec3("uColorHigh", "colorHigh", default: flairVec3(0.607843, 0.360784, 1.0), isColor: true)
+        self.fringe = bag.decodeVec3("uFringe", "fringe", default: flairVec3(1.0, 0.309804, 0.603922), isColor: true)
+        self.sky = bag.decodeVec3("uSky", "sky", default: flairVec3(0.015686, 0.031373, 0.078431), isColor: true)
+        self.lake = bag.decodeBool("uLake", "lake", default: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.height, for: "uHeight")
+        bag.encodeFloat(self.sway, for: "uSway")
+        bag.encodeFloat(self.react, for: "uReact")
+        bag.encodeVec3(self.colorLow, for: "uColorLow")
+        bag.encodeVec3(self.colorHigh, for: "uColorHigh")
+        bag.encodeVec3(self.fringe, for: "uFringe")
+        bag.encodeVec3(self.sky, for: "uSky")
+        bag.encodeBool(self.lake, for: "uLake")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Neon skyline** (`neon-skyline`, category: `audio`).
+/// A synthwave city whose towers are the equaliser: a striped sun pulsing with the level, a neon grid racing with the bass, and windows that flicker on every beat.
+public struct NeonSkyline: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "neon-skyline"
+    public static let effectName = "Neon skyline"
+    public static let category = "audio"
+    public static let effectDescription = "A synthwave city whose towers are the equaliser: a striped sun pulsing with the level, a neon grid racing with the bass, and windows that flicker on every beat."
+    public static let tags: [String] = ["audio", "music", "synthwave", "retrowave", "80s", "city", "neon", "equalizer", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_neon_skyline_frag"
+    public static let uniformByteLength: Int = 1088
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uTowers", property: "towers", type: .int, label: "Towers", min: 8.0, max: 48.0, step: 1.0),
+        FlairControlDescriptor(name: "uGain", property: "gain", type: .float, label: "Gain", min: 0.3, max: 2.5, step: 0.011),
+        FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Grid speed", min: 0.0, max: 3.0, step: 0.015),
+        FlairControlDescriptor(name: "uSunTop", property: "sunTop", type: .vec3, label: "Sun top", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uSunBottom", property: "sunBottom", type: .vec3, label: "Sun bottom", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uNeon", property: "neon", type: .vec3, label: "Outline", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uGrid", property: "grid", type: .vec3, label: "Grid", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uSky", property: "sky", type: .vec3, label: "Sky", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: NeonSkyline] = {
+        var map: [String: NeonSkyline] = [:]
+        do { var p = NeonSkyline(); p.sunTop = flairVec3(1.0, 0.85, 0.3); p.sunBottom = flairVec3(1.0, 0.35, 0.55); p.neon = flairVec3(0.3, 1.0, 0.9); p.grid = flairVec3(0.3, 1.0, 0.9); p.sky = flairVec3(0.12, 0.05, 0.25); map["Miami"] = p }
+        do { var p = NeonSkyline(); p.sunTop = flairVec3(1.0, 0.55, 0.2); p.sunBottom = flairVec3(0.8, 0.1, 0.1); p.neon = flairVec3(1.0, 0.4, 0.2); p.grid = flairVec3(1.0, 0.3, 0.15); p.sky = flairVec3(0.05, 0.02, 0.04); map["Blade"] = p }
+        do { var p = NeonSkyline(); p.towers = 44; p.gain = 1.5; p.speed = 2.0; map["Megacity"] = p }
+        return map
+    }()
+
+    /// Towers (`uTowers`).
+    public var towers: Int32 = 24
+    /// Gain (`uGain`).
+    public var gain: Float = 1.1
+    /// Grid speed (`uSpeed`).
+    public var speed: Float = 1.0
+    /// Sun top (`uSunTop`).
+    public var sunTop: SIMD3<Float> = flairVec3(1.0, 0.901961, 0.427451)
+    /// Sun bottom (`uSunBottom`).
+    public var sunBottom: SIMD3<Float> = flairVec3(1.0, 0.180392, 0.533333)
+    /// Outline (`uNeon`).
+    public var neon: SIMD3<Float> = flairVec3(0.0, 0.898039, 1.0)
+    /// Grid (`uGrid`).
+    public var grid: SIMD3<Float> = flairVec3(1.0, 0.235294, 0.67451)
+    /// Sky (`uSky`).
+    public var sky: SIMD3<Float> = flairVec3(0.101961, 0.043137, 0.239216)
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(towers, min: 8, max: 48), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(gain, min: 0.3, max: 2.5), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.0, max: 3.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(sunTop, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(sunBottom, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(neon, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(grid, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(sky, min: 0.0, max: 1.0), to: buffer, at: 1072)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1084)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.towers = bag.decodeInt("uTowers", "towers", default: 24, min: 8, max: 48)
+        self.gain = bag.decodeFloat("uGain", "gain", default: 1.1, min: 0.3, max: 2.5)
+        self.speed = bag.decodeFloat("uSpeed", "speed", default: 1.0, min: 0.0, max: 3.0)
+        self.sunTop = bag.decodeVec3("uSunTop", "sunTop", default: flairVec3(1.0, 0.901961, 0.427451), isColor: true)
+        self.sunBottom = bag.decodeVec3("uSunBottom", "sunBottom", default: flairVec3(1.0, 0.180392, 0.533333), isColor: true)
+        self.neon = bag.decodeVec3("uNeon", "neon", default: flairVec3(0.0, 0.898039, 1.0), isColor: true)
+        self.grid = bag.decodeVec3("uGrid", "grid", default: flairVec3(1.0, 0.235294, 0.67451), isColor: true)
+        self.sky = bag.decodeVec3("uSky", "sky", default: flairVec3(0.101961, 0.043137, 0.239216), isColor: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeInt(self.towers, for: "uTowers")
+        bag.encodeFloat(self.gain, for: "uGain")
+        bag.encodeFloat(self.speed, for: "uSpeed")
+        bag.encodeVec3(self.sunTop, for: "uSunTop")
+        bag.encodeVec3(self.sunBottom, for: "uSunBottom")
+        bag.encodeVec3(self.neon, for: "uNeon")
+        bag.encodeVec3(self.grid, for: "uGrid")
+        bag.encodeVec3(self.sky, for: "uSky")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Fractal pulse** (`fractal-pulse`, category: `audio`).
+/// A flight down a tunnel bored through an endless 3D fractal: the bass reshapes it, the treble lights its edges and each beat lurches the camera forward.
+public struct FractalPulse: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "fractal-pulse"
+    public static let effectName = "Fractal pulse"
+    public static let category = "audio"
+    public static let effectDescription = "A flight down a tunnel bored through an endless 3D fractal: the bass reshapes it, the treble lights its edges and each beat lurches the camera forward."
+    public static let tags: [String] = ["audio", "music", "fractal", "3d", "tunnel", "psychedelic", "raymarch", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_fractal_pulse_frag"
+    public static let uniformByteLength: Int = 1072
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Flight speed", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uMorph", property: "morph", type: .float, label: "Bass morph", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uGlow", property: "glow", type: .float, label: "Edge glow", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uLurch", property: "lurch", type: .float, label: "Beat lurch", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uSteps", property: "steps", type: .int, label: "Quality (steps)", min: 32.0, max: 128.0, step: 1.0),
+        FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Colour 1", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Colour 2", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uGlowColor", property: "glowColor", type: .vec3, label: "Glow colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: FractalPulse] = {
+        var map: [String: FractalPulse] = [:]
+        do { var p = FractalPulse(); p.colorA = flairVec3(1.0, 0.45, 0.1); p.colorB = flairVec3(0.35, 0.05, 0.05); p.glowColor = flairVec3(1.0, 0.8, 0.3); map["Ember"] = p }
+        do { var p = FractalPulse(); p.colorA = flairVec3(0.7, 0.9, 1.0); p.colorB = flairVec3(0.1, 0.2, 0.5); p.glowColor = flairVec3(0.6, 1.0, 1.0); map["Ice cave"] = p }
+        do { var p = FractalPulse(); p.speed = 1.4; p.lurch = 1.6; p.steps = 56; map["Fast"] = p }
+        return map
+    }()
+
+    /// Flight speed (`uSpeed`).
+    public var speed: Float = 0.5
+    /// Bass morph (`uMorph`).
+    public var morph: Float = 1.0
+    /// Edge glow (`uGlow`).
+    public var glow: Float = 1.0
+    /// Beat lurch (`uLurch`).
+    public var lurch: Float = 1.0
+    /// Quality (steps) (`uSteps`).
+    public var steps: Int32 = 72
+    /// Colour 1 (`uColorA`).
+    public var colorA: SIMD3<Float> = flairVec3(0.960784, 0.619608, 0.043137)
+    /// Colour 2 (`uColorB`).
+    public var colorB: SIMD3<Float> = flairVec3(0.486275, 0.227451, 0.929412)
+    /// Glow colour (`uGlowColor`).
+    public var glowColor: SIMD3<Float> = flairVec3(0.133333, 0.827451, 0.933333)
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.0, max: 2.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(morph, min: 0.0, max: 2.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(glow, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(lurch, min: 0.0, max: 2.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(steps, min: 32, max: 128), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorA, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorB, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(glowColor, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1068)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.speed = bag.decodeFloat("uSpeed", "speed", default: 0.5, min: 0.0, max: 2.0)
+        self.morph = bag.decodeFloat("uMorph", "morph", default: 1.0, min: 0.0, max: 2.0)
+        self.glow = bag.decodeFloat("uGlow", "glow", default: 1.0, min: 0.0, max: 2.0)
+        self.lurch = bag.decodeFloat("uLurch", "lurch", default: 1.0, min: 0.0, max: 2.0)
+        self.steps = bag.decodeInt("uSteps", "steps", default: 72, min: 32, max: 128)
+        self.colorA = bag.decodeVec3("uColorA", "colorA", default: flairVec3(0.960784, 0.619608, 0.043137), isColor: true)
+        self.colorB = bag.decodeVec3("uColorB", "colorB", default: flairVec3(0.486275, 0.227451, 0.929412), isColor: true)
+        self.glowColor = bag.decodeVec3("uGlowColor", "glowColor", default: flairVec3(0.133333, 0.827451, 0.933333), isColor: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.speed, for: "uSpeed")
+        bag.encodeFloat(self.morph, for: "uMorph")
+        bag.encodeFloat(self.glow, for: "uGlow")
+        bag.encodeFloat(self.lurch, for: "uLurch")
+        bag.encodeInt(self.steps, for: "uSteps")
+        bag.encodeVec3(self.colorA, for: "uColorA")
+        bag.encodeVec3(self.colorB, for: "uColorB")
+        bag.encodeVec3(self.glowColor, for: "uGlowColor")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Ferrofluid spikes** (`ferrofluid-spikes`, category: `audio`).
+/// A puddle of glossy black magnetic fluid standing up in hexagonal spikes: the spectrum sets their height from the middle (bass) out (treble), each beat pulses the magnet and the treble sets the tips swaying.
+public struct FerrofluidSpikes: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "ferrofluid-spikes"
+    public static let effectName = "Ferrofluid spikes"
+    public static let category = "audio"
+    public static let effectDescription = "A puddle of glossy black magnetic fluid standing up in hexagonal spikes: the spectrum sets their height from the middle (bass) out (treble), each beat pulses the magnet and the treble sets the tips swaying."
+    public static let tags: [String] = ["audio", "music", "ferrofluid", "magnetic", "liquid", "spikes", "3d", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_ferrofluid_spikes_frag"
+    public static let uniformByteLength: Int = 1088
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uGain", property: "gain", type: .float, label: "Spike height", min: 0.3, max: 2.5, step: 0.011),
+        FlairControlDescriptor(name: "uPulse", property: "pulse", type: .float, label: "Beat pulse", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uSway", property: "sway", type: .float, label: "Treble sway", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uSpacing", property: "spacing", type: .float, label: "Spike spacing", min: 0.08, max: 0.2, step: 0.0006),
+        FlairControlDescriptor(name: "uLightA", property: "lightA", type: .vec3, label: "Light 1", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uLightB", property: "lightB", type: .vec3, label: "Light 2", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDish", property: "dish", type: .vec3, label: "Dish", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackgroundAlpha", property: "backgroundAlpha", type: .float, label: "Background opacity", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: FerrofluidSpikes] = {
+        var map: [String: FerrofluidSpikes] = [:]
+        do { var p = FerrofluidSpikes(); p.lightA = flairVec3(1.0, 1.0, 1.0); p.lightB = flairVec3(1.0, 1.0, 1.0); p.dish = flairVec3(1.0, 1.0, 1.0); p.background = flairVec3(0.8, 0.8, 0.82); map["White dish"] = p }
+        do { var p = FerrofluidSpikes(); p.gain = 1.4; p.spacing = 0.08; map["Fine"] = p }
+        do { var p = FerrofluidSpikes(); p.gain = 0.7; p.pulse = 0.3; p.sway = 0.3; map["Calm"] = p }
+        return map
+    }()
+
+    /// Spike height (`uGain`).
+    public var gain: Float = 1.0
+    /// Beat pulse (`uPulse`).
+    public var pulse: Float = 1.0
+    /// Treble sway (`uSway`).
+    public var sway: Float = 1.0
+    /// Spike spacing (`uSpacing`).
+    public var spacing: Float = 0.11
+    /// Light 1 (`uLightA`).
+    public var lightA: SIMD3<Float> = flairVec3(1.0, 0.415686, 0.239216)
+    /// Light 2 (`uLightB`).
+    public var lightB: SIMD3<Float> = flairVec3(0.239216, 0.662745, 1.0)
+    /// Dish (`uDish`).
+    public var dish: SIMD3<Float> = flairVec3(0.85098, 0.839216, 0.811765)
+    /// Background (`uBackground`).
+    public var background: SIMD3<Float> = flairVec3(0.047059, 0.047059, 0.062745)
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+    /// Background opacity (`uBackgroundAlpha`).
+    public var backgroundAlpha: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(gain, min: 0.3, max: 2.5), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(pulse, min: 0.0, max: 2.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(sway, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(spacing, min: 0.08, max: 0.2), to: buffer, at: 1004)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(lightA, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(lightB, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(dish, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(background, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1068)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backgroundAlpha, min: 0.0, max: 1.0), to: buffer, at: 1072)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.gain = bag.decodeFloat("uGain", "gain", default: 1.0, min: 0.3, max: 2.5)
+        self.pulse = bag.decodeFloat("uPulse", "pulse", default: 1.0, min: 0.0, max: 2.0)
+        self.sway = bag.decodeFloat("uSway", "sway", default: 1.0, min: 0.0, max: 2.0)
+        self.spacing = bag.decodeFloat("uSpacing", "spacing", default: 0.11, min: 0.08, max: 0.2)
+        self.lightA = bag.decodeVec3("uLightA", "lightA", default: flairVec3(1.0, 0.415686, 0.239216), isColor: true)
+        self.lightB = bag.decodeVec3("uLightB", "lightB", default: flairVec3(0.239216, 0.662745, 1.0), isColor: true)
+        self.dish = bag.decodeVec3("uDish", "dish", default: flairVec3(0.85098, 0.839216, 0.811765), isColor: true)
+        self.background = bag.decodeVec3("uBackground", "background", default: flairVec3(0.047059, 0.047059, 0.062745), isColor: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 1.0, min: 0.0, max: 1.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.gain, for: "uGain")
+        bag.encodeFloat(self.pulse, for: "uPulse")
+        bag.encodeFloat(self.sway, for: "uSway")
+        bag.encodeFloat(self.spacing, for: "uSpacing")
+        bag.encodeVec3(self.lightA, for: "uLightA")
+        bag.encodeVec3(self.lightB, for: "uLightB")
+        bag.encodeVec3(self.dish, for: "uDish")
+        bag.encodeVec3(self.background, for: "uBackground")
+        bag.encodeBool(self.demo, for: "uDemo")
+        bag.encodeFloat(self.backgroundAlpha, for: "uBackgroundAlpha")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Saturn rings** (`saturn-rings`, category: `audio`).
+/// A ringed planet whose rings are the spectrum, bin by bin, each ringlet's density following its band; the planet shadows the rings, the rings stripe the planet, the treble stirs dark spokes and each beat sends a wave out through them.
+public struct SaturnRings: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "saturn-rings"
+    public static let effectName = "Saturn rings"
+    public static let category = "audio"
+    public static let effectDescription = "A ringed planet whose rings are the spectrum, bin by bin, each ringlet's density following its band; the planet shadows the rings, the rings stripe the planet, the treble stirs dark spokes and each beat sends a wave out through them."
+    public static let tags: [String] = ["audio", "music", "saturn", "planet", "ring", "space", "spectrum", "3d", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_saturn_rings_frag"
+    public static let uniformByteLength: Int = 1088
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uTilt", property: "tilt", type: .float, label: "Ring tilt (degrees)", min: 3.0, max: 40.0, step: 0.185),
+        FlairControlDescriptor(name: "uSun", property: "sun", type: .float, label: "Sun direction", min: -3.14, max: 3.14, step: 0.0314),
+        FlairControlDescriptor(name: "uReact", property: "react", type: .float, label: "Reactivity", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uSpokes", property: "spokes", type: .float, label: "Spokes (treble)", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uWave", property: "wave", type: .float, label: "Beat wave", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uPlanet", property: "planet", type: .vec3, label: "Planet", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBands", property: "bands", type: .vec3, label: "Bands", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uRings", property: "rings", type: .vec3, label: "Rings", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uStars", property: "stars", type: .float, label: "Stars", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: SaturnRings] = {
+        var map: [String: SaturnRings] = [:]
+        do { var p = SaturnRings(); p.tilt = 4.0; map["Edge on"] = p }
+        do { var p = SaturnRings(); p.tilt = 22.0; p.sun = 1.9; map["Backlit"] = p }
+        do { var p = SaturnRings(); p.planet = flairVec3(0.6, 0.8, 0.9); p.bands = flairVec3(0.35, 0.55, 0.75); p.rings = flairVec3(0.8, 0.88, 0.95); map["Ice giant"] = p }
+        return map
+    }()
+
+    /// Ring tilt (degrees) (`uTilt`).
+    public var tilt: Float = 16.0
+    /// Sun direction (`uSun`).
+    public var sun: Float = -0.9
+    /// Reactivity (`uReact`).
+    public var react: Float = 1.0
+    /// Spokes (treble) (`uSpokes`).
+    public var spokes: Float = 1.0
+    /// Beat wave (`uWave`).
+    public var wave: Float = 1.0
+    /// Planet (`uPlanet`).
+    public var planet: SIMD3<Float> = flairVec3(0.890196, 0.772549, 0.584314)
+    /// Bands (`uBands`).
+    public var bands: SIMD3<Float> = flairVec3(0.658824, 0.482353, 0.309804)
+    /// Rings (`uRings`).
+    public var rings: SIMD3<Float> = flairVec3(0.929412, 0.886275, 0.796078)
+    /// Stars (`uStars`).
+    public var stars: Float = 0.6
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(tilt, min: 3.0, max: 40.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(sun, min: -3.14, max: 3.14), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(react, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(spokes, min: 0.0, max: 2.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(wave, min: 0.0, max: 2.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(planet, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(bands, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(rings, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(stars, min: 0.0, max: 1.0), to: buffer, at: 1068)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1072)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.tilt = bag.decodeFloat("uTilt", "tilt", default: 16.0, min: 3.0, max: 40.0)
+        self.sun = bag.decodeFloat("uSun", "sun", default: -0.9, min: -3.14, max: 3.14)
+        self.react = bag.decodeFloat("uReact", "react", default: 1.0, min: 0.0, max: 2.0)
+        self.spokes = bag.decodeFloat("uSpokes", "spokes", default: 1.0, min: 0.0, max: 2.0)
+        self.wave = bag.decodeFloat("uWave", "wave", default: 1.0, min: 0.0, max: 2.0)
+        self.planet = bag.decodeVec3("uPlanet", "planet", default: flairVec3(0.890196, 0.772549, 0.584314), isColor: true)
+        self.bands = bag.decodeVec3("uBands", "bands", default: flairVec3(0.658824, 0.482353, 0.309804), isColor: true)
+        self.rings = bag.decodeVec3("uRings", "rings", default: flairVec3(0.929412, 0.886275, 0.796078), isColor: true)
+        self.stars = bag.decodeFloat("uStars", "stars", default: 0.6, min: 0.0, max: 1.0)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.tilt, for: "uTilt")
+        bag.encodeFloat(self.sun, for: "uSun")
+        bag.encodeFloat(self.react, for: "uReact")
+        bag.encodeFloat(self.spokes, for: "uSpokes")
+        bag.encodeFloat(self.wave, for: "uWave")
+        bag.encodeVec3(self.planet, for: "uPlanet")
+        bag.encodeVec3(self.bands, for: "uBands")
+        bag.encodeVec3(self.rings, for: "uRings")
+        bag.encodeFloat(self.stars, for: "uStars")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Solar prominence** (`solar-prominence`, category: `audio`).
+/// The edge of the sun up close: a boiling surface, and arches of glowing plasma rising off it, one to a band of the spectrum; on each beat one of them snaps in a flare of light.
+public struct SolarProminence: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "solar-prominence"
+    public static let effectName = "Solar prominence"
+    public static let category = "audio"
+    public static let effectDescription = "The edge of the sun up close: a boiling surface, and arches of glowing plasma rising off it, one to a band of the spectrum; on each beat one of them snaps in a flare of light."
+    public static let tags: [String] = ["audio", "music", "sun", "solar", "plasma", "fire", "space", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_solar_prominence_frag"
+    public static let uniformByteLength: Int = 1072
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uArches", property: "arches", type: .int, label: "Arches", min: 3.0, max: 12.0, step: 1.0),
+        FlairControlDescriptor(name: "uHeight", property: "height", type: .float, label: "Height", min: 0.3, max: 2.0, step: 0.0085),
+        FlairControlDescriptor(name: "uBoil", property: "boil", type: .float, label: "Surface boil (treble)", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uFlare", property: "flare", type: .float, label: "Beat flare", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uSurface", property: "surface", type: .vec3, label: "Surface", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uPlasma", property: "plasma", type: .vec3, label: "Plasma", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uCorona", property: "corona", type: .vec3, label: "Corona", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uSpace", property: "space", type: .vec3, label: "Space", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: SolarProminence] = {
+        var map: [String: SolarProminence] = [:]
+        do { var p = SolarProminence(); p.surface = flairVec3(1.0, 0.35, 0.15); p.plasma = flairVec3(1.0, 0.15, 0.1); p.corona = flairVec3(1.0, 0.5, 0.35); map["H-alpha"] = p }
+        do { var p = SolarProminence(); p.surface = flairVec3(0.6, 0.8, 1.0); p.plasma = flairVec3(0.4, 0.6, 1.0); p.corona = flairVec3(0.7, 0.85, 1.0); map["Blue star"] = p }
+        do { var p = SolarProminence(); p.arches = 5; p.height = 1.7; map["Tall"] = p }
+        return map
+    }()
+
+    /// Arches (`uArches`).
+    public var arches: Int32 = 7
+    /// Height (`uHeight`).
+    public var height: Float = 1.0
+    /// Surface boil (treble) (`uBoil`).
+    public var boil: Float = 1.0
+    /// Beat flare (`uFlare`).
+    public var flare: Float = 1.0
+    /// Surface (`uSurface`).
+    public var surface: SIMD3<Float> = flairVec3(1.0, 0.709804, 0.278431)
+    /// Plasma (`uPlasma`).
+    public var plasma: SIMD3<Float> = flairVec3(1.0, 0.301961, 0.121569)
+    /// Corona (`uCorona`).
+    public var corona: SIMD3<Float> = flairVec3(1.0, 0.85098, 0.627451)
+    /// Space (`uSpace`).
+    public var space: SIMD3<Float> = flairVec3(0.019608, 0.011765, 0.027451)
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(arches, min: 3, max: 12), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(height, min: 0.3, max: 2.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(boil, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(flare, min: 0.0, max: 2.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(surface, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(plasma, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(corona, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(space, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1068)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.arches = bag.decodeInt("uArches", "arches", default: 7, min: 3, max: 12)
+        self.height = bag.decodeFloat("uHeight", "height", default: 1.0, min: 0.3, max: 2.0)
+        self.boil = bag.decodeFloat("uBoil", "boil", default: 1.0, min: 0.0, max: 2.0)
+        self.flare = bag.decodeFloat("uFlare", "flare", default: 1.0, min: 0.0, max: 2.0)
+        self.surface = bag.decodeVec3("uSurface", "surface", default: flairVec3(1.0, 0.709804, 0.278431), isColor: true)
+        self.plasma = bag.decodeVec3("uPlasma", "plasma", default: flairVec3(1.0, 0.301961, 0.121569), isColor: true)
+        self.corona = bag.decodeVec3("uCorona", "corona", default: flairVec3(1.0, 0.85098, 0.627451), isColor: true)
+        self.space = bag.decodeVec3("uSpace", "space", default: flairVec3(0.019608, 0.011765, 0.027451), isColor: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeInt(self.arches, for: "uArches")
+        bag.encodeFloat(self.height, for: "uHeight")
+        bag.encodeFloat(self.boil, for: "uBoil")
+        bag.encodeFloat(self.flare, for: "uFlare")
+        bag.encodeVec3(self.surface, for: "uSurface")
+        bag.encodeVec3(self.plasma, for: "uPlasma")
+        bag.encodeVec3(self.corona, for: "uCorona")
+        bag.encodeVec3(self.space, for: "uSpace")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Plasma globe** (`plasma-globe`, category: `audio`).
+/// A plasma lamp: lightning filaments crackling from the centre to the glass, one to a band of the spectrum, jagged with the treble; on each beat they all leap to one spot on the glass as if a finger touched it.
+public struct PlasmaGlobe: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "plasma-globe"
+    public static let effectName = "Plasma globe"
+    public static let category = "audio"
+    public static let effectDescription = "A plasma lamp: lightning filaments crackling from the centre to the glass, one to a band of the spectrum, jagged with the treble; on each beat they all leap to one spot on the glass as if a finger touched it."
+    public static let tags: [String] = ["audio", "music", "plasma", "lightning", "electric", "lamp", "neon", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_plasma_globe_frag"
+    public static let uniformByteLength: Int = 1088
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uFilaments", property: "filaments", type: .int, label: "Filaments", min: 4.0, max: 16.0, step: 1.0),
+        FlairControlDescriptor(name: "uJag", property: "jag", type: .float, label: "Jaggedness", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uTouch", property: "touch", type: .float, label: "Beat touch", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uFilament", property: "filament", type: .vec3, label: "Filament", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uCore", property: "core", type: .vec3, label: "Core", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uGlass", property: "glass", type: .vec3, label: "Glass", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackgroundAlpha", property: "backgroundAlpha", type: .float, label: "Background opacity", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: PlasmaGlobe] = {
+        var map: [String: PlasmaGlobe] = [:]
+        do { var p = PlasmaGlobe(); p.filament = flairVec3(0.4, 0.6, 1.0); p.core = flairVec3(0.9, 0.95, 1.0); p.glass = flairVec3(0.6, 0.7, 1.0); map["Tesla"] = p }
+        do { var p = PlasmaGlobe(); p.filament = flairVec3(1.0, 0.35, 0.1); p.core = flairVec3(1.0, 0.9, 0.6); p.glass = flairVec3(1.0, 0.6, 0.4); map["Inferno"] = p }
+        do { var p = PlasmaGlobe(); p.filaments = 14; p.jag = 1.8; map["Wild"] = p }
+        return map
+    }()
+
+    /// Filaments (`uFilaments`).
+    public var filaments: Int32 = 9
+    /// Jaggedness (`uJag`).
+    public var jag: Float = 1.0
+    /// Beat touch (`uTouch`).
+    public var touch: Float = 1.0
+    /// Filament (`uFilament`).
+    public var filament: SIMD3<Float> = flairVec3(0.847059, 0.419608, 1.0)
+    /// Core (`uCore`).
+    public var core: SIMD3<Float> = flairVec3(0.72549, 0.901961, 1.0)
+    /// Glass (`uGlass`).
+    public var glass: SIMD3<Float> = flairVec3(0.603922, 0.647059, 1.0)
+    /// Background (`uBackground`).
+    public var background: SIMD3<Float> = flairVec3(0.019608, 0.015686, 0.035294)
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+    /// Background opacity (`uBackgroundAlpha`).
+    public var backgroundAlpha: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(filaments, min: 4, max: 16), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(jag, min: 0.0, max: 2.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(touch, min: 0.0, max: 1.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(filament, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(core, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(glass, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(background, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1068)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backgroundAlpha, min: 0.0, max: 1.0), to: buffer, at: 1072)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.filaments = bag.decodeInt("uFilaments", "filaments", default: 9, min: 4, max: 16)
+        self.jag = bag.decodeFloat("uJag", "jag", default: 1.0, min: 0.0, max: 2.0)
+        self.touch = bag.decodeFloat("uTouch", "touch", default: 1.0, min: 0.0, max: 1.0)
+        self.filament = bag.decodeVec3("uFilament", "filament", default: flairVec3(0.847059, 0.419608, 1.0), isColor: true)
+        self.core = bag.decodeVec3("uCore", "core", default: flairVec3(0.72549, 0.901961, 1.0), isColor: true)
+        self.glass = bag.decodeVec3("uGlass", "glass", default: flairVec3(0.603922, 0.647059, 1.0), isColor: true)
+        self.background = bag.decodeVec3("uBackground", "background", default: flairVec3(0.019608, 0.015686, 0.035294), isColor: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 1.0, min: 0.0, max: 1.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeInt(self.filaments, for: "uFilaments")
+        bag.encodeFloat(self.jag, for: "uJag")
+        bag.encodeFloat(self.touch, for: "uTouch")
+        bag.encodeVec3(self.filament, for: "uFilament")
+        bag.encodeVec3(self.core, for: "uCore")
+        bag.encodeVec3(self.glass, for: "uGlass")
+        bag.encodeVec3(self.background, for: "uBackground")
+        bag.encodeBool(self.demo, for: "uDemo")
+        bag.encodeFloat(self.backgroundAlpha, for: "uBackgroundAlpha")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Pulsar** (`pulsar`, category: `audio`).
+/// A spinning neutron star wrapped in loops of magnetic field, one to a band of the spectrum, sweeping two lighthouse beams round; each beat whites out the frame as a beam crosses it.
+public struct Pulsar: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "pulsar"
+    public static let effectName = "Pulsar"
+    public static let category = "audio"
+    public static let effectDescription = "A spinning neutron star wrapped in loops of magnetic field, one to a band of the spectrum, sweeping two lighthouse beams round; each beat whites out the frame as a beam crosses it."
+    public static let tags: [String] = ["audio", "music", "pulsar", "neutron-star", "space", "beam", "magnetic", "visualizer", "beat"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_pulsar_frag"
+    public static let uniformByteLength: Int = 1088
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uSpin", property: "spin", type: .float, label: "Spin", min: 0.0, max: 3.0, step: 0.015),
+        FlairControlDescriptor(name: "uTilt", property: "tilt", type: .float, label: "Magnetic tilt", min: 0.1, max: 1.4, step: 0.0065),
+        FlairControlDescriptor(name: "uField", property: "field", type: .float, label: "Field lines", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uBeam", property: "beam", type: .float, label: "Beams", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uFlash", property: "flash", type: .float, label: "Beat flash", min: 0.0, max: 2.0, step: 0.01),
+        FlairControlDescriptor(name: "uStar", property: "star", type: .vec3, label: "Star", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uFieldColor", property: "fieldColor", type: .vec3, label: "Field", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBeamColor", property: "beamColor", type: .vec3, label: "Beam", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uSpace", property: "space", type: .vec3, label: "Space", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when silent", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: Pulsar] = {
+        var map: [String: Pulsar] = [:]
+        do { var p = Pulsar(); p.tilt = 1.1; p.field = 1.6; p.fieldColor = flairVec3(1.0, 0.35, 0.2); p.beamColor = flairVec3(1.0, 0.85, 0.6); map["Magnetar"] = p }
+        do { var p = Pulsar(); p.spin = 2.6; p.beam = 1.4; map["Millisecond"] = p }
+        do { var p = Pulsar(); p.beam = 0.0; p.flash = 0.3; map["Field only"] = p }
+        return map
+    }()
+
+    /// Spin (`uSpin`).
+    public var spin: Float = 0.8
+    /// Magnetic tilt (`uTilt`).
+    public var tilt: Float = 0.7
+    /// Field lines (`uField`).
+    public var field: Float = 1.0
+    /// Beams (`uBeam`).
+    public var beam: Float = 1.0
+    /// Beat flash (`uFlash`).
+    public var flash: Float = 1.0
+    /// Star (`uStar`).
+    public var star: SIMD3<Float> = flairVec3(0.866667, 0.921569, 1.0)
+    /// Field (`uFieldColor`).
+    public var fieldColor: SIMD3<Float> = flairVec3(0.545098, 0.360784, 1.0)
+    /// Beam (`uBeamColor`).
+    public var beamColor: SIMD3<Float> = flairVec3(0.623529, 0.905882, 1.0)
+    /// Space (`uSpace`).
+    public var space: SIMD3<Float> = flairVec3(0.011765, 0.011765, 0.039216)
+    /// Demo when silent (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(spin, min: 0.0, max: 3.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(tilt, min: 0.1, max: 1.4), to: buffer, at: 996)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(field, min: 0.0, max: 2.0), to: buffer, at: 1000)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(beam, min: 0.0, max: 2.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(flash, min: 0.0, max: 2.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(star, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(fieldColor, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(beamColor, min: 0.0, max: 1.0), to: buffer, at: 1056)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(space, min: 0.0, max: 1.0), to: buffer, at: 1072)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1084)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.spin = bag.decodeFloat("uSpin", "spin", default: 0.8, min: 0.0, max: 3.0)
+        self.tilt = bag.decodeFloat("uTilt", "tilt", default: 0.7, min: 0.1, max: 1.4)
+        self.field = bag.decodeFloat("uField", "field", default: 1.0, min: 0.0, max: 2.0)
+        self.beam = bag.decodeFloat("uBeam", "beam", default: 1.0, min: 0.0, max: 2.0)
+        self.flash = bag.decodeFloat("uFlash", "flash", default: 1.0, min: 0.0, max: 2.0)
+        self.star = bag.decodeVec3("uStar", "star", default: flairVec3(0.866667, 0.921569, 1.0), isColor: true)
+        self.fieldColor = bag.decodeVec3("uFieldColor", "fieldColor", default: flairVec3(0.545098, 0.360784, 1.0), isColor: true)
+        self.beamColor = bag.decodeVec3("uBeamColor", "beamColor", default: flairVec3(0.623529, 0.905882, 1.0), isColor: true)
+        self.space = bag.decodeVec3("uSpace", "space", default: flairVec3(0.011765, 0.011765, 0.039216), isColor: true)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeFloat(self.spin, for: "uSpin")
+        bag.encodeFloat(self.tilt, for: "uTilt")
+        bag.encodeFloat(self.field, for: "uField")
+        bag.encodeFloat(self.beam, for: "uBeam")
+        bag.encodeFloat(self.flash, for: "uFlash")
+        bag.encodeVec3(self.star, for: "uStar")
+        bag.encodeVec3(self.fieldColor, for: "uFieldColor")
+        bag.encodeVec3(self.beamColor, for: "uBeamColor")
+        bag.encodeVec3(self.space, for: "uSpace")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
 /// **Nebula pillars** (`nebula-pillars`, category: `audio`).
 /// Dark pillars of dust in a glowing nebula, its gases lit by the music: red by the bass, teal by the mids, blue by the treble; on each beat a newborn star in a pillar's head flares and lights its edges.
 public struct NebulaPillars: FlairEffect, Codable, Sendable, Equatable {
@@ -4310,1324 +5374,6 @@ public struct OceanWaves: FlairEffect, Codable, Sendable, Equatable {
         bag.encodeFloat(self.choppiness, for: "uChoppiness")
         bag.encodeFloat(self.speed, for: "uSpeed")
         bag.encodeFloat(self.foamAmount, for: "uFoamAmount")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Underwater scene** (`underwater-scene`, category: `water`).
-/// Looking out under water: shafts of light from the rippling surface, caustics dancing on a sandy floor, drifting particles and deep blue fog.
-public struct UnderwaterScene: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "underwater-scene"
-    public static let effectName = "Underwater scene"
-    public static let category = "water"
-    public static let effectDescription = "Looking out under water: shafts of light from the rippling surface, caustics dancing on a sandy floor, drifting particles and deep blue fog."
-    public static let tags: [String] = ["water", "underwater", "ocean", "sea", "caustics", "light", "background"]
-    public static let phase: Int = 1
-    public static let functionName = "flair_underwater_scene_frag"
-    public static let uniformByteLength: Int = 1072
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uDeep", property: "deep", type: .vec3, label: "Deep water", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uShallow", property: "shallow", type: .vec3, label: "Shallow water", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uLight", property: "light", type: .vec3, label: "Light", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uSand", property: "sand", type: .vec3, label: "Sand", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uShafts", property: "shafts", type: .float, label: "Light shafts", min: 0.0, max: 1.5, step: 0.0075),
-        FlairControlDescriptor(name: "uCaustics", property: "caustics", type: .float, label: "Caustics", min: 0.0, max: 1.5, step: 0.0075),
-        FlairControlDescriptor(name: "uParticles", property: "particles", type: .float, label: "Particles", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uFog", property: "fog", type: .float, label: "Fog", min: 0.0, max: 2.0, step: 0.01),
-        FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Speed", min: 0.0, max: 3.0, step: 0.015),
-    ]
-    public static let presets: [String: UnderwaterScene] = {
-        var map: [String: UnderwaterScene] = [:]
-        do { var p = UnderwaterScene(); p.deep = flairVec3(0.0, 0.25, 0.35); p.shallow = flairVec3(0.1, 0.65, 0.7); p.sand = flairVec3(0.95, 0.88, 0.7); p.caustics = 1.1; p.fog = 0.6; map["Tropical"] = p }
-        do { var p = UnderwaterScene(); p.deep = flairVec3(0.02, 0.07, 0.05); p.shallow = flairVec3(0.12, 0.25, 0.18); p.light = flairVec3(0.75, 0.9, 0.7); p.sand = flairVec3(0.4, 0.38, 0.3); p.shafts = 1.1; p.particles = 1.0; p.fog = 1.8; map["Murky"] = p }
-        return map
-    }()
-
-    /// Deep water (`uDeep`).
-    public var deep: SIMD3<Float> = flairVec3(0.007843, 0.117647, 0.2)
-    /// Shallow water (`uShallow`).
-    public var shallow: SIMD3<Float> = flairVec3(0.07451, 0.439216, 0.541176)
-    /// Light (`uLight`).
-    public var light: SIMD3<Float> = flairVec3(0.784314, 0.964706, 1.0)
-    /// Sand (`uSand`).
-    public var sand: SIMD3<Float> = flairVec3(0.776471, 0.694118, 0.533333)
-    /// Light shafts (`uShafts`).
-    public var shafts: Float = 0.7
-    /// Caustics (`uCaustics`).
-    public var caustics: Float = 0.8
-    /// Particles (`uParticles`).
-    public var particles: Float = 0.6
-    /// Fog (`uFog`).
-    public var fog: Float = 1.0
-    /// Speed (`uSpeed`).
-    public var speed: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(deep, min: 0.0, max: 1.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(shallow, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(light, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(sand, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shafts, min: 0.0, max: 1.5), to: buffer, at: 1052)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(caustics, min: 0.0, max: 1.5), to: buffer, at: 1056)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(particles, min: 0.0, max: 1.0), to: buffer, at: 1060)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(fog, min: 0.0, max: 2.0), to: buffer, at: 1064)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.0, max: 3.0), to: buffer, at: 1068)
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.deep = bag.decodeVec3("uDeep", "deep", default: flairVec3(0.007843, 0.117647, 0.2), isColor: true)
-        self.shallow = bag.decodeVec3("uShallow", "shallow", default: flairVec3(0.07451, 0.439216, 0.541176), isColor: true)
-        self.light = bag.decodeVec3("uLight", "light", default: flairVec3(0.784314, 0.964706, 1.0), isColor: true)
-        self.sand = bag.decodeVec3("uSand", "sand", default: flairVec3(0.776471, 0.694118, 0.533333), isColor: true)
-        self.shafts = bag.decodeFloat("uShafts", "shafts", default: 0.7, min: 0.0, max: 1.5)
-        self.caustics = bag.decodeFloat("uCaustics", "caustics", default: 0.8, min: 0.0, max: 1.5)
-        self.particles = bag.decodeFloat("uParticles", "particles", default: 0.6, min: 0.0, max: 1.0)
-        self.fog = bag.decodeFloat("uFog", "fog", default: 1.0, min: 0.0, max: 2.0)
-        self.speed = bag.decodeFloat("uSpeed", "speed", default: 1.0, min: 0.0, max: 3.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeVec3(self.deep, for: "uDeep")
-        bag.encodeVec3(self.shallow, for: "uShallow")
-        bag.encodeVec3(self.light, for: "uLight")
-        bag.encodeVec3(self.sand, for: "uSand")
-        bag.encodeFloat(self.shafts, for: "uShafts")
-        bag.encodeFloat(self.caustics, for: "uCaustics")
-        bag.encodeFloat(self.particles, for: "uParticles")
-        bag.encodeFloat(self.fog, for: "uFog")
-        bag.encodeFloat(self.speed, for: "uSpeed")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Pond ripples** (`pond-ripples`, category: `water`).
-/// Raindrops landing on a picture as if it lay under a pond, each spreading rings that bend the picture beneath; clicks drop stones that ripple wider.
-public struct PondRipples: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "pond-ripples"
-    public static let effectName = "Pond ripples"
-    public static let category = "water"
-    public static let effectDescription = "Raindrops landing on a picture as if it lay under a pond, each spreading rings that bend the picture beneath; clicks drop stones that ripple wider."
-    public static let tags: [String] = ["water", "ripple", "rain", "pond", "image", "distortion", "interactive", "click"]
-    public static let phase: Int = 4
-    public static let functionName = "flair_pond_ripples_frag"
-    public static let uniformByteLength: Int = 1056
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .mirror),
-        FlairControlDescriptor(name: "uRain", property: "rain", type: .float, label: "Rain", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uSize", property: "size", type: .float, label: "Ripple size", min: 0.3, max: 2.0, step: 0.0085),
-        FlairControlDescriptor(name: "uStrength", property: "strength", type: .float, label: "Refraction", min: 0.0, max: 2.0, step: 0.01),
-        FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Speed", min: 0.0, max: 3.0, step: 0.015),
-        FlairControlDescriptor(name: "uTint", property: "tint", type: .vec3, label: "Water tint", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTintAmount", property: "tintAmount", type: .float, label: "Tint amount", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Demo when idle", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .linear, wrap: .mirror),
-    ]
-    public static let presets: [String: PondRipples] = {
-        var map: [String: PondRipples] = [:]
-        do { var p = PondRipples(); p.rain = 0.25; p.size = 0.7; map["Drizzle"] = p }
-        do { var p = PondRipples(); p.rain = 1.0; p.size = 0.8; p.strength = 1.3; p.tintAmount = 0.2; map["Downpour"] = p }
-        do { var p = PondRipples(); p.rain = 0.0; map["Stones only"] = p }
-        return map
-    }()
-
-    /// Image (`uImage`).
-    public var image: FlairTextureInput = .sample(.landscape)
-    /// Rain (`uRain`).
-    public var rain: Float = 0.55
-    /// Ripple size (`uSize`).
-    public var size: Float = 1.0
-    /// Refraction (`uStrength`).
-    public var strength: Float = 1.0
-    /// Speed (`uSpeed`).
-    public var speed: Float = 1.0
-    /// Water tint (`uTint`).
-    public var tint: SIMD3<Float> = flairVec3(0.74902, 0.847059, 0.894118)
-    /// Tint amount (`uTintAmount`).
-    public var tintAmount: Float = 0.12
-    /// Demo when idle (`uDemo`).
-    public var demo: Bool = true
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(rain, min: 0.0, max: 1.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(size, min: 0.3, max: 2.0), to: buffer, at: 996)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(strength, min: 0.0, max: 2.0), to: buffer, at: 1000)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.0, max: 3.0), to: buffer, at: 1004)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(tint, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(tintAmount, min: 0.0, max: 1.0), to: buffer, at: 1020)
-        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1024)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1052)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.image
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.image = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.image = bag.decodeTexture("uImage", "image", default: .sample(.landscape), fit: .contain, margin: 0.1)
-        self.rain = bag.decodeFloat("uRain", "rain", default: 0.55, min: 0.0, max: 1.0)
-        self.size = bag.decodeFloat("uSize", "size", default: 1.0, min: 0.3, max: 2.0)
-        self.strength = bag.decodeFloat("uStrength", "strength", default: 1.0, min: 0.0, max: 2.0)
-        self.speed = bag.decodeFloat("uSpeed", "speed", default: 1.0, min: 0.0, max: 3.0)
-        self.tint = bag.decodeVec3("uTint", "tint", default: flairVec3(0.74902, 0.847059, 0.894118), isColor: true)
-        self.tintAmount = bag.decodeFloat("uTintAmount", "tintAmount", default: 0.12, min: 0.0, max: 1.0)
-        self.demo = bag.decodeBool("uDemo", "demo", default: true)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.image, for: "uImage")
-        bag.encodeFloat(self.rain, for: "uRain")
-        bag.encodeFloat(self.size, for: "uSize")
-        bag.encodeFloat(self.strength, for: "uStrength")
-        bag.encodeFloat(self.speed, for: "uSpeed")
-        bag.encodeVec3(self.tint, for: "uTint")
-        bag.encodeFloat(self.tintAmount, for: "uTintAmount")
-        bag.encodeBool(self.demo, for: "uDemo")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Waterfall** (`waterfall`, category: `water`).
-/// A stylised waterfall pouring over a cliff between mossy rocks into a churning plunge pool, wrapped in rising mist.
-public struct Waterfall: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "waterfall"
-    public static let effectName = "Waterfall"
-    public static let category = "water"
-    public static let effectDescription = "A stylised waterfall pouring over a cliff between mossy rocks into a churning plunge pool, wrapped in rising mist."
-    public static let tags: [String] = ["water", "waterfall", "nature", "mist", "landscape", "background"]
-    public static let phase: Int = 1
-    public static let functionName = "flair_waterfall_frag"
-    public static let uniformByteLength: Int = 1088
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uSky", property: "sky", type: .vec3, label: "Sky", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uRock", property: "rock", type: .vec3, label: "Rock", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uFoliage", property: "foliage", type: .vec3, label: "Foliage", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uWater", property: "water", type: .vec3, label: "Falling water", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uPool", property: "pool", type: .vec3, label: "Pool", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uWidth", property: "width", type: .float, label: "Width", min: 0.1, max: 0.8, step: 0.0035),
-        FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Speed", min: 0.0, max: 3.0, step: 0.015),
-        FlairControlDescriptor(name: "uMist", property: "mist", type: .float, label: "Mist", min: 0.0, max: 1.5, step: 0.0075),
-    ]
-    public static let presets: [String: Waterfall] = {
-        var map: [String: Waterfall] = [:]
-        do { var p = Waterfall(); p.sky = flairVec3(0.75, 0.9, 0.85); p.rock = flairVec3(0.25, 0.27, 0.22); p.foliage = flairVec3(0.18, 0.45, 0.2); p.pool = flairVec3(0.12, 0.45, 0.4); p.mist = 1.2; map["Jungle"] = p }
-        do { var p = Waterfall(); p.sky = flairVec3(0.95, 0.6, 0.5); p.rock = flairVec3(0.22, 0.18, 0.2); p.foliage = flairVec3(0.2, 0.22, 0.25); p.water = flairVec3(0.95, 0.85, 0.85); p.pool = flairVec3(0.3, 0.25, 0.4); map["Dusk"] = p }
-        return map
-    }()
-
-    /// Sky (`uSky`).
-    public var sky: SIMD3<Float> = flairVec3(0.662745, 0.827451, 0.933333)
-    /// Rock (`uRock`).
-    public var rock: SIMD3<Float> = flairVec3(0.290196, 0.266667, 0.243137)
-    /// Foliage (`uFoliage`).
-    public var foliage: SIMD3<Float> = flairVec3(0.243137, 0.419608, 0.235294)
-    /// Falling water (`uWater`).
-    public var water: SIMD3<Float> = flairVec3(0.803922, 0.937255, 0.980392)
-    /// Pool (`uPool`).
-    public var pool: SIMD3<Float> = flairVec3(0.176471, 0.458824, 0.568627)
-    /// Width (`uWidth`).
-    public var width: Float = 0.32
-    /// Speed (`uSpeed`).
-    public var speed: Float = 1.0
-    /// Mist (`uMist`).
-    public var mist: Float = 0.8
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(sky, min: 0.0, max: 1.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(rock, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(foliage, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(water, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(pool, min: 0.0, max: 1.0), to: buffer, at: 1056)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(width, min: 0.1, max: 0.8), to: buffer, at: 1068)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.0, max: 3.0), to: buffer, at: 1072)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(mist, min: 0.0, max: 1.5), to: buffer, at: 1076)
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.sky = bag.decodeVec3("uSky", "sky", default: flairVec3(0.662745, 0.827451, 0.933333), isColor: true)
-        self.rock = bag.decodeVec3("uRock", "rock", default: flairVec3(0.290196, 0.266667, 0.243137), isColor: true)
-        self.foliage = bag.decodeVec3("uFoliage", "foliage", default: flairVec3(0.243137, 0.419608, 0.235294), isColor: true)
-        self.water = bag.decodeVec3("uWater", "water", default: flairVec3(0.803922, 0.937255, 0.980392), isColor: true)
-        self.pool = bag.decodeVec3("uPool", "pool", default: flairVec3(0.176471, 0.458824, 0.568627), isColor: true)
-        self.width = bag.decodeFloat("uWidth", "width", default: 0.32, min: 0.1, max: 0.8)
-        self.speed = bag.decodeFloat("uSpeed", "speed", default: 1.0, min: 0.0, max: 3.0)
-        self.mist = bag.decodeFloat("uMist", "mist", default: 0.8, min: 0.0, max: 1.5)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeVec3(self.sky, for: "uSky")
-        bag.encodeVec3(self.rock, for: "uRock")
-        bag.encodeVec3(self.foliage, for: "uFoliage")
-        bag.encodeVec3(self.water, for: "uWater")
-        bag.encodeVec3(self.pool, for: "uPool")
-        bag.encodeFloat(self.width, for: "uWidth")
-        bag.encodeFloat(self.speed, for: "uSpeed")
-        bag.encodeFloat(self.mist, for: "uMist")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Glass text** (`glass-text`, category: `text`).
-/// A title cast in glass over a picture, bending and splitting what is behind it, while a beam of light sweeps through the letters and breaks into a faint rainbow at their edges.
-public struct GlassText: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "glass-text"
-    public static let effectName = "Glass text"
-    public static let category = "text"
-    public static let effectDescription = "A title cast in glass over a picture, bending and splitting what is behind it, while a beam of light sweeps through the letters and breaks into a faint rainbow at their edges."
-    public static let tags: [String] = ["text", "title", "glass", "refraction", "prism", "rainbow", "light-sweep", "image"]
-    public static let phase: Int = 2
-    public static let functionName = "flair_glass_text_frag"
-    public static let uniformByteLength: Int = 1104
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = 4.0
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uText", property: "text", type: .sampler2D, label: "Text", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .clamp),
-        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image behind", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .mirror),
-        FlairControlDescriptor(name: "uSize", property: "size", type: .float, label: "Text size", min: 0.3, max: 1.0, step: 0.0035),
-        FlairControlDescriptor(name: "uBevel", property: "bevel", type: .float, label: "Bevel", min: 0.005, max: 0.08, step: 0.000375),
-        FlairControlDescriptor(name: "uRefraction", property: "refraction", type: .float, label: "Refraction", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDispersion", property: "dispersion", type: .float, label: "Dispersion", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uFrost", property: "frost", type: .float, label: "Frost", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uRough", property: "rough", type: .float, label: "Rough surface", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTint", property: "tint", type: .vec3, label: "Glass tint", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTintAlpha", property: "tintAlpha", type: .float, label: "Tint strength", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uGloss", property: "gloss", type: .float, label: "Gloss", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uShadow", property: "shadow", type: .float, label: "Shadow", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDim", property: "dim", type: .float, label: "Dim the picture", min: 0.0, max: 0.9, step: 0.0045),
-        FlairControlDescriptor(name: "uBeam", property: "beam", type: .float, label: "Light beam", min: 0.0, max: 2.0, step: 0.01),
-        FlairControlDescriptor(name: "uBeamColor", property: "beamColor", type: .vec3, label: "Beam colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBeamWidth", property: "beamWidth", type: .float, label: "Beam width", min: 0.03, max: 0.6, step: 0.00285),
-        FlairControlDescriptor(name: "uBeamAngle", property: "beamAngle", type: .float, label: "Beam angle (°)", min: -60.0, max: 60.0, step: 0.6),
-        FlairControlDescriptor(name: "uSweepTime", property: "sweepTime", type: .float, label: "Seconds per sweep", min: 1.0, max: 12.0, step: 0.055),
-        FlairControlDescriptor(name: "uPrism", property: "prism", type: .float, label: "Prism (rainbow)", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uText", property: "text", type: .sampler2D, binding: 1, filter: .mipmap, wrap: .clamp),
-        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 2, filter: .mipmap, wrap: .mirror),
-    ]
-    public static let presets: [String: GlassText] = {
-        var map: [String: GlassText] = [:]
-        do { var p = GlassText(); p.dispersion = 0.3; p.frost = 0.0; p.tintAlpha = 0.1; map["Clear"] = p }
-        do { var p = GlassText(); p.refraction = 0.4; p.frost = 0.6; p.tintAlpha = 0.15; p.dim = 0.35; map["Frosted"] = p }
-        do { var p = GlassText(); p.frost = 0.25; p.rough = 0.5; p.tint = flairVec3(0.75, 0.9, 1.0); p.tintAlpha = 0.45; p.beamColor = flairVec3(0.85, 0.95, 1.0); map["Ice"] = p }
-        do { var p = GlassText(); p.tint = flairVec3(1.0, 0.62, 0.2); p.tintAlpha = 0.7; p.beamColor = flairVec3(1.0, 0.85, 0.6); p.prism = 0.3; map["Amber"] = p }
-        do { var p = GlassText(); p.dispersion = 0.6; p.dim = 0.6; p.beam = 1.6; p.beamWidth = 0.1; p.prism = 1.0; map["Prism sweep"] = p }
-        do { var p = GlassText(); p.beam = 0.0; map["Still"] = p }
-        return map
-    }()
-
-    /// Text (`uText`).
-    public var text: FlairTextureInput = .text("GLASS")
-    /// Image behind (`uImage`).
-    public var image: FlairTextureInput = .sample(.landscape)
-    /// Text size (`uSize`).
-    public var size: Float = 0.85
-    /// Bevel (`uBevel`).
-    public var bevel: Float = 0.025
-    /// Refraction (`uRefraction`).
-    public var refraction: Float = 0.6
-    /// Dispersion (`uDispersion`).
-    public var dispersion: Float = 0.35
-    /// Frost (`uFrost`).
-    public var frost: Float = 0.0
-    /// Rough surface (`uRough`).
-    public var rough: Float = 0.0
-    /// Glass tint (`uTint`).
-    public var tint: SIMD3<Float> = flairVec3(0.901961, 0.956863, 1.0)
-    /// Tint strength (`uTintAlpha`).
-    public var tintAlpha: Float = 0.25
-    /// Gloss (`uGloss`).
-    public var gloss: Float = 0.7
-    /// Shadow (`uShadow`).
-    public var shadow: Float = 0.35
-    /// Dim the picture (`uDim`).
-    public var dim: Float = 0.25
-    /// Light beam (`uBeam`).
-    public var beam: Float = 1.0
-    /// Beam colour (`uBeamColor`).
-    public var beamColor: SIMD3<Float> = flairVec3(1.0, 0.972549, 0.917647)
-    /// Beam width (`uBeamWidth`).
-    public var beamWidth: Float = 0.16
-    /// Beam angle (°) (`uBeamAngle`).
-    public var beamAngle: Float = 20.0
-    /// Seconds per sweep (`uSweepTime`).
-    public var sweepTime: Float = 4.0
-    /// Prism (rainbow) (`uPrism`).
-    public var prism: Float = 0.6
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(size, min: 0.3, max: 1.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(bevel, min: 0.005, max: 0.08), to: buffer, at: 996)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(refraction, min: 0.0, max: 1.0), to: buffer, at: 1000)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(dispersion, min: 0.0, max: 1.0), to: buffer, at: 1004)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(frost, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(rough, min: 0.0, max: 1.0), to: buffer, at: 1012)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(tint, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(tintAlpha, min: 0.0, max: 1.0), to: buffer, at: 1036)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(gloss, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shadow, min: 0.0, max: 1.0), to: buffer, at: 1044)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(dim, min: 0.0, max: 0.9), to: buffer, at: 1048)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(beam, min: 0.0, max: 2.0), to: buffer, at: 1052)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(beamColor, min: 0.0, max: 1.0), to: buffer, at: 1056)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(beamWidth, min: 0.03, max: 0.6), to: buffer, at: 1068)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(beamAngle, min: -60.0, max: 60.0), to: buffer, at: 1072)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(sweepTime, min: 1.0, max: 12.0), to: buffer, at: 1076)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(prism, min: 0.0, max: 1.0), to: buffer, at: 1080)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1088)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1100)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.text
-        case 2: return self.image
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.text = input
-        case 2: self.image = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.text = bag.decodeTexture("uText", "text", default: .text("GLASS"), fit: .contain, margin: 0.1)
-        self.image = bag.decodeTexture("uImage", "image", default: .sample(.landscape), fit: .contain, margin: 0.1)
-        self.size = bag.decodeFloat("uSize", "size", default: 0.85, min: 0.3, max: 1.0)
-        self.bevel = bag.decodeFloat("uBevel", "bevel", default: 0.025, min: 0.005, max: 0.08)
-        self.refraction = bag.decodeFloat("uRefraction", "refraction", default: 0.6, min: 0.0, max: 1.0)
-        self.dispersion = bag.decodeFloat("uDispersion", "dispersion", default: 0.35, min: 0.0, max: 1.0)
-        self.frost = bag.decodeFloat("uFrost", "frost", default: 0.0, min: 0.0, max: 1.0)
-        self.rough = bag.decodeFloat("uRough", "rough", default: 0.0, min: 0.0, max: 1.0)
-        self.tint = bag.decodeVec3("uTint", "tint", default: flairVec3(0.901961, 0.956863, 1.0), isColor: true)
-        self.tintAlpha = bag.decodeFloat("uTintAlpha", "tintAlpha", default: 0.25, min: 0.0, max: 1.0)
-        self.gloss = bag.decodeFloat("uGloss", "gloss", default: 0.7, min: 0.0, max: 1.0)
-        self.shadow = bag.decodeFloat("uShadow", "shadow", default: 0.35, min: 0.0, max: 1.0)
-        self.dim = bag.decodeFloat("uDim", "dim", default: 0.25, min: 0.0, max: 0.9)
-        self.beam = bag.decodeFloat("uBeam", "beam", default: 1.0, min: 0.0, max: 2.0)
-        self.beamColor = bag.decodeVec3("uBeamColor", "beamColor", default: flairVec3(1.0, 0.972549, 0.917647), isColor: true)
-        self.beamWidth = bag.decodeFloat("uBeamWidth", "beamWidth", default: 0.16, min: 0.03, max: 0.6)
-        self.beamAngle = bag.decodeFloat("uBeamAngle", "beamAngle", default: 20.0, min: -60.0, max: 60.0)
-        self.sweepTime = bag.decodeFloat("uSweepTime", "sweepTime", default: 4.0, min: 1.0, max: 12.0)
-        self.prism = bag.decodeFloat("uPrism", "prism", default: 0.6, min: 0.0, max: 1.0)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.text, for: "uText")
-        bag.encodeTexture(self.image, for: "uImage")
-        bag.encodeFloat(self.size, for: "uSize")
-        bag.encodeFloat(self.bevel, for: "uBevel")
-        bag.encodeFloat(self.refraction, for: "uRefraction")
-        bag.encodeFloat(self.dispersion, for: "uDispersion")
-        bag.encodeFloat(self.frost, for: "uFrost")
-        bag.encodeFloat(self.rough, for: "uRough")
-        bag.encodeVec3(self.tint, for: "uTint")
-        bag.encodeFloat(self.tintAlpha, for: "uTintAlpha")
-        bag.encodeFloat(self.gloss, for: "uGloss")
-        bag.encodeFloat(self.shadow, for: "uShadow")
-        bag.encodeFloat(self.dim, for: "uDim")
-        bag.encodeFloat(self.beam, for: "uBeam")
-        bag.encodeVec3(self.beamColor, for: "uBeamColor")
-        bag.encodeFloat(self.beamWidth, for: "uBeamWidth")
-        bag.encodeFloat(self.beamAngle, for: "uBeamAngle")
-        bag.encodeFloat(self.sweepTime, for: "uSweepTime")
-        bag.encodeFloat(self.prism, for: "uPrism")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Crystal ball** (`glass-orb`, category: `distortion`).
-/// A crystal ball over a picture showing it flipped and magnified, with colour fringes at its rim, a bright highlight and a focused spot of light in its shadow; it follows the pointer.
-public struct GlassOrb: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "glass-orb"
-    public static let effectName = "Crystal ball"
-    public static let category = "distortion"
-    public static let effectDescription = "A crystal ball over a picture showing it flipped and magnified, with colour fringes at its rim, a bright highlight and a focused spot of light in its shadow; it follows the pointer."
-    public static let tags: [String] = ["distortion", "glass", "lens", "sphere", "refraction", "image", "interactive", "hover"]
-    public static let phase: Int = 4
-    public static let functionName = "flair_glass_orb_frag"
-    public static let uniformByteLength: Int = 1072
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .mirror),
-        FlairControlDescriptor(name: "uRadius", property: "radius", type: .float, label: "Radius", min: 0.05, max: 0.6, step: 0.00275),
-        FlairControlDescriptor(name: "uZoom", property: "zoom", type: .float, label: "Magnify", min: 0.3, max: 3.0, step: 0.0135),
-        FlairControlDescriptor(name: "uInvert", property: "invert", type: .bool, label: "Flip the view (as a solid ball does)", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uRefraction", property: "refraction", type: .float, label: "Bend at the rim", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDispersion", property: "dispersion", type: .float, label: "Dispersion", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTint", property: "tint", type: .vec3, label: "Tint", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTintAlpha", property: "tintAlpha", type: .float, label: "Tint strength", min: 0.0, max: 0.6, step: 0.003),
-        FlairControlDescriptor(name: "uRim", property: "rim", type: .float, label: "Rim and highlights", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uShadow", property: "shadow", type: .float, label: "Shadow", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uCaustic", property: "caustic", type: .float, label: "Focused light", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Drift when idle", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .mipmap, wrap: .mirror),
-    ]
-    public static let presets: [String: GlassOrb] = {
-        var map: [String: GlassOrb] = [:]
-        do { var p = GlassOrb(); p.radius = 0.1; p.zoom = 2.0; p.caustic = 0.7; map["Marble"] = p }
-        do { var p = GlassOrb(); p.zoom = 1.6; p.invert = false; p.refraction = 0.4; map["Lens (no flip)"] = p }
-        do { var p = GlassOrb(); p.dispersion = 0.2; p.tint = flairVec3(0.35, 0.3, 0.28); p.tintAlpha = 0.35; map["Smoky quartz"] = p }
-        return map
-    }()
-
-    /// Image (`uImage`).
-    public var image: FlairTextureInput = .sample(.landscape)
-    /// Radius (`uRadius`).
-    public var radius: Float = 0.22
-    /// Magnify (`uZoom`).
-    public var zoom: Float = 1.3
-    /// Flip the view (as a solid ball does) (`uInvert`).
-    public var invert: Bool = true
-    /// Bend at the rim (`uRefraction`).
-    public var refraction: Float = 0.6
-    /// Dispersion (`uDispersion`).
-    public var dispersion: Float = 0.4
-    /// Tint (`uTint`).
-    public var tint: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Tint strength (`uTintAlpha`).
-    public var tintAlpha: Float = 0.04
-    /// Rim and highlights (`uRim`).
-    public var rim: Float = 0.7
-    /// Shadow (`uShadow`).
-    public var shadow: Float = 0.4
-    /// Focused light (`uCaustic`).
-    public var caustic: Float = 0.5
-    /// Drift when idle (`uDemo`).
-    public var demo: Bool = true
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(radius, min: 0.05, max: 0.6), to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(zoom, min: 0.3, max: 3.0), to: buffer, at: 996)
-        FlairUniformEncoder.writeBool(invert, to: buffer, at: 1000)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(refraction, min: 0.0, max: 1.0), to: buffer, at: 1004)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(dispersion, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(tint, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(tintAlpha, min: 0.0, max: 0.6), to: buffer, at: 1036)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(rim, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shadow, min: 0.0, max: 1.0), to: buffer, at: 1044)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(caustic, min: 0.0, max: 1.0), to: buffer, at: 1048)
-        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1052)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1056)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1068)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.image
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.image = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.image = bag.decodeTexture("uImage", "image", default: .sample(.landscape), fit: .contain, margin: 0.1)
-        self.radius = bag.decodeFloat("uRadius", "radius", default: 0.22, min: 0.05, max: 0.6)
-        self.zoom = bag.decodeFloat("uZoom", "zoom", default: 1.3, min: 0.3, max: 3.0)
-        self.invert = bag.decodeBool("uInvert", "invert", default: true)
-        self.refraction = bag.decodeFloat("uRefraction", "refraction", default: 0.6, min: 0.0, max: 1.0)
-        self.dispersion = bag.decodeFloat("uDispersion", "dispersion", default: 0.4, min: 0.0, max: 1.0)
-        self.tint = bag.decodeVec3("uTint", "tint", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.tintAlpha = bag.decodeFloat("uTintAlpha", "tintAlpha", default: 0.04, min: 0.0, max: 0.6)
-        self.rim = bag.decodeFloat("uRim", "rim", default: 0.7, min: 0.0, max: 1.0)
-        self.shadow = bag.decodeFloat("uShadow", "shadow", default: 0.4, min: 0.0, max: 1.0)
-        self.caustic = bag.decodeFloat("uCaustic", "caustic", default: 0.5, min: 0.0, max: 1.0)
-        self.demo = bag.decodeBool("uDemo", "demo", default: true)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.image, for: "uImage")
-        bag.encodeFloat(self.radius, for: "uRadius")
-        bag.encodeFloat(self.zoom, for: "uZoom")
-        bag.encodeBool(self.invert, for: "uInvert")
-        bag.encodeFloat(self.refraction, for: "uRefraction")
-        bag.encodeFloat(self.dispersion, for: "uDispersion")
-        bag.encodeVec3(self.tint, for: "uTint")
-        bag.encodeFloat(self.tintAlpha, for: "uTintAlpha")
-        bag.encodeFloat(self.rim, for: "uRim")
-        bag.encodeFloat(self.shadow, for: "uShadow")
-        bag.encodeFloat(self.caustic, for: "uCaustic")
-        bag.encodeBool(self.demo, for: "uDemo")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Glass blocks** (`glass-blocks`, category: `distortion`).
-/// A picture seen through a wall of glass bricks: each block squeezes and ripples its own piece of the view, set in pale mortar.
-public struct GlassBlocks: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "glass-blocks"
-    public static let effectName = "Glass blocks"
-    public static let category = "distortion"
-    public static let effectDescription = "A picture seen through a wall of glass bricks: each block squeezes and ripples its own piece of the view, set in pale mortar."
-    public static let tags: [String] = ["distortion", "glass", "glass-block", "bricks", "privacy", "image"]
-    public static let phase: Int = 2
-    public static let functionName = "flair_glass_blocks_frag"
-    public static let uniformByteLength: Int = 1072
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .mirror),
-        FlairControlDescriptor(name: "uSize", property: "size", type: .float, label: "Block size (px)", min: 30.0, max: 320.0, step: 1.45),
-        FlairControlDescriptor(name: "uMortar", property: "mortar", type: .float, label: "Mortar", min: 0.0, max: 0.25, step: 0.00125),
-        FlairControlDescriptor(name: "uMortarColor", property: "mortarColor", type: .vec3, label: "Mortar colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uRefraction", property: "refraction", type: .float, label: "Refraction", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uWave", property: "wave", type: .float, label: "Pressed ripples", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDispersion", property: "dispersion", type: .float, label: "Dispersion", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uFrost", property: "frost", type: .float, label: "Frost", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTint", property: "tint", type: .vec3, label: "Glass tint", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uHighlight", property: "highlight", type: .float, label: "Highlights", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .mipmap, wrap: .mirror),
-    ]
-    public static let presets: [String: GlassBlocks] = {
-        var map: [String: GlassBlocks] = [:]
-        do { var p = GlassBlocks(); p.size = 90.0; p.wave = 0.8; p.frost = 0.4; map["Bathroom"] = p }
-        do { var p = GlassBlocks(); p.refraction = 0.4; p.wave = 0.15; p.frost = 0.0; map["Clear blocks"] = p }
-        do { var p = GlassBlocks(); p.mortar = 0.05; p.mortarColor = flairVec3(0.18, 0.18, 0.2); p.tint = flairVec3(0.85, 0.95, 1.0); map["Dark grout"] = p }
-        return map
-    }()
-
-    /// Image (`uImage`).
-    public var image: FlairTextureInput = .sample(.city)
-    /// Block size (px) (`uSize`).
-    public var size: Float = 120.0
-    /// Mortar (`uMortar`).
-    public var mortar: Float = 0.07
-    /// Mortar colour (`uMortarColor`).
-    public var mortarColor: SIMD3<Float> = flairVec3(0.85098, 0.839216, 0.811765)
-    /// Refraction (`uRefraction`).
-    public var refraction: Float = 0.55
-    /// Pressed ripples (`uWave`).
-    public var wave: Float = 0.5
-    /// Dispersion (`uDispersion`).
-    public var dispersion: Float = 0.2
-    /// Frost (`uFrost`).
-    public var frost: Float = 0.2
-    /// Glass tint (`uTint`).
-    public var tint: SIMD3<Float> = flairVec3(0.917647, 0.960784, 0.952941)
-    /// Highlights (`uHighlight`).
-    public var highlight: Float = 0.5
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(size, min: 30.0, max: 320.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(mortar, min: 0.0, max: 0.25), to: buffer, at: 996)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(mortarColor, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(refraction, min: 0.0, max: 1.0), to: buffer, at: 1020)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(wave, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(dispersion, min: 0.0, max: 1.0), to: buffer, at: 1028)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(frost, min: 0.0, max: 1.0), to: buffer, at: 1032)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(tint, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(highlight, min: 0.0, max: 1.0), to: buffer, at: 1052)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1056)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1068)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.image
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.image = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.image = bag.decodeTexture("uImage", "image", default: .sample(.city), fit: .contain, margin: 0.1)
-        self.size = bag.decodeFloat("uSize", "size", default: 120.0, min: 30.0, max: 320.0)
-        self.mortar = bag.decodeFloat("uMortar", "mortar", default: 0.07, min: 0.0, max: 0.25)
-        self.mortarColor = bag.decodeVec3("uMortarColor", "mortarColor", default: flairVec3(0.85098, 0.839216, 0.811765), isColor: true)
-        self.refraction = bag.decodeFloat("uRefraction", "refraction", default: 0.55, min: 0.0, max: 1.0)
-        self.wave = bag.decodeFloat("uWave", "wave", default: 0.5, min: 0.0, max: 1.0)
-        self.dispersion = bag.decodeFloat("uDispersion", "dispersion", default: 0.2, min: 0.0, max: 1.0)
-        self.frost = bag.decodeFloat("uFrost", "frost", default: 0.2, min: 0.0, max: 1.0)
-        self.tint = bag.decodeVec3("uTint", "tint", default: flairVec3(0.917647, 0.960784, 0.952941), isColor: true)
-        self.highlight = bag.decodeFloat("uHighlight", "highlight", default: 0.5, min: 0.0, max: 1.0)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.image, for: "uImage")
-        bag.encodeFloat(self.size, for: "uSize")
-        bag.encodeFloat(self.mortar, for: "uMortar")
-        bag.encodeVec3(self.mortarColor, for: "uMortarColor")
-        bag.encodeFloat(self.refraction, for: "uRefraction")
-        bag.encodeFloat(self.wave, for: "uWave")
-        bag.encodeFloat(self.dispersion, for: "uDispersion")
-        bag.encodeFloat(self.frost, for: "uFrost")
-        bag.encodeVec3(self.tint, for: "uTint")
-        bag.encodeFloat(self.highlight, for: "uHighlight")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Cracked glass** (`cracked-glass`, category: `distortion`).
-/// A picture behind a pane that cracks into a spider web from the centre and wherever you click, its shards slightly out of line and the cracks catching the light.
-public struct CrackedGlass: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "cracked-glass"
-    public static let effectName = "Cracked glass"
-    public static let category = "distortion"
-    public static let effectDescription = "A picture behind a pane that cracks into a spider web from the centre and wherever you click, its shards slightly out of line and the cracks catching the light."
-    public static let tags: [String] = ["distortion", "glass", "cracks", "safety-glass", "impact", "image", "interactive", "click"]
-    public static let phase: Int = 4
-    public static let functionName = "flair_cracked_glass_frag"
-    public static let uniformByteLength: Int = 1056
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = 5.0
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .mirror),
-        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Crack the centre on a loop", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uCentre", property: "centre", type: .vec2, label: "Centre impact", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uRays", property: "rays", type: .int, label: "Radial cracks", min: 5.0, max: 28.0, step: 1.0),
-        FlairControlDescriptor(name: "uRings", property: "rings", type: .float, label: "Ring cracks", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uReach", property: "reach", type: .float, label: "Reach", min: 0.1, max: 1.5, step: 0.007),
-        FlairControlDescriptor(name: "uShift", property: "shift", type: .float, label: "Shard shift", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uCrackLight", property: "crackLight", type: .float, label: "Crack light", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDispersion", property: "dispersion", type: .float, label: "Dispersion", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .mipmap, wrap: .mirror),
-    ]
-    public static let presets: [String: CrackedGlass] = {
-        var map: [String: CrackedGlass] = [:]
-        do { var p = CrackedGlass(); p.rays = 20; p.rings = 0.8; p.reach = 0.35; p.shift = 0.2; map["Bullet hole"] = p }
-        do { var p = CrackedGlass(); p.rays = 10; p.rings = 0.9; p.reach = 1.2; map["Spider web"] = p }
-        do { var p = CrackedGlass(); p.demo = false; map["Clicks only"] = p }
-        return map
-    }()
-
-    /// Image (`uImage`).
-    public var image: FlairTextureInput = .sample(.city)
-    /// Crack the centre on a loop (`uDemo`).
-    public var demo: Bool = true
-    /// Centre impact (`uCentre`).
-    public var centre: SIMD2<Float> = flairVec2(0.5, 0.5)
-    /// Radial cracks (`uRays`).
-    public var rays: Int32 = 14
-    /// Ring cracks (`uRings`).
-    public var rings: Float = 0.6
-    /// Reach (`uReach`).
-    public var reach: Float = 0.6
-    /// Shard shift (`uShift`).
-    public var shift: Float = 0.4
-    /// Crack light (`uCrackLight`).
-    public var crackLight: Float = 0.75
-    /// Dispersion (`uDispersion`).
-    public var dispersion: Float = 0.4
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeBool(demo, to: buffer, at: 992)
-        FlairUniformEncoder.writeVec2(FlairUniformEncoder.clampVec2(centre, min: 0.0, max: 1.0), to: buffer, at: 1000)
-        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(rays, min: 5, max: 28), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(rings, min: 0.0, max: 1.0), to: buffer, at: 1012)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(reach, min: 0.1, max: 1.5), to: buffer, at: 1016)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shift, min: 0.0, max: 1.0), to: buffer, at: 1020)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(crackLight, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(dispersion, min: 0.0, max: 1.0), to: buffer, at: 1028)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1052)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.image
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.image = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.image = bag.decodeTexture("uImage", "image", default: .sample(.city), fit: .contain, margin: 0.1)
-        self.demo = bag.decodeBool("uDemo", "demo", default: true)
-        self.centre = bag.decodeVec2("uCentre", "centre", default: flairVec2(0.5, 0.5), min: 0.0, max: 1.0)
-        self.rays = bag.decodeInt("uRays", "rays", default: 14, min: 5, max: 28)
-        self.rings = bag.decodeFloat("uRings", "rings", default: 0.6, min: 0.0, max: 1.0)
-        self.reach = bag.decodeFloat("uReach", "reach", default: 0.6, min: 0.1, max: 1.5)
-        self.shift = bag.decodeFloat("uShift", "shift", default: 0.4, min: 0.0, max: 1.0)
-        self.crackLight = bag.decodeFloat("uCrackLight", "crackLight", default: 0.75, min: 0.0, max: 1.0)
-        self.dispersion = bag.decodeFloat("uDispersion", "dispersion", default: 0.4, min: 0.0, max: 1.0)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.image, for: "uImage")
-        bag.encodeBool(self.demo, for: "uDemo")
-        bag.encodeVec2(self.centre, for: "uCentre")
-        bag.encodeInt(self.rays, for: "uRays")
-        bag.encodeFloat(self.rings, for: "uRings")
-        bag.encodeFloat(self.reach, for: "uReach")
-        bag.encodeFloat(self.shift, for: "uShift")
-        bag.encodeFloat(self.crackLight, for: "uCrackLight")
-        bag.encodeFloat(self.dispersion, for: "uDispersion")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Condensation wipe** (`condensation-wipe`, category: `interaction`).
-/// A picture behind fogged-up glass dotted with droplets; the pointer wipes clear streaks that mist over again, and a few drips run down.
-public struct CondensationWipe: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "condensation-wipe"
-    public static let effectName = "Condensation wipe"
-    public static let category = "interaction"
-    public static let effectDescription = "A picture behind fogged-up glass dotted with droplets; the pointer wipes clear streaks that mist over again, and a few drips run down."
-    public static let tags: [String] = ["interaction", "interactive", "hover", "glass", "fog", "steam", "condensation", "wipe", "trail", "image"]
-    public static let phase: Int = 4
-    public static let functionName = "flair_condensation_wipe_frag"
-    public static let uniformByteLength: Int = 1056
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .mirror),
-        FlairControlDescriptor(name: "uFog", property: "fog", type: .float, label: "Fog", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBlur", property: "blur", type: .float, label: "Blur", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uFogColor", property: "fogColor", type: .vec3, label: "Fog colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uWidth", property: "width", type: .float, label: "Wipe width", min: 0.02, max: 0.25, step: 0.00115),
-        FlairControlDescriptor(name: "uDroplets", property: "droplets", type: .float, label: "Droplets", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uDrips", property: "drips", type: .float, label: "Drips", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uRefog", property: "refog", type: .float, label: "Idle wipe fogs over after (s)", min: 0.5, max: 8.0, step: 0.0375),
-        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Wipe on its own when idle", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .mipmap, wrap: .mirror),
-    ]
-    public static let presets: [String: CondensationWipe] = {
-        var map: [String: CondensationWipe] = [:]
-        do { var p = CondensationWipe(); p.fog = 0.9; p.blur = 0.8; p.droplets = 0.9; p.drips = 0.9; map["Shower"] = p }
-        do { var p = CondensationWipe(); p.fog = 0.6; p.fogColor = flairVec3(0.78, 0.86, 0.95); p.drips = 0.2; map["Cold window"] = p }
-        do { var p = CondensationWipe(); p.demo = false; map["Pointer only"] = p }
-        return map
-    }()
-
-    /// Image (`uImage`).
-    public var image: FlairTextureInput = .sample(.city)
-    /// Fog (`uFog`).
-    public var fog: Float = 0.75
-    /// Blur (`uBlur`).
-    public var blur: Float = 0.6
-    /// Fog colour (`uFogColor`).
-    public var fogColor: SIMD3<Float> = flairVec3(0.862745, 0.898039, 0.917647)
-    /// Wipe width (`uWidth`).
-    public var width: Float = 0.07
-    /// Droplets (`uDroplets`).
-    public var droplets: Float = 0.6
-    /// Drips (`uDrips`).
-    public var drips: Float = 0.5
-    /// Idle wipe fogs over after (s) (`uRefog`).
-    public var refog: Float = 3.0
-    /// Wipe on its own when idle (`uDemo`).
-    public var demo: Bool = true
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(fog, min: 0.0, max: 1.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(blur, min: 0.0, max: 1.0), to: buffer, at: 996)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(fogColor, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(width, min: 0.02, max: 0.25), to: buffer, at: 1020)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(droplets, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(drips, min: 0.0, max: 1.0), to: buffer, at: 1028)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(refog, min: 0.5, max: 8.0), to: buffer, at: 1032)
-        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1036)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1052)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.image
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.image = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.image = bag.decodeTexture("uImage", "image", default: .sample(.city), fit: .contain, margin: 0.1)
-        self.fog = bag.decodeFloat("uFog", "fog", default: 0.75, min: 0.0, max: 1.0)
-        self.blur = bag.decodeFloat("uBlur", "blur", default: 0.6, min: 0.0, max: 1.0)
-        self.fogColor = bag.decodeVec3("uFogColor", "fogColor", default: flairVec3(0.862745, 0.898039, 0.917647), isColor: true)
-        self.width = bag.decodeFloat("uWidth", "width", default: 0.07, min: 0.02, max: 0.25)
-        self.droplets = bag.decodeFloat("uDroplets", "droplets", default: 0.6, min: 0.0, max: 1.0)
-        self.drips = bag.decodeFloat("uDrips", "drips", default: 0.5, min: 0.0, max: 1.0)
-        self.refog = bag.decodeFloat("uRefog", "refog", default: 3.0, min: 0.5, max: 8.0)
-        self.demo = bag.decodeBool("uDemo", "demo", default: true)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.image, for: "uImage")
-        bag.encodeFloat(self.fog, for: "uFog")
-        bag.encodeFloat(self.blur, for: "uBlur")
-        bag.encodeVec3(self.fogColor, for: "uFogColor")
-        bag.encodeFloat(self.width, for: "uWidth")
-        bag.encodeFloat(self.droplets, for: "uDroplets")
-        bag.encodeFloat(self.drips, for: "uDrips")
-        bag.encodeFloat(self.refog, for: "uRefog")
-        bag.encodeBool(self.demo, for: "uDemo")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Stained glass** (`stained-glass`, category: `pattern`).
-/// Jewel-coloured panes of mottled glass set in lead, glowing as the sun moves behind them; a rose window when you want one.
-public struct StainedGlass: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "stained-glass"
-    public static let effectName = "Stained glass"
-    public static let category = "pattern"
-    public static let effectDescription = "Jewel-coloured panes of mottled glass set in lead, glowing as the sun moves behind them; a rose window when you want one."
-    public static let tags: [String] = ["pattern", "glass", "stained-glass", "church", "window", "mosaic", "background"]
-    public static let phase: Int = 1
-    public static let functionName = "flair_stained_glass_frag"
-    public static let uniformByteLength: Int = 1104
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uCells", property: "cells", type: .float, label: "Panes down", min: 3.0, max: 30.0, step: 0.135),
-        FlairControlDescriptor(name: "uLead", property: "lead", type: .float, label: "Lead width", min: 0.01, max: 0.25, step: 0.0012),
-        FlairControlDescriptor(name: "uLeadColor", property: "leadColor", type: .vec3, label: "Lead", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Glass A", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Glass B", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uColorC", property: "colorC", type: .vec3, label: "Glass C", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uColorD", property: "colorD", type: .vec3, label: "Glass D", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uLight", property: "light", type: .float, label: "Light through", min: 0.2, max: 2.0, step: 0.009),
-        FlairControlDescriptor(name: "uSun", property: "sun", type: .float, label: "Moving sun", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uTexture", property: "texture", type: .float, label: "Mottling", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uRose", property: "rose", type: .bool, label: "Rose window", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Speed", min: 0.0, max: 2.0, step: 0.01),
-    ]
-    public static let presets: [String: StainedGlass] = {
-        var map: [String: StainedGlass] = [:]
-        do { var p = StainedGlass(); p.cells = 4.0; p.lead = 0.09; p.rose = true; map["Rose window"] = p }
-        do { var p = StainedGlass(); p.cells = 12.0; p.leadColor = flairVec3(0.25, 0.2, 0.15); p.colorA = flairVec3(0.86, 0.55, 0.18); p.colorB = flairVec3(0.36, 0.55, 0.3); p.colorC = flairVec3(0.92, 0.8, 0.45); p.colorD = flairVec3(0.55, 0.3, 0.2); map["Tiffany"] = p }
-        do { var p = StainedGlass(); p.colorA = flairVec3(0.15, 0.35, 0.75); p.colorB = flairVec3(0.2, 0.6, 0.7); p.colorC = flairVec3(0.5, 0.3, 0.75); p.colorD = flairVec3(0.85, 0.9, 0.95); map["Cool"] = p }
-        return map
-    }()
-
-    /// Panes down (`uCells`).
-    public var cells: Float = 8.0
-    /// Lead width (`uLead`).
-    public var lead: Float = 0.07
-    /// Lead (`uLeadColor`).
-    public var leadColor: SIMD3<Float> = flairVec3(0.105882, 0.105882, 0.12549)
-    /// Glass A (`uColorA`).
-    public var colorA: SIMD3<Float> = flairVec3(0.709804, 0.129412, 0.168627)
-    /// Glass B (`uColorB`).
-    public var colorB: SIMD3<Float> = flairVec3(0.117647, 0.298039, 0.658824)
-    /// Glass C (`uColorC`).
-    public var colorC: SIMD3<Float> = flairVec3(0.901961, 0.682353, 0.117647)
-    /// Glass D (`uColorD`).
-    public var colorD: SIMD3<Float> = flairVec3(0.172549, 0.541176, 0.333333)
-    /// Light through (`uLight`).
-    public var light: Float = 1.0
-    /// Moving sun (`uSun`).
-    public var sun: Float = 0.6
-    /// Mottling (`uTexture`).
-    public var texture: Float = 0.5
-    /// Rose window (`uRose`).
-    public var rose: Bool = false
-    /// Speed (`uSpeed`).
-    public var speed: Float = 0.3
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(cells, min: 3.0, max: 30.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(lead, min: 0.01, max: 0.25), to: buffer, at: 996)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(leadColor, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorA, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorB, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorC, min: 0.0, max: 1.0), to: buffer, at: 1056)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorD, min: 0.0, max: 1.0), to: buffer, at: 1072)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(light, min: 0.2, max: 2.0), to: buffer, at: 1084)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(sun, min: 0.0, max: 1.0), to: buffer, at: 1088)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(texture, min: 0.0, max: 1.0), to: buffer, at: 1092)
-        FlairUniformEncoder.writeBool(rose, to: buffer, at: 1096)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.0, max: 2.0), to: buffer, at: 1100)
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.cells = bag.decodeFloat("uCells", "cells", default: 8.0, min: 3.0, max: 30.0)
-        self.lead = bag.decodeFloat("uLead", "lead", default: 0.07, min: 0.01, max: 0.25)
-        self.leadColor = bag.decodeVec3("uLeadColor", "leadColor", default: flairVec3(0.105882, 0.105882, 0.12549), isColor: true)
-        self.colorA = bag.decodeVec3("uColorA", "colorA", default: flairVec3(0.709804, 0.129412, 0.168627), isColor: true)
-        self.colorB = bag.decodeVec3("uColorB", "colorB", default: flairVec3(0.117647, 0.298039, 0.658824), isColor: true)
-        self.colorC = bag.decodeVec3("uColorC", "colorC", default: flairVec3(0.901961, 0.682353, 0.117647), isColor: true)
-        self.colorD = bag.decodeVec3("uColorD", "colorD", default: flairVec3(0.172549, 0.541176, 0.333333), isColor: true)
-        self.light = bag.decodeFloat("uLight", "light", default: 1.0, min: 0.2, max: 2.0)
-        self.sun = bag.decodeFloat("uSun", "sun", default: 0.6, min: 0.0, max: 1.0)
-        self.texture = bag.decodeFloat("uTexture", "texture", default: 0.5, min: 0.0, max: 1.0)
-        self.rose = bag.decodeBool("uRose", "rose", default: false)
-        self.speed = bag.decodeFloat("uSpeed", "speed", default: 0.3, min: 0.0, max: 2.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeFloat(self.cells, for: "uCells")
-        bag.encodeFloat(self.lead, for: "uLead")
-        bag.encodeVec3(self.leadColor, for: "uLeadColor")
-        bag.encodeVec3(self.colorA, for: "uColorA")
-        bag.encodeVec3(self.colorB, for: "uColorB")
-        bag.encodeVec3(self.colorC, for: "uColorC")
-        bag.encodeVec3(self.colorD, for: "uColorD")
-        bag.encodeFloat(self.light, for: "uLight")
-        bag.encodeFloat(self.sun, for: "uSun")
-        bag.encodeFloat(self.texture, for: "uTexture")
-        bag.encodeBool(self.rose, for: "uRose")
-        bag.encodeFloat(self.speed, for: "uSpeed")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Stained glass picture** (`image-stained-glass`, category: `image`).
-/// A picture remade as a stained-glass window: each pane takes the picture's colour where it sits, mottled, lit from behind and set in lead.
-public struct ImageStainedGlass: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "image-stained-glass"
-    public static let effectName = "Stained glass picture"
-    public static let category = "image"
-    public static let effectDescription = "A picture remade as a stained-glass window: each pane takes the picture's colour where it sits, mottled, lit from behind and set in lead."
-    public static let tags: [String] = ["image", "glass", "stained-glass", "mosaic", "window", "filter"]
-    public static let phase: Int = 2
-    public static let functionName = "flair_image_stained_glass_frag"
-    public static let uniformByteLength: Int = 1056
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .mipmap, wrap: .mirror),
-        FlairControlDescriptor(name: "uCells", property: "cells", type: .float, label: "Panes down", min: 5.0, max: 90.0, step: 0.425),
-        FlairControlDescriptor(name: "uLead", property: "lead", type: .float, label: "Lead width", min: 0.01, max: 0.25, step: 0.0012),
-        FlairControlDescriptor(name: "uLeadColor", property: "leadColor", type: .vec3, label: "Lead", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uSaturation", property: "saturation", type: .float, label: "Saturation", min: 0.0, max: 2.0, step: 0.01),
-        FlairControlDescriptor(name: "uTexture", property: "texture", type: .float, label: "Mottling", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uLight", property: "light", type: .float, label: "Light through", min: 0.3, max: 2.0, step: 0.0085),
-        FlairControlDescriptor(name: "uJitter", property: "jitter", type: .float, label: "Irregular panes", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .mipmap, wrap: .mirror),
-    ]
-    public static let presets: [String: ImageStainedGlass] = {
-        var map: [String: ImageStainedGlass] = [:]
-        do { var p = ImageStainedGlass(); p.cells = 12.0; p.lead = 0.12; p.saturation = 1.6; map["Bold"] = p }
-        do { var p = ImageStainedGlass(); p.cells = 55.0; p.lead = 0.06; p.texture = 0.25; map["Fine"] = p }
-        do { var p = ImageStainedGlass(); p.cells = 20.0; p.jitter = 0.1; map["Tiled"] = p }
-        return map
-    }()
-
-    /// Image (`uImage`).
-    public var image: FlairTextureInput = .sample(.landscape)
-    /// Panes down (`uCells`).
-    public var cells: Float = 24.0
-    /// Lead width (`uLead`).
-    public var lead: Float = 0.08
-    /// Lead (`uLeadColor`).
-    public var leadColor: SIMD3<Float> = flairVec3(0.094118, 0.094118, 0.109804)
-    /// Saturation (`uSaturation`).
-    public var saturation: Float = 1.35
-    /// Mottling (`uTexture`).
-    public var texture: Float = 0.45
-    /// Light through (`uLight`).
-    public var light: Float = 1.1
-    /// Irregular panes (`uJitter`).
-    public var jitter: Float = 0.9
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(cells, min: 5.0, max: 90.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(lead, min: 0.01, max: 0.25), to: buffer, at: 996)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(leadColor, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(saturation, min: 0.0, max: 2.0), to: buffer, at: 1020)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(texture, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(light, min: 0.3, max: 2.0), to: buffer, at: 1028)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(jitter, min: 0.0, max: 1.0), to: buffer, at: 1032)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1052)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.image
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.image = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.image = bag.decodeTexture("uImage", "image", default: .sample(.landscape), fit: .contain, margin: 0.1)
-        self.cells = bag.decodeFloat("uCells", "cells", default: 24.0, min: 5.0, max: 90.0)
-        self.lead = bag.decodeFloat("uLead", "lead", default: 0.08, min: 0.01, max: 0.25)
-        self.leadColor = bag.decodeVec3("uLeadColor", "leadColor", default: flairVec3(0.094118, 0.094118, 0.109804), isColor: true)
-        self.saturation = bag.decodeFloat("uSaturation", "saturation", default: 1.35, min: 0.0, max: 2.0)
-        self.texture = bag.decodeFloat("uTexture", "texture", default: 0.45, min: 0.0, max: 1.0)
-        self.light = bag.decodeFloat("uLight", "light", default: 1.1, min: 0.3, max: 2.0)
-        self.jitter = bag.decodeFloat("uJitter", "jitter", default: 0.9, min: 0.0, max: 1.0)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.image, for: "uImage")
-        bag.encodeFloat(self.cells, for: "uCells")
-        bag.encodeFloat(self.lead, for: "uLead")
-        bag.encodeVec3(self.leadColor, for: "uLeadColor")
-        bag.encodeFloat(self.saturation, for: "uSaturation")
-        bag.encodeFloat(self.texture, for: "uTexture")
-        bag.encodeFloat(self.light, for: "uLight")
-        bag.encodeFloat(self.jitter, for: "uJitter")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Gemstone** (`gemstone`, category: `3d`).
-/// A brilliant-cut gem seen from above, turning slowly so its facets flash white and throw sparks of rainbow fire, with star glints.
-public struct Gemstone: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "gemstone"
-    public static let effectName = "Gemstone"
-    public static let category = "3d"
-    public static let effectDescription = "A brilliant-cut gem seen from above, turning slowly so its facets flash white and throw sparks of rainbow fire, with star glints."
-    public static let tags: [String] = ["3d", "glass", "gem", "diamond", "crystal", "sparkle", "fire", "luxury", "overlay"]
-    public static let phase: Int = 1
-    public static let functionName = "flair_gemstone_frag"
-    public static let uniformByteLength: Int = 1056
-    public static let isTransparent: Bool = true
-    public static let loopDuration: Double? = nil
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uColor", property: "color", type: .vec3, label: "Stone colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackgroundAlpha", property: "backgroundAlpha", type: .float, label: "Background opacity", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uSize", property: "size", type: .float, label: "Size", min: 0.2, max: 0.95, step: 0.00375),
-        FlairControlDescriptor(name: "uFacets", property: "facets", type: .int, label: "Facets round", min: 6.0, max: 16.0, step: 1.0),
-        FlairControlDescriptor(name: "uFire", property: "fire", type: .float, label: "Fire (rainbow)", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uSparkle", property: "sparkle", type: .float, label: "Sparkle", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uFlares", property: "flares", type: .float, label: "Star glints", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Speed", min: 0.0, max: 2.0, step: 0.01),
-    ]
-    public static let presets: [String: Gemstone] = {
-        var map: [String: Gemstone] = [:]
-        do { var p = Gemstone(); p.color = flairVec3(0.95, 0.15, 0.25); p.fire = 0.3; map["Ruby"] = p }
-        do { var p = Gemstone(); p.color = flairVec3(0.2, 0.4, 1.0); p.fire = 0.3; map["Sapphire"] = p }
-        do { var p = Gemstone(); p.color = flairVec3(0.2, 0.85, 0.45); p.facets = 12; p.fire = 0.2; map["Emerald"] = p }
-        do { var p = Gemstone(); p.backgroundAlpha = 1.0; map["With background"] = p }
-        return map
-    }()
-
-    /// Stone colour (`uColor`).
-    public var color: SIMD3<Float> = flairVec3(0.956863, 0.972549, 1.0)
-    /// Background (`uBackground`).
-    public var background: SIMD3<Float> = flairVec3(0.027451, 0.031373, 0.047059)
-    /// Background opacity (`uBackgroundAlpha`).
-    public var backgroundAlpha: Float = 0.0
-    /// Size (`uSize`).
-    public var size: Float = 0.62
-    /// Facets round (`uFacets`).
-    public var facets: Int32 = 8
-    /// Fire (rainbow) (`uFire`).
-    public var fire: Float = 0.6
-    /// Sparkle (`uSparkle`).
-    public var sparkle: Float = 0.8
-    /// Star glints (`uFlares`).
-    public var flares: Float = 0.6
-    /// Speed (`uSpeed`).
-    public var speed: Float = 0.4
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(color, min: 0.0, max: 1.0), to: buffer, at: 992)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(background, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backgroundAlpha, min: 0.0, max: 1.0), to: buffer, at: 1020)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(size, min: 0.2, max: 0.95), to: buffer, at: 1024)
-        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(facets, min: 6, max: 16), to: buffer, at: 1028)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(fire, min: 0.0, max: 1.0), to: buffer, at: 1032)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(sparkle, min: 0.0, max: 1.0), to: buffer, at: 1036)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(flares, min: 0.0, max: 1.0), to: buffer, at: 1040)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(speed, min: 0.0, max: 2.0), to: buffer, at: 1044)
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.color = bag.decodeVec3("uColor", "color", default: flairVec3(0.956863, 0.972549, 1.0), isColor: true)
-        self.background = bag.decodeVec3("uBackground", "background", default: flairVec3(0.027451, 0.031373, 0.047059), isColor: true)
-        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 0.0, min: 0.0, max: 1.0)
-        self.size = bag.decodeFloat("uSize", "size", default: 0.62, min: 0.2, max: 0.95)
-        self.facets = bag.decodeInt("uFacets", "facets", default: 8, min: 6, max: 16)
-        self.fire = bag.decodeFloat("uFire", "fire", default: 0.6, min: 0.0, max: 1.0)
-        self.sparkle = bag.decodeFloat("uSparkle", "sparkle", default: 0.8, min: 0.0, max: 1.0)
-        self.flares = bag.decodeFloat("uFlares", "flares", default: 0.6, min: 0.0, max: 1.0)
-        self.speed = bag.decodeFloat("uSpeed", "speed", default: 0.4, min: 0.0, max: 2.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeVec3(self.color, for: "uColor")
-        bag.encodeVec3(self.background, for: "uBackground")
-        bag.encodeFloat(self.backgroundAlpha, for: "uBackgroundAlpha")
-        bag.encodeFloat(self.size, for: "uSize")
-        bag.encodeInt(self.facets, for: "uFacets")
-        bag.encodeFloat(self.fire, for: "uFire")
-        bag.encodeFloat(self.sparkle, for: "uSparkle")
-        bag.encodeFloat(self.flares, for: "uFlares")
-        bag.encodeFloat(self.speed, for: "uSpeed")
         try bag.encode(to: encoder)
     }
 }
