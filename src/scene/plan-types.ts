@@ -2,7 +2,7 @@ import type { ControlValue } from '../shader/controls.js';
 import type { SvgMotion } from '../vector/motion.js';
 import type { Stage, View } from './camera.js';
 import type { Rect, SceneElement } from './geometry.js';
-import type { LayerRole, SceneSubject, SubjectSlot, TRANSITION_CONTROLS } from './layers.js';
+import type { LayerRole, ResolvedOverlay, SceneSubject, SubjectSlot, TRANSITION_CONTROLS } from './layers.js';
 
 /**
  * The shape of a {@link ScenePlan}, apart from the code that makes one
@@ -95,6 +95,15 @@ export interface PlanTransition {
   draw: Extract<PlanDraw, { kind: 'shader' }>;
   /** The image controls for the outgoing frame (`from`, held still) and the incoming shot (`to`), the 0–1 `progress`, and the `animate` switch to turn off. */
   controls: typeof TRANSITION_CONTROLS;
+  /**
+   * When it is drawn over the cut rather than blending the shots: the cut's
+   * time, and how it sits there. The player draws the shots as they are
+   * (fading layers that stop or start on the cut over `dip`; see
+   * {@link planOverlayDip}), then the effect over them on a clear canvas
+   * enlarged by `overscan` and cropped to the screen, `progress` running
+   * 0 to 1 from `startMs`, its last `fadeOut` share faded away.
+   */
+  overlay?: ResolvedOverlay & { cutMs: number };
 }
 
 /** An element's state over the scene: a key each time it changes (null once it is gone). */
@@ -158,9 +167,35 @@ export function keyAt<T extends { ms: number }>(keys: readonly T[], ms: number):
   return found;
 }
 
-/** A layer's opacity in a plan at a time on the scene's timeline (0 outside its stretch, faded over its `fade`). */
-export function planLayerOpacity(layer: PlanLayer, ms: number): number {
+/** A layer's opacity in a plan at a time on the scene's timeline (0 outside its stretch, faded over its `fade`, and under an overlay transition's dip when `transitions` are given). */
+export function planLayerOpacity(layer: PlanLayer, ms: number, transitions?: readonly PlanTransition[]): number {
   if (ms < layer.startMs || ms >= layer.endMs) return 0;
-  if (!(layer.fade > 0)) return layer.opacity;
-  return layer.opacity * Math.min(1, (ms - layer.startMs) / layer.fade, (layer.endMs - ms) / layer.fade);
+  const dip = transitions ? planOverlayDip(transitions, layer, ms) : 1;
+  if (!(layer.fade > 0)) return layer.opacity * dip;
+  return layer.opacity * dip * Math.min(1, (ms - layer.startMs) / layer.fade, (layer.endMs - ms) / layer.fade);
+}
+
+const smooth = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+/**
+ * How much of a layer shows under a plan's overlay transitions at a time
+ * (0 to 1): one that stops on an overlay's cut fades out (smoothly) over
+ * its `dip` before it; one that starts on the cut fades in over the `dip`
+ * after. Layers running across the cut are left as they are.
+ */
+export function planOverlayDip(transitions: readonly PlanTransition[], layer: Pick<PlanLayer, 'startMs' | 'endMs'>, ms: number): number {
+  let k = 1;
+  for (const t of transitions) {
+    const o = t.overlay;
+    if (!o || !(o.dip > 0)) continue;
+    if (Math.abs(layer.endMs - o.cutMs) < 0.5 && ms < o.cutMs) k = Math.min(k, smooth((o.cutMs - ms) / o.dip));
+    if (Math.abs(layer.startMs - o.cutMs) < 0.5 && ms >= o.cutMs) k = Math.min(k, smooth((ms - o.cutMs) / o.dip));
+  }
+  return k;
+}
+
+/** How opaque an overlay transition is `progress` (0 to 1) of the way through: 1, then faded out over its last `fadeOut` share. */
+export function overlayAlpha(overlay: Pick<ResolvedOverlay, 'fadeOut'>, progress: number): number {
+  if (!(overlay.fadeOut > 0)) return 1;
+  return 1 - smooth((progress - (1 - overlay.fadeOut)) / overlay.fadeOut);
 }

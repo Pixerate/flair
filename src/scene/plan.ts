@@ -215,14 +215,19 @@ export async function scenePlan(given: Scene, options: ScenePlanOptions = {}): P
     const found = effects.get(t.transition.effect);
     if (!found || found.def.kind !== 'shader') continue;
     const { meta, def } = found;
+    if (t.overlay && !meta.controls.some((c) => c.name === TRANSITION_CONTROLS.progress)) {
+      notes.push(`Shot ${t.shot + 1}'s overlay transition "${def.id}" has no "${TRANSITION_CONTROLS.progress}" control to play it across the cut; it is left out.`);
+      continue;
+    }
     const values = resolved(meta.controls, presetOf(def, t.transition.preset), t.transition.values, [TRANSITION_CONTROLS.from, TRANSITION_CONTROLS.to]);
-    values[TRANSITION_CONTROLS.animate] = false;
+    if (meta.controls.some((c) => c.name === TRANSITION_CONTROLS.animate)) values[TRANSITION_CONTROLS.animate] = false;
     transitions.push({
       shot: t.shot,
       startMs: t.startMs,
       ms: t.ms,
       draw: { kind: 'shader', effect: def.id, source: def.source, values, transparent: !!def.transparent },
       controls: TRANSITION_CONTROLS,
+      ...(t.overlay ? { overlay: { ...t.overlay, overscan: { ...t.overlay.overscan }, cutMs: t.cutMs } } : {}),
     });
   }
 

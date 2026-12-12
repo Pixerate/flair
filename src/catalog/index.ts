@@ -230,12 +230,14 @@ export {
   FrameBlender,
   getTimingEffect,
   MAX_TIMING_FRAMES,
+  parseRetimeClips,
   timingControls,
   timingEffects,
   timingLength,
   timingSample,
   timingValues,
   TimingRenderer,
+  type RetimeClip,
   type TimingFootage,
 } from "./timing.js";
 export {

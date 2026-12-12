@@ -434,6 +434,12 @@ export interface TimingMotion {
    * outside the footage are held at its ends (see `timingSample`).
    */
   sample(ctx: TimingContext, values: Readonly<Record<string, ControlValue>>): TimingSample;
+  /**
+   * What is wrong with values the controls' types and ranges let through
+   * (a list written as text, say), as sentences; `timingValues` reports
+   * them and puts those controls back to their defaults.
+   */
+  check?(values: Readonly<Record<string, ControlValue>>): { control: string; message: string }[];
 }
 
 /**

@@ -165,18 +165,86 @@ export interface SceneLayer {
  * (`uFrom`) gives way to the incoming shot (`uTo`) as `uProgress` runs
  * from 0 to 1 over `ms`. With no camera `in`, the camera cuts and the
  * transition does the move; with one, both play together.
+ *
+ * With `overlay`, the effect is drawn over the cut instead: any shader that
+ * draws on a clear canvas and takes `uProgress` (`comet-wand-sweep`,
+ * `shine-sweep`, `lens-flare`…), which plays across the cut while the shots
+ * cut beneath it (see {@link TransitionOverlay}). It takes no time of its
+ * own: it starts before the shot does and ends after.
+ *
+ * ```json
+ * { "effect": "transition-push", "ms": 600 }
+ * { "effect": "comet-wand-sweep", "ms": 1600, "overlay": { "atCut": 0.42, "overscan": { "left": 0.25 }, "fadeOut": 0.25 } }
+ * ```
  */
 export interface ShotTransition {
-  /** A catalog transition's id (`transition-push`, `transition-dip`, `transition-wipe`, `transition-film-burn`…). */
+  /** A catalog transition's id (`transition-push`, `transition-dip`, `transition-wipe`, `transition-film-burn`…), or with `overlay` a transparent shader that takes `uProgress`. */
   effect: string;
   /** How long it takes, in ms (default 800). */
   ms?: number;
   preset?: string;
   values?: Record<string, ControlValue>;
+  /** Draw the effect over the cut rather than blend one shot into the next (`true` for the defaults). */
+  overlay?: TransitionOverlay | true;
+}
+
+/**
+ * How an overlay transition sits over its cut. `uProgress` runs from 0 to
+ * 1 over the transition's `ms`, and reaches `atCut` on the cut, so it starts
+ * `atCut × ms` before the shot does.
+ */
+export interface TransitionOverlay {
+  /** How far through the effect (0 to 1) the cut falls (default 0.5): for a sweep, when its head is mid-frame. */
+  atCut?: number;
+  /**
+   * Canvas beyond each edge of the screen, as shares of its width (`left`,
+   * `right`) and height (`top`, `bottom`), drawn and cropped away (default
+   * none): an effect that starts and ends inside its canvas then enters and
+   * leaves off-screen. Each is 0 to 2.
+   */
+  overscan?: { left?: number; right?: number; top?: number; bottom?: number };
+  /**
+   * Ms the outgoing shot's layers fade out over before the cut, and the
+   * incoming shot's fade in over after it (default 300; 0 cuts them).
+   * Layers that run across the cut, a backdrop say, are left as they are.
+   */
+  dip?: number;
+  /** The share of the effect (0 to 1, at its end) it fades out over (default 0): lingering sparkles go rather than stop. */
+  fadeOut?: number;
+}
+
+/** The fields an overlay transition's `overlay` takes. */
+export const OVERLAY_FIELDS = ['atCut', 'overscan', 'dip', 'fadeOut'] as const;
+
+/** An overlay with its defaults filled in. */
+export interface ResolvedOverlay {
+  atCut: number;
+  overscan: { left: number; right: number; top: number; bottom: number };
+  dip: number;
+  fadeOut: number;
 }
 
 /** How long a transition takes when it does not say. */
 export const DEFAULT_TRANSITION_MS = 800;
+
+/** How long an overlay transition's shots fade under it when it does not say. */
+export const DEFAULT_OVERLAY_DIP_MS = 300;
+
+const clampTo = (v: unknown, lo: number, hi: number, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
+
+/** A transition's overlay with its defaults filled in (values out of range held within it), or undefined when it blends. */
+export function transitionOverlay(transition: Pick<ShotTransition, 'overlay'> | undefined): ResolvedOverlay | undefined {
+  const o = transition?.overlay;
+  if (o === undefined || o === null || (o as unknown) === false) return undefined;
+  const given = typeof o === 'object' ? o : {};
+  const scan = given.overscan && typeof given.overscan === 'object' ? given.overscan : {};
+  return {
+    atCut: clampTo(given.atCut, 0, 1, 0.5),
+    overscan: { left: clampTo(scan.left, 0, 2, 0), right: clampTo(scan.right, 0, 2, 0), top: clampTo(scan.top, 0, 2, 0), bottom: clampTo(scan.bottom, 0, 2, 0) },
+    dip: clampTo(given.dip, 0, 1e6, DEFAULT_OVERLAY_DIP_MS),
+    fadeOut: clampTo(given.fadeOut, 0, 1, 0),
+  };
+}
 
 /** The controls a transition is played through. */
 export const TRANSITION_CONTROLS = { from: 'uFrom', to: 'uTo', progress: 'uProgress', animate: 'uAnimate' } as const;

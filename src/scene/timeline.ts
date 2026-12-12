@@ -1,5 +1,6 @@
 import { cameraTrack, type CameraShot } from './cameratrack.js';
-import { LAYER_ROLES, layerKey, layerRole, type LayerRole, type LayerTime, type SceneLayer, type ShotTransition } from './layers.js';
+import { LAYER_ROLES, layerKey, layerRole, transitionOverlay, type LayerRole, type LayerTime, type ResolvedOverlay, type SceneLayer, type ShotTransition } from './layers.js';
+import { transitionLengthMs } from './moves.js';
 import type { Scene } from './types.js';
 
 /** A layer placed on the scene's timeline. */
@@ -17,13 +18,20 @@ export interface TimedLayer {
   endMs: number;
 }
 
-/** A shot's transition on the scene's timeline: from the shot's start, for `ms`. */
+/**
+ * A shot's transition on the scene's timeline: from the shot's start, for
+ * `ms`; or for an overlay, from `overlay.atCut × ms` before the cut.
+ */
 export interface TimedTransition {
   /** The shot it leads into (0-based, never the first). */
   shot: number;
   transition: ShotTransition;
   startMs: number;
   ms: number;
+  /** When the shot it leads into starts: where the cut is. */
+  cutMs: number;
+  /** For a transition drawn over the cut, how it sits there (defaults filled in). */
+  overlay?: ResolvedOverlay;
 }
 
 /**
@@ -67,8 +75,12 @@ export function sceneTimeline(scene: Scene): SceneTimeline {
       layers.push({ key: layerKey(layer, s, i), shot: s, index: i, layer, role: layerRole(layer), startMs, endMs });
     });
     const entry = shots[s]!;
-    if (s > 0 && shot.transition && typeof shot.transition.effect === 'string' && entry.transitionMs > 0) {
-      transitions.push({ shot: s, transition: shot.transition, startMs: entry.startMs, ms: entry.transitionMs });
+    const overlay = transitionOverlay(shot.transition);
+    if (s > 0 && shot.transition && typeof shot.transition.effect === 'string' && overlay) {
+      const ms = transitionLengthMs(shot);
+      if (ms > 0) transitions.push({ shot: s, transition: shot.transition, startMs: entry.startMs - overlay.atCut * ms, ms, cutMs: entry.startMs, overlay });
+    } else if (s > 0 && shot.transition && typeof shot.transition.effect === 'string' && entry.transitionMs > 0) {
+      transitions.push({ shot: s, transition: shot.transition, startMs: entry.startMs, ms: entry.transitionMs, cutMs: entry.startMs });
     }
   });
   layers.sort((a, b) => ROLE_ORDER.get(a.role)! - ROLE_ORDER.get(b.role)! || a.shot - b.shot || a.index - b.index);
@@ -89,15 +101,13 @@ export function layersAt(timeline: SceneTimeline, ms: number): TimedLayer[] {
   return timeline.layers.filter((l) => ms >= l.startMs && ms < l.endMs);
 }
 
-/** The transition playing at a time, with how far through it is (0 to 1), or undefined. */
+/** The transition blending one shot into the next at a time, with how far through it is (0 to 1), or undefined. Overlays are {@link overlaysAt}'s. */
 export function transitionAt(timeline: SceneTimeline, ms: number): { timed: TimedTransition; progress: number } | undefined {
-  const timed = timeline.transitions.find((t) => ms >= t.startMs && ms < t.startMs + t.ms);
+  const timed = timeline.transitions.find((t) => !t.overlay && ms >= t.startMs && ms < t.startMs + t.ms);
   return timed ? { timed, progress: timed.ms > 0 ? (ms - timed.startMs) / timed.ms : 1 } : undefined;
 }
 
-/** The shot (0-based) playing at a time on the scene's timeline. */
-export function shotAt(timeline: SceneTimeline, ms: number): number {
-  let shot = 0;
-  for (const entry of timeline.shots) if (ms >= entry.startMs) shot = entry.index;
-  return shot;
+/** The overlay transitions drawing over their cuts at a time, each with how far through it is (0 to 1). */
+export function overlaysAt(timeline: SceneTimeline, ms: number): { timed: TimedTransition; progress: number }[] {
+  return timeline.transitions.filter((t) => t.overlay && ms >= t.startMs && ms < t.startMs + t.ms).map((timed) => ({ timed, progress: (ms - timed.startMs) / timed.ms }));
 }
