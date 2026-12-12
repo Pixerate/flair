@@ -158,6 +158,18 @@ export interface SceneLayer {
   opacity?: number;
   /** Ms it fades in and out over (default 0: it cuts). */
   fade?: number;
+  /** Rounds the corners of a layer placed on the board (`rect` or `ids`) by this many scene units, clipping what it draws: an app window on a stage. */
+  radius?: number;
+  /** A drop shadow under a placed layer's box (rounded by `radius`): `{ "color": "rgba(0,0,0,0.5)", "blur": 70, "y": 26 }`, blur and offsets in scene units. */
+  shadow?: LayerShadow;
+}
+
+/** A drop shadow under a placed layer: a CSS colour (default `rgba(0,0,0,0.5)`), and its blur and offsets in scene units (default 40, 0, 0). */
+export interface LayerShadow {
+  color?: string;
+  blur?: number;
+  x?: number;
+  y?: number;
 }
 
 /**

@@ -4,14 +4,14 @@ import { getTextTreatment } from '../catalog/treatment.js';
 import { layerEffect, layerEffectIds } from '../catalog/layer-index.js';
 import { montageValues } from '../catalog/montage.js';
 import { didYouMean } from '../motion/params.js';
-import { checkControlValue, parseControls, type ControlDef } from '../shader/controls.js';
+import { checkControlValue, parseColor, parseControls, type ControlDef } from '../shader/controls.js';
 import { SHADER_ENTRY_POINTS, shaderEntryProblem } from '../shader/instances.js';
 import { ASSET_REF, DEFAULT_OVERLAY_DIP_MS, DEFAULT_TRANSITION_MS, isAsset, OVERLAY_FIELDS, isSlot, LAYER_ROLES, LAYER_TIMING_FIELDS, subjectKind, SUBJECT_KINDS, type SceneLayer } from './layers.js';
 import type { Scene } from './types.js';
 
 const list = (names: readonly string[]) => names.map((n) => `"${n}"`).join(', ');
 
-export const LAYER_FIELDS = ['id', 'effect', 'source', 'preset', 'values', 'subject', 'items', 'timing', 'then', 'role', 'rect', 'ids', 'padding', 'from', 'until', 'opacity', 'fade'];
+export const LAYER_FIELDS = ['id', 'effect', 'source', 'preset', 'values', 'subject', 'items', 'timing', 'then', 'role', 'rect', 'ids', 'padding', 'from', 'until', 'opacity', 'fade', 'radius', 'shadow'];
 export const TRANSITION_FIELDS = ['effect', 'ms', 'preset', 'values', 'overlay'];
 
 /** The longest transition, in ms. */
@@ -290,6 +290,18 @@ export function checkLayer(layer: unknown, ctx: LayerContext): string[] {
     }
   }
   if (layer.padding !== undefined && !(typeof layer.padding === 'number' && layer.padding >= 0)) issues.push(`${named} "padding" is scene units, 0 or more.`);
+  if (layer.radius !== undefined && !(typeof layer.radius === 'number' && layer.radius >= 0)) issues.push(`${named} "radius" is scene units to round its corners by, 0 or more.`);
+  if ((layer.radius !== undefined || layer.shadow !== undefined) && !layer.rect && !layer.ids) issues.push(`${named} has a "radius" or "shadow", which round and shade a box on the board; place it with "rect" or "ids", or leave them out.`);
+  if (layer.shadow !== undefined) {
+    const sh = layer.shadow as unknown;
+    if (!isObject(sh)) issues.push(`${named} "shadow" is { "color"?, "blur"?, "x"?, "y"? }: a CSS colour, and its blur and offsets in scene units.`);
+    else {
+      for (const key of Object.keys(sh)) if (!['color', 'blur', 'x', 'y'].includes(key)) issues.push(`${named} "shadow" has no field "${key}"; it takes "color", "blur", "x", "y".`);
+      if (sh.color !== undefined && (typeof sh.color !== 'string' || !parseColor(sh.color))) issues.push(`${named} "shadow" "color" is a CSS colour, like "rgba(0,0,0,0.5)" or "#000".`);
+      if (sh.blur !== undefined && !(typeof sh.blur === 'number' && sh.blur >= 0)) issues.push(`${named} "shadow" "blur" is scene units, 0 or more.`);
+      for (const k of ['x', 'y'] as const) if (sh[k] !== undefined && !(typeof sh[k] === 'number' && Number.isFinite(sh[k]))) issues.push(`${named} "shadow" "${k}" is an offset in scene units.`);
+    }
+  }
 
   // When
   for (const field of ['from', 'until'] as const) {

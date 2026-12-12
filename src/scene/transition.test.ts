@@ -11,7 +11,7 @@ import { standaloneSceneHtml } from './standalone.js';
 import { scenePlan } from './plan.js';
 import type { Scene } from './types.js';
 import { validateScene } from './validate.js';
-import { overlaysAt, sceneTimeline, transitionAt } from './timeline.js';
+import { overlaysAt, sceneTimeline, shotAt, transitionAt } from './timeline.js';
 import { overlayAlpha, planLayerOpacity } from './plan-types.js';
 
 const stage: Stage = { width: 1920, height: 1080, caption: 0 };
@@ -250,6 +250,7 @@ describe('overlay transitions over a cut', () => {
     expect(overlaysAt(timeline, 2000)[0]!.progress).toBeCloseTo(0.42, 6);
     expect(transitionAt(timeline, 2000)).toBeUndefined();
     expect(overlaysAt(timeline, 1000)).toEqual([]);
+    expect([shotAt(timeline, 1999), shotAt(timeline, 2000)]).toEqual([0, 1]);
     expect(cameraAt(timeline.shots[1]!, 0, stage)).toEqual(timeline.shots[1]!.to);
   });
 
@@ -271,6 +272,29 @@ describe('overlay transitions over a cut', () => {
     expect(overlayAlpha(t.overlay!, 0.875)).toBeCloseTo(0.5, 6);
     expect(overlayAlpha(t.overlay!, 1)).toBe(0);
     expect(validateScene(swept)).toEqual([]);
+  });
+
+  it('fits an overlay between the cuts either side, however many shots lie between them', () => {
+    const sweep = { effect: 'comet-wand-sweep', ms: 1600, overlay: true as const };
+    const split: Scene = {
+      name: 'split',
+      shots: [
+        { hold: 500, camera: { x: 0, y: 0, width: 960, height: 540 } },
+        { hold: 500, camera: { x: 0, y: 0, width: 800, height: 450, in: 'camera-cut' } },
+        { hold: 300, camera: { x: 960, y: 0, width: 960, height: 540 }, transition: sweep },
+        { hold: 300 },
+        { hold: 1000, camera: { x: 0, y: 0, width: 960, height: 540, in: { move: 'camera-glide', ms: 400 } } },
+      ],
+    };
+    // 800 ms either side of the cut: 1000 ms before it over two shots, 1600 after it over three.
+    expect(validateScene(split)).toEqual([
+      { shot: 5, message: expect.stringMatching(/camera moves in \(camera-glide\) 600 ms after the cut into shot 3, while the overlay "comet-wand-sweep" is still crossing \(for 800 ms\)/) },
+    ]);
+    const cramped: Scene = { name: 'cramped', shots: [{ hold: 300 }, { hold: 300, transition: sweep }, { hold: 300 }, { hold: 300, transition: { effect: 'transition-wipe' } }] };
+    expect(validateScene(cramped).map((i) => i.message)).toEqual([
+      expect.stringMatching(/starts 800 ms before the cut, but shot 1 lasts only 300 ms since the cut before/),
+      expect.stringMatching(/runs 800 ms past the cut, but shots 2 to 3 last only 600 ms before the next cut/),
+    ]);
   });
 
   it('notes it in exports that cannot draw it, rather than a cross dissolve', () => {

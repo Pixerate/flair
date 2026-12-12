@@ -91,6 +91,8 @@ export const SCENE_PLAN_SCHEMA = {
           endMs: num,
           opacity: num,
           fade: num,
+          radius: { type: 'number', description: 'Scene units its box\'s corners are rounded by, clipping what it draws.' },
+          shadow: { type: 'object', description: 'A drop shadow under its box: a CSS colour, blur and offsets in scene units.', required: ['color', 'blur', 'x', 'y'], properties: { color: str, blur: num, x: num, y: num } },
           place: {
             oneOf: [
               { type: 'object', required: ['screen'], properties: { screen: { const: true } } },

@@ -43,6 +43,10 @@ npx flair template fill product-reveal --set productName="Orbit Mug" --set produ
 
 In code: `instantiateTemplate(sceneTemplate("product-reveal")!, values)` (from `@pixerate/flair` and `@pixerate/flair/catalog`) returns `{ ok, scene, issues, openSlots }` or `{ ok: false, errors }`.
 
+## A demo video of an app
+
+To turn an app's screen recordings into a demo video (a store preview, a launch video), write a plan rather than the shots: `await demoVideoScene(plan)` (from `@pixerate/flair`) compiles `{ name, stage: { width, height, fps }, theme: "apple" | "material" | "web" | DemoTheme, recordings: { name: { video, marks, pointSize, framings } }, timeline: [splash | title | footage | end], poster? }` into a scene, returning `{ scene, issues, poster, shots }`. Footage shots name their `clips` (`{ from, to, rate? }` between marks like `"p1-0.5"`), camera keys and captions at marks; `DEMO_THEMES` holds the design languages to extend with a brand. Fix every `issues` entry with severity `error`, and move the poster until no warning names it.
+
 ## Checking a scene
 
 Always check before playing or exporting:
@@ -64,4 +68,4 @@ In code: `validateScene(scene)` returns issues (`[{ shot, message }]`; none mean
 
 ## Agents directing scenes at runtime
 
-If the app itself lets a model edit scenes, give the model `FLAIR_AGENT_TOOLS` and apply each call with `applySceneTool(scene, name, input)` (from `@pixerate/flair`); its tools include `find_layer_effects`, `retime_layer`, `set_layer_items`, `find_camera_moves`, `use_template`, `preview_scene` and `export_scene`. That is the app's agent surface, separate from this skill.
+If the app itself lets a model edit scenes, give the model `FLAIR_AGENT_TOOLS` and apply each call with `applySceneTool(scene, name, input)` (from `@pixerate/flair`); its tools include `find_layer_effects`, `retime_layer`, `set_layer_items`, `find_camera_moves`, `use_template`, `write_demo_video`, `preview_scene` and `export_scene`. That is the app's agent surface, separate from this skill.

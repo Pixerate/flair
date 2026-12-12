@@ -202,6 +202,10 @@ export async function scenePlan(given: Scene, options: ScenePlanOptions = {}): P
       opacity: typeof layer.opacity === 'number' ? layer.opacity : 1,
       fade: typeof layer.fade === 'number' ? layer.fade : 0,
       place,
+      ...(!('screen' in place) && typeof layer.radius === 'number' && layer.radius > 0 ? { radius: layer.radius } : {}),
+      ...(!('screen' in place) && layer.shadow && typeof layer.shadow === 'object'
+        ? { shadow: { color: typeof layer.shadow.color === 'string' ? layer.shadow.color : 'rgba(0,0,0,0.5)', blur: typeof layer.shadow.blur === 'number' ? layer.shadow.blur : 40, x: typeof layer.shadow.x === 'number' ? layer.shadow.x : 0, y: typeof layer.shadow.y === 'number' ? layer.shadow.y : 0 } }
+        : {}),
       draw,
       ...(subject !== undefined ? { subject } : {}),
       ...(timing ? { timing } : {}),

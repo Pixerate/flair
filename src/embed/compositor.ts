@@ -80,8 +80,10 @@ function videoFrom(url: string): HTMLVideoElement {
   return video;
 }
 
-/** Most pixels along a retimed video's longer side: its frames are blended on the CPU. */
+/** Most pixels along a retimed video's longer side while it plays: its frames are blended on the CPU. */
 const TIMING_MAX_PIXELS = 1280;
+/** The same when recording (`exact`), where a frame may take longer, so footage stays sharp in a 1080p or larger video. */
+const TIMING_MAX_PIXELS_EXACT = 2048;
 
 const isVideoElement = (v: unknown): v is HTMLVideoElement => typeof HTMLVideoElement !== "undefined" && v instanceof HTMLVideoElement;
 
@@ -200,13 +202,13 @@ export class SceneCompositor {
 
   /**
    * A layer's video retimed by its timing effect at `size` (capped at
-   * {@link TIMING_MAX_PIXELS}), its footage read once the video knows its
+   * {@link TIMING_MAX_PIXELS}, or {@link TIMING_MAX_PIXELS_EXACT} when recording), its footage read once the video knows its
    * length. Throws a sentence for a timing effect this player does not know.
    */
   private retime(key: string, timing: PlanTiming, video: HTMLVideoElement, size: [number, number], waits: Promise<unknown>[]): Retimed {
     const effect = getTimingEffect(timing.effect);
     if (!effect) throw new Error(`Layer "${key}" retimes its video with "${timing.effect}", which is not a timing effect this player knows; make the plan again with scenePlan(scene).`);
-    const fit = Math.min(1, TIMING_MAX_PIXELS / Math.max(size[0], size[1]));
+    const fit = Math.min(1, (this.options.exact ? TIMING_MAX_PIXELS_EXACT : TIMING_MAX_PIXELS) / Math.max(size[0], size[1]));
     const canvas = newCanvas(size[0] * fit, size[1] * fit);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("This browser cannot draw on a canvas, so it cannot retime a video.");
@@ -477,7 +479,29 @@ export class SceneCompositor {
     ctx.save();
     ctx.globalAlpha = opacity;
     if (box) {
-      if (this.toBoard(ctx, space, box)) ctx.drawImage(pixels, 0, 0, box.width, box.height);
+      if (this.toBoard(ctx, space, box)) {
+        const r = Math.min(layer.radius ?? 0, box.width / 2, box.height / 2);
+        if (layer.shadow) {
+          // The shadow is cast by the box itself; canvas shadows are in output pixels, so they are scaled by the board's.
+          const k = space.scale * space.view.zoom;
+          ctx.save();
+          ctx.shadowColor = layer.shadow.color;
+          ctx.shadowBlur = layer.shadow.blur * k;
+          ctx.shadowOffsetX = layer.shadow.x * k;
+          ctx.shadowOffsetY = layer.shadow.y * k;
+          ctx.fillStyle = "#000";
+          ctx.beginPath();
+          ctx.roundRect(0, 0, box.width, box.height, r);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (r > 0) {
+          ctx.beginPath();
+          ctx.roundRect(0, 0, box.width, box.height, r);
+          ctx.clip();
+        }
+        ctx.drawImage(pixels, 0, 0, box.width, box.height);
+      }
     } else {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(pixels, 0, 0, this.width, this.height);

@@ -793,7 +793,7 @@ if (result.ok) scene = result.scene; // keep the new state
 reply(call.id, result.output); // send the model only `output`
 ```
 
-The tools are `get_scene` (the scene, or with `view: "outline"` just its structure: each shot's layers, transition and the slots the host fills), `write_scene`, `update_shot`, `insert_shots`, `delete_shots`, `set_rig_widget`, `find_layer_effects` (catalog effects for a shot's layers, a layer's `timing` or its transition, with where each goes, what it takes as a subject, its controls and presets, a page at a time), `retime_layer` (sets or removes the timing effect that retimes a layer's video: slow motion, a ramp, clips at their own speeds, a reverse, a freeze, a long exposure…), `set_layer_items` (gives a montage layer its list of media, saying how many show), `find_looks` and `apply_look` (finished colour grades, some with a finish after the grade, put on a layer as its `effect` and `then`), `find_camera_moves` (the camera moves a shot can use, with their controls), `find_templates`, `describe_template` and `use_template` (start the scene from a [sequence template](#-sequence-templates), filling its slots), `preview_scene` (a headless run: length, warnings, notes), `export_scene` (the scene as a text template, Lottie, Motion, FCP7 XML or an EDL: the model gets a summary, its notes and the template's editable fields; the file is in the result's `export` for the host to keep) and `batch_scene`, which runs several of them as one all-or-nothing change and lets a step use an earlier step's result (`"$1.output.outline.shots[0].hold"`).
+The tools are `get_scene` (the scene, or with `view: "outline"` just its structure: each shot's layers, transition and the slots the host fills), `write_scene`, `update_shot`, `insert_shots`, `delete_shots`, `set_rig_widget`, `find_layer_effects` (catalog effects for a shot's layers, a layer's `timing` or its transition, with where each goes, what it takes as a subject, its controls and presets, a page at a time), `retime_layer` (sets or removes the timing effect that retimes a layer's video: slow motion, a ramp, clips at their own speeds, a reverse, a freeze, a long exposure…), `set_layer_items` (gives a montage layer its list of media, saying how many show), `find_looks` and `apply_look` (finished colour grades, some with a finish after the grade, put on a layer as its `effect` and `then`), `find_camera_moves` (the camera moves a shot can use, with their controls), `find_templates`, `describe_template` and `use_template` (start the scene from a [sequence template](#-sequence-templates), filling its slots), `write_demo_video` (replaces the scene with a [demo video](#demo-videos-of-an-app) of an app compiled from a short plan, returning each shot's start, the poster frame and warnings), `preview_scene` (a headless run: length, warnings, notes), `export_scene` (the scene as a text template, Lottie, Motion, FCP7 XML or an EDL: the model gets a summary, its notes and the template's editable fields; the file is in the result's `export` for the host to keep) and `batch_scene`, which runs several of them as one all-or-nothing change and lets a step use an earlier step's result (`"$1.output.outline.shots[0].hold"`).
 
 Arguments are checked against each tool's schema, and a call that cannot apply (a shot that does not exist, an unresolved reference) is refused with `ok: false` and a sentence saying what to fix, leaving the scene as it was. Edits that apply return the scene's validation issues (unknown shot fields, an unknown effect with the nearest ids, a subject an effect does not take, a transition used as a layer, presets and control values checked against the catalog) so the model can correct them. `output` keeps replies small: an edit returns a one-line summary and the issues, not the whole scene.
 
@@ -825,6 +825,7 @@ A shot arranges **catalog effects as layers** over its board, and can name a **c
 - **Artwork from a library:** `subject` can also be `{ asset: "provider:id" }`, artwork from the host's own library (a sticker pack, a brand kit, a user's uploads). Flair knows no library: the host passes a `resolveAsset(ref)` that returns `{ svg }` or `{ image }` (or `undefined` for a reference it does not have) to `scenePlan`, `mountScene`, `recordScene` and `standaloneSceneHtml`, and to `applySceneTool` as its fourth argument (`{ resolveAsset }`). `resolveSceneAssets(scene, resolveAsset)` swaps the artwork in and lists what did not resolve; an unresolved asset is a note in the plan, an issue for an agent, and draws nothing. Without a resolver, the scene tools refuse an edit that adds an asset. `mountEffect(el, "sticker-cutout", { subject: { asset: "acme:heart" }, resolveAsset })` works the same way for a single effect (`ready()` waits for the artwork), and `resolveSubject(subject, resolveAsset)` resolves one ahead of time.
 - **Where:** without `rect` or `ids` a layer fills the screen; with them it sits on the board and moves with the camera (`ids` follow their elements, a path behavior included). `role` orders the stack: `background` under the board's elements, `subject` on the board over them (the default when placed), `overlay` above everything but the title and caption.
 - **When:** `from` and `until` are ms after the shot starts, or `{ "shots": n }` for the start of the n-th shot after it. By default a layer lasts until the next shot. `opacity` (0–1) and `fade` (ms in and out).
+- **Corners and shadow:** a placed layer (with `rect` or `ids`) takes `radius` (rounded corners, stage pixels) and `shadow` (`{ "color"?, "blur"?, "x"?, "y"? }`, a drop shadow under it, `rgba(0,0,0,0.5)` blurred 40 by default), so a screen recording reads as a window on the page.
 - **Transitions:** `transition.effect` is a catalog transition (`findEffects({ video: ["transition"] })`; the scene tool `find_layer_effects` with `transition: true`). The last shot's final frame is its `uFrom`, the new shot its `uTo`, and `uProgress` runs 0 to 1 over `ms` (800 by default). With no camera `in` the camera cuts and the transition does the move; with one, both play together.
 - **Overlays over a cut:** with `overlay`, the transition is drawn over the cut instead of blending the shots: any shader that draws on a clear canvas and takes `uProgress` (`find_layer_effects` marks them `overCut`), such as a sweep of light. The shots cut beneath it and it takes no time of its own: `uProgress` runs 0 to 1 over `ms` and reaches `atCut` (0.5 by default) on the cut. `overscan` draws the effect on a canvas reaching past the screen's edges (shares of its width and height) and crops it, so an effect that starts and ends inside its canvas enters and leaves off-screen; the layers that stop or start on the cut fade out and in over `dip` ms (300 by default) while layers running across it, a backdrop, stay; `fadeOut` fades its last share away, so lingering sparkles go rather than stop.
 
@@ -832,7 +833,7 @@ A shot arranges **catalog effects as layers** over its board, and can name a **c
   { "transition": { "effect": "comet-wand-sweep", "ms": 1600, "overlay": { "atCut": 0.42, "overscan": { "left": 0.25 }, "fadeOut": 0.25 } } }
   ```
 
-  `validateScene` checks the timing too: an overlay must start within the shot before its cut and end within its own shot, the shot before should have finished moving its camera in by the time it arrives, and the shot it leads into should let its camera cut (the default under a transition) rather than move in while it is still crossing. The plan carries it as a transition with `overlay` (`cutMs`, `atCut`, `overscan`, `dip`, `fadeOut`); `planLayerOpacity(layer, ms, plan.transitions)` gives a layer's opacity with the dip. The exporters cannot draw one: the shots cut there, and the notes say so.
+  `validateScene` checks the timing too: an overlay must start after the cut before it and end before the cut after it (shots without a transition between are not cuts, so it may run on over several), camera moves into the shots before it should have finished by the time it arrives, and the shot it leads into should let its camera cut (the default under a transition) and no camera move in while it is still crossing. The plan carries it as a transition with `overlay` (`cutMs`, `atCut`, `overscan`, `dip`, `fadeOut`); `planLayerOpacity(layer, ms, plan.transitions)` gives a layer's opacity with the dip. The exporters cannot draw one: the shots cut there, and the notes say so.
 - **Copies and paths:** a run command `{ "type": "replicate", "element": {…}, "pattern": "grid" | "line" | "circle" | "spiral", "count": 8, … }` draws copies `<id>_0…` (`sequence.delayPerItem` staggers them through the hold), and a behavior `{ "type": "path", "target": "card", "waypoints": [{ "point": [x, y], "inTangent"?, "outTangent"? }, …], "orient"? }` moves an element along a curve at an even speed while the shot holds.
 
 `validateScene` checks all of it (with the nearest effect ids, the subjects an effect takes, the elements there are), and `checkSceneLayers(scene)` checks presets and control values against the catalog, which it loads on demand. `playScene` tells a board which layers show at every step (`board.setLayers(layers, ms)`, bottom of the stack first) and which transition plays (`board.setTransition`).
@@ -862,6 +863,42 @@ npx flair scene export ./scene.json --format text-template -o title.json
 | rig target `media.plasma.speed` | `layers.plasma.speed` |
 | `standaloneSceneHtml(scene)` | `await standaloneSceneHtml(scene)` |
 | the `set_media` scene tool | `update_shot` with `layers` |
+
+### Demo videos of an app
+
+`demoVideoScene(plan)` compiles a short plan into a scene that plays and records like any other: a demo video of an app made from its screen recordings, for an app store's preview, a launch page or a walkthrough. The plan names a stage, a theme, the recordings (each with the marks the app logged as it did each step, its window's size in points and named framings of the window) and a timeline:
+
+```ts
+import { demoVideoScene, DEMO_THEMES } from "@pixerate/flair";
+
+const { scene, issues, poster, shots } = await demoVideoScene({
+  name: "notes-preview",
+  stage: { width: 1920, height: 1080, fps: 30 },
+  theme: "apple",
+  recordings: {
+    notes: { video: "notes.mp4", marks: { p1: 2.0, "p1-typed": 6.1, end: 12 }, pointSize: [1280, 800], framings: { table: [700, 400, 500, 300] } },
+  },
+  timeline: [
+    { type: "splash", dur: 3, text: "Notes" },
+    {
+      type: "footage", source: "notes",
+      clips: [{ from: "p1-0.5", to: "p1-typed", rate: 2 }, { from: "p1-typed", to: "end" }],
+      camera: [{ at: "p1+1", move: "camera-glide", frame: "table", ms: 1000 }, { at: "p1-typed", hold: "camera-ken-burns", ms: 2000 }],
+      captions: [{ at: "p1-typed", dur: 3, text: "It tidies up behind you." }],
+    },
+    { type: "end", dur: 3.4, headline: "Just write.", subhead: "Some features need a subscription." },
+  ],
+  poster: "splash+2.6",
+});
+```
+
+- **Marks** are a mark's name with seconds added or taken away (`"p1+0.4"`, `"end-0.3"`), or seconds into the recording. `dur` is seconds.
+- **Footage** plays as one video layer on the app window, scaled into the stage with the theme's corners and shadow; its clips play at their own speeds through one `retime-clips` timing. Each camera key starts a shot: a `move` to a framing (`"stage"` for the whole window, others padded 8%) over `ms`, or a `hold` move (`camera-ken-burns`…) that plays for `ms` before the camera rests. A move waits until the cut into the footage has passed and the move before it has finished. Captions are drawn whole (pill, band and words) and fade as one.
+- **Cards** (`splash`, `title`, `end`) draw the theme's splash and headline effects with their `uProgress` ramped while the card plays, so the effect comes to rest before the cut out arrives; without them, words in the theme's fonts.
+- **Themes** (`DEMO_THEMES`: `apple`, `material`, `web`) hold the design language: colours, fonts, the window's scale, corner radius and shadow, the caption style (`pill`, `lower-third` or `plain`) and the catalog effects for the backdrop, the splash, headlines and the cut between shots (an overlay such as a sweep of light, or a transition that blends). Effects take the theme's colours: colour values may say `"accent1"`…`"accent3"`, `"page"`, `"surface"`, `"ink"` or `"muted"`, and colour controls left out take the accents in turn. A brand extends one: `{ ...DEMO_THEMES.apple, id: "brand", colors: { … }, effects: { cut: { effect: "comet-wand-sweep", overlay: { atCut: 0.42 } } } }`. Fonts are CSS families, drawn with what the rendering browser has.
+- **Checks:** `issues` lists, by timeline shot (1-based; 0 for the whole video), errors in the plan (an unknown mark, framing, recording or theme) and warnings: a camera move still running when the cut out starts, a card shorter than the cuts either side of it, the scene's own issues, and a poster that is not still (a cut drawing, a caption fading, the camera moving or a card's effect playing). `poster` is the poster's ms and `HH:MM:SS:FF` timecode; `shots` gives each timeline shot's start and length.
+
+Record it with `recordScene` in the browser at the stage's size and frame rate, for a high-quality master that a transcoder takes to a store's specification. Agents write one with the `write_demo_video` tool, which replaces the scene, and refuses a plan with errors.
 
 ---
 

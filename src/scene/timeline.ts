@@ -111,3 +111,10 @@ export function transitionAt(timeline: SceneTimeline, ms: number): { timed: Time
 export function overlaysAt(timeline: SceneTimeline, ms: number): { timed: TimedTransition; progress: number }[] {
   return timeline.transitions.filter((t) => t.overlay && ms >= t.startMs && ms < t.startMs + t.ms).map((timed) => ({ timed, progress: (ms - timed.startMs) / timed.ms }));
 }
+
+/** The shot (0-based) playing at a time on the scene's timeline. */
+export function shotAt(timeline: SceneTimeline, ms: number): number {
+  let shot = 0;
+  for (const entry of timeline.shots) if (ms >= entry.startMs) shot = entry.index;
+  return shot;
+}
