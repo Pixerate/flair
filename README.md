@@ -19,7 +19,7 @@ Flair gives products a library of good-looking, configurable visual effects — 
 
 ### Core Capabilities
 
-- 🎨 **Effect catalog (`@pixerate/flair/catalog`, `/catalog/lazy`)**: **819 effects** with controls and presets across 60 categories in 11 groups — **544** WebGL2 shaders, **240** animated SVGs, **18** inline text treatments, **10** footage retimings and **7** camera moves. [Browse them live](https://pixerate.github.io/flair/) or jump to [the catalog table](#-the-catalog).
+- 🎨 **Effect catalog (`@pixerate/flair/catalog`, `/catalog/lazy`)**: **824 effects** with controls and presets across 60 categories in 11 groups — **549** WebGL2 shaders, **240** animated SVGs, **18** inline text treatments, **10** footage retimings and **7** camera moves. [Browse them live](https://pixerate.github.io/flair/) or jump to [the catalog table](#-the-catalog).
 - ⚡ **Shader engine**: Shadertoy-style GLSL ES 3.00 fragment and instanced sprite shaders with inline `// @control` uniforms, line-numbered compile errors, pointer/click/trail (`iPointer`, `iClicks`, `iTrail`), sound (`iAudio`, `iSpectrum`, `iBeat`) and scroll (`iScroll`) inputs, multi-pass pipelines, offscreen frame extraction, shared-context thumbnails and Metal/Swift export.
 - ✒️ **Vector motion (`@pixerate/flair/vector`) & primitives (`@pixerate/flair/motion`)**: declarative SVG animation (`SvgMotion`) with `{{control}}` placeholders, springs and cubic-beziers, stroke draw-ons, path motion, shape morphs, letter-by-letter text, DOM number counters, and 25 reusable [motion primitives](#motion-primitives) — pure at any timestamp (`svgFrame`) or interactive (`SvgPlayer`).
 - 🧩 **Drop-in embeds (`@pixerate/flair/embed`, `/react`, `/svelte`)**: mount any shader or vector effect onto an image, `<video>`, SVG, text or audio source in one call (`mountEffect`, `<FlairEffect>`, `use:flairEffect`), play one-shot UI overlays (`playMoment`), respect `prefers-reduced-motion`, and record MP4, WebM, GIF or PNG in the browser (`recordEffect`) or Node (`exportEffect`).
@@ -56,7 +56,7 @@ The `flair` CLI inspects shaders, writes standalone pages and directs scenes (se
 ```mermaid
 graph TD
   subgraph Effects["Effects (no dependencies)"]
-    Catalog["catalog: 819 effects + presets"]
+    Catalog["catalog: 824 effects + presets"]
     Shader["shader engine: controls, compile, render, GIF, HTML"]
     Vector["vector motion: SvgMotion, SvgPlayer"]
     Time["time: clocks, easing, keyframes, noise"]
@@ -1049,12 +1049,12 @@ frames.render(t, { audio: track.at(t), scroll: [0.5, 0.5, 0, 0] });
 | image | ripple, glitch, duotone, halftone, pixel reveal, Ken Burns, ASCII art, shatter, melt, risograph, thermal, edge glow, tilt-shift, slit-scan, mosaic flip, chromatic lens, oil paint, impasto, pointillism & gouache, chroma key, pencil sketch, watercolour, pen and ink, charcoal and pastel, sketch reveal, film look |
 | grade | colour grade (exposure, white balance, contrast and highlight roll-off in linear light, lift/gamma/gain, matte fade, vibrance, greens and blues secondaries, split toning, skin protection; looks such as teal and orange, golden hour, slide film, cross-processed, vintage 70s, noir), film emulation (a characteristic curve per dye layer with toe, shoulder and crossovers, dye coupling, black and white through a coloured filter, red halation, midtone grain; stocks such as warm portrait negative, vivid slide, cine negative, tungsten night, expired, Super 8, pushed, black and white), LUT grade (a 3D LUT from a `.cube` file or a LUT image, tiled or Hald; trilinear or tetrahedral) |
 | beauty | skin smoothing, dewy glow, soft focus, brighten eyes and teeth, lip tint, blush, eyeshadow, highlighter, retouch reveal, product shine, lipstick swipe, swatch reveal |
-| overlay | rain on glass, snowfall, lens flare, vignette & grain, scanline sweep, spotlight, embers, shine sweep, glare sweep, frost creep, viewfinder, pixel speckles, neon square drift, watercolour bloom, paint swatch |
+| overlay | rain on glass, snowfall, lens flare, vignette & grain, scanline sweep, spotlight, embers, shine sweep, glare sweep, frost creep, viewfinder, pixel speckles, neon square drift, watercolour bloom, paint swatch, searchlight beam, vine growth, crystal cluster |
 | text | shader text, drip text, typewriter, scramble text, kinetic stagger, word bounce, karaoke sweep, word pop, neon sign, stroke draw text, split reveal, highlighter, word cycle, liquid fill, glitch text, extruded text, circle text, zalgo text, fogged mirror writing, scratched text, ransom note, carved pumpkin text, stencil spray |
 | morph | feature morph, silhouette morph, shape morph, icon toggle, morph sequence, gooey morph, particle morph, digit morph |
 | interaction | dragover attract, click ripple, click burst, cursor glow, hover liquid, X-ray reveal, magnifier, holo card, press charge, hover swap, like button, toggle switch, checkbox, menu toggle, bookmark, copy button, send button, download button, link hover, button hover fill, tooltip pop, press button, toast notification, slider scrub, cursor-follow eyes, mirror mismatch, haunted hover |
 | pyrotechnics | fireworks, sparkler, explosion, spark fountain, roman candle, fuse burn, smoke bomb, light show, firework burst, card complete burst |
-| magic | magic portal, force field, teleport, disintegrate, energy blast, invisibility shimmer, power aura, neon splash burst, comet wand sweep |
+| magic | magic portal, force field, teleport, disintegrate, energy blast, invisibility shimmer, power aura, neon splash burst, comet wand sweep, melody ribbon |
 | timewarp | time echo, chrono split, time slice, VHS rewind, bullet time, time tunnel, speed ramp, stutter freeze, time-lapse clock |
 | timing | retimes of real footage: speed change, speed ramp, reverse, boomerang, freeze frame, stutter, step frames, frame echo, long exposure |
 | melt | drip melt, heat haze, wax melt, melting text, liquify, melting clock, lava flow, ice cube melt, candle |
@@ -1090,7 +1090,7 @@ frames.render(t, { audio: track.at(t), scroll: [0.5, 0.5, 0, 0] });
 | 3d | globe, rotating shapes, isometric city, wireframe terrain, 3D metaballs, torus knot |
 | weather | rain streaks, thunderstorm, rainbow, wind gust, hail |
 | water | ocean waves, underwater scene, pond ripples, waterfall |
-| transition | push / slide / split, dip to colour (black / white / flash), liquid morph, displacement, luma fade, particle swap, ink bleed, pixel dissolve, comic panels, wipe, iris, block dissolve, grid wipe, glass wipe, twister, light leak, cross zoom, cube spin (cube, card flip, barn doors, swing), whip pan, brush wipe, claw tear, blood wipe, shadow swallow, static cut, burn through, pixel bloom |
+| transition | push / slide / split, dip to colour (black / white / flash), liquid morph, displacement, luma fade, particle swap, ink bleed, cosmic vortex, pixel dissolve, comic panels, wipe, iris, block dissolve, grid wipe, glass wipe, twister, light leak, cross zoom, cube spin (cube, card flip, barn doors, swing), whip pan, brush wipe, claw tear, blood wipe, shadow swallow, static cut, burn through, pixel bloom |
 | loader | spinner, bouncing dots, pulse ping, equalizer, skeleton shimmer, progress bar, indeterminate bar, step progress, circle dots loader, wave bars, upload card, progress ring, chomp loader, bubble pop loader, battery charge, hourglass, infinity loader, orbit loader, shape morph loader, liquid loader, glow ring spinner, metaball loader, flame loader, coffin loader, candle burndown, ghost loader, skeleton hand loader, pixel bloom reveal |
 | icon / data | bar chart, line chart, stat counter, timeline track, success check, error cross, heartbeat, confetti, flow network, donut chart, pie chart, gauge, bar race, sparkline, leaderboard, area chart, KPI tile, weather icons, notification bell, animated arrows, emoji reactions, star rating, trash delete, lock and unlock, Wi-Fi signal, wish star, jack-o'-lantern, bat flap, skull chatter |
 | game | XP bar, level-up banner, rank-up badge, achievement unlocked, item unlock, loot chest, reward card, combo counter, streak flame, stage stars, quest complete, level-up aura, coin shower, loot beam, XP orbs |

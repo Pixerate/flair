@@ -1,5 +1,849 @@
 [
   {
+    "id": "transition-cosmic-vortex",
+    "name": "Cosmic vortex",
+    "kind": "shader",
+    "category": "transition",
+    "description": "Swirling magenta and teal paint ribbons, molten gold kintsugi veins and tumbling neon pixel chips spiral both pictures into a golden-white singularity flash.",
+    "tags": [
+      "transition",
+      "vortex",
+      "spiral",
+      "cosmic",
+      "ribbon",
+      "gold",
+      "pixel",
+      "flash",
+      "image",
+      "slideshow"
+    ],
+    "controls": [
+      {
+        "n": "uFrom",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "From image",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uTo",
+        "t": "sampler2D",
+        "d": {
+          "sample": "city"
+        },
+        "l": "To image",
+        "line": 3,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 4
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            236,
+            72,
+            153
+          ]
+        },
+        "l": "Vortex magenta",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            212,
+            191
+          ]
+        },
+        "l": "Vortex teal-cyan",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uGold",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            253,
+            224,
+            71
+          ]
+        },
+        "l": "Gold filament",
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uTwist",
+        "t": "float",
+        "d": 5.2,
+        "l": "Spiral twist",
+        "min": 1,
+        "max": 10,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uPixels",
+        "t": "float",
+        "d": 0.9,
+        "l": "Pixel shards",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uFlash",
+        "t": "float",
+        "d": 1,
+        "l": "Singularity flash",
+        "max": 2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 13
+      }
+    ],
+    "presets": [
+      "Arcane gold",
+      "Solar flare",
+      "Neon cyber",
+      "Clean spiral"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uFrom",
+          "label": "From image",
+          "wants": "picture"
+        },
+        {
+          "name": "uTo",
+          "label": "To image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "transition",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "video": "transition",
+    "loop": 4,
+    "animated": true,
+    "duration": 4000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 823
+  },
+  {
+    "id": "melody-ribbon",
+    "name": "Melody ribbon",
+    "kind": "shader",
+    "category": "magic",
+    "description": "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight path with a star head, floating musical notes and fairy-dust sparkles.",
+    "tags": [
+      "magic",
+      "music",
+      "note",
+      "melody",
+      "ribbon",
+      "sparkle",
+      "fairy",
+      "overlay",
+      "trail"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            210,
+            74
+          ]
+        },
+        "l": "Ribbon gold",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            184,
+            107,
+            255
+          ]
+        },
+        "l": "Harmonic violet",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            92,
+            225,
+            255
+          ]
+        },
+        "l": "Counterpoint cyan",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            14,
+            20,
+            38
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uThickness",
+        "t": "float",
+        "d": 1,
+        "l": "Ribbon width",
+        "min": 0.4,
+        "max": 2,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uNotes",
+        "t": "float",
+        "d": 1,
+        "l": "Musical notes",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSparkles",
+        "t": "float",
+        "d": 0.85,
+        "l": "Fairy dust",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 1.05,
+        "l": "Bloom",
+        "min": 0.3,
+        "max": 2,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "l": "Flow speed",
+        "min": 0.2,
+        "max": 2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 12
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 13
+      }
+    ],
+    "presets": [
+      "With background",
+      "Moonlight soprano",
+      "Warm ember song",
+      "Pure ribbons"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 822
+  },
+  {
+    "id": "crystal-cluster",
+    "name": "Crystal cluster",
+    "kind": "shader",
+    "category": "overlay",
+    "description": "Radiating faceted ice-quartz and amethyst crystal spires emerging out of a frosted halo with crisp bevel ridges, specular shimmer and diamond tip glints.",
+    "tags": [
+      "overlay",
+      "crystal",
+      "amethyst",
+      "gem",
+      "quartz",
+      "frost",
+      "ice",
+      "facet",
+      "shimmer",
+      "glow"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            125,
+            211,
+            252
+          ]
+        },
+        "l": "Ice crystal base",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            147,
+            51,
+            234
+          ]
+        },
+        "l": "Amethyst tip",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uHighlight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            250,
+            255
+          ]
+        },
+        "l": "Facet specular",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            14,
+            19,
+            36
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 1,
+        "l": "Cluster scale",
+        "min": 0.5,
+        "max": 1.6,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uShimmer",
+        "t": "float",
+        "d": 0.85,
+        "l": "Facet shimmer",
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uFrost",
+        "t": "float",
+        "d": 0.55,
+        "l": "Frost aura",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 10
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.85,
+        "l": "Growth (when still)",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "With background",
+      "Emerald quartz",
+      "Solar citrine",
+      "Still cluster"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "module": "shaders/overlay",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 821
+  },
+  {
+    "id": "vine-growth",
+    "name": "Vine growth",
+    "kind": "shader",
+    "category": "overlay",
+    "description": "Branching botanical vines unfurling curved painterly fronds along arching stems with luminous leaf veins, dark outlines, glowing tips and gentle breeze sway.",
+    "tags": [
+      "overlay",
+      "organic",
+      "vine",
+      "leaf",
+      "botanical",
+      "foliage",
+      "growth",
+      "glow",
+      "nature"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            89,
+            82
+          ]
+        },
+        "l": "Deep foliage",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            78,
+            216,
+            168
+          ]
+        },
+        "l": "Leaf highlight",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uAccent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            217,
+            255,
+            158
+          ]
+        },
+        "l": "Vein & bud glow",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            22,
+            26
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 1.2,
+        "l": "Leaf density",
+        "min": 0.5,
+        "max": 1.8,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uLeafSize",
+        "t": "float",
+        "d": 1.05,
+        "min": 0.6,
+        "max": 1.8,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 0.5,
+        "l": "Bioluminescent rim",
+        "max": 1.5,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSway",
+        "t": "float",
+        "d": 0.45,
+        "l": "Breeze sway",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 11
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.85,
+        "l": "Growth (when still)",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "With background",
+      "Autumn ivy",
+      "Moonlit fern",
+      "Still canopy"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "module": "shaders/overlay",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 820
+  },
+  {
+    "id": "searchlight-beam",
+    "name": "Searchlight beam",
+    "kind": "shader",
+    "category": "overlay",
+    "description": "Volumetric lighthouse cone sweeping across the frame through haze, with a blazing lantern core, optical halo ring and drifting illuminated dust motes.",
+    "tags": [
+      "overlay",
+      "light",
+      "beam",
+      "searchlight",
+      "lighthouse",
+      "spotlight",
+      "dust",
+      "halo",
+      "glow"
+    ],
+    "controls": [
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            212,
+            112
+          ]
+        },
+        "l": "Beam colour",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uCoreColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            248,
+            220
+          ]
+        },
+        "l": "Lantern core",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            12,
+            20,
+            38
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uOrigin",
+        "t": "vec2",
+        "d": [
+          0.86,
+          0.72
+        ],
+        "l": "Lantern origin",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 176,
+        "l": "Base angle (deg)",
+        "min": -180,
+        "max": 180,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSweep",
+        "t": "float",
+        "d": 16,
+        "l": "Sweep arc (deg)",
+        "max": 90,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpread",
+        "t": "float",
+        "d": 30,
+        "l": "Cone width (deg)",
+        "min": 6,
+        "max": 55,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uReach",
+        "t": "float",
+        "d": 1.55,
+        "l": "Beam reach",
+        "min": 0.4,
+        "max": 2.5,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uIntensity",
+        "t": "float",
+        "d": 1.05,
+        "min": 0.2,
+        "max": 2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uHaloRing",
+        "t": "float",
+        "d": 0.6,
+        "l": "Lantern halo ring",
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uDust",
+        "t": "float",
+        "d": 0.8,
+        "l": "Dust motes",
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uDualBeam",
+        "t": "float",
+        "d": 0.22,
+        "l": "Back spill",
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 15
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.35,
+        "l": "Sweep (when still)",
+        "b": 3,
+        "line": 16
+      }
+    ],
+    "presets": [
+      "With background",
+      "Stage spotlight",
+      "Harbour dusk",
+      "Clean cone"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "module": "shaders/overlay",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 819
+  },
+  {
     "id": "troxler-fade",
     "name": "Troxler fade",
     "kind": "shader",
@@ -2177,665 +3021,5 @@
     "addedAt": "2026-12-12T15:02:25Z",
     "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
     "order": 804
-  },
-  {
-    "id": "ouchi-float",
-    "name": "Ouchi float",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A disc of chequered bricks laid across a field of the same bricks laid the other way; as the whole picture circles gently the disc seems to come loose and slide about on its own.",
-    "tags": [
-      "optical",
-      "illusion",
-      "op-art",
-      "checkerboard",
-      "float",
-      "monochrome",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uDark",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "l": "Dark bricks",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uLight",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            243,
-            238
-          ]
-        },
-        "l": "Light bricks",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uBricks",
-        "t": "float",
-        "d": 30,
-        "l": "Bricks (down the frame)",
-        "min": 10,
-        "max": 60,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uLength",
-        "t": "float",
-        "d": 4,
-        "l": "Brick length",
-        "min": 2,
-        "max": 6,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.24,
-        "l": "Disc size",
-        "min": 0.1,
-        "max": 0.45,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uWobble",
-        "t": "float",
-        "d": 0.5,
-        "l": "Circling",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 2,
-        "b": 3,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "Fine",
-      "Big disc",
-      "Colour",
-      "Still"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 803
-  },
-  {
-    "id": "cafe-wall",
-    "name": "Café wall",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Rows of black and white tiles with grey mortar between them, each row shifted from the last so the straight, parallel rows look wedged and sloping; the shift eases in and out so the slope comes and goes.",
-    "tags": [
-      "optical",
-      "illusion",
-      "cafe-wall",
-      "tiles",
-      "geometric",
-      "monochrome",
-      "background",
-      "pattern"
-    ],
-    "controls": [
-      {
-        "n": "uDark",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            18,
-            18,
-            18
-          ]
-        },
-        "l": "Dark tiles",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uLight",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            243,
-            238
-          ]
-        },
-        "l": "Light tiles",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uMortarColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            140,
-            140,
-            140
-          ]
-        },
-        "l": "Mortar",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uRows",
-        "t": "float",
-        "d": 9,
-        "min": 4,
-        "max": 30,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uMortar",
-        "t": "float",
-        "d": 0.08,
-        "l": "Mortar width",
-        "max": 0.3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uShift",
-        "t": "float",
-        "d": 0.25,
-        "l": "Shift a row",
-        "max": 0.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uBreathe",
-        "t": "bool",
-        "d": true,
-        "l": "Ease the shift in and out",
-        "line": 8
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 2,
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Black mortar (no illusion)",
-      "Held",
-      "Blue and cream",
-      "Small tiles"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 8,
-    "animated": true,
-    "duration": 8000,
-    "paint": {
-      "map": "canvas",
-      "colors": [
-        "uDark",
-        "uLight"
-      ],
-      "live": true
-    },
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 802
-  },
-  {
-    "id": "scintillating-grid",
-    "name": "Scintillating grid",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Grey lines on black with a white disc at every crossing, where dark dots flicker in and out of the discs you are not looking at; or the Hermann grid, its white lines pooling grey at the crossings.",
-    "tags": [
-      "optical",
-      "illusion",
-      "grid",
-      "hermann-grid",
-      "flicker",
-      "minimal",
-      "background",
-      "pattern"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Squares",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uLine",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            124,
-            124,
-            124
-          ]
-        },
-        "l": "Lines",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uDisc",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Discs",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uCells",
-        "t": "float",
-        "d": 8,
-        "l": "Squares (down the frame)",
-        "min": 3,
-        "max": 24,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uLineWidth",
-        "t": "float",
-        "d": 0.15,
-        "min": 0.04,
-        "max": 0.4,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uDiscSize",
-        "t": "float",
-        "d": 0.12,
-        "max": 0.3,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Angle (°)",
-        "min": -45,
-        "max": 45,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uDrift",
-        "t": "float",
-        "d": 0.25,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 43
-      }
-    ],
-    "presets": [
-      "Hermann grid",
-      "Blue",
-      "Tilted",
-      "Still"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 12,
-    "animated": true,
-    "duration": 12000,
-    "paint": {
-      "map": "canvas",
-      "colors": [
-        "uLine",
-        "uDisc"
-      ]
-    },
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 801
-  },
-  {
-    "id": "op-art-bulge",
-    "name": "Op art bulge",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A flat chequerboard with a dot in every square swelling into a sphere where the squares and dots grow and take on colour, the bulge drifting slowly round the frame or following the pointer.",
-    "tags": [
-      "optical",
-      "illusion",
-      "op-art",
-      "checkerboard",
-      "sphere",
-      "bulge",
-      "3d",
-      "interactive",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            20,
-            20,
-            20
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            243,
-            239,
-            230
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uAccent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            226,
-            65,
-            59
-          ]
-        },
-        "l": "Dots in the bulge",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uCells",
-        "t": "float",
-        "d": 18,
-        "l": "Squares (down the frame)",
-        "min": 6,
-        "max": 40,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uBulge",
-        "t": "float",
-        "d": 0.62,
-        "max": 0.9,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.36,
-        "l": "Bulge size",
-        "min": 0.15,
-        "max": 0.8,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uDots",
-        "t": "float",
-        "d": 0.7,
-        "l": "Dot size",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "l": "Drift",
-        "max": 2,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uFollow",
-        "t": "bool",
-        "d": true,
-        "l": "Follow the pointer",
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Monochrome",
-      "Pop colour",
-      "Big and deep",
-      "Squares only"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [
-        "hover",
-        "pointer"
-      ],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 800
-  },
-  {
-    "id": "op-art-waves",
-    "name": "Op art waves",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Black and white stripes bent into slow travelling waves that crowd together and open out across the frame, so the flat page seems to ripple and shimmer, in the manner of 1960s op art.",
-    "tags": [
-      "optical",
-      "illusion",
-      "op-art",
-      "stripe",
-      "wave",
-      "hypnotic",
-      "monochrome",
-      "background",
-      "pattern"
-    ],
-    "controls": [
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            241,
-            234
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uStripes",
-        "t": "float",
-        "d": 44,
-        "l": "Stripes (down the frame)",
-        "min": 8,
-        "max": 120,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uWeight",
-        "t": "float",
-        "d": 0.5,
-        "l": "Stripe weight",
-        "min": 0.1,
-        "max": 0.9,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uAmplitude",
-        "t": "float",
-        "d": 0.07,
-        "l": "Wave depth",
-        "max": 0.3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uWaves",
-        "t": "float",
-        "d": 2.5,
-        "min": 0.5,
-        "max": 6,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uPinch",
-        "t": "float",
-        "d": 0.6,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Angle (°)",
-        "min": -90,
-        "max": 90,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 2,
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Fine and deep",
-      "Diagonal",
-      "Colour",
-      "Still"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 8,
-    "animated": true,
-    "duration": 8000,
-    "paint": {
-      "map": "canvas",
-      "colors": [
-        "uInk",
-        "uPaper"
-      ],
-      "live": true
-    },
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 799
   }
 ]
