@@ -54,6 +54,8 @@ export interface EffectMeta {
    * own time over the host's text).
    */
   duration?: number;
+  /** Named points in its one play, in ms (see `EffectDefinition.cues`): where `playMoment` can report (`onCue`) or `hold`. */
+  cues?: Readonly<Record<string, number>>;
   /** Whether this effect is compiled into the `FlairEffects` Swift/Metal package. */
   swiftReady?: boolean;
   /** How it makes good paint in an editor that paints with effects; absent when it does not (see `PAINT_HINTS`). */
@@ -85,6 +87,7 @@ export function metaOf(effect: EffectDefinition, controls: readonly ControlDef[]
           : {}),
     animated: effect.kind !== "shader" || /\biTime\b/.test(effect.source),
     ...(duration !== undefined && { duration }),
+    ...(effect.cues && { cues: effect.cues }),
     ...(paintOf(effect, controls) && { paint: paintHint(effect.id)! }),
     ...uiOf(effect, controls),
   };

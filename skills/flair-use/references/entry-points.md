@@ -6,7 +6,7 @@ Install: `npm install @pixerate/flair` (React and Svelte are optional peers, use
 | --- | --- | --- |
 | `@pixerate/flair/react` | `<FlairEffect>` (any effect on a subject), `<VectorEffect>` (vector effects, server-rendered as a still), `useFlairMoment()` | Browser, SSR-safe |
 | `@pixerate/flair/svelte` | `flairEffect`, `flairMoment` and `vectorEffect` actions, `vectorEffectStill` for SSR | Browser, SSR-safe |
-| `@pixerate/flair/embed` | `mountEffect`, `playMoment`, `recordEffect`, `mountScene`, `recordScene` | Browser |
+| `@pixerate/flair/embed` | `mountEffect`, `playMoment`, `playRouteTransition`, `recordEffect`, `mountScene`, `recordScene` | Browser |
 | `@pixerate/flair/react/lazy`, `/svelte/lazy`, `/embed/lazy` | The same components, actions, `mountEffect` and `playMoment`, loading effects by id one by one (see Bundle size) | Browser |
 | `@pixerate/flair/catalog` | `EFFECTS`, `getEffect`, `findEffects`, `effectInputs`, `effectDefaults`, `effectControlSchema`, `renderVectorEffect`, `textImage` | Browser or Node |
 | `@pixerate/flair/catalog/lazy` | `EFFECT_META`, `findEffectMeta`, `getEffectMeta`, `loadEffect`: metadata up front, each effect's source on demand | Browser or Node |
@@ -78,6 +78,16 @@ const played = await playMoment(card, "success-check", { outset: 24 }); // or "v
 ```
 
 It plays nothing and settles `false` under reduced motion, without WebGL2 for a shader, when the element is off the page or `signal` aborts, so keep a CSS fallback. React: `useFlairMoment()` returns a function that plays a moment over a ref (and stops on unmount). Svelte: `use:flairMoment={{ effect: id, key: item.updatedAt }}` plays each time `key` changes (on mount without a `key`).
+
+Effects with cues (`getEffectMeta(id).cues`, such as `goo-drop-reveal`'s `covered`) report them to `onCue`, and `hold: { at: "covered", until: promise }` pauses there until the promise settles. `fit: "cover"` fills the viewport with a vector effect's picture instead of letterboxing it. For a page or route transition, `playRouteTransition` does it all: covers the page, calls `navigate` while covered, holds until the new page is ready, then uncovers it (a view-transition crossfade under reduced motion):
+
+```ts
+import { playRouteTransition } from "@pixerate/flair/embed";
+
+await playRouteTransition({ effect: "goo-drop-reveal", values: { label: "" }, navigate: () => router.push("/next") });
+```
+
+Call it outside the component that unmounts on navigation: `useFlairMoment()` stops its moments on unmount.
 
 ## Montages: a list of media
 

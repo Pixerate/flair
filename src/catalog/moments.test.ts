@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { svgMotionIssues } from "../vector/motion.js";
+import { svgFrameMarkup } from "../vector/static.js";
+import { svgDuration } from "../vector/svg.js";
 import { effectControls, effectDefaults, EFFECTS, findEffects, getEffect, renderVectorEffect, shaderRestTime, uiValues, type VectorEffect } from "./index.js";
 import { loadEffect } from "./load.js";
 import { NEUBRUTAL_CATEGORIES, neubrutalValues, styleDerived } from "./neubrutal.js";
@@ -56,6 +58,49 @@ describe("AI product moment effects", () => {
     const effect = vector(id);
     expect(svgMotionIssues(renderVectorEffect(effect, effectDefaults(effect)))).toEqual([]);
     for (const preset of effect.presets ?? []) expect(svgMotionIssues(renderVectorEffect(effect, effectDefaults(effect, { preset: preset.name }))), preset.name).toEqual([]);
+  });
+
+  it("every effect's cues fall within one play", () => {
+    for (const effect of EFFECTS.filter((e) => e.cues)) {
+      const length = effect.kind === "vector" ? svgDuration(renderVectorEffect(effect, effectDefaults(effect))) : effect.kind === "shader" ? 2500 : 0;
+      for (const [name, ms] of Object.entries(effect.cues!)) expect(ms >= 0 && ms <= length, `${effect.id}'s cue "${name}" at ${ms} ms`).toBe(true);
+    }
+  });
+
+  it("goo drop reveal covers its whole frame, corners and all, from its covered cue until it starts to uncover", () => {
+    const goo = vector("goo-drop-reveal");
+    const motion = renderVectorEffect(goo, effectDefaults(goo));
+    // The blob's outline, its cubic curves flattened, in frame coordinates.
+    const outline = (markup: string) => {
+      const [, tx, ty, sx, sy] = /id="gooDrop[^"]*" transform="translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.-]+) ([\d.-]+)\)"/.exec(markup)!.map(Number);
+      const wipe = Number(/id="gooWipe[^"]*" transform="translate\(([\d.-]+)/.exec(markup)![1]);
+      const n = /id="gooShape[^"]*" d="([^"]+)"/.exec(markup)![1]!.match(/-?[\d.]+/g)!.map(Number);
+      const points: [number, number][] = [[n[0]!, n[1]!]];
+      for (let i = 2; i + 5 < n.length; i += 6) {
+        const [x0, y0] = points[points.length - 1]!;
+        const [a, b, c, d, e, f] = n.slice(i, i + 6) as [number, number, number, number, number, number];
+        for (let t = 0.05; t <= 1.0001; t += 0.05) {
+          const u = 1 - t;
+          points.push([u * u * u * x0 + 3 * u * u * t * a + 3 * u * t * t * c + t * t * t * e, u * u * u * y0 + 3 * u * u * t * b + 3 * u * t * t * d + t * t * t * f]);
+        }
+      }
+      return points.map(([x, y]) => [wipe + tx! + x * sx!, ty! + y * sy!] as const);
+    };
+    const inside = (poly: readonly (readonly [number, number])[], x: number, y: number) => {
+      let hit = false;
+      for (let j = 0, k = poly.length - 1; j < poly.length; k = j++) {
+        const [xj, yj] = poly[j]!;
+        const [xk, yk] = poly[k]!;
+        if (yj > y !== yk > y && x < ((xk - xj) * (y - yj)) / (yk - yj) + xj) hit = !hit;
+      }
+      return hit;
+    };
+    for (const at of [goo.cues!.covered!, (goo.cues!.covered! + goo.cues!.uncovering!) / 2, goo.cues!.uncovering!]) {
+      const poly = outline(svgFrameMarkup(motion, { at })!);
+      const bare: string[] = [];
+      for (let x = -8; x <= 328; x += 4) for (let y = -8; y <= 208; y += 4) if (!inside(poly, x, y)) bare.push(`${x},${y}`);
+      expect(bare, `bare at ${at} ms`).toEqual([]);
+    }
   });
 
   it("goo drop reveal leaves its word in the slot", () => {

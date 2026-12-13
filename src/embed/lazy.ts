@@ -23,9 +23,11 @@ import { loadEffect } from "../catalog/load.js";
 import type { EffectDefinition } from "../catalog/types.js";
 import { mountDefinition, type KindMounters, type MountedEffect, type MountOptions } from "./mount.js";
 import { playMomentWith, type MomentAnchor, type MomentOptions } from "./moment.js";
+import { playRouteTransitionWith, type RouteTransitionOptions, type RouteTransitionResult } from "./route-transition.js";
 
 export { resolveSubject, subjectValues, type EffectSubject, type MountedEffect, type MountOptions, type SubjectValues } from "./mount.js";
-export { momentLength, type MomentAnchor, type MomentOptions } from "./moment.js";
+export { momentCues, momentLength, type MomentAnchor, type MomentHold, type MomentOptions } from "./moment.js";
+export type { RouteTransitionOptions, RouteTransitionResult } from "./route-transition.js";
 export { getLoadedEffect, loadEffect, loadEffects } from "../catalog/load.js";
 export { preloadImages, releaseImages } from "../shader/textures.js";
 export { UI_HINTS, uiValues, type JsonValue, type UiDescriptor } from "../catalog/ui-hints.js";
@@ -59,4 +61,9 @@ export async function mountEffect(host: HTMLElement, effect: EffectDefinition | 
  */
 export function playMoment(anchor: MomentAnchor, effect: EffectDefinition | string, options: MomentOptions = {}): Promise<boolean> {
   return playMomentWith(anchor, () => resolveEffect(effect), options);
+}
+
+/** Plays a route transition as `playRouteTransition` in `@pixerate/flair/embed` does, loading the effect when it first plays. */
+export function playRouteTransition(options: RouteTransitionOptions): Promise<RouteTransitionResult> {
+  return playRouteTransitionWith(playMoment, options);
 }

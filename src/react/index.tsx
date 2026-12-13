@@ -63,7 +63,10 @@ export const FlairEffect = createFlairEffect(mountEffect);
 /**
  * A function that plays an effect once over an element (by ref or element)
  * or the viewport, as `playMoment` in `@pixerate/flair/embed` does, and
- * stops any still playing when the component unmounts. It plays nothing
+ * stops any still playing when the component unmounts (for a moment that
+ * must outlive it, such as a route transition, use `playRouteTransition` or
+ * `playMoment` from `@pixerate/flair/embed`). Options such as `onCue`,
+ * `hold` and `fit` pass through to `playMoment`. It plays nothing
  * under reduced motion or without WebGL2 for a shader (it settles `false`),
  * so keep a CSS fallback.
  *

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEffect, shaderRestTime } from "../catalog/index.js";
 import { ShaderRenderer } from "../shader/renderer.js";
 import { installFakeWebGl } from "../shader/test-utils.js";
-import { mountEffect, playMoment } from "./index.js";
+import { momentCues, mountEffect, playMoment, playRouteTransition } from "./index.js";
+import { effectDefaults } from "../catalog/index.js";
 import * as lazy from "./lazy.js";
 
 function reducedMotion(on: boolean) {
@@ -137,6 +138,140 @@ describe("playMoment", () => {
     expect(await played).toBe(true);
     await expect(playMoment(card, "camera-glide")).rejects.toThrow(/is a camera effect; a moment plays a shader or vector effect/);
     expect(() => playMoment(card, "nope")).toThrow(/no effect "nope"/);
+  });
+});
+
+describe("moment cues, holds and fit", () => {
+  const goo = () => getEffect("goo-drop-reveal")!;
+
+  it("reports the effect's cues in order as it reaches them", async () => {
+    const cues: [string, number][] = [];
+    const start = performance.now();
+    const played = playMoment("viewport", "goo-drop-reveal", { onCue: (name) => cues.push([name, performance.now() - start]) });
+    await vi.advanceTimersByTimeAsync(880);
+    expect(cues).toEqual([]);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(cues.map(([n]) => n)).toEqual(["covered"]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await played).toBe(true);
+    expect(cues).toEqual([["covered", 890], ["uncovering", 1150]]);
+  });
+
+  it("scales a one-shot shader's cues with duration and leaves out cues past it", () => {
+    const wipe = { ...getEffect("transition-wipe")!, cues: { half: 1250 } };
+    const values = effectDefaults(wipe);
+    expect(momentCues(wipe, values, 5000)).toEqual([["half", 2500]]);
+    expect(momentCues(goo(), effectDefaults(goo()), 1000)).toEqual([["covered", 890]]);
+  });
+
+  it("holds on the cue's frame until the promise settles, then plays on", async () => {
+    let ready!: () => void;
+    const until = new Promise<void>((resolve) => (ready = resolve));
+    const cues: string[] = [];
+    let done = false;
+    const played = playMoment("viewport", "goo-drop-reveal", { hold: { at: "covered", until }, onCue: (n) => cues.push(n) }).then((p) => ((done = true), p));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(cues).toEqual(["covered"]);
+    expect(done).toBe(false);
+    const drop = document.querySelector("[data-flair-moment] [data-flair-id='gooDrop'], [data-flair-moment] [id^='gooDrop']:not([id^='gooDropShadow'])")!;
+    expect(drop.getAttribute("transform")).toBe("translate(160 100) scale(7.5 5.5)");
+    ready();
+    await vi.advanceTimersByTimeAsync(259);
+    expect(cues).toEqual(["covered"]);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(cues).toEqual(["covered", "uncovering"]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await played).toBe(true);
+    expect(document.querySelector("[data-flair-moment]")).toBeNull();
+  });
+
+  it("does not wait at a hold that settled before it got there, and lets go on a rejection too", async () => {
+    const early = playMoment("viewport", "goo-drop-reveal", { hold: { at: "covered", until: Promise.resolve() } });
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(await early).toBe(true);
+    const failed = Promise.reject(new Error("no route"));
+    failed.catch(() => undefined);
+    const late = playMoment("viewport", "goo-drop-reveal", { hold: { at: 300, until: failed } });
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(await late).toBe(true);
+  });
+
+  it("is stopped by its signal while it holds", async () => {
+    const stop = new AbortController();
+    const played = playMoment("viewport", "goo-drop-reveal", { hold: { at: "covered", until: new Promise(() => undefined) }, signal: stop.signal });
+    await vi.advanceTimersByTimeAsync(2000);
+    stop.abort();
+    expect(await played).toBe(false);
+    expect(document.querySelector("[data-flair-moment]")).toBeNull();
+  });
+
+  it("refuses a hold at a cue the effect lacks, naming its cues", async () => {
+    await expect(playMoment("viewport", "goo-drop-reveal", { hold: { at: "cover", until: Promise.resolve() } })).rejects.toThrow(/no cue "cover"; its cues are covered, uncovering/);
+    await expect(playMoment("viewport", "goo-drop-reveal", { duration: 500, hold: { at: "covered", until: Promise.resolve() } })).rejects.toThrow(/after the moment's 500 ms/);
+    expect(document.querySelector("[data-flair-moment]")).toBeNull();
+  });
+
+  it("fits a vector picture to cover the viewport with fit: \"cover\", and letterboxes it by default", async () => {
+    const cover = playMoment("viewport", "goo-drop-reveal", { fit: "cover" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.querySelector("[data-flair-moment] svg")!.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
+    await vi.advanceTimersByTimeAsync(2000);
+    await cover;
+    const contain = playMoment("viewport", "goo-drop-reveal");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.querySelector("[data-flair-moment] svg")!.hasAttribute("preserveAspectRatio")).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    await contain;
+  });
+});
+
+describe("playRouteTransition", () => {
+  it("navigates while covered, holds until the new page is ready, then uncovers it", async () => {
+    const order: string[] = [];
+    let ready!: () => void;
+    const result = playRouteTransition({
+      effect: "goo-drop-reveal",
+      navigate: () => order.push("navigate"),
+      ready: () => new Promise<void>((resolve) => (ready = resolve)).then(() => void order.push("ready")),
+      onCue: (n) => order.push(n),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.querySelector("[data-flair-moment] svg")!.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(order).toEqual(["navigate", "covered"]);
+    expect(document.querySelector("[data-flair-moment]")).not.toBeNull();
+    ready();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(order).toEqual(["navigate", "covered", "ready", "uncovering"]);
+    expect(await result).toBe("moment");
+    expect(document.querySelector("[data-flair-moment]")).toBeNull();
+  });
+
+  it("waits two frames after navigate by default, and rejects with its error once uncovered", async () => {
+    const result = playRouteTransition({ effect: "goo-drop-reveal", navigate: () => Promise.reject(new Error("404")) });
+    result.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(3000);
+    await expect(result).rejects.toThrow("404");
+    expect(document.querySelector("[data-flair-moment]")).toBeNull();
+  });
+
+  it("crossfades under reduced motion with a view transition, else changes the route at once", async () => {
+    reducedMotion(true);
+    const navigate = vi.fn();
+    const startViewTransition = vi.fn((update: () => Promise<void>) => {
+      const done = update();
+      return { updateCallbackDone: done, finished: done };
+    });
+    vi.stubGlobal("document", Object.assign(document, { startViewTransition }));
+    expect(await playRouteTransition({ effect: "goo-drop-reveal", navigate, ready: () => Promise.resolve() })).toBe("crossfade");
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(await playRouteTransition({ effect: "goo-drop-reveal", navigate, ready: () => Promise.resolve(), fallback: "none" })).toBe("instant");
+    expect(navigate).toHaveBeenCalledTimes(2);
+    delete (document as { startViewTransition?: unknown }).startViewTransition;
+    expect(await lazy.playRouteTransition({ effect: "goo-drop-reveal", navigate, ready: () => Promise.resolve() })).toBe("instant");
+    expect(navigate).toHaveBeenCalledTimes(3);
+    expect(document.querySelector("[data-flair-moment]")).toBeNull();
   });
 });
 

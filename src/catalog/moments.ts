@@ -81,6 +81,8 @@ export const gooDropReveal: VectorEffect = {
   category: "transition",
   tags: ["transition", "reveal", "goo", "slime", "wipe", "neubrutal", "flat"],
   hold: 800,
+  // The splat has settled over the whole frame, corners and all, by `covered`, and stays until the wipe starts.
+  cues: { covered: 890, uncovering: 1150 },
   presets: [
     { name: "Pink", values: { goo: [1, 0.16, 0.52] } },
     { name: "Cyan", values: { goo: [0.02, 0.71, 0.83] } },

@@ -38,7 +38,7 @@ Flair gives products a library of good-looking, configurable visual effects — 
 | `@pixerate/flair/catalog/lazy` | The catalog loaded on demand: `EFFECT_META` (every effect's id, name, category, description, tags, controls, presets' names, inputs and video use), `findEffectMeta`, `effectTags`, `getEffectMeta`, and `loadEffect(id)` for an effect's shader or picture | None |
 | `@pixerate/flair/vector` | `SvgMotion`, `svgFrame`, `svgView`, `SvgPlayer`, `svgFrameMarkup`, `svgViewBox`, `animateCount`, `formatCount`, `morphPaths`, `morphSequence`, `svgAnimatedMarkup` (an animated `.svg` file), `svgMotionIssues` | None |
 | `@pixerate/flair/motion` | Motion primitives: `PRIMITIVES` (entrances, exits, emphasis and path motions as JSON descriptors), `applyPrimitive`, `removePrimitive`, `primitiveTags` | None |
-| `@pixerate/flair/embed` | `mountEffect`, `subjectValues`: any catalog effect on a page, applied to a picture, video, SVG, words or a path; `playMoment`: an effect played once over an element; `recordEffect`: MP4, WebM, GIF or PNG frames in the browser; `mountScene`, `recordScene`, `SceneCompositor`: scenes with their layers and transitions | None |
+| `@pixerate/flair/embed` | `mountEffect`, `subjectValues`: any catalog effect on a page, applied to a picture, video, SVG, words or a path; `playMoment`: an effect played once over an element; `playRouteTransition`: one that covers the page while the route changes; `recordEffect`: MP4, WebM, GIF or PNG frames in the browser; `mountScene`, `recordScene`, `SceneCompositor`: scenes with their layers and transitions | None |
 | `@pixerate/flair/react` | `<FlairEffect>`: any catalog effect applied to a subject; `<VectorEffect>`, `<SvgPlayerView>`: vector effects as React components, server-rendered as a still; `useFlairMoment()` | `react` ≥ 18 (optional peer) |
 | `@pixerate/flair/svelte` | `flairEffect` action: any catalog effect applied to a subject; `vectorEffect` action, `vectorEffectStill`: vector effects in Svelte, server-rendered as a still; `flairMoment` action | `svelte` ≥ 5 (optional peer; types only) |
 | `@pixerate/flair/embed/lazy`, `/react/lazy`, `/svelte/lazy` | The same `mountEffect` (async), `playMoment`, components and actions, loading each effect by id when first used instead of the whole catalog (see [Loading the catalog on demand](#loading-the-catalog-on-demand)) | As their full entries |
@@ -238,6 +238,27 @@ await playMoment(card, "success-check", { outset: 16 });
 ```
 
 In React, `useFlairMoment()` returns a function that plays one over a ref or element, and stops any still playing on unmount; in Svelte, `use:flairMoment={{ effect, key }}` plays each time `key` changes (once on mount without a `key`).
+
+**Cues, holds and fit.** Some effects name points in their play (`effect.cues`, listed in the effect index and in `getEffectMeta(id).cues`): `goo-drop-reveal` has `covered` (890 ms, its splat over the whole frame) and `uncovering` (1150 ms, the wipe starting). `onCue(name)` is called at each one; `hold: { at, until }` pauses on the cue's frame (or at ms into the play) until the promise settles, fulfilled or rejected, then plays on. `fit: "cover"` fills the overlay with a vector effect's picture and crops its edges (SVG `preserveAspectRatio` `slice`; the default `"contain"` letterboxes it), so a 320×200 effect over `"viewport"` covers portrait and ultrawide screens alike. `momentCues(effect, values, length)` gives the cue times a moment will use.
+
+```ts
+await playMoment("viewport", "goo-drop-reveal", {
+  values: { label: "" },
+  fit: "cover",
+  onCue: (cue) => cue === "covered" && swapContent(),
+  hold: { at: "covered", until: contentRendered },
+});
+```
+
+**Page and route transitions.** `playRouteTransition({ effect, navigate, ready })` puts those together: it plays the effect over the viewport with `fit: "cover"`, calls `navigate` at its `covered` cue (or `at`), holds covered until `ready()` settles (default: two animation frames after `navigate` settles), then uncovers the new page. When the moment plays nothing (reduced motion, no WebGL2 for a shader) it changes the route inside a `document.startViewTransition` crossfade where the browser has one, else at once (`fallback: "none"` skips the crossfade). It settles `"moment"`, `"crossfade"` or `"instant"`, and rejects with `navigate`'s or `ready`'s error once the page is uncovered.
+
+```ts
+import { playRouteTransition } from "@pixerate/flair/embed";
+
+await playRouteTransition({ effect: "goo-drop-reveal", values: { label: "" }, navigate: () => router.push("/projects") });
+```
+
+Call it from a click handler or the router, not from a component that unmounts on navigation: `useFlairMoment()` stops its moments when its component unmounts, which would remove the cover mid-transition, so call `playMoment` / `playRouteTransition` from `@pixerate/flair/embed` directly for moments that outlive the component that starts them.
 
 Effects that show a picture (image, transition, morph, time-warp and the like) take transparent pictures too, such as SVG icons (Lucide and similar sets draw black `currentColor` strokes on a clear background). They lay the picture over a backdrop: `uBackdrop` (white by default) shows through its clear parts. Set `uBackdropAlpha` to 0 to keep the picture's alpha instead, and render with `{ alpha: true }` to lay the result over the page (`mountEffect`, `recordEffect`, `exportEffect` and `effectStack` do this for you). `SAMPLE_IMAGES.icon` is a Lucide-style sample icon. SVGs are rasterised at 2048 px on the long edge, so icons stay sharp.
 

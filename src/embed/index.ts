@@ -8,7 +8,8 @@
  *   vector effect (`SvgPlayer`) in an element, with its subject, and
  *   previews a camera move on its subject.
  * - Moments: `playMoment` plays an effect once over an element (a change
- *   highlighted, a result arriving) and removes it.
+ *   highlighted, a result arriving) and removes it; `playRouteTransition`
+ *   covers the page with one while the route changes underneath.
  *
  * For a page that draws a few effects and should not load the whole
  * catalog, use `@pixerate/flair/embed/lazy`: the same API with effects by id
@@ -22,10 +23,12 @@ import { mountDefinition, type KindMounters, type MountedEffect, type MountOptio
 import { mountTiming } from "./timing.js";
 import { previewTextTreatment } from "./treatment.js";
 import { playMomentWith, type MomentAnchor, type MomentOptions } from "./moment.js";
+import { playRouteTransitionWith, type RouteTransitionOptions, type RouteTransitionResult } from "./route-transition.js";
 import { preloadImages, releaseImages } from "../shader/textures.js";
 
 export { resolveSubject, subjectValues, type EffectSubject, type MountedEffect, type MountOptions, type SubjectValues } from "./mount.js";
-export { momentLength, type MomentAnchor, type MomentOptions } from "./moment.js";
+export { momentCues, momentLength, type MomentAnchor, type MomentHold, type MomentOptions } from "./moment.js";
+export type { RouteTransitionOptions, RouteTransitionResult } from "./route-transition.js";
 export { preloadImages, releaseImages };
 export { UI_HINTS, uiValues, type JsonValue, type UiDescriptor } from "../catalog/ui-hints.js";
 export { recordEffect, recordingPlan, type RecordFormat, type RecordOptions, type RecordPointer, type RecordingPlan } from "./record.js";
@@ -114,6 +117,30 @@ export function mountEffect(host: HTMLElement, effect: EffectDefinition | string
  */
 export function playMoment(anchor: MomentAnchor, effect: EffectDefinition | string, options: MomentOptions = {}): Promise<boolean> {
   return playMomentWith(anchor, lookUp(effect), options);
+}
+
+/**
+ * Plays a moment over the viewport as a page or route transition: it covers
+ * the page (fit to fill any screen), calls `navigate` at the effect's
+ * `"covered"` cue (or `at`), holds there until the new page is `ready`
+ * (default: two frames after `navigate` settles), then uncovers it. When
+ * the moment plays nothing (reduced motion, no WebGL2 for a shader) the
+ * route changes inside a `document.startViewTransition` crossfade where
+ * the browser has one, else at once (`fallback`). Settles with how it
+ * went; rejects with `navigate`'s or `ready`'s error once the page is
+ * uncovered. Aborting `signal` removes the overlay; the route still
+ * changes, at once, if it had not yet.
+ *
+ * ```ts
+ * await playRouteTransition({
+ *   effect: "goo-drop-reveal",
+ *   values: { label: "" },
+ *   navigate: () => router.push("/projects"),
+ * });
+ * ```
+ */
+export function playRouteTransition(options: RouteTransitionOptions): Promise<RouteTransitionResult> {
+  return playRouteTransitionWith(playMoment, options);
 }
 
 export {
