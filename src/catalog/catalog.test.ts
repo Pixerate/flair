@@ -4145,10 +4145,9 @@ describe("magic effects", () => {
     "power-aura",
     "neon-splash-burst",
     "comet-wand-sweep",
-    "melody-ribbon",
   ];
 
-  it("places magic under Particles & FX and returns all 10 effects with the magic tag", () => {
+  it("places magic under Particles & FX and returns all 9 effects with the magic tag", () => {
     expect(categoryGroup("magic").name).toBe("Particles & FX");
     const found = findEffects({ category: "magic" });
     expect(found.map((e) => e.id)).toEqual(MAGIC_IDS);
@@ -4159,10 +4158,12 @@ describe("magic effects", () => {
 
   it("cross-tags existing magic-adjacent effects while keeping their categories", () => {
     const tagged = findEffects({ tags: ["magic"] }).map((e) => e.id);
-    for (const id of [...MAGIC_IDS, "sparkles", "summoning-circle", "rune-glow", "cauldron", "aura"]) {
+    for (const id of [...MAGIC_IDS, "sparkles", "summoning-circle", "rune-glow", "cauldron", "aura", "melody-ribbon"]) {
       expect(tagged, id).toContain(id);
     }
     expect(getEffect("summoning-circle")!.category).toBe("horror");
+    // It takes a path, so it sits with the path effects.
+    expect(getEffect("melody-ribbon")!.category).toBe("path");
     expect(getEffect("cauldron")!.category).toBe("horror");
     expect(getEffect("aura")!.category).toBe("glow");
   });
@@ -4253,12 +4254,17 @@ describe("magic effects", () => {
 
   it("defines the 5 video-reference shaders with clean categories, defaults and presets", () => {
     const melody = getEffect("melody-ribbon") as ShaderEffect;
-    expect(melody).toMatchObject({ category: "magic", transparent: true, loop: 8, rest: 4 });
+    expect(melody).toMatchObject({ category: "path", transparent: true, loop: 8, rest: 4 });
     expect(effectDefaults(melody).uBackgroundAlpha).toBe(0);
     expect(effectDefaults(melody, { preset: "With background" }).uBackgroundAlpha).toBe(1);
     expect(effectControls(melody).map((c) => c.name)).toEqual(
-      expect.arrayContaining(["uColorA", "uColorB", "uColorC", "uNotes", "uSparkles", "uAnimate", "uProgress"]),
+      expect.arrayContaining(["uColorA", "uColorB", "uColorC", "uNotes", "uSparkles", "uAnimate", "uProgress", "uPath", "uLength"]),
     );
+    // It winds along a path it is given (its own figure-eight without one), so it sits with the path effects.
+    expect(effectControls(melody).find((c) => c.name === "uPath")?.type).toBe("path");
+    expect(effectDefaults(melody).uPath).toBe("");
+    expect(effectInputs(melody).accepts).toContain("path");
+    expect(melody.tags).toContain("path");
 
     const beam = getEffect("searchlight-beam") as ShaderEffect;
     expect(beam).toMatchObject({ category: "overlay", transparent: true, loop: 8 });
