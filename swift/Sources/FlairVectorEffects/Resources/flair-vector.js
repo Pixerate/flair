@@ -529,7 +529,8 @@ vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
   float blocks = 32.0;
   vec2 cell = floor(uv * blocks);
   float h = flair_hash(cell);
-  float w = smoothstep(h - 0.05, h, p * 1.05);
+  // A block switches from h to h + 0.05, so none has at 0 and every one has by 1.
+  float w = smoothstep(h, h + 0.05, p * 1.05);
   vec4 a = texture(texA, uv);
   vec4 b = texture(texB, uv);
   return mix(a, b, w);
@@ -12040,7 +12041,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float ang = atan(p.y, p.x);
 
   float t = progress();
-  float on = sin(3.14159265 * t);
+  // Never below 0: at t = 1 the sine rounds just under it, and pow of a negative is NaN (a black frame).
+  float on = max(sin(3.14159265 * t), 0.0);
   float peak = pow(on, 1.35);
 
   float spinFrom = uTwist * t * t * (1.25 - 0.55 * clamp(r, 0.0, 1.2));

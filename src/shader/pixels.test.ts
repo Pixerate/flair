@@ -38,10 +38,23 @@ describe("TextureCache stills", () => {
     const texture = cache.liveTexture("uImage");
     expect(texture).toMatchObject({ image: picture, flipped: true, mipmapped: true });
     expect(gl.named("blitFramebuffer")[0]!.args.slice(0, 8)).toEqual([0, 0, 4, 2, 0, 2, 4, 0]);
-    // Drawing goes back to the canvas afterwards.
+    // Drawing goes back to the canvas afterwards, as nothing was bound before.
     expect(gl.named("bindFramebuffer").slice(-2).map((c) => c.args[1])).toEqual([null, null]);
     cache.dispose();
     expect(gl.named("deleteFramebuffer")).toHaveLength(2);
+  });
+
+  it("puts back the framebuffers bound before an ImageBitmap's GPU flip, as it uploads while a pass draws", () => {
+    const { cache, gl } = setup();
+    const target = gl.createFramebuffer();
+    const read = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target as never);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read as never);
+    cache.setLive("uImage", bitmap(4, 2));
+    cache.liveTexture("uImage");
+    expect(gl.named("blitFramebuffer")).toHaveLength(1);
+    expect(gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)).toBe(target);
+    expect(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)).toBe(read);
   });
 
   it("uploads the same still again when it is set again (its pixels may have changed), and a new one into the same texture", () => {

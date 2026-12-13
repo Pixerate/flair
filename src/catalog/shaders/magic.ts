@@ -1485,7 +1485,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float ang = atan(p.y, p.x);
 
   float t = progress();
-  float on = sin(3.14159265 * t);
+  // Never below 0: at t = 1 the sine rounds just under it, and pow of a negative is NaN (a black frame).
+  float on = max(sin(3.14159265 * t), 0.0);
   float peak = pow(on, 1.35);
 
   float spinFrom = uTwist * t * t * (1.25 - 0.55 * clamp(r, 0.0, 1.2));

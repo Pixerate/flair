@@ -1,4 +1,4 @@
-// flair-metal-hash: ebfe97e6
+// flair-metal-hash: eccfa34d
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -160,7 +160,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float r = length(p);
     float ang = precise::atan2(p.y, p.x);
     float t = progress(_209);
-    float on = sin(3.1415927410125732421875 * t);
+    float on = fast::max(sin(3.1415927410125732421875 * t), 0.0);
     float peak = powr(on, 1.35000002384185791015625);
     float spinFrom = ((_209.uTwist * t) * t) * (1.25 - (0.550000011920928955078125 * fast::clamp(r, 0.0, 1.2000000476837158203125)));
     float spinTo = (((-_209.uTwist) * (1.0 - t)) * (1.0 - t)) * (1.25 - (0.550000011920928955078125 * fast::clamp(r, 0.0, 1.2000000476837158203125)));
@@ -184,11 +184,11 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float4 cTo = vortexSample(uTo, uToSmplr, param_5, param_6, param_7, _209);
     float blendCut = smoothstep(0.319999992847442626953125, 0.680000007152557373046875, t);
     float4 col = mix(cFrom, cTo, float4(blendCut));
-    float4 _619 = col;
-    float3 _621 = _619.xyz * mix(1.0, 0.1599999964237213134765625 + (0.36000001430511474609375 * smoothstep(0.0500000007450580596923828125, 0.7200000286102294921875, r)), peak * 0.920000016689300537109375);
-    col.x = _621.x;
-    col.y = _621.y;
-    col.z = _621.z;
+    float4 _620 = col;
+    float3 _622 = _620.xyz * mix(1.0, 0.1599999964237213134765625 + (0.36000001430511474609375 * smoothstep(0.0500000007450580596923828125, 0.7200000286102294921875, r)), peak * 0.920000016689300537109375);
+    col.x = _622.x;
+    col.y = _622.y;
+    col.z = _622.z;
     float2 dir = float2(cos(ang), sin(ang));
     float logR = log(fast::max(r, 0.017999999225139617919921875));
     float2 param_8 = (dir * 2.2000000476837158203125) + float2((logR * 1.39999997615814208984375) - (t * 2.599999904632568359375), t * 1.7999999523162841796875);
@@ -200,12 +200,12 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float goldLine = smoothstep(0.97200000286102294921875, 0.9969999790191650390625, abs(sin(((((ang * 2.0) - (logR * 4.19999980926513671875)) - (t * 11.0)) + (warp * 1.35000002384185791015625)) + 0.699999988079071044921875)));
     float radialMask = smoothstep(0.02999999932944774627685546875, 0.1500000059604644775390625, r) * (1.0 - smoothstep(0.680000007152557373046875, 1.17999994754791259765625, r));
     float3 vortexRgb = (((_209.uColorA * ribbon1) * 0.699999988079071044921875) + ((_209.uColorB * ribbon2) * 0.75)) + (float3(_209.uGold) * ((goldLine * 1.10000002384185791015625) + ((ribbon1 * ribbon2) * 0.2800000011920928955078125)));
-    float4 _764 = col;
-    float4 _766 = col;
-    float3 _777 = mix(_764.xyz, fast::clamp(_766.xyz + vortexRgb, float3(0.0), float3(1.0)), float3(peak * radialMask));
-    col.x = _777.x;
-    col.y = _777.y;
-    col.z = _777.z;
+    float4 _765 = col;
+    float4 _767 = col;
+    float3 _778 = mix(_765.xyz, fast::clamp(_767.xyz + vortexRgb, float3(0.0), float3(1.0)), float3(peak * radialMask));
+    col.x = _778.x;
+    col.y = _778.y;
+    col.z = _778.z;
     if ((_209.uPixels > 0.00999999977648258209228515625) && (peak > 0.0199999995529651641845703125))
     {
         float param_9 = (-t) * 3.599999904632568359375;
@@ -232,42 +232,42 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             float box = fast::max(abs(q.x), abs(q.y)) - sz;
             float sqFill = 1.0 - smoothstep(-0.039999999105930328369140625, 0.039999999105930328369140625, box);
             float sqGlow = exp((-fast::max(box, 0.0)) * 10.0) * 0.3499999940395355224609375;
-            float3 _932;
+            float3 _933;
             if (h > 0.89999997615814208984375)
             {
-                _932 = float3(1.0, 0.959999978542327880859375, 1.0);
+                _933 = float3(1.0, 0.959999978542327880859375, 1.0);
             }
             else
             {
-                float3 _941;
+                float3 _942;
                 if (h > 0.790000021457672119140625)
                 {
-                    _941 = _209.uColorB;
+                    _942 = _209.uColorB;
                 }
                 else
                 {
-                    _941 = _209.uColorA;
+                    _942 = _209.uColorA;
                 }
-                _932 = _941;
+                _933 = _942;
             }
-            float3 sqCol = _932;
+            float3 sqCol = _933;
             float sqMask = ((smoothstep(0.0599999986588954925537109375, 0.20000000298023223876953125, rc) * (1.0 - smoothstep(0.550000011920928955078125, 1.019999980926513671875, rc))) * _209.uPixels) * peak;
-            float4 _974 = col;
-            float3 _976 = _974.xyz + ((sqCol * ((sqFill * 0.85000002384185791015625) + sqGlow)) * sqMask);
-            col.x = _976.x;
-            col.y = _976.y;
-            col.z = _976.z;
+            float4 _975 = col;
+            float3 _977 = _975.xyz + ((sqCol * ((sqFill * 0.85000002384185791015625) + sqGlow)) * sqMask);
+            col.x = _977.x;
+            col.y = _977.y;
+            col.z = _977.z;
         }
     }
     float flashPeak = powr(on, 2.7999999523162841796875) * _209.uFlash;
     float rays = 0.7799999713897705078125 + (0.2199999988079071044921875 * cos((ang * 10.0) + (t * 8.0)));
     float coreFlash = (exp(((-r) * r) * mix(48.0, 16.0, powr(on, 2.0))) * flashPeak) * 1.10000002384185791015625;
     float haloFlash = ((exp((-r) * 6.80000019073486328125) * rays) * flashPeak) * 0.4799999892711639404296875;
-    float4 _1041 = col;
-    float3 _1043 = _1041.xyz + (mix(float3(_209.uGold), float3(1.0, 0.980000019073486328125, 0.939999997615814208984375), float3(fast::clamp(coreFlash * 0.75, 0.0, 1.0))) * (coreFlash + haloFlash));
-    col.x = _1043.x;
-    col.y = _1043.y;
-    col.z = _1043.z;
+    float4 _1042 = col;
+    float3 _1044 = _1042.xyz + (mix(float3(_209.uGold), float3(1.0, 0.980000019073486328125, 0.939999997615814208984375), float3(fast::clamp(coreFlash * 0.75, 0.0, 1.0))) * (coreFlash + haloFlash));
+    col.x = _1044.x;
+    col.y = _1044.y;
+    col.z = _1044.z;
     fragColor = float4(fast::clamp(col.xyz, float3(0.0), float3(1.0)), col.w);
 }
 
@@ -275,16 +275,16 @@ fragment flair_transition_cosmic_vortex_frag_out flair_transition_cosmic_vortex_
 {
     flair_transition_cosmic_vortex_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _1073;
+    float _1074;
     if (_209.flair_flipY > 0.5)
     {
-        _1073 = _209.iResolution[1u] - gl_FragCoord.y;
+        _1074 = _209.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _1073 = gl_FragCoord.y;
+        _1074 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _1073);
+    float2 flair_coord = float2(gl_FragCoord.x, _1074);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _209, uFrom, uFromSmplr, uTo, uToSmplr);

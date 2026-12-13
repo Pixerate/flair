@@ -34,6 +34,18 @@ describe("ShaderPipeline", () => {
     expect(gl.uniform("iTime")).toEqual([1]);
   });
 
+  it("draws a pass given an ImageBitmap into its own texture, though the bitmap is flipped on the GPU as it draws", () => {
+    const { pipeline, gl } = setup([{ source: pass("A") }, { source: pass("B"), inputs: { uImage: "previous" } }]);
+    // An ImageBitmap by shape, as tests have none.
+    pipeline.setInput(0, "uImage", { width: 4, height: 2, close: () => {} } as unknown as ImageBitmap);
+    pipeline.render(1);
+    expect(gl.named("blitFramebuffer")).toHaveLength(1);
+    const [a, b, copy] = gl.draws;
+    expect(a!.target).not.toBeNull();
+    expect(b!.textures[0]).toBe(a!.target);
+    expect(copy!.target).toBeNull();
+  });
+
   it("feeds a pass its own last frame: black at first, then each frame the one before", () => {
     const { pipeline, gl } = setup([{ source: pass("T"), inputs: { uImage: "feedback" } }]);
     const cleared = gl.named("clear").map((c) => c.args[1]);
