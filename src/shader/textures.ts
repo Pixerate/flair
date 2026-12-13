@@ -506,7 +506,9 @@ export class TextureCache implements TextureSource {
    * Uploads `source` into `texture` upright (row 0 at the bottom, as
    * `fragCoord` counts), leaving `texture` bound. Most sources are flipped by
    * `UNPACK_FLIP_Y_WEBGL`; WebGL ignores it for an `ImageBitmap`, so that is
-   * uploaded as it is and copied upside down on the GPU.
+   * uploaded as it is and copied upside down on the GPU. That copy puts back
+   * the framebuffers it found bound: uploads happen while a pass draws, after
+   * it has bound its target.
    */
   private uploadUpright(texture: WebGLTexture | null, source: TexImageSource) {
     const gl = this.gl;
@@ -521,6 +523,8 @@ export class TextureCache implements TextureSource {
       return;
     }
     const { width, height } = source;
+    const drawing = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    const reading = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
     const f = (this.flipper ??= { scratch: gl.createTexture(), read: gl.createFramebuffer(), draw: gl.createFramebuffer() });
     gl.bindTexture(gl.TEXTURE_2D, f.scratch);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -531,8 +535,8 @@ export class TextureCache implements TextureSource {
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f.draw);
     gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
     gl.blitFramebuffer(0, 0, width, height, 0, height, width, 0, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, reading);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawing);
   }
 }
 

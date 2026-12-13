@@ -60,6 +60,18 @@ describe('Procedural Shader Transitions', () => {
     expect(atOne.weight).toBe(1);
   });
 
+  it('blockDissolve shows only the first image at 0 and only the second at 1, in every block', () => {
+    for (const seed of [undefined, 1, 100, 999]) {
+      for (let y = 0; y < 32; y++) {
+        for (let x = 0; x < 32; x++) {
+          const uv: [number, number] = [(x + 0.5) / 32, (y + 0.5) / 32];
+          expect(sampleTransition('blockDissolve', uv, 0, { seed }).weight).toBe(0);
+          expect(sampleTransition('blockDissolve', uv, 1, { seed }).weight).toBe(1);
+        }
+      }
+    }
+  });
+
   it('gridWipe respects ordering patterns', () => {
     const ltrEarly = sampleTransition('gridWipe', [0.1, 0.1], 0.3, { order: 'ltr' });
     const ltrLate = sampleTransition('gridWipe', [0.9, 0.9], 0.3, { order: 'ltr' });

@@ -1,4 +1,4 @@
-// flair-metal-hash: 5ba65ab8
+// flair-metal-hash: 82353ab1
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -52,7 +52,7 @@ float4 flair_transition(texture2d<float> texA, sampler texASmplr, texture2d<floa
     float2 param = cell;
     float _143 = flair_hash(param);
     float h = _143;
-    float w = smoothstep(h - 0.0500000007450580596923828125, h, p * 1.0499999523162841796875);
+    float w = smoothstep(h, h + 0.0500000007450580596923828125, p * 1.0499999523162841796875);
     float4 a = texA.sample(texASmplr, uv);
     float4 b = texB.sample(texBSmplr, uv);
     return mix(a, b, float4(w));

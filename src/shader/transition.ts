@@ -268,9 +268,9 @@ export function sampleTransition(
       const by = Math.floor(v * count);
       const h = hash2d(bx, by, seed);
 
-      // Transition occurs as p increases past h
+      // A block switches as p passes its h, from h to h + feather, so none has switched at 0 and all have by 1.
       const edge = p * (1 + feather);
-      const weight = smoothstep(h - feather, h, edge);
+      const weight = smoothstep(h, h + feather, edge);
 
       return { weight, uvA: [u, v], uvB: [u, v], additive: [0, 0, 0] };
     }
@@ -740,7 +740,8 @@ vec4 flair_transition(sampler2D texA, sampler2D texB, vec2 uv, float progress) {
   float blocks = 32.0;
   vec2 cell = floor(uv * blocks);
   float h = flair_hash(cell);
-  float w = smoothstep(h - 0.05, h, p * 1.05);
+  // A block switches from h to h + 0.05, so none has at 0 and every one has by 1.
+  float w = smoothstep(h, h + 0.05, p * 1.05);
   vec4 a = texture(texA, uv);
   vec4 b = texture(texB, uv);
   return mix(a, b, w);
