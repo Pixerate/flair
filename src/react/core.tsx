@@ -391,7 +391,10 @@ export function createFlairEffect(mount: (host: HTMLElement, effect: string | Ef
 
 /**
  * `useFlairMoment()` for a moment player: `@pixerate/flair/embed`'s
- * `playMoment`, or the lazy one.
+ * `playMoment`, or the lazy one. Its moments stop when the component
+ * unmounts, so a moment that must outlive it (a route transition that
+ * unmounts the page under it) is played with `playMoment` or
+ * `playRouteTransition` from `@pixerate/flair/embed` instead.
  */
 export function createUseFlairMoment(play: (anchor: MomentAnchor, effect: string | EffectDefinition, options?: MomentOptions) => Promise<boolean>) {
   return function useFlairMoment(): FlairMomentPlayer {

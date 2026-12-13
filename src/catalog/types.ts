@@ -235,6 +235,13 @@ interface EffectBase {
   presets?: readonly EffectPreset[];
   /** A montage effect's list of media (see {@link EffectItems}). */
   items?: EffectItems;
+  /**
+   * Named points in its one play, in ms from the start at its own length (a
+   * one-shot shader's at its default 2500 ms, scaled with a moment's
+   * `duration`): `{ covered: 890 }` on a transition says when it covers its
+   * frame. `playMoment` reports each with `onCue` and can `hold` at one.
+   */
+  cues?: Readonly<Record<string, number>>;
 }
 
 /**

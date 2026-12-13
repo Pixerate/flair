@@ -49,6 +49,37 @@ export interface MomentOptions {
   zIndex?: number;
   /** Class for the overlay element. */
   className?: string;
+  /**
+   * Called with the name of each of the effect's cues (`effect.cues`, such
+   * as `"covered"` on `goo-drop-reveal`) as the moment reaches it, in
+   * order: the time to swap what is underneath a transition. Cues past
+   * `duration` never come, and none come when it plays nothing.
+   */
+  onCue?: (name: string) => void;
+  /**
+   * Pauses at a cue (by name, or at ms into the play) until `until`
+   * settles, either way, then plays on: a route transition stays covered
+   * until the new page has rendered. A cue the effect does not have
+   * throws a sentence naming the ones it has.
+   */
+  hold?: MomentHold;
+  /**
+   * How a vector effect's picture fits the overlay when their shapes
+   * differ: `"contain"` (default) shows all of it, letterboxed; `"cover"`
+   * fills the overlay and crops the picture's edges (SVG
+   * `preserveAspectRatio` `meet` / `slice`), so a transition over
+   * `"viewport"` covers portrait and ultrawide screens alike. A shader
+   * always fills its overlay.
+   */
+  fit?: "contain" | "cover";
+}
+
+/** Where a moment waits, and what for (see {@link MomentOptions.hold}). */
+export interface MomentHold {
+  /** A cue's name (see `effect.cues`), or ms into the play. */
+  at: string | number;
+  /** Plays on once this settles (fulfilled or rejected). */
+  until: PromiseLike<unknown>;
 }
 
 /** The overlay's layout: fixed over the anchor's box, grown by `outset`. */
@@ -73,6 +104,32 @@ export function momentLength(effect: EffectDefinition, values: Record<string, Co
 }
 
 /**
+ * Ms of each of the effect's cues in a moment of `length` ms, earliest
+ * first: its `cues` as declared, scaled with `duration` for a one-shot
+ * shader (declared at its default 2500 ms). Cues past `length` are left out.
+ */
+export function momentCues(effect: EffectDefinition, values: Record<string, ControlValue>, length = momentLength(effect, values)): [name: string, ms: number][] {
+  const scale = effect.kind === "shader" && ("uProgress" in values || "uAnimate" in values) ? length / 2500 : 1;
+  return Object.entries(effect.cues ?? {})
+    .map(([name, ms]) => [name, Math.max(0, ms * scale)] as [string, number])
+    .filter(([, ms]) => ms <= length)
+    .sort((a, b) => a[1] - b[1]);
+}
+
+/** Ms into the play where `hold` waits; throws a sentence for a cue the effect lacks. */
+function holdTime(effect: EffectDefinition, cues: readonly [string, number][], at: string | number, length: number): number {
+  if (typeof at === "number") return Math.min(Math.max(0, at), length);
+  const cue = cues.find(([name]) => name === at);
+  if (cue) return cue[1];
+  const names = Object.keys(effect.cues ?? {});
+  throw new Error(
+    effect.cues?.[at] !== undefined
+      ? `"${effect.id}" reaches its cue "${at}" at ${effect.cues[at]} ms, after the moment's ${length} ms; lengthen duration, or hold at ms into the play.`
+      : `"${effect.id}" has no cue "${at}"; ${names.length ? `its cues are ${names.join(", ")}` : "it has no cues"}. Hold at one of them, or at ms into the play (hold: { at: 800, until }).`,
+  );
+}
+
+/**
  * Plays `effect` once over `anchor`; see `playMoment` in
  * `@pixerate/flair/embed`. `load` is the effect, or loads it (only called
  * when the moment will play).
@@ -85,6 +142,11 @@ export async function playMomentWith(anchor: MomentAnchor, load: EffectDefinitio
   if (options.signal?.aborted) return false;
   if (anchor !== "viewport" && !anchor.isConnected) return false;
 
+  const values = effectDefaults(def, { ...(options.preset ? { preset: options.preset } : {}), ...(options.values ? { values: options.values } : {}) });
+  const length = momentLength(def, values, options.duration);
+  const cues = momentCues(def, values, length);
+  const holdAt = options.hold ? holdTime(def, cues, options.hold.at, length) : undefined;
+
   const overlay = document.createElement("div");
   overlay.setAttribute("aria-hidden", "true");
   overlay.dataset.flairMoment = def.id;
@@ -93,8 +155,6 @@ export async function playMomentWith(anchor: MomentAnchor, load: EffectDefinitio
   place(overlay, anchor, options.outset);
   document.body.appendChild(overlay);
 
-  const values = effectDefaults(def, { ...(options.preset ? { preset: options.preset } : {}), ...(options.values ? { values: options.values } : {}) });
-  const length = momentLength(def, values, options.duration);
   let mounted: MountedEffect;
   try {
     mounted = mountDefinition(overlay, def, {
@@ -113,6 +173,7 @@ export async function playMomentWith(anchor: MomentAnchor, load: EffectDefinitio
     throw error;
   }
   Object.assign(mounted.element.style, { display: "block", width: "100%", height: "100%" });
+  if (options.fit === "cover") for (const svg of mounted.element.querySelectorAll(":scope > svg")) svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
   // No WebGL2: nothing to show, so the caller's fallback stands.
   if (mounted.renderer && !mounted.renderer.supported) {
     mounted.dispose();
@@ -123,24 +184,60 @@ export async function playMomentWith(anchor: MomentAnchor, load: EffectDefinitio
   return new Promise<boolean>((resolve) => {
     let raf = 0;
     let done = false;
+    let waiting = false;
+    let released = holdAt === undefined;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const finish = (played: boolean) => {
       if (done) return;
       done = true;
       cancelAnimationFrame(raf);
-      clearTimeout(timer);
+      for (const t of timers) clearTimeout(t);
       options.signal?.removeEventListener("abort", abort);
       mounted.dispose();
       overlay.remove();
       resolve(played);
     };
     const abort = () => finish(false);
+    const cue = (name: string) => {
+      if (done) return;
+      try {
+        options.onCue?.(name);
+      } catch (error) {
+        // A host's mistake should not strand its overlay over the page.
+        setTimeout(() => {
+          throw error;
+        });
+      }
+    };
+    // Plays from `from` ms (cues at it included when `first`) to `to`, then holds or ends.
+    const run = (from: number, to: number, first: boolean) => {
+      for (const [name, ms] of cues) if ((first ? ms >= from : ms > from) && ms <= to) timers.push(setTimeout(() => cue(name), ms - from));
+      const last = to >= length;
+      timers.push(setTimeout(() => (last ? finish(true) : reach()), to - from + (last ? 32 : 0)));
+    };
+    // At the hold: wait there, on that very frame, unless it has already been let go.
+    const reach = () => {
+      if (done) return;
+      if (released) return run(holdAt!, length, false);
+      waiting = true;
+      mounted.pause();
+      mounted.player?.seek(holdAt!);
+    };
+    const release = () => {
+      released = true;
+      if (!waiting || done) return;
+      waiting = false;
+      mounted.play();
+      run(holdAt!, length, false);
+    };
+    options.hold?.until.then(release, release);
     // Follows the anchor as the page scrolls or reflows; stops if it leaves the page.
     const follow = () => {
       if (anchor !== "viewport" && !anchor.isConnected) return finish(false);
       place(overlay, anchor, options.outset);
       raf = requestAnimationFrame(follow);
     };
-    const timer = setTimeout(() => finish(true), length + 32);
+    run(0, holdAt ?? length, true);
     options.signal?.addEventListener("abort", abort, { once: true });
     raf = requestAnimationFrame(follow);
   });
