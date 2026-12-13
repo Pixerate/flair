@@ -192,8 +192,8 @@
     "id": "melody-ribbon",
     "name": "Melody ribbon",
     "kind": "shader",
-    "category": "magic",
-    "description": "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight path with a star head, floating musical notes and fairy-dust sparkles.",
+    "category": "path",
+    "description": "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight, or along any path (round a closed one, drawn on and off along an open one), with a star head, floating musical notes and fairy-dust sparkles.",
     "tags": [
       "magic",
       "music",
@@ -203,7 +203,8 @@
       "sparkle",
       "fairy",
       "overlay",
-      "trail"
+      "trail",
+      "path"
     ],
     "controls": [
       {
@@ -328,6 +329,26 @@
         "l": "Progress (when still)",
         "b": 3,
         "line": 13
+      },
+      {
+        "n": "uPath",
+        "t": "path",
+        "d": "",
+        "path": {
+          "fit": "contain",
+          "margin": 0.12
+        },
+        "l": "Path (instead of the figure-eight)",
+        "line": 14
+      },
+      {
+        "n": "uLength",
+        "t": "float",
+        "d": 0.78,
+        "l": "Ribbon length (share of a path)",
+        "min": 0.1,
+        "b": 3,
+        "line": 15
       }
     ],
     "presets": [
@@ -337,9 +358,18 @@
       "Pure ribbons"
     ],
     "inputs": {
-      "accepts": [],
+      "accepts": [
+        "path"
+      ],
       "images": [],
-      "texts": [],
+      "texts": [
+        {
+          "name": "uPath",
+          "label": "Path (instead of the figure-eight)",
+          "holds": "path",
+          "default": ""
+        }
+      ],
       "interactions": [],
       "transparent": true
     },
