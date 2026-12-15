@@ -67,6 +67,11 @@ The render needs Chrome or Chromium (`CHROME_PATH`, or `npx playwright install c
 
 - Fix every error first: nothing renders while there is one. Then read every warning; each names the shot.
 - Check with stills, not by watching: one still mid-way through each shot and one on each caption. Read the caption against what the framing shows; check the window is not cut by the frame, and the cut is clear of the still.
+- **Pre-delivery QA checklist:**
+  - Confirm every card and caption matches the brief word-for-word and stays legible inside safe margins without overlapping UI chrome.
+  - Check cut boundaries and animated transitions for flicker, stray black frames, or camera moves still running across a cut.
+  - When animating data or chart visuals, verify displayed numbers and labels match their source values.
+  - Disclose review coverage honestly (stills verify framing, copy, and colour at sampled timestamps, not continuous between-frame motion or final audio mix) and cap blind fix-and-rerender loops at two passes before asking.
 - **The poster** is the one still a store shows. Left out, it is the first frame, so open on a splash or title card that reads as a still, or set `poster` (seconds, or a shot's `id` or type with seconds: `"splash+2.6"`). It must be still: no cut drawing, no caption fading, no camera move, no card effect playing; the compiler warns otherwise. The render prints it as `HH:MM:SS:FF` at the stage's frame rate: that is the timecode the upload step takes.
 - `flair demo render` writes a high-quality master (H.264 at CRF 18, no audio). It is not the delivery file.
 
