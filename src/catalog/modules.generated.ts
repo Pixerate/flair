@@ -206,7 +206,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/occult": "summoning-circle cauldron candle-ring",
   "shaders/optical": "peripheral-drift op-art-waves op-art-bulge scintillating-grid cafe-wall ouchi-float kinegram anaglyph-3d lenticular-flip afterimage",
   "shaders/optical-more": "motion-aftereffect stepping-feet hidden-in-motion kinetic-depth autostereogram penrose-triangle fraser-spiral pinna-rings checker-shadow same-grey troxler-fade",
-  "shaders/organic": "marble smoke lava-lamp plasma caustics flames",
+  "shaders/organic": "marble smoke lava-lamp plasma caustics flames meadow-breeze",
   "shaders/overlay": "rain-on-glass snowfall lens-flare vignette-grain scanline-sweep spotlight embers shine-sweep glare-sweep frost-creep pixel-speckles neon-square-drift searchlight-beam vine-growth crystal-cluster",
   "shaders/paint": "impasto-canvas acrylic-pour craquelure image-impasto image-pointillism watercolor-bloom stencil-spray transition-brush-wipe",
   "shaders/particles": "flow-particles magnetic-swarm dust-in-light boids particle-text confetti-cannon fireflies sprite-emitter",

@@ -211,3 +211,206 @@ uniform vec3 uBackground; // @control color default=#000000 label="Background"`,
     { name: "Toxic", values: { uHot: [0.95, 1, 0.7], uMid: [0.4, 0.95, 0.2], uCool: [0.05, 0.25, 0.05] } },
   ],
 };
+
+export const meadowBreeze: ShaderEffect = {
+  kind: "shader",
+  id: "meadow-breeze",
+  name: "Meadow breeze",
+  description: "Layered sunlit hills, distant misty treeline, and swaying meadow grass with wildflowers and drifting pollen motes.",
+  category: "organic",
+  tags: ["background", "landscape", "nature", "meadow", "forest", "grass", "wind", "sky"],
+  source: glsl(
+    `// Meadow breeze: layered sunlit hills, misty treeline, and swaying grass in rolling wind waves.
+uniform vec3 uSkyTop;       // @control color default=#4B88C8 label="Sky top"
+uniform vec3 uSkyHorizon;   // @control color default=#D8ECFA label="Sky horizon"
+uniform vec3 uFoliage;      // @control color default=#3A7D3B label="Foliage"
+uniform vec3 uSunColor;     // @control color default=#FFF0C2 label="Sunlight"
+uniform float uWindSpeed;   // @control min=0 max=3 default=1.0 label="Wind speed"
+uniform float uWindGust;    // @control min=0 max=1 default=0.45 label="Wind gusts"
+uniform float uWarmth;      // @control min=0 max=1 default=0.25 label="Light warmth"
+uniform float uHaze;        // @control min=0 max=1 default=0.45 label="Haze depth"
+uniform float uMotes;       // @control min=0 max=1 default=0.5 label="Pollen motes"
+uniform float uWildflowers; // @control min=0 max=1 default=0.45 label="Wildflowers"`,
+    HASH,
+    NOISE,
+    FBM,
+    `// Rolling wind wave field: returns 0..1 wave crest for both blade bend and light shimmer.
+float windField(float x, float t, float gustStr, float seed) {
+  float primary = sin(x * 1.45 - t * 2.1 + sin(x * 0.45 - t * 0.75)) * 0.5 + 0.5;
+  float gust = vnoise(vec2(x * 0.55 - t * 0.65, seed));
+  return mix(primary, primary * 0.55 + gust * 0.75, gustStr);
+}
+
+// Evaluates a swaying grass & wildflower band: vec4(coverage, heightFrac, waveCrest, flowerType).
+// flowerType: 0 = grass, >0 = wildflower bloom.
+vec4 meadowLayer(float x, float y, float px, float baseH, float freq, float t, float gustStr, float seed) {
+  float maxReach = 0.22;
+  if (y > baseH + maxReach) return vec4(0.0);
+  if (y < baseH - 0.01) return vec4(1.0, 0.0, windField(x, t, gustStr, seed), 0.0);
+
+  float sx = x * freq;
+  float ci = floor(sx);
+  float cov = 0.0;
+  float bestH = 0.0;
+  float bestWave = 0.0;
+  float flower = 0.0;
+
+  // Check current cell and two upstream neighbors so leaning blades overlap cleanly.
+  for (int k = 0; k < 3; k++) {
+    float id = ci - float(k);
+    vec2 rnd = hash22(vec2(id, seed));
+    float bx = (id + 0.25 + 0.5 * rnd.x) / freq;
+    float bh = (0.075 + 0.105 * rnd.y) * (0.85 + 0.3 * vnoise(vec2(bx * 2.5, seed + 4.1)));
+    float fy = clamp((y - baseH) / bh, 0.0, 1.0);
+    if (y <= baseH + bh) {
+      float wv = windField(bx, t, gustStr, seed);
+      float lean = (rnd.x - 0.42) * 0.018 + (0.012 + 0.055 * wv) * (0.6 + 0.4 * rnd.y);
+      float cx = bx + lean * fy * fy;
+      float halfW = (0.55 / freq) * (1.0 - 0.85 * fy);
+      float d = abs(x - cx) - halfW;
+      float blade = 1.0 - smoothstep(-px * 1.2, px * 1.2, d);
+      float tip = 1.0 - smoothstep(bh - px * 2.0, bh + px, y - baseH);
+      float a = blade * tip;
+      if (a > cov) {
+        cov = a;
+        bestH = fy;
+        bestWave = wv;
+      }
+
+      // Sparse wildflower blooms at the tips of select stems.
+      if (uWildflowers > 0.01) {
+        float fRnd = hash12(vec2(id, seed + 19.3));
+        if (fRnd < uWildflowers * 0.18) {
+          vec2 tipPos = vec2(bx + lean, baseH + bh);
+          float fd = length(vec2(x - tipPos.x, y - tipPos.y));
+          float fRadius = (0.0055 + 0.0035 * rnd.y) * (0.8 + 0.2 * sin(t * 2.0 + id));
+          float fMask = 1.0 - smoothstep(fRadius - px, fRadius + px, fd);
+          if (fMask > 0.1) {
+            cov = max(cov, fMask);
+            bestH = 1.0;
+            bestWave = wv;
+            flower = 0.3 + 0.7 * fract(fRnd * 37.0);
+          }
+        }
+      }
+    }
+  }
+  return vec4(cov, bestH, bestWave, flower);
+}
+
+// Fast O(1) drifting pollen / dandelion motes layer.
+float motesLayer(vec2 p, float t, float windStr, float scale, float seed) {
+  vec2 mp = p * scale;
+  mp.x -= t * (0.28 + 0.35 * windStr);
+  mp.y -= t * 0.05;
+  vec2 id = floor(mp);
+  vec2 gv = fract(mp) - 0.5;
+  vec2 rnd = hash22(id + seed);
+  if (rnd.x < 0.55) return 0.0;
+  vec2 off = (rnd - 0.5) * 0.55;
+  off.x += 0.12 * sin(t * 1.3 + rnd.y * 6.28);
+  off.y += 0.14 * cos(t * 1.7 + rnd.x * 6.28);
+  float d = length(gv - off);
+  float r = 0.03 + 0.04 * rnd.y;
+  float glow = smoothstep(r * 2.8, 0.0, d) * 0.45 + smoothstep(r, r * 0.2, d) * 0.75;
+  return glow * (0.6 + 0.4 * sin(t * 2.5 + rnd.x * 12.0));
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x / iResolution.y;
+  float x = uv.x * aspect;
+  float y = uv.y;
+  float px = 1.0 / iResolution.y;
+  float t = iTime * uWindSpeed;
+
+  // Time-of-day warmth shifts sky, horizon, and sun elevation.
+  vec3 goldTop = mix(uSkyTop, vec3(0.28, 0.36, 0.58), 0.55);
+  vec3 goldHorizon = mix(uSkyHorizon, vec3(1.0, 0.68, 0.42), 0.78);
+  vec3 skyTop = mix(uSkyTop, goldTop, uWarmth);
+  vec3 skyHorizon = mix(uSkyHorizon, goldHorizon, uWarmth);
+  vec3 sunCol = mix(uSunColor, vec3(1.0, 0.72, 0.35), uWarmth * 0.75);
+
+  vec3 col = mix(skyHorizon, skyTop, pow(clamp(y, 0.0, 1.0), 0.65));
+
+  // Sun disc & soft atmospheric scatter.
+  vec2 sunPos = vec2(aspect * 0.74, mix(0.76, 0.42, uWarmth));
+  float sd = length(vec2(x, y) - sunPos);
+  col += sunCol * (exp(-sd * 3.8) * (0.32 + 0.28 * uWarmth) + smoothstep(0.055, 0.025, sd) * 0.55);
+
+  // Soft drifting clouds (evaluated only in sky region above distant hills).
+  if (y > 0.34) {
+    float cloudN = fbm(vec2(x * 1.15 - t * 0.025, y * 4.2 + 1.7), 3);
+    float cloudMask = smoothstep(0.48, 0.78, cloudN) * smoothstep(0.34, 0.55, y);
+    vec3 cloudCol = mix(vec3(0.98, 0.99, 1.0), sunCol * 1.05, 0.25 + 0.45 * uWarmth);
+    col = mix(col, cloudCol, cloudMask * 0.52);
+  }
+
+  // Distant misty treeline & far ridge.
+  float farRidge = 0.44 + 0.048 * sin(x * 1.55 + 0.4) + 0.022 * sin(x * 3.4 - 1.1) + 0.025 * vnoise(vec2(x * 2.8, 1.2));
+  float treeCanopy = 0.024 * vnoise(vec2(x * 26.0, 3.7)) + 0.014 * vnoise(vec2(x * 58.0, 9.1)) + 0.008 * abs(sin(x * 42.0));
+  float hTrees = farRidge + treeCanopy;
+  float farMask = 1.0 - smoothstep(hTrees - px * 2.0, hTrees + px * 2.0, y);
+  vec3 treeBase = uFoliage * vec3(0.42, 0.52, 0.54);
+  vec3 treeCol = mix(treeBase, skyHorizon, 0.42 + 0.48 * uHaze);
+  col = mix(col, treeCol, farMask);
+
+  // Midground sunlit rolling hill with dappled cloud shadows & wind shimmer.
+  float hMid = 0.30 + 0.042 * sin(x * 1.25 + 2.2) + 0.016 * sin(x * 2.9 + 0.6) + 0.018 * vnoise(vec2(x * 3.6, 5.3));
+  float midMask = 1.0 - smoothstep(hMid - px * 2.0, hMid + px * 2.0, y);
+  if (midMask > 0.001) {
+    float dapple = smoothstep(0.30, 0.72, vnoise(vec2(x * 1.5 - t * 0.07, y * 4.5 + 2.0)));
+    float midWave = windField(x * 1.2, t * 0.9, uWindGust, 7.1);
+    vec3 midShade = uFoliage * mix(vec3(0.45, 0.55, 0.42), vec3(0.55, 0.45, 0.32), uWarmth * 0.5);
+    vec3 midLit = mix(uFoliage * vec3(1.15, 1.22, 0.78), sunCol * 0.92, 0.25 + 0.3 * uWarmth);
+    vec3 midCol = mix(midShade, midLit, clamp(dapple * 0.72 + midWave * 0.28, 0.0, 1.0));
+    midCol = mix(midCol, skyHorizon, (0.18 + 0.42 * uHaze) * smoothstep(0.18, hMid, y));
+    col = mix(col, midCol, midMask);
+  }
+
+  // Back meadow grass band.
+  vec4 backGrass = meadowLayer(x, y, px, 0.19 + 0.015 * sin(x * 1.9 + 0.5), 54.0, t, uWindGust, 11.3);
+  if (backGrass.x > 0.001) {
+    float dappleBack = smoothstep(0.28, 0.74, vnoise(vec2(x * 1.4 - t * 0.09, 8.2)));
+    vec3 gDark = uFoliage * vec3(0.36, 0.46, 0.34);
+    vec3 gLit = mix(uFoliage * vec3(1.12, 1.25, 0.72), sunCol * 0.95, 0.22 + 0.32 * uWarmth);
+    vec3 gCol = mix(gDark, gLit, clamp(backGrass.y * 0.55 + backGrass.z * 0.35 + dappleBack * 0.35, 0.0, 1.0));
+    if (backGrass.w > 0.01) {
+      vec3 flCol = mix(vec3(1.0, 0.96, 0.75), vec3(0.98, 0.78, 0.88), step(0.65, backGrass.w));
+      gCol = mix(gCol, flCol * mix(vec3(1.0), sunCol, uWarmth * 0.5), 0.9);
+    }
+    gCol = mix(gCol, skyHorizon, 0.08 + 0.22 * uHaze);
+    col = mix(col, gCol, backGrass.x);
+  }
+
+  // Foreground grass & wildflower silhouettes.
+  vec4 fgGrass = meadowLayer(x, y, px, 0.085 + 0.012 * sin(x * 1.4 - 0.8), 36.0, t * 1.08, uWindGust, 23.7);
+  if (fgGrass.x > 0.001) {
+    vec3 fgRoot = uFoliage * vec3(0.16, 0.24, 0.17);
+    vec3 fgTip = mix(uFoliage * vec3(0.88, 1.08, 0.58), sunCol * 0.9, 0.28 + 0.35 * uWarmth);
+    vec3 fgCol = mix(fgRoot, fgTip, clamp(pow(fgGrass.y, 1.35) * (0.65 + 0.45 * fgGrass.z), 0.0, 1.0));
+    if (fgGrass.w > 0.01) {
+      vec3 flCol = mix(vec3(1.0, 0.92, 0.45), vec3(0.98, 0.96, 0.92), step(0.5, fgGrass.w));
+      fgCol = mix(fgCol, flCol * mix(vec3(1.0), sunCol, uWarmth * 0.45), 0.95);
+    }
+    col = mix(col, fgCol, fgGrass.x);
+  }
+
+  // Optional floating pollen / dandelion motes.
+  if (uMotes > 0.005) {
+    float m1 = motesLayer(vec2(x, y), t, uWindSpeed, 6.5, 31.1);
+    float m2 = motesLayer(vec2(x, y), t * 1.25, uWindSpeed, 11.0, 47.9) * 0.75;
+    vec3 moteCol = mix(vec3(1.0, 0.98, 0.88), sunCol, 0.45 + 0.4 * uWarmth);
+    col += moteCol * (m1 + m2) * uMotes * 0.75;
+  }
+
+  fragColor = vec4(col, 1.0);
+}`,
+  ),
+  presets: [
+    { name: "Summer afternoon", values: { uWindSpeed: 1.1, uWindGust: 0.45, uWarmth: 0.2, uHaze: 0.35, uMotes: 0.5, uWildflowers: 0.55 } },
+    { name: "Misty morning valley", values: { uSkyTop: [0.52, 0.68, 0.82], uSkyHorizon: [0.88, 0.93, 0.96], uFoliage: [0.28, 0.48, 0.38], uWindSpeed: 0.45, uWindGust: 0.2, uWarmth: 0.1, uHaze: 0.85, uMotes: 0.25, uWildflowers: 0.3 } },
+    { name: "Golden-hour meadow", values: { uSkyTop: [0.26, 0.36, 0.58], uSkyHorizon: [0.98, 0.72, 0.46], uFoliage: [0.36, 0.44, 0.22], uSunColor: [1.0, 0.78, 0.42], uWindSpeed: 0.85, uWarmth: 0.92, uHaze: 0.55, uMotes: 0.85, uWildflowers: 0.45 } },
+    { name: "Spring gale", values: { uWindSpeed: 2.3, uWindGust: 0.85, uWarmth: 0.18, uHaze: 0.3, uMotes: 0.7, uWildflowers: 0.8 } },
+  ],
+};
