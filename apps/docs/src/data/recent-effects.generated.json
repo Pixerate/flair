@@ -1,5 +1,153 @@
 [
   {
+    "id": "desert-dunes",
+    "name": "Desert dunes",
+    "kind": "shader",
+    "category": "atmosphere",
+    "description": "Layered wind-sculpted sand dunes with crisp sunlit and shadowed ridge crests, atmospheric depth haze, drifting sand wisps, and a shifting desert sky.",
+    "tags": [
+      "atmosphere",
+      "background",
+      "landscape",
+      "desert",
+      "dunes",
+      "sand",
+      "nature",
+      "sunset",
+      "warm"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            43,
+            74,
+            120
+          ]
+        },
+        "l": "Sky (top)",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            246,
+            174,
+            104
+          ]
+        },
+        "l": "Sky (horizon)",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uSunColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            224,
+            163
+          ]
+        },
+        "l": "Sun colour",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSandLight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            232,
+            164,
+            92
+          ]
+        },
+        "l": "Sand (lit)",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uSandShadow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            109,
+            62,
+            50
+          ]
+        },
+        "l": "Sand (shadow)",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uSunElevation",
+        "t": "float",
+        "d": 0.18,
+        "min": -0.2,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uRidgeSharpness",
+        "t": "float",
+        "d": 1.6,
+        "min": 0.5,
+        "max": 3,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uWindSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uWisps",
+        "t": "float",
+        "d": 0.55,
+        "l": "Sand wisps",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.55,
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Sahara golden hour",
+      "Red rock noon",
+      "Moonlit dunes"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/atmosphere",
+    "addedAt": "2026-12-19T17:51:22.355Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "transition-cosmic-vortex",
     "name": "Cosmic vortex",
     "kind": "shader",
@@ -2919,137 +3067,5 @@
     "addedAt": "2026-12-12T15:02:25Z",
     "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
     "order": 805
-  },
-  {
-    "id": "kinegram",
-    "name": "Barrier-grid animation",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A scrambled print of several frames sliced into thin interleaved strips, brought to life by a striped grid sliding over it: a spinning wheel, a turning spiral or rings spreading out, and the jumble shows again where the grid stops.",
-    "tags": [
-      "optical",
-      "illusion",
-      "kinegram",
-      "scanimation",
-      "moire",
-      "animation",
-      "monochrome",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            21,
-            21,
-            21
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            240,
-            230
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uGrid",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            11,
-            11
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uFrames",
-        "t": "int",
-        "d": 4,
-        "min": 2,
-        "max": 8,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uSlit",
-        "t": "float",
-        "d": 4,
-        "l": "Slit width (px)",
-        "min": 1,
-        "max": 12,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uFps",
-        "t": "float",
-        "d": 6,
-        "l": "Frames a second",
-        "max": 12,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uShape",
-        "t": "int",
-        "d": 0,
-        "l": "Picture (wheel, spiral, rings)",
-        "max": 2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 0.7,
-        "l": "Picture size",
-        "min": 0.2,
-        "max": 0.95,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uCover",
-        "t": "float",
-        "d": 1,
-        "l": "Grid covers",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Spiral",
-      "Rings",
-      "Half covered",
-      "Without the grid"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 804
   }
 ]
