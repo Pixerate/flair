@@ -262,13 +262,14 @@ describe("GLSL → Metal pipeline & Swift package generator", () => {
     });
     expect(meshMeta.swiftReady).toBe(true);
 
+    const metalShaders = SHADER_EFFECTS.filter((e) => !e.footage);
     const swiftEffects = findEffects({ swiftReady: true });
-    expect(swiftEffects.length).toBe(SHADER_EFFECTS.length);
+    expect(swiftEffects.length).toBe(metalShaders.length);
     expect(swiftEffects.every((e) => e.kind === "shader")).toBe(true);
 
     const nonSwiftEffects = findEffects({ swiftReady: false });
-    expect(nonSwiftEffects.length).toBe(EFFECTS.length - SHADER_EFFECTS.length);
-    expect(nonSwiftEffects.every((e) => e.kind !== "shader")).toBe(true);
+    expect(nonSwiftEffects.length).toBe(EFFECTS.length - metalShaders.length);
+    expect(nonSwiftEffects.every((e) => e.kind !== "shader" || (e.kind === "shader" && Boolean(e.footage)))).toBe(true);
 
     expect(effectQueryFromFlags({ swift: true })).toEqual({ swiftReady: true });
 
@@ -282,7 +283,7 @@ describe("GLSL → Metal pipeline & Swift package generator", () => {
     const text = (searchRes.content[0] as { type: "text"; text: string }).text;
     const payload = JSON.parse(text);
     const result = payload.result ?? payload;
-    expect(result.total).toBe(SHADER_EFFECTS.length);
+    expect(result.total).toBe(metalShaders.length);
     expect(result.effects[0].swiftReady).toBe(true);
   });
 
@@ -292,8 +293,9 @@ describe("GLSL → Metal pipeline & Swift package generator", () => {
     const shadersDir = join(swiftDir, "Sources", "FlairEffects", "Shaders");
     expect(existsSync(join(shadersDir, "_FlairVertex.metal"))).toBe(true);
 
+    const metalShaders = SHADER_EFFECTS.filter((e) => !e.footage);
     const stale: string[] = [];
-    for (const effect of SHADER_EFFECTS) {
+    for (const effect of metalShaders) {
       const metalFile = join(shadersDir, `${effect.id}.metal`);
       expect(existsSync(metalFile), `Missing ${effect.id}.metal — run 'flair export metal'`).toBe(true);
       const header = metalHashHeader(effect.id, effect.source, effectControls(effect));
@@ -308,10 +310,10 @@ describe("GLSL → Metal pipeline & Swift package generator", () => {
       .map((f) => readFileSync(join(generatedDir, f), "utf8"))
       .join("\n");
     const ids = [...generated.matchAll(/public static let effectId = "([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(ids, `Generated Swift structs are out of date — run 'flair export metal'`).toEqual(SHADER_EFFECTS.map((e) => e.id).sort());
+    expect(ids, `Generated Swift structs are out of date — run 'flair export metal'`).toEqual(metalShaders.map((e) => e.id).sort());
     const registry = readFileSync(join(generatedDir, "FlairEffectsCatalog.swift"), "utf8");
     const registered = [...registry.matchAll(/AnyFlairEffect\((\w+)\(\)\)/g)].map((m) => m[1]);
-    expect(registered).toEqual(SHADER_EFFECTS.map((e) => swiftTypeName(e.id)));
+    expect(registered).toEqual(metalShaders.map((e) => swiftTypeName(e.id)));
 
     const tools = metalToolsAvailable();
     if (tools.ok) {
@@ -319,7 +321,7 @@ describe("GLSL → Metal pipeline & Swift package generator", () => {
       const beforeCatalog = readFileSync(catalogPath, "utf8");
       const report = exportMetalPackage({ outDir: swiftDir, write: false });
       expect(report.ok).toBe(true);
-      expect(report.compiled).toBe(SHADER_EFFECTS.length);
+      expect(report.compiled).toBe(metalShaders.length);
       expect(beforeCatalog).toContain(`public static let all: [AnyFlairEffect]`);
     }
   });

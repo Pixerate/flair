@@ -115,7 +115,7 @@ export function matchesQuery(target: QueryTarget, inputsOf: () => EffectInputs, 
   if (query.output === "video" && !(e.kind === "shader" && e.video !== "none")) return false;
   if (query.output === "image" && !canOutputImageTarget(e, inputsOf)) return false;
   if (query.swiftReady !== undefined) {
-    const ready = e.swiftReady !== undefined ? Boolean(e.swiftReady) : e.kind === "shader";
+    const ready = e.swiftReady !== undefined ? Boolean(e.swiftReady) : e.kind === "shader" && !("footage" in e && e.footage);
     if (ready !== query.swiftReady) return false;
   }
   if (query.ui !== undefined) {

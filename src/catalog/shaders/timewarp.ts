@@ -1,3 +1,11 @@
+import {
+  motionTrailFootage,
+  strobeSequenceFootage,
+  timeGridFootage,
+  videoChronoSplitFootage,
+  videoSlitScanFootage,
+  videoTrailFootage,
+} from "../footage.js";
 import { glsl, HASH } from "../glsl.js";
 import { SAMPLE_IMAGES } from "../images.js";
 import type { ShaderEffect } from "../types.js";
@@ -527,5 +535,319 @@ ${BACKDROP_CONTROLS}`,
   ],
 };
 
+const FOOTAGE_SAMPLE = `
+vec4 footageSample(sampler2D tex, vec2 uv) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
+  ivec2 ts = textureSize(tex, 0);
+  if (ts.x <= 1 || ts.y <= 1) return pictureCoverRGBA(uImage, uv);
+  return texture(tex, fitCoverUV(tex, uv));
+}`.trim();
+
+const SAMPLE_FOOTAGE_8 = `
+vec4 sampleFootage(int idx, vec2 uv) {
+  if (idx <= 0) return footageSample(uImage, uv);
+  if (idx == 1) return footageSample(iFootage1, uv);
+  if (idx == 2) return footageSample(iFootage2, uv);
+  if (idx == 3) return footageSample(iFootage3, uv);
+  if (idx == 4) return footageSample(iFootage4, uv);
+  if (idx == 5) return footageSample(iFootage5, uv);
+  if (idx == 6) return footageSample(iFootage6, uv);
+  if (idx == 7) return footageSample(iFootage7, uv);
+  return footageSample(iFootage8, uv);
+}`.trim();
+
+export const videoTrail: ShaderEffect = {
+  kind: "shader",
+  id: "video-trail",
+  name: "Video trail",
+  description:
+    "A trail of earlier video frames behind the current one, each tinted, faded, offset and scaled by its age (for real footage; for a swaying still image, use time-echo; for plain whole-frame blending, use frame-echo).",
+  category: "timewarp",
+  video: "filter",
+  tags: ["video", "footage", "trail", "echo", "ghost", "time"],
+  footage: videoTrailFootage,
+  source: glsl(
+    `// Video trail: real footage followed by tinted, offset and scaled echoes of earlier frames.
+uniform sampler2D uImage;   // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.portrait} label="Video"
+uniform int uEchoes;        // @control min=1 max=8 default=5 label="Echoes"
+uniform float uSpacing;     // @control min=0.02 max=0.5 default=0.1 label="Spacing (s)"
+uniform float uDecay;       // @control min=0.1 max=0.95 default=0.7 label="Decay"
+uniform vec2 uOffset;       // @control min=-0.25 max=0.25 default=0,0 label="Echo offset"
+uniform float uScale;       // @control min=0.85 max=1.15 default=1.0 label="Echo scale"
+uniform vec3 uTint;         // @control color default=#38BDF8 label="Echo tint"
+uniform float uTintAmount;  // @control min=0 max=1 default=0.5 label="Tint strength"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    FOOTAGE_SAMPLE,
+    SAMPLE_FOOTAGE_8,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec4 now = pictureCoverRGBA(uImage, uv);
+  vec4 sum = vec4(now.rgb * now.a, now.a);
+  float total = 1.0;
+  float weight = 1.0;
+  for (int k = 1; k <= 8; k++) {
+    if (k > uEchoes) break;
+    weight *= uDecay;
+    float age = float(k) / float(uEchoes);
+    float sc = pow(max(uScale, 0.05), float(k));
+    vec2 echoUv = (uv - 0.5) / sc + 0.5 - uOffset * float(k);
+    vec4 echo = sampleFootage(k, echoUv);
+    if (echo.a <= 0.001) continue;
+    float lum = dot(echo.rgb, ${LUMA});
+    echo.rgb = mix(echo.rgb, uTint * lum * 1.8, uTintAmount * age);
+    sum += vec4(echo.rgb * echo.a, echo.a) * weight;
+    total += weight * echo.a;
+  }
+  fragColor = vec4(sum.rgb / max(sum.a, 1e-4), clamp(sum.a / max(total, 1e-4), 0.0, 1.0));
+}`,
+  ),
+  presets: [
+    { name: "Neon trail", values: { uEchoes: 6, uSpacing: 0.08, uDecay: 0.78, uTint: [0.22, 0.74, 0.97], uTintAmount: 0.75 } },
+    { name: "Zoom echo", values: { uEchoes: 5, uSpacing: 0.1, uScale: 1.04, uDecay: 0.72, uTintAmount: 0.35 } },
+    { name: "Soft ghost", values: { uEchoes: 8, uSpacing: 0.05, uDecay: 0.85, uTintAmount: 0.15 } },
+  ],
+};
+
+export const motionTrail: ShaderEffect = {
+  kind: "shader",
+  id: "motion-trail",
+  name: "Motion trail",
+  description:
+    "Only what moved in the video leaves a tinted trail; the still background stays clean (for real footage; unlike frame-echo, still parts are not smeared).",
+  category: "timewarp",
+  video: "filter",
+  tags: ["video", "footage", "motion", "trail", "difference", "echo", "time"],
+  footage: motionTrailFootage,
+  source: glsl(
+    `// Motion trail: isolates pixels that changed between the current frame and earlier frames.
+uniform sampler2D uImage;    // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.portrait} label="Video"
+uniform int uEchoes;         // @control min=1 max=8 default=6 label="Echoes"
+uniform float uSpacing;      // @control min=0.02 max=0.4 default=0.08 label="Spacing (s)"
+uniform float uDecay;        // @control min=0.1 max=0.95 default=0.75 label="Decay"
+uniform float uThreshold;    // @control min=0.01 max=0.4 default=0.08 label="Motion threshold"
+uniform vec3 uTint;          // @control color default=#F43F5E label="Trail tint"
+uniform float uTintAmount;   // @control min=0 max=1 default=0.6 label="Tint strength"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    FOOTAGE_SAMPLE,
+    SAMPLE_FOOTAGE_8,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec4 now = pictureCoverRGBA(uImage, uv);
+  vec3 col = now.rgb;
+  float weight = 1.0;
+  for (int k = 1; k <= 8; k++) {
+    if (k > uEchoes) break;
+    weight *= uDecay;
+    vec4 echo = sampleFootage(k, uv);
+    if (echo.a <= 0.001) continue;
+    float diff = length(echo.rgb - now.rgb) / 1.73205;
+    float mask = smoothstep(uThreshold, uThreshold * 2.5, diff) * echo.a;
+    float age = float(k) / float(uEchoes);
+    vec3 tinted = mix(echo.rgb, uTint * dot(echo.rgb, ${LUMA}) * 1.8, uTintAmount * age);
+    col = mix(col, tinted, clamp(mask * weight * 0.75, 0.0, 1.0));
+  }
+  fragColor = vec4(clamp(col, 0.0, 1.0), now.a);
+}`,
+  ),
+  presets: [
+    { name: "Action streak", values: { uEchoes: 6, uSpacing: 0.07, uThreshold: 0.07, uTint: [0.96, 0.25, 0.37], uTintAmount: 0.65 } },
+    { name: "Subtle ghost", values: { uEchoes: 5, uSpacing: 0.1, uDecay: 0.65, uThreshold: 0.1, uTintAmount: 0.15 } },
+    { name: "Neon motion", values: { uEchoes: 8, uSpacing: 0.05, uDecay: 0.85, uTint: [0.22, 0.74, 0.97], uTintAmount: 0.9 } },
+  ],
+};
+
+export const videoSlitScan: ShaderEffect = {
+  kind: "shader",
+  id: "video-slit-scan",
+  name: "Video slit-scan",
+  description:
+    "Each row or column of the frame shows a slightly different moment of the video, so movement bends and stretches across time (for real footage; for a still image, use image-slit-scan).",
+  category: "timewarp",
+  video: "filter",
+  tags: ["video", "footage", "slit-scan", "time", "warp", "stretch"],
+  footage: videoSlitScanFootage,
+  source: glsl(
+    `// Video slit-scan: blends smoothly across 9 moments of the clip along a scan axis.
+uniform sampler2D uImage;  // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Video"
+uniform float uSpread;     // @control min=0.05 max=2.0 default=0.6 label="Time spread (s)"
+uniform float uAngle;      // @control min=0 max=360 default=0 label="Scan angle"
+uniform float uWave;       // @control min=0 max=1 default=0 label="Wave"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    FOOTAGE_SAMPLE,
+    SAMPLE_FOOTAGE_8,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float rad = radians(uAngle);
+  vec2 dir = vec2(cos(rad), sin(rad));
+  vec2 ortho = vec2(-dir.y, dir.x);
+  float proj = dot(uv - 0.5, dir) + 0.5;
+  proj += uWave * 0.18 * sin(dot(uv - 0.5, ortho) * 12.56637);
+  float s = clamp(proj, 0.0, 1.0) * 8.0;
+  int i0 = int(floor(s));
+  int i1 = min(8, i0 + 1);
+  float frac = fract(s);
+  vec4 a = sampleFootage(i0, uv);
+  vec4 b = sampleFootage(i1, uv);
+  fragColor = mix(a, b, frac);
+}`,
+  ),
+  presets: [
+    { name: "Horizontal", values: { uSpread: 0.6, uAngle: 0, uWave: 0 } },
+    { name: "Vertical", values: { uSpread: 0.8, uAngle: 90, uWave: 0 } },
+    { name: "Diagonal wave", values: { uSpread: 1.0, uAngle: 35, uWave: 0.6 } },
+  ],
+};
+
+export const videoChronoSplit: ShaderEffect = {
+  kind: "shader",
+  id: "video-chrono-split",
+  name: "Video chrono split",
+  description:
+    "Red, green and blue each sampled from a slightly different moment of the video, leaving colour fringes on movement only (for real footage; for a still image, use chrono-split).",
+  category: "timewarp",
+  video: "filter",
+  tags: ["video", "footage", "rgb", "chromatic", "split", "time"],
+  footage: videoChronoSplitFootage,
+  source: glsl(
+    `// Video chrono split: RGB channels sampled from three consecutive moments of real footage.
+uniform sampler2D uImage;  // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.portrait} label="Video"
+uniform float uLag;        // @control min=0.01 max=0.5 default=0.1 label="Channel lag (s)"
+uniform float uStrength;   // @control min=0 max=1 default=1.0 label="Strength"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    FOOTAGE_SAMPLE,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec4 now = pictureCoverRGBA(uImage, uv);
+  vec4 gFrame = footageSample(iFootage1, uv);
+  vec4 bFrame = footageSample(iFootage2, uv);
+  vec3 splitCol = vec3(now.r, gFrame.g, bFrame.b);
+  fragColor = vec4(mix(now.rgb, splitCol, uStrength), now.a);
+}`,
+  ),
+  presets: [
+    { name: "Subtle fringe", values: { uLag: 0.06, uStrength: 0.75 } },
+    { name: "Wide split", values: { uLag: 0.22, uStrength: 1.0 } },
+  ],
+};
+
+export const strobeSequence: ShaderEffect = {
+  kind: "shader",
+  id: "strobe-sequence",
+  name: "Strobe sequence",
+  description:
+    "Movement frozen at even intervals and composited into one frame, like a multiple-exposure sports photograph (for real footage; for plain blending, use frame-echo).",
+  category: "timewarp",
+  video: "filter",
+  tags: ["video", "footage", "strobe", "sequence", "sport", "multiple-exposure", "time"],
+  footage: strobeSequenceFootage,
+  source: glsl(
+    `// Strobe sequence: composites frozen exposures taken at even intervals over the clip.
+uniform sampler2D uImage;  // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.portrait} label="Video"
+uniform int uCount;        // @control min=2 max=8 default=5 label="Exposures"
+uniform float uInterval;   // @control min=0.1 max=2.0 default=0.4 label="Interval (s)"
+uniform float uThreshold;  // @control min=0.01 max=0.4 default=0.08 label="Motion threshold"
+uniform float uFade;       // @control min=0 max=1 default=0.35 label="Fade older"
+uniform bool uShowLive;    // @control default=true label="Include live frame"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    FOOTAGE_SAMPLE,
+    SAMPLE_FOOTAGE_8,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec4 now = pictureCoverRGBA(uImage, uv);
+  vec3 col = now.rgb;
+  // Layer oldest exposure first so newer frozen poses sit cleanly in front.
+  for (int k = 8; k >= 1; k--) {
+    if (k > uCount) continue;
+    vec4 pose = sampleFootage(k, uv);
+    if (pose.a <= 0.001) continue;
+    float diff = length(pose.rgb - now.rgb) / 1.73205;
+    float mask = smoothstep(uThreshold, uThreshold * 2.5, diff) * pose.a;
+    float age = float(k - 1) / max(float(uCount - 1), 1.0);
+    float opacity = 1.0 - uFade * age;
+    col = mix(col, pose.rgb, clamp(mask * opacity, 0.0, 1.0));
+  }
+  if (uShowLive) {
+    // Keep the live subject crisp where it differs from the oldest pose.
+    vec4 base = sampleFootage(min(uCount, 8), uv);
+    if (base.a > 0.001) {
+      float liveDiff = length(now.rgb - base.rgb) / 1.73205;
+      float liveMask = smoothstep(uThreshold, uThreshold * 2.5, liveDiff);
+      col = mix(col, now.rgb, liveMask * 0.85);
+    }
+  }
+  fragColor = vec4(clamp(col, 0.0, 1.0), now.a);
+}`,
+  ),
+  presets: [
+    { name: "Sports burst", values: { uCount: 5, uInterval: 0.35, uThreshold: 0.08, uFade: 0.3, uShowLive: true } },
+    { name: "Ghostly sequence", values: { uCount: 7, uInterval: 0.25, uThreshold: 0.06, uFade: 0.65, uShowLive: false } },
+  ],
+};
+
+export const timeGrid: ShaderEffect = {
+  kind: "shader",
+  id: "time-grid",
+  name: "Time grid",
+  description: "A wall of tiles all playing the same video clip, each a beat behind the last.",
+  category: "timewarp",
+  video: "filter",
+  tags: ["video", "footage", "grid", "tiles", "wall", "time"],
+  footage: timeGridFootage,
+  source: glsl(
+    `// Time grid: a mosaic of tiles playing the same clip staggered by a beat.
+uniform sampler2D uImage;  // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Video"
+uniform int uCols;         // @control min=2 max=3 default=3 label="Columns"
+uniform int uRows;         // @control min=2 max=3 default=3 label="Rows"
+uniform float uDelay;      // @control min=0.05 max=2.0 default=0.25 label="Beat delay (s)"
+uniform float uGap;        // @control min=0 max=0.08 default=0.015 label="Tile gap"
+uniform vec3 uGapColor;    // @control color default=#0A0D1A label="Gap colour"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    FOOTAGE_SAMPLE,
+    SAMPLE_FOOTAGE_8,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  vec2 grid = vec2(float(uCols), float(uRows));
+  vec2 cell = floor(uv * grid);
+  vec2 local = fract(uv * grid);
+  vec2 pad = vec2(uGap) * grid * 0.5;
+  if (local.x < pad.x || local.x > 1.0 - pad.x || local.y < pad.y || local.y > 1.0 - pad.y) {
+    vec4 now = pictureCoverRGBA(uImage, uv);
+    fragColor = vec4(uGapColor, now.a);
+    return;
+  }
+  vec2 tileUv = (local - pad) / max(1.0 - 2.0 * pad, vec2(1e-4));
+  int rowFromTop = (uRows - 1) - int(cell.y);
+  int idx = rowFromTop * uCols + int(cell.x);
+  fragColor = sampleFootage(idx, tileUv);
+}`,
+  ),
+  presets: [
+    { name: "3×3 Beat Wall", values: { uCols: 3, uRows: 3, uDelay: 0.25, uGap: 0.015 } },
+    { name: "2×2 Quartet", values: { uCols: 2, uRows: 2, uDelay: 0.4, uGap: 0.02 } },
+    { name: "Tight Mosaic", values: { uCols: 3, uRows: 2, uDelay: 0.15, uGap: 0.005 } },
+  ],
+};
+
 /** Time warps: echoes, rewinds, freezes and tunnels. */
-export const timewarpShaders: ShaderEffect[] = [timeEcho, chronoSplit, timeSlice, rewind, bulletTime, timeTunnel, speedRamp, stutterFreeze];
+export const timewarpShaders: ShaderEffect[] = [
+  timeEcho,
+  chronoSplit,
+  timeSlice,
+  rewind,
+  bulletTime,
+  timeTunnel,
+  speedRamp,
+  stutterFreeze,
+  videoTrail,
+  motionTrail,
+  videoSlitScan,
+  videoChronoSplit,
+  strobeSequence,
+  timeGrid,
+];
