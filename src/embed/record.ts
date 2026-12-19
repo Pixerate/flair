@@ -16,6 +16,7 @@ import { ShaderFrames, type RenderOptions } from "../shader/frames.js";
 import { seekVideo, type LiveSource } from "../shader/textures.js";
 import { svgDuration, svgView } from "../vector/svg.js";
 import { subjectValues, type EffectSubject } from "./mount.js";
+import { createFootageSampler, type FootageSampler } from "./footage.js";
 import { footageVideo, timingFootage, timingPlayLength } from "./timing.js";
 import { TimingRenderer } from "../catalog/timing.js";
 
@@ -366,16 +367,30 @@ function shaderSource(plan: RecordingPlan, values: Record<string, ControlValue>,
     alpha: plan.alpha || drawsAlpha(def, values),
   });
   const videos: { video: HTMLVideoElement; time: number; paused: boolean }[] = [];
+  let footageSampler: FootageSampler | undefined;
+  const footageSpec = def.kind === "shader" ? def.footage : undefined;
   for (const [name, source] of Object.entries(live)) {
     frames.setLiveSource(name, source);
     if (typeof HTMLVideoElement !== "undefined" && source instanceof HTMLVideoElement) {
-      videos.push({ video: source, time: source.currentTime, paused: source.paused });
-      source.pause();
+      if (footageSpec && !footageSampler) {
+        footageSampler = createFootageSampler({
+          effectId: def.id,
+          spec: footageSpec,
+          video: source,
+          setLiveSource: (slot, src) => frames.setLiveSource(slot, src),
+          exact: true,
+          fps: plan.fps,
+        });
+      } else {
+        videos.push({ video: source, time: source.currentTime, paused: source.paused });
+        source.pause();
+      }
     }
   }
   const script = options.pointer;
   return {
     async frame(time, index, out) {
+      if (footageSampler) await footageSampler.prepare(time * 1000, values);
       for (const { video } of videos) await seekVideo(video, time);
       await options.beforeFrame?.(time, index);
       await frames.ready();
@@ -385,6 +400,7 @@ function shaderSource(plan: RecordingPlan, values: Record<string, ControlValue>,
       frames.readPixels(out);
     },
     dispose() {
+      footageSampler?.dispose();
       frames.dispose();
       for (const { video, time, paused } of videos) {
         video.currentTime = time;

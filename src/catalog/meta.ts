@@ -79,7 +79,7 @@ export function metaOf(effect: EffectDefinition, controls: readonly ControlDef[]
     presets: (effect.presets ?? []).map((p) => p.name),
     inputs,
     ...(effect.kind === "shader"
-      ? { swiftReady: true, ...(effect.video && { video: effect.video }), ...(effect.transparent && { transparent: true }), ...(effect.loop !== undefined && { loop: effect.loop }), ...(effect.build !== undefined && { build: effect.build }), ...(effect.before && { before: effect.before }) }
+      ? { swiftReady: !effect.footage, ...(effect.video && { video: effect.video }), ...(effect.transparent && { transparent: true }), ...(effect.loop !== undefined && { loop: effect.loop }), ...(effect.build !== undefined && { build: effect.build }), ...(effect.before && { before: effect.before }) }
       : effect.kind === "vector"
         ? { ...(effect.hold !== undefined && { hold: effect.hold }), ...(effect.trigger && { trigger: effect.trigger }) }
         : effect.kind === "camera"
