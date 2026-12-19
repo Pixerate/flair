@@ -1,5 +1,143 @@
 [
   {
+    "id": "meadow-breeze",
+    "name": "Meadow breeze",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Layered sunlit hills, distant misty treeline, and swaying meadow grass with wildflowers and drifting pollen motes.",
+    "tags": [
+      "background",
+      "landscape",
+      "nature",
+      "meadow",
+      "forest",
+      "grass",
+      "wind",
+      "sky"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            75,
+            136,
+            200
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            216,
+            236,
+            250
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uFoliage",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            58,
+            125,
+            59
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSunColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            240,
+            194
+          ]
+        },
+        "l": "Sunlight",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uWindSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWindGust",
+        "t": "float",
+        "d": 0.45,
+        "l": "Wind gusts",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uWarmth",
+        "t": "float",
+        "d": 0.25,
+        "l": "Light warmth",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.45,
+        "l": "Haze depth",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uMotes",
+        "t": "float",
+        "d": 0.5,
+        "l": "Pollen motes",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uWildflowers",
+        "t": "float",
+        "d": 0.45,
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Summer afternoon",
+      "Misty morning valley",
+      "Golden-hour meadow",
+      "Spring gale"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/organic",
+    "addedAt": "2026-12-19T17:40:10.706Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "transition-cosmic-vortex",
     "name": "Cosmic vortex",
     "kind": "shader",
@@ -2919,137 +3057,5 @@
     "addedAt": "2026-12-12T15:02:25Z",
     "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
     "order": 805
-  },
-  {
-    "id": "kinegram",
-    "name": "Barrier-grid animation",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A scrambled print of several frames sliced into thin interleaved strips, brought to life by a striped grid sliding over it: a spinning wheel, a turning spiral or rings spreading out, and the jumble shows again where the grid stops.",
-    "tags": [
-      "optical",
-      "illusion",
-      "kinegram",
-      "scanimation",
-      "moire",
-      "animation",
-      "monochrome",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            21,
-            21,
-            21
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            240,
-            230
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uGrid",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            11,
-            11
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uFrames",
-        "t": "int",
-        "d": 4,
-        "min": 2,
-        "max": 8,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uSlit",
-        "t": "float",
-        "d": 4,
-        "l": "Slit width (px)",
-        "min": 1,
-        "max": 12,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uFps",
-        "t": "float",
-        "d": 6,
-        "l": "Frames a second",
-        "max": 12,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uShape",
-        "t": "int",
-        "d": 0,
-        "l": "Picture (wheel, spiral, rings)",
-        "max": 2,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 0.7,
-        "l": "Picture size",
-        "min": 0.2,
-        "max": 0.95,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uCover",
-        "t": "float",
-        "d": 1,
-        "l": "Grid covers",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Spiral",
-      "Rings",
-      "Half covered",
-      "Without the grid"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 804
   }
 ]
