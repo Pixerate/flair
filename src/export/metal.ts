@@ -414,7 +414,7 @@ function stripGlslComments(source: string): string {
  */
 export function effectMetalPhase(source: string, controls?: readonly ControlDef[]): MetalEffectPhase {
   const code = stripGlslComments(source);
-  if (/\b(iAudio|iSpectrum|iBeat|iPointer|iClicks|iTrail|iScroll)\b/.test(code)) {
+  if (/\b(iAudio|iSpectrum|iBeat|iPointer|iClicks|iTrail|iScroll|iFootage[1-8])\b/.test(code)) {
     return 4;
   }
   const list = controls ?? parseControls(source);
@@ -654,9 +654,19 @@ export function wrapMetalSource(
   };
 
   const uniformFieldLines = layout.fields.map((f) => `  ${f.type} ${f.name};`);
-  const samplerLines = layout.samplers.map(
-    (s) => `layout(set = 0, binding = ${s.binding}) uniform sampler2D ${s.name};`,
-  );
+  const codeWithoutComments = stripGlslComments(source);
+  let extraBinding = layout.samplers.reduce((max, s) => Math.max(max, s.binding), 0) + 1;
+  const footageSamplerLines: string[] = [];
+  for (let k = 1; k <= 8; k++) {
+    const name = `iFootage${k}`;
+    if (new RegExp(`\\b${name}\\b`).test(codeWithoutComments)) {
+      footageSamplerLines.push(`layout(set = 0, binding = ${extraBinding++}) uniform sampler2D ${name};`);
+    }
+  }
+  const samplerLines = [
+    ...layout.samplers.map((s) => `layout(set = 0, binding = ${s.binding}) uniform sampler2D ${s.name};`),
+    ...footageSamplerLines,
+  ];
 
   if (stages.instanced) {
     const sharedTransformed = stages.shared.split("\n").map(transformLine).join("\n");
@@ -1710,6 +1720,7 @@ export function exportMetalPackage(options: ExportMetalPackageOptions = {}): Met
   const structChunks: string[] = [];
 
   for (const effect of SHADER_EFFECTS) {
+    if (effect.footage) continue;
     const controls = effectControls(effect);
     const phase = effectMetalPhase(effect.source, controls);
     const functionName = metalFunctionName(effect.id);

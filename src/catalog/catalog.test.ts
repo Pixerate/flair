@@ -2888,6 +2888,32 @@ describe("ui effects", () => {
     expect(animated).toContain("<svg");
   });
 
+  it("code-diff and code-block paint their syntax tints and signs as CSS colours", () => {
+    for (const id of ["code-diff", "code-block"]) {
+      const motion = render(id, { ink: [1, 1, 1], accent: [0, 0, 1], stringColor: [1, 0.5, 0], muted: [0.5, 0.5, 0.5] });
+      const fills = [...motion.svg.matchAll(/<tspan fill="([^"]*)"/g)].map((m) => m[1]!);
+      expect(fills.length, id).toBeGreaterThan(0);
+      for (const fill of fills) expect(fill, id).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(new Set(fills), id).toEqual(new Set(["#ffffff", "#0000ff", "#ff8000", "#808080"].filter((c) => fills.includes(c))));
+      expect(fills, id).toContain("#0000ff");
+    }
+    const signs = render("code-diff", { removed: [1, 0, 0], added: [0, 1, 0] }).svg;
+    expect(signs).toMatch(/fill="#ff0000"[^>]*>-</);
+    expect(signs).toMatch(/fill="#00ff00"[^>]*>\+</);
+  });
+
+  it("code-diff and code-block shrink, then cut, a long filename so it stays clear of the pills", () => {
+    const name = "a really long path/that/keeps/going/src/components/thing.tsx";
+    const diff = render("code-diff", { filename: name }).svg;
+    const block = render("code-block", { filename: name }).svg;
+    for (const svg of [diff, block]) expect(svg).toMatch(/\u2026<\/text>/);
+    // Monospace glyphs are 0.6 em wide: the name must end before the status pill starts.
+    const head = /<text x="86" y="40" font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/.exec(diff)!;
+    const pillX = Number(/id="codeDiffStatusBg" x="([\d.]+)"/.exec(diff)![1]);
+    expect(86 + Array.from(head[2]!).length * 0.6 * Number(head[1])).toBeLessThan(pillX);
+    expect(render("code-diff", { filename: "src/a.ts" }).svg).toContain(">src/a.ts</text>");
+  });
+
   it("code-block reveals lines, toggles highlightLine spotlight, and animates copy confirmation", () => {
     const withSpotlight = render("code-block", {
       code: 'const a = 1;\nconst b = "two";\nreturn a;',

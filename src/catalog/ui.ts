@@ -1,5 +1,5 @@
 import type { SvgAnimation, SvgMotion } from "../vector/motion.js";
-import { fitLabel, parseLabels, parseStat } from "./data.js";
+import { fitLabel, paint, parseLabels, parseStat } from "./data.js";
 import { textWidthEm } from "./images.js";
 import type { VectorEffect } from "./types.js";
 
@@ -101,6 +101,16 @@ export function tokenizeCodeLine(line: string, maxChars: number, colors: CodeTok
   }
   while (coalesced.length < CODE_MAX_TOKENS) coalesced.push({ text: "", color: colors.ink });
   return coalesced;
+}
+
+/** A label in the monospace face fitted to `width`: its size, shrunk no smaller than `min`, then cut with an ellipsis. */
+function fitMono(text: unknown, width: number, max: number, min: number): { text: string; size: number } {
+  const chars = Array.from(String(text ?? ""));
+  const em = 0.6;
+  const size = (n: number) => Math.min(max, width / Math.max(1, n * em));
+  if (size(chars.length) >= min) return { text: chars.join(""), size: r1(size(chars.length)) };
+  const keep = Math.max(1, Math.floor(width / (min * em)) - 1);
+  return { text: `${chars.slice(0, keep).join("").trimEnd()}\u2026`, size: min };
 }
 
 const splitCodeLines = (text: unknown): string[] => {
@@ -1221,16 +1231,16 @@ export const codeDiff: VectorEffect = {
 
     const visible = rows.slice(0, CODE_DIFF_SLOTS);
     const colors: CodeTokenColors = {
-      ink: String(v.ink),
-      accent: String(v.accent),
-      stringColor: String(v.stringColor),
-      muted: String(v.muted),
+      ink: paint(v.ink),
+      accent: paint(v.accent),
+      stringColor: paint(v.stringColor),
+      muted: paint(v.muted),
     };
 
     const statusFit = fitLabel(v.status, 110, 10.5, 8);
     const statusW = Math.max(54, Math.round(statusFit.length + 22));
     const statusX = 446 - statusW;
-    const fileFit = fitLabel(v.filename, statusX - 102, 12, 9);
+    const fileFit = fitMono(v.filename, statusX - 96, 12, 9);
 
     const strikeAt = 240;
     const strikeMs = 340;
@@ -1286,7 +1296,7 @@ export const codeDiff: VectorEffect = {
       out[`show${i}`] = "inline";
       out[`num${i}`] = row.lineNo;
       out[`sign${i}`] = row.kind === "remove" ? "-" : row.kind === "add" ? "+" : " ";
-      out[`signColor${i}`] = row.kind === "remove" ? String(v.removed) : row.kind === "add" ? String(v.added) : colors.muted;
+      out[`signColor${i}`] = row.kind === "remove" ? paint(v.removed) : row.kind === "add" ? paint(v.added) : colors.muted;
       out[`remBgOp${i}`] = row.kind === "remove" ? 0.16 : 0;
       out[`rowOpTo${i}`] = row.kind === "remove" ? 0.45 : 1;
       out[`strikeTo${i}`] = row.kind === "remove" ? textW : 0;
@@ -1412,10 +1422,10 @@ export const codeBlock: VectorEffect = {
     const hl = Math.max(0, Math.round(Number(v.highlightLine) || 0));
     const hasHl = hl > 0 && hl <= lines.length;
     const colors: CodeTokenColors = {
-      ink: String(v.ink),
-      accent: String(v.accent),
-      stringColor: String(v.stringColor),
-      muted: String(v.muted),
+      ink: paint(v.ink),
+      accent: paint(v.accent),
+      stringColor: paint(v.stringColor),
+      muted: paint(v.muted),
     };
 
     const copyFit = fitLabel(v.copiedLabel, 84, 10.5, 8);
@@ -1424,7 +1434,7 @@ export const codeBlock: VectorEffect = {
     const langFit = fitLabel(v.language, 96, 10.5, 8);
     const langW = Math.max(46, Math.round(langFit.length + 18));
     const langX = copyX - 8 - langW;
-    const fileFit = fitLabel(v.filename, Math.max(60, langX - 42), 11.5, 8);
+    const fileFit = fitMono(v.filename, Math.max(60, langX - 44), 11.5, 8);
 
     const out: Record<string, string | number> = {
       backdropOpacity: v.backdrop ? 1 : 0,

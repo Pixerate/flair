@@ -994,3 +994,48 @@ describe('write_demo_video', () => {
     expect(await refused({ plan: badFraming })).toMatch(/no framing "sidebar" in "notes"; its framings are "table", or "stage"/);
   });
 });
+
+describe('multi-frame video effects', () => {
+  const base: Scene = {
+    name: 'video-fx',
+    shots: [{ hold: 2000, layers: [{ id: 'clip', effect: 'video-trail', subject: { video: 'https://example.com/a.mp4' } }] }],
+  };
+
+  it('finds all six multi-frame video effects as video filters', async () => {
+    const res = await applySceneTool(base, 'find_layer_effects', { text: 'timewarp', accepts: ['video'], limit: 20 });
+    expect(res.ok).toBe(true);
+    const ids = (res.output.effects as { id: string }[]).map((e) => e.id);
+    expect(ids).toEqual(
+      expect.arrayContaining(['video-trail', 'motion-trail', 'video-slit-scan', 'video-chrono-split', 'strobe-sequence', 'time-grid']),
+    );
+  });
+
+  it('configures video-trail and time-grid on a layer and reports/refuses bad arguments', async () => {
+    const ok = await applySceneTool(base, 'update_shot', {
+      shot: 1,
+      set: {
+        layers: [{ id: 'clip', effect: 'time-grid', preset: '2×2 Quartet', values: { uDelay: 0.5 }, subject: { video: 'https://example.com/a.mp4' } }],
+      },
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.issues).toEqual([]);
+
+    const badCount = await applySceneTool(base, 'update_shot', {
+      shot: 1,
+      set: {
+        layers: [{ id: 'clip', effect: 'time-grid', values: { uCols: 9 }, subject: { video: 'https://example.com/a.mp4' } }],
+      },
+    });
+    expect(badCount.ok).toBe(true);
+    if (badCount.ok) expect(JSON.stringify(badCount.issues)).toMatch(/uCols/i);
+
+    const badPreset = await applySceneTool(base, 'update_shot', {
+      shot: 1,
+      set: {
+        layers: [{ id: 'clip', effect: 'video-trail', preset: 'NoSuchPreset', subject: { video: 'https://example.com/a.mp4' } }],
+      },
+    });
+    expect(badPreset.ok).toBe(true);
+    if (badPreset.ok) expect(JSON.stringify(badPreset.issues)).toMatch(/NoSuchPreset/i);
+  });
+});

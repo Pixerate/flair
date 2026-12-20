@@ -1,5 +1,1691 @@
 [
   {
+    "id": "video-trail",
+    "name": "Video trail",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "A trail of earlier video frames behind the current one, each tinted, faded, offset and scaled by its age (for real footage; for a swaying still image, use time-echo; for plain whole-frame blending, use frame-echo).",
+    "tags": [
+      "video",
+      "footage",
+      "trail",
+      "echo",
+      "ghost",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uEchoes",
+        "t": "int",
+        "d": 5,
+        "min": 1,
+        "max": 8,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uSpacing",
+        "t": "float",
+        "d": 0.1,
+        "l": "Spacing (s)",
+        "min": 0.02,
+        "max": 0.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDecay",
+        "t": "float",
+        "d": 0.7,
+        "min": 0.1,
+        "max": 0.95,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uOffset",
+        "t": "vec2",
+        "d": [
+          0,
+          0
+        ],
+        "l": "Echo offset",
+        "min": -0.25,
+        "max": 0.25,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 1,
+        "l": "Echo scale",
+        "min": 0.85,
+        "max": 1.15,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Echo tint",
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uTintAmount",
+        "t": "float",
+        "d": 0.5,
+        "l": "Tint strength",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Neon trail",
+      "Zoom echo",
+      "Soft ghost"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-20T22:58:33.190Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "motion-trail",
+    "name": "Motion trail",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Only what moved in the video leaves a tinted trail; the still background stays clean (for real footage; unlike frame-echo, still parts are not smeared).",
+    "tags": [
+      "video",
+      "footage",
+      "motion",
+      "trail",
+      "difference",
+      "echo",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uEchoes",
+        "t": "int",
+        "d": 6,
+        "min": 1,
+        "max": 8,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uSpacing",
+        "t": "float",
+        "d": 0.08,
+        "l": "Spacing (s)",
+        "min": 0.02,
+        "max": 0.4,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDecay",
+        "t": "float",
+        "d": 0.75,
+        "min": 0.1,
+        "max": 0.95,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uThreshold",
+        "t": "float",
+        "d": 0.08,
+        "l": "Motion threshold",
+        "min": 0.01,
+        "max": 0.4,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            63,
+            94
+          ]
+        },
+        "l": "Trail tint",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uTintAmount",
+        "t": "float",
+        "d": 0.6,
+        "l": "Tint strength",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Action streak",
+      "Subtle ghost",
+      "Neon motion"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-20T22:58:33.190Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "video-slit-scan",
+    "name": "Video slit-scan",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Each row or column of the frame shows a slightly different moment of the video, so movement bends and stretches across time (for real footage; for a still image, use image-slit-scan).",
+    "tags": [
+      "video",
+      "footage",
+      "slit-scan",
+      "time",
+      "warp",
+      "stretch"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uSpread",
+        "t": "float",
+        "d": 0.6,
+        "l": "Time spread (s)",
+        "min": 0.05,
+        "max": 2,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 0,
+        "l": "Scan angle",
+        "max": 360,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uWave",
+        "t": "float",
+        "d": 0,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 7
+      }
+    ],
+    "presets": [
+      "Horizontal",
+      "Vertical",
+      "Diagonal wave"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-20T22:58:33.190Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "video-chrono-split",
+    "name": "Video chrono split",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Red, green and blue each sampled from a slightly different moment of the video, leaving colour fringes on movement only (for real footage; for a still image, use chrono-split).",
+    "tags": [
+      "video",
+      "footage",
+      "rgb",
+      "chromatic",
+      "split",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uLag",
+        "t": "float",
+        "d": 0.1,
+        "l": "Channel lag (s)",
+        "min": 0.01,
+        "max": 0.5,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uStrength",
+        "t": "float",
+        "d": 1,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 6
+      }
+    ],
+    "presets": [
+      "Subtle fringe",
+      "Wide split"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-20T22:58:33.190Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "strobe-sequence",
+    "name": "Strobe sequence",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Movement frozen at even intervals and composited into one frame, like a multiple-exposure sports photograph (for real footage; for plain blending, use frame-echo).",
+    "tags": [
+      "video",
+      "footage",
+      "strobe",
+      "sequence",
+      "sport",
+      "multiple-exposure",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uCount",
+        "t": "int",
+        "d": 5,
+        "l": "Exposures",
+        "min": 2,
+        "max": 8,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uInterval",
+        "t": "float",
+        "d": 0.4,
+        "l": "Interval (s)",
+        "min": 0.1,
+        "max": 2,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uThreshold",
+        "t": "float",
+        "d": 0.08,
+        "l": "Motion threshold",
+        "min": 0.01,
+        "max": 0.4,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFade",
+        "t": "float",
+        "d": 0.35,
+        "l": "Fade older",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uShowLive",
+        "t": "bool",
+        "d": true,
+        "l": "Include live frame",
+        "line": 7
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "Sports burst",
+      "Ghostly sequence"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-20T22:58:33.190Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "time-grid",
+    "name": "Time grid",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "A wall of tiles all playing the same video clip, each a beat behind the last.",
+    "tags": [
+      "video",
+      "footage",
+      "grid",
+      "tiles",
+      "wall",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uCols",
+        "t": "int",
+        "d": 3,
+        "l": "Columns",
+        "min": 2,
+        "max": 3,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uRows",
+        "t": "int",
+        "d": 3,
+        "min": 2,
+        "max": 3,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDelay",
+        "t": "float",
+        "d": 0.25,
+        "l": "Beat delay (s)",
+        "min": 0.05,
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uGap",
+        "t": "float",
+        "d": 0.015,
+        "l": "Tile gap",
+        "max": 0.08,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uGapColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            10,
+            13,
+            26
+          ]
+        },
+        "l": "Gap colour",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "3×3 Beat Wall",
+      "2×2 Quartet",
+      "Tight Mosaic"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-20T22:58:33.190Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "meadow-breeze",
+    "name": "Meadow breeze",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Layered sunlit hills, distant misty treeline, and swaying meadow grass with wildflowers and drifting pollen motes.",
+    "tags": [
+      "background",
+      "landscape",
+      "nature",
+      "meadow",
+      "forest",
+      "grass",
+      "wind",
+      "sky"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            75,
+            136,
+            200
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            216,
+            236,
+            250
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uFoliage",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            58,
+            125,
+            59
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSunColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            240,
+            194
+          ]
+        },
+        "l": "Sunlight",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uWindSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWindGust",
+        "t": "float",
+        "d": 0.45,
+        "l": "Wind gusts",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uWarmth",
+        "t": "float",
+        "d": 0.25,
+        "l": "Light warmth",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.45,
+        "l": "Haze depth",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uMotes",
+        "t": "float",
+        "d": 0.5,
+        "l": "Pollen motes",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uWildflowers",
+        "t": "float",
+        "d": 0.45,
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Summer afternoon",
+      "Misty morning valley",
+      "Golden-hour meadow",
+      "Spring gale"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/organic",
+    "addedAt": "2026-12-20T22:58:33.188Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "code-block",
+    "name": "Code block",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A clean syntax-tinted code card with filename header, language badge, line numbers, line-by-line reveal, optional active-line spotlight, and an animated copy confirmation pill.",
+    "tags": [
+      "ui",
+      "code",
+      "snippet",
+      "syntax",
+      "editor",
+      "developer",
+      "docs",
+      "terminal",
+      "product-demo"
+    ],
+    "controls": [
+      {
+        "n": "filename",
+        "t": "text",
+        "d": "src/client.ts",
+        "line": 1
+      },
+      {
+        "n": "language",
+        "t": "text",
+        "d": "TypeScript",
+        "line": 2
+      },
+      {
+        "n": "code",
+        "t": "text",
+        "d": "// Initialize Flair client\nconst url = \"https://api.flair.dev/v1\";\nconst key = process.env.FLAIR_KEY;\nconst res = await fetch(url + \"/render\");\nconst data = await res.json();\nreturn data.url;",
+        "line": 3
+      },
+      {
+        "n": "startLine",
+        "t": "int",
+        "d": 1,
+        "min": 1,
+        "max": 9999,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "highlightLine",
+        "t": "int",
+        "d": 3,
+        "l": "Highlight line (0 = off)",
+        "max": 8,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "copiedLabel",
+        "t": "text",
+        "d": "Copied!",
+        "line": 6
+      },
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "backdrop",
+        "t": "bool",
+        "d": true,
+        "l": "Background",
+        "line": 8
+      },
+      {
+        "n": "panel",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            19,
+            26,
+            38
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            226,
+            232,
+            240
+          ]
+        },
+        "l": "Code ink",
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "muted",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            100,
+            116,
+            139
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Keyword",
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "stringColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            251,
+            191,
+            36
+          ]
+        },
+        "l": "String",
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "success",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            52,
+            211,
+            153
+          ]
+        },
+        "c": 1,
+        "line": 14
+      }
+    ],
+    "presets": [
+      "Dark",
+      "Light",
+      "Install command",
+      "Over the page"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "filename",
+          "label": "Filename",
+          "holds": "copy",
+          "default": "src/client.ts"
+        },
+        {
+          "name": "language",
+          "label": "Language",
+          "holds": "copy",
+          "default": "TypeScript"
+        },
+        {
+          "name": "code",
+          "label": "Code",
+          "holds": "copy",
+          "default": "// Initialize Flair client\nconst url = \"https://api.flair.dev/v1\";\nconst key = process.env.FLAIR_KEY;\nconst res = await fetch(url + \"/render\");\nconst data = await res.json();\nreturn data.url;"
+        },
+        {
+          "name": "copiedLabel",
+          "label": "Copied label",
+          "holds": "copy",
+          "default": "Copied!"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 1800,
+    "animated": true,
+    "duration": 3240,
+    "ui": {
+      "implements": "code-block",
+      "group": "paradigm",
+      "contract": {
+        "props": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "description": "Optional file or terminal title."
+            },
+            "language": {
+              "type": "string",
+              "description": "Language badge label."
+            },
+            "lines": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Code lines to display."
+            },
+            "startLine": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999,
+              "description": "First line number in the gutter."
+            },
+            "highlightLine": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "1-based line to spotlight after reveal (0 = off)."
+            },
+            "copiedLabel": {
+              "type": "string",
+              "description": "Confirmation label shown on the copy pill."
+            }
+          },
+          "required": [
+            "lines"
+          ],
+          "additionalProperties": false
+        },
+        "state": [],
+        "events": [],
+        "a11y": {
+          "role": "region",
+          "keyboard": {},
+          "labelFrom": "content",
+          "reducedMotionAt": 1
+        },
+        "colorRoles": [
+          "surface",
+          "surface-raised",
+          "ink",
+          "ink-muted",
+          "accent",
+          "warning",
+          "success"
+        ],
+        "motion": false,
+        "sizing": {
+          "mode": "intrinsic",
+          "aspectRatio": 1.84
+        }
+      },
+      "platforms": [
+        "react",
+        "svelte",
+        "html-page"
+      ],
+      "example": {
+        "filename": "src/client.ts",
+        "language": "TypeScript",
+        "lines": [
+          "import { mountEffect } from \"@pixerate/flair/embed\";",
+          "// Mount a glowing background",
+          "const target = document.getElementById(\"hero\");",
+          "mountEffect(target, \"aurora\", { preset: \"Northern\" });"
+        ],
+        "startLine": 1,
+        "highlightLine": 4,
+        "copiedLabel": "Copied!"
+      },
+      "fallback": "badge",
+      "encodings": [
+        {
+          "channel": "Header filename",
+          "field": "filename",
+          "meaning": "Optional file or terminal title."
+        },
+        {
+          "channel": "Language badge",
+          "field": "language",
+          "meaning": "The language shown in the header chip."
+        },
+        {
+          "channel": "Code lines",
+          "field": "lines",
+          "meaning": "The syntax-tinted lines revealed in order."
+        },
+        {
+          "channel": "Line numbers",
+          "field": "startLine",
+          "meaning": "Starting line number in the gutter."
+        },
+        {
+          "channel": "Active-line spotlight",
+          "field": "highlightLine",
+          "meaning": "Optional 1-based line index highlighted after reveal (0 disables)."
+        },
+        {
+          "channel": "Copy confirmation",
+          "field": "copiedLabel",
+          "meaning": "Confirmation label shown when the copy pill activates."
+        },
+        {
+          "channel": "Syntax colours and reveal motion",
+          "meaning": "Token tinting and line-by-line sweep are visual styling and motion only.",
+          "decoration": true
+        }
+      ],
+      "contentHash": "95b7970726b76b02"
+    },
+    "uiBindings": {
+      "props": {
+        "filename": "filename",
+        "language": "language",
+        "lines": {
+          "control": "code",
+          "join": "\n"
+        },
+        "startLine": "startLine",
+        "highlightLine": "highlightLine",
+        "copiedLabel": "copiedLabel"
+      },
+      "colors": {
+        "surface": "background",
+        "surface-raised": "panel",
+        "ink": "ink",
+        "ink-muted": "muted",
+        "accent": "accent",
+        "warning": "stringColor",
+        "success": "success"
+      }
+    },
+    "module": "ui",
+    "addedAt": "2026-12-20T22:00:19Z",
+    "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
+    "order": 830
+  },
+  {
+    "id": "code-diff",
+    "name": "Code diff",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A modern code-editor diff card with filename header, line numbers, syntax-tinted context, red-struck deletions, green-typed additions with a scanning caret, and an applied status pill.",
+    "tags": [
+      "ui",
+      "code",
+      "diff",
+      "ai",
+      "editor",
+      "developer",
+      "git",
+      "pr",
+      "patch",
+      "product-demo"
+    ],
+    "controls": [
+      {
+        "n": "filename",
+        "t": "text",
+        "d": "src/api/fetchUser.ts",
+        "line": 1
+      },
+      {
+        "n": "status",
+        "t": "text",
+        "d": "Applied",
+        "l": "Status pill",
+        "line": 2
+      },
+      {
+        "n": "startLine",
+        "t": "int",
+        "d": 14,
+        "min": 1,
+        "max": 9999,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "contextBefore",
+        "t": "text",
+        "d": "// Load user profile\nconst url = \"/api/users/\" + id;",
+        "line": 4
+      },
+      {
+        "n": "before",
+        "t": "text",
+        "d": "const res = await fetch(url);\nreturn res.json();",
+        "l": "Removed lines",
+        "line": 5
+      },
+      {
+        "n": "after",
+        "t": "text",
+        "d": "const res = await fetch(url, opts);\nif (!res.ok) throw new Error(res.statusText);\nreturn await res.json();",
+        "l": "Added lines",
+        "line": 6
+      },
+      {
+        "n": "contextAfter",
+        "t": "text",
+        "d": "// Cache result for 60s",
+        "line": 7
+      },
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "backdrop",
+        "t": "bool",
+        "d": true,
+        "l": "Background",
+        "line": 9
+      },
+      {
+        "n": "panel",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            19,
+            26,
+            38
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            226,
+            232,
+            240
+          ]
+        },
+        "l": "Code ink",
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "muted",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            100,
+            116,
+            139
+          ]
+        },
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            96,
+            165,
+            250
+          ]
+        },
+        "l": "Keyword",
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "stringColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            251,
+            191,
+            36
+          ]
+        },
+        "l": "String",
+        "c": 1,
+        "line": 14
+      },
+      {
+        "n": "removed",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            248,
+            113,
+            113
+          ]
+        },
+        "c": 1,
+        "line": 15
+      },
+      {
+        "n": "added",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            52,
+            211,
+            153
+          ]
+        },
+        "c": 1,
+        "line": 16
+      }
+    ],
+    "presets": [
+      "TypeScript fix",
+      "Dark AI patch",
+      "Light PR",
+      "Over the page"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "filename",
+          "label": "Filename",
+          "holds": "copy",
+          "default": "src/api/fetchUser.ts"
+        },
+        {
+          "name": "status",
+          "label": "Status pill",
+          "holds": "copy",
+          "default": "Applied"
+        },
+        {
+          "name": "contextBefore",
+          "label": "Context before",
+          "holds": "copy",
+          "default": "// Load user profile\nconst url = \"/api/users/\" + id;"
+        },
+        {
+          "name": "before",
+          "label": "Removed lines",
+          "holds": "copy",
+          "default": "const res = await fetch(url);\nreturn res.json();"
+        },
+        {
+          "name": "after",
+          "label": "Added lines",
+          "holds": "copy",
+          "default": "const res = await fetch(url, opts);\nif (!res.ok) throw new Error(res.statusText);\nreturn await res.json();"
+        },
+        {
+          "name": "contextAfter",
+          "label": "Context after",
+          "holds": "copy",
+          "default": "// Cache result for 60s"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 1800,
+    "animated": true,
+    "duration": 4069,
+    "ui": {
+      "implements": "code-diff",
+      "group": "paradigm",
+      "contract": {
+        "props": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "description": "File path shown in the editor header."
+            },
+            "status": {
+              "type": "string",
+              "description": "Patch status pill label."
+            },
+            "startLine": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999,
+              "description": "First line number in the gutter."
+            },
+            "contextBefore": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Unchanged lines before the edit."
+            },
+            "before": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Removed (-) lines."
+            },
+            "after": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Added (+) lines."
+            },
+            "contextAfter": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Unchanged lines after the edit."
+            }
+          },
+          "required": [
+            "before",
+            "after"
+          ],
+          "additionalProperties": false
+        },
+        "state": [],
+        "events": [],
+        "a11y": {
+          "role": "region",
+          "keyboard": {},
+          "labelFrom": "content",
+          "reducedMotionAt": 1
+        },
+        "colorRoles": [
+          "surface",
+          "surface-raised",
+          "ink",
+          "ink-muted",
+          "accent",
+          "warning",
+          "danger",
+          "success"
+        ],
+        "motion": false,
+        "sizing": {
+          "mode": "intrinsic",
+          "aspectRatio": 1.7142857142857142
+        }
+      },
+      "platforms": [
+        "react",
+        "svelte",
+        "html-page"
+      ],
+      "example": {
+        "filename": "src/api/fetchUser.ts",
+        "status": "Applied",
+        "startLine": 14,
+        "contextBefore": [
+          "// Load user profile",
+          "const url = `/api/users/${id}`;"
+        ],
+        "before": [
+          "const res = await fetch(url);",
+          "return res.json();"
+        ],
+        "after": [
+          "const res = await fetch(url, { signal });",
+          "if (!res.ok) throw new Error(res.statusText);",
+          "return (await res.json()) as User;"
+        ],
+        "contextAfter": [
+          "// Cache result for 60s"
+        ]
+      },
+      "fallback": "badge",
+      "encodings": [
+        {
+          "channel": "Header filename",
+          "field": "filename",
+          "meaning": "The file being patched."
+        },
+        {
+          "channel": "Status pill",
+          "field": "status",
+          "meaning": "The patch status shown in the header."
+        },
+        {
+          "channel": "Line numbers",
+          "field": "startLine",
+          "meaning": "Starting line number in the gutter."
+        },
+        {
+          "channel": "Context lines before",
+          "field": "contextBefore",
+          "meaning": "Unchanged lines preceding the edit."
+        },
+        {
+          "channel": "Removed lines (-)",
+          "field": "before",
+          "meaning": "Deleted lines highlighted in red and struck through."
+        },
+        {
+          "channel": "Added lines (+)",
+          "field": "after",
+          "meaning": "Replacement lines highlighted in green and revealed."
+        },
+        {
+          "channel": "Context lines after",
+          "field": "contextAfter",
+          "meaning": "Unchanged lines following the edit."
+        },
+        {
+          "channel": "Window chrome, syntax colours, caret and applied flash",
+          "meaning": "Traffic-light dots, token colours, scanning caret and status flash are visual styling and motion only.",
+          "decoration": true
+        }
+      ],
+      "contentHash": "db52ea5f4ba30b90"
+    },
+    "uiBindings": {
+      "props": {
+        "filename": "filename",
+        "status": "status",
+        "startLine": "startLine",
+        "contextBefore": {
+          "control": "contextBefore",
+          "join": "\n"
+        },
+        "before": {
+          "control": "before",
+          "join": "\n"
+        },
+        "after": {
+          "control": "after",
+          "join": "\n"
+        },
+        "contextAfter": {
+          "control": "contextAfter",
+          "join": "\n"
+        }
+      },
+      "colors": {
+        "surface": "background",
+        "surface-raised": "panel",
+        "ink": "ink",
+        "ink-muted": "muted",
+        "accent": "accent",
+        "warning": "stringColor",
+        "danger": "removed",
+        "success": "added"
+      }
+    },
+    "module": "ui",
+    "addedAt": "2026-12-20T22:00:19Z",
+    "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
+    "order": 829
+  },
+  {
     "id": "desert-dunes",
     "name": "Desert dunes",
     "kind": "shader",
@@ -1789,1285 +3475,5 @@
     "addedAt": "2026-12-12T16:29:43Z",
     "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
     "order": 818
-  },
-  {
-    "id": "same-grey",
-    "name": "Same grey",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A bar of one even grey across a dark-to-light gradient, which looks light at one end and dark at the other until the gradient fades away and shows the bar was the same grey all along.",
-    "tags": [
-      "optical",
-      "illusion",
-      "simultaneous-contrast",
-      "brightness",
-      "gradient",
-      "same-colour",
-      "minimal",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            20,
-            20,
-            20
-          ]
-        },
-        "l": "Gradient from",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uTo",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            237,
-            237,
-            237
-          ]
-        },
-        "l": "Gradient to",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uBar",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            128,
-            128,
-            128
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uBarHeight",
-        "t": "float",
-        "d": 0.14,
-        "min": 0.04,
-        "max": 0.4,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Angle (°)",
-        "min": -90,
-        "max": 90,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uReveal",
-        "t": "bool",
-        "d": true,
-        "l": "Prove it",
-        "line": 7
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 10,
-        "l": "Seconds a cycle",
-        "min": 6,
-        "max": 20,
-        "b": 3,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "No proof",
-      "Colour",
-      "Vertical",
-      "Thin bar"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 817
-  },
-  {
-    "id": "checker-shadow",
-    "name": "Checker shadow",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A chequerboard with a green cylinder casting a soft shadow across it, where a dark square in the light and a light square in the shadow look plainly different but are the same grey, as a bar of that grey slides in to join them.",
-    "tags": [
-      "optical",
-      "illusion",
-      "checker-shadow",
-      "brightness",
-      "shadow",
-      "same-colour",
-      "checkerboard",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            167,
-            173,
-            179
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uDarkSquare",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            94,
-            94,
-            94
-          ]
-        },
-        "l": "Dark squares",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uLightSquare",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            184,
-            184,
-            184
-          ]
-        },
-        "l": "Light squares",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uCylinder",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            63,
-            143,
-            78
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uSoftness",
-        "t": "float",
-        "d": 0.5,
-        "l": "Shadow softness",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uReveal",
-        "t": "bool",
-        "d": true,
-        "l": "Prove it",
-        "line": 7
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 10,
-        "l": "Seconds a cycle",
-        "min": 6,
-        "max": 20,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 75
-      }
-    ],
-    "presets": [
-      "No proof",
-      "Hard shadow",
-      "Warm",
-      "Red cylinder"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 816
-  },
-  {
-    "id": "pinna-rings",
-    "name": "Pinna rings",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Rings of small grey squares edged in black on two sides and white on the other two, which seem to turn against each other as the picture zooms gently in and out, though nothing turns at all.",
-    "tags": [
-      "optical",
-      "illusion",
-      "pinna",
-      "ring",
-      "squares",
-      "rotation",
-      "zoom",
-      "monochrome",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            140,
-            140,
-            140
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uFill",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            140,
-            140,
-            140
-          ]
-        },
-        "l": "Squares",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uDark",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            0,
-            0,
-            0
-          ]
-        },
-        "l": "Dark edges",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uLight",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "l": "Light edges",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uRings",
-        "t": "int",
-        "d": 2,
-        "min": 2,
-        "max": 6,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uSquare",
-        "t": "float",
-        "d": 0.042,
-        "l": "Square size",
-        "min": 0.02,
-        "max": 0.08,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uEdge",
-        "t": "float",
-        "d": 0.2,
-        "l": "Edge width",
-        "min": 0.1,
-        "max": 0.35,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uTilt",
-        "t": "float",
-        "d": 20,
-        "l": "Square tilt (°)",
-        "max": 45,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uZoom",
-        "t": "float",
-        "d": 0.3,
-        "l": "Zoom in and out",
-        "max": 0.5,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 4,
-        "l": "Seconds a zoom",
-        "min": 2,
-        "max": 10,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 56
-      }
-    ],
-    "presets": [
-      "Four rings",
-      "Diamonds",
-      "Strong zoom",
-      "Blue"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 815
-  },
-  {
-    "id": "fraser-spiral",
-    "name": "Fraser spiral",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Rings of twisted black and white cord over a spiralling chequered ground that look like one spiral winding inward, though every ring is a circle; trace a ring round to prove it.",
-    "tags": [
-      "optical",
-      "illusion",
-      "spiral",
-      "fraser-spiral",
-      "circle",
-      "hypnotic",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            20,
-            20,
-            20
-          ]
-        },
-        "l": "Cord dark",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            243,
-            238
-          ]
-        },
-        "l": "Cord light",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uGroundA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            47,
-            95,
-            179
-          ]
-        },
-        "l": "Ground A",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uGroundB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            123,
-            195,
-            106
-          ]
-        },
-        "l": "Ground B",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uTrace",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            230,
-            57,
-            70
-          ]
-        },
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uRings",
-        "t": "float",
-        "d": 7,
-        "min": 4,
-        "max": 14,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uDensity",
-        "t": "float",
-        "d": 60,
-        "l": "Cord segments",
-        "min": 20,
-        "max": 120,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uCord",
-        "t": "float",
-        "d": 0.5,
-        "l": "Cord width",
-        "min": 0.25,
-        "max": 0.8,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uTwist",
-        "t": "float",
-        "d": 0.7,
-        "min": -1,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uSpin",
-        "t": "float",
-        "d": 0.015,
-        "l": "Turn",
-        "min": -0.1,
-        "max": 0.1,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uTraceRing",
-        "t": "bool",
-        "d": false,
-        "l": "Trace one ring",
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Trace a ring",
-      "Monochrome",
-      "Tight",
-      "Still"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 814
-  },
-  {
-    "id": "penrose-triangle",
-    "name": "Penrose triangle",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Three square bars that look like a solid triangle where every corner is a right angle, impossible as it is, until the object turns and shows the open zigzag it really is, then turns back and closes up again.",
-    "tags": [
-      "optical",
-      "illusion",
-      "impossible",
-      "penrose",
-      "escher",
-      "3d",
-      "geometric",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            242,
-            239,
-            232
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uFaceA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            47,
-            62,
-            122
-          ]
-        },
-        "l": "Face A",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uFaceB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            108,
-            134,
-            214
-          ]
-        },
-        "l": "Face B",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uFaceC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            188,
-            201,
-            242
-          ]
-        },
-        "l": "Face C",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uEdge",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "l": "Outline",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 0.62,
-        "min": 0.3,
-        "max": 0.9,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uThickness",
-        "t": "float",
-        "d": 0.18,
-        "l": "Bar thickness",
-        "min": 0.08,
-        "max": 0.3,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSwing",
-        "t": "float",
-        "d": 40,
-        "l": "How far it turns (°)",
-        "max": 60,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 2,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 93
-      }
-    ],
-    "presets": [
-      "Still impossible",
-      "Wide turn",
-      "Warm",
-      "Slim bars"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 813
-  },
-  {
-    "id": "autostereogram",
-    "name": "Autostereogram",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A magic-eye picture: a field of coloured dots repeating across the frame, hiding a word or shape in depth that stands out when you look through the screen (or cross your eyes, with negative depth).",
-    "tags": [
-      "optical",
-      "illusion",
-      "stereogram",
-      "magic-eye",
-      "3d",
-      "stereo",
-      "dots",
-      "retro",
-      "text",
-      "logo",
-      "mask"
-    ],
-    "controls": [
-      {
-        "n": "uMask",
-        "t": "sampler2D",
-        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%20256%22%20width%3D%221024%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22512%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20textLength%3D%22263.6%22%20lengthAdjust%3D%22spacingAndGlyphs%22%20font-family%3D%22%26%2339%3BArial%20Black%26%2339%3B%2C%20%26%2339%3BHelvetica%20Neue%26%2339%3B%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22199.7%22%20fill%3D%22%23fff%22%3E3D%3C%2Ftext%3E%3C%2Fsvg%3E",
-        "l": "Hidden shape (its alpha)",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 0.6,
-        "l": "Shape size",
-        "min": 0.2,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uRepeats",
-        "t": "float",
-        "d": 9,
-        "l": "Repeats across",
-        "min": 5,
-        "max": 14,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDepth",
-        "t": "float",
-        "d": 0.6,
-        "l": "Depth (negative: cross-eyed)",
-        "min": -1,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uGrain",
-        "t": "float",
-        "d": 2,
-        "l": "Dot size (px)",
-        "min": 1,
-        "max": 6,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uColourA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            230,
-            57,
-            70
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uColourB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            241,
-            196,
-            83
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uColourC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            42,
-            157,
-            143
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uHint",
-        "t": "float",
-        "d": 0,
-        "l": "Show the shape",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Cross-eyed",
-      "Showing the shape",
-      "Ocean",
-      "Heart"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask"
-      ],
-      "images": [
-        {
-          "name": "uMask",
-          "label": "Hidden shape (its alpha)",
-          "wants": "text"
-        }
-      ],
-      "texts": [],
-      "video": "none",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "none",
-    "animated": false,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 812
-  },
-  {
-    "id": "kinetic-depth",
-    "name": "Kinetic depth",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A sphere of identical dots turning in space, with nothing to say which dots are in front, so its spin seems to flip direction from one moment to the next; turn on depth shading and it settles.",
-    "tags": [
-      "optical",
-      "illusion",
-      "ambiguous",
-      "sphere",
-      "dots",
-      "3d",
-      "rotation",
-      "minimal",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            11,
-            16
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uDot",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            242,
-            242,
-            242
-          ]
-        },
-        "l": "Dots",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uBands",
-        "t": "float",
-        "d": 18,
-        "l": "Dot rows",
-        "min": 8,
-        "max": 40,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDotSize",
-        "t": "float",
-        "d": 0.008,
-        "min": 0.003,
-        "max": 0.02,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.4,
-        "l": "Sphere size",
-        "min": 0.2,
-        "max": 0.48,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 10,
-        "l": "Seconds a turn",
-        "min": 4,
-        "max": 30,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uDepthCue",
-        "t": "float",
-        "d": 0,
-        "l": "Depth shading",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 77
-      }
-    ],
-    "presets": [
-      "Depth shading (no flip)",
-      "Dense",
-      "Ink on paper",
-      "Slow"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 811
-  },
-  {
-    "id": "hidden-in-motion",
-    "name": "Hidden in motion",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A field of black and white noise where a word or logo, made of the same noise, can only be seen while it moves: it glides into view, then vanishes into the noise the moment it stops.",
-    "tags": [
-      "optical",
-      "illusion",
-      "motion",
-      "noise",
-      "static",
-      "reveal",
-      "text",
-      "logo",
-      "mask"
-    ],
-    "controls": [
-      {
-        "n": "uMask",
-        "t": "sampler2D",
-        "d": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%20256%22%20width%3D%221024%22%20height%3D%22256%22%3E%3Ctext%20x%3D%22512%22%20y%3D%22128%22%20dy%3D%220.35em%22%20text-anchor%3D%22middle%22%20textLength%3D%22798.7%22%20lengthAdjust%3D%22spacingAndGlyphs%22%20font-family%3D%22%26%2339%3BArial%20Black%26%2339%3B%2C%20%26%2339%3BHelvetica%20Neue%26%2339%3B%2C%20Helvetica%2C%20Arial%2C%20system-ui%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%22199.7%22%20fill%3D%22%23fff%22%3EHIDDEN%3C%2Ftext%3E%3C%2Fsvg%3E",
-        "l": "Shape (its alpha)",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 0.8,
-        "l": "Shape size",
-        "min": 0.2,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uGrain",
-        "t": "float",
-        "d": 3,
-        "l": "Grain (px)",
-        "min": 1,
-        "max": 8,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 50,
-        "l": "Speed (px/s)",
-        "min": 10,
-        "max": 200,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Direction (°)",
-        "max": 360,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uMove",
-        "t": "float",
-        "d": 4,
-        "l": "Moving (s)",
-        "min": 1,
-        "max": 10,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uHold",
-        "t": "float",
-        "d": 3,
-        "l": "Still (s)",
-        "max": 10,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            237,
-            237,
-            237
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uHint",
-        "t": "float",
-        "d": 0,
-        "l": "Show the shape",
-        "b": 3,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Showing the shape",
-      "Fine grain",
-      "Upward",
-      "Logo"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "svg",
-        "text",
-        "mask"
-      ],
-      "images": [
-        {
-          "name": "uMask",
-          "label": "Shape (its alpha)",
-          "wants": "text"
-        }
-      ],
-      "texts": [],
-      "video": "none",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "none",
-    "animated": true,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 810
-  },
-  {
-    "id": "stepping-feet",
-    "name": "Stepping feet",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A dark block and a light block gliding across black and white stripes at one steady speed, yet seeming to take turns to step forward like a pair of feet; fade the stripes and they glide together.",
-    "tags": [
-      "optical",
-      "illusion",
-      "stepping-feet",
-      "stripe",
-      "motion",
-      "minimal",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "l": "Stripe ink",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            242,
-            242,
-            242
-          ]
-        },
-        "l": "Stripe paper",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uDark",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            29,
-            60,
-            143
-          ]
-        },
-        "l": "Dark block",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uLight",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            211,
-            58
-          ]
-        },
-        "l": "Light block",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uStripes",
-        "t": "float",
-        "d": 40,
-        "l": "Stripes (across)",
-        "min": 10,
-        "max": 80,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uBlock",
-        "t": "float",
-        "d": 0.16,
-        "l": "Block length",
-        "min": 0.06,
-        "max": 0.4,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uStripeContrast",
-        "t": "float",
-        "d": 1,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 8,
-        "l": "Seconds to cross",
-        "min": 3,
-        "max": 20,
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "No stripes (they glide)",
-      "Fine stripes",
-      "Slow",
-      "Red and green"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 8,
-    "animated": true,
-    "duration": 8000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 809
   }
 ]

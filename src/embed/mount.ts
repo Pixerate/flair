@@ -22,6 +22,7 @@ import { holdsStill, ShaderRenderer } from "../shader/renderer.js";
 import { preloadImages, type LiveSource } from "../shader/textures.js";
 import { SvgPlayer, svgDuration } from "../vector/svg.js";
 import { startMontage, type MontageItem, type MontageOptions } from "./montage.js";
+import { createFootageSampler, type FootageSampler } from "./footage.js";
 import type { mountTiming } from "./timing.js";
 import type { previewTextTreatment } from "./treatment.js";
 
@@ -502,9 +503,45 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
       );
     };
     runMontage(options.subject);
+    let footageSampler: FootageSampler | undefined;
+    let footageRaf = 0;
+    let disposed = false;
+    const stopFootage = () => {
+      if (footageRaf) {
+        cancelAnimationFrame(footageRaf);
+        footageRaf = 0;
+      }
+      footageSampler?.dispose();
+      footageSampler = undefined;
+    };
+    const syncFootage = () => {
+      if (!footageSampler || disposed) return;
+      const vid = Object.values(live).find((s): s is HTMLVideoElement => typeof HTMLVideoElement !== "undefined" && s instanceof HTMLVideoElement);
+      if (vid) footageSampler.sync(vid.currentTime * 1000, values);
+      footageRaf = requestAnimationFrame(syncFootage);
+    };
     const setLive = (previous: Record<string, LiveSource>) => {
+      stopFootage();
       for (const name of Object.keys(previous)) if (!(name in live)) renderer.setLiveSource(name, null);
       for (const [name, source] of Object.entries(live)) renderer.setLiveSource(name, source);
+      if (def.footage) {
+        const vid = Object.values(live).find((s): s is HTMLVideoElement => typeof HTMLVideoElement !== "undefined" && s instanceof HTMLVideoElement);
+        if (vid) {
+          footageSampler = createFootageSampler({
+            effectId: def.id,
+            spec: def.footage,
+            video: vid,
+            setLiveSource: (slot, src) => renderer.setLiveSource(slot, src),
+            onFrame: () => {
+              if (!disposed && footageSampler) {
+                footageSampler.sync(vid.currentTime * 1000, values);
+                if (!renderer.playing) renderer.setValues(values);
+              }
+            },
+          });
+          footageRaf = requestAnimationFrame(syncFootage);
+        }
+      }
     };
     setLive({});
     if (audio) renderer.setAudioSource(audio);
@@ -644,12 +681,16 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
         renderer.pause();
       },
       dispose() {
+        disposed = true;
         cancelTween();
+        stopFootage();
         stopMontage();
         observer?.disconnect();
         renderer.dispose();
       },
-      ready: () => renderer.ready(),
+      ready: async () => {
+        await Promise.all([renderer.ready(), footageSampler?.ready()]);
+      },
       transitionTo,
     };
   }

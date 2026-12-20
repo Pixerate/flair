@@ -151,6 +151,7 @@ const NODE_ONLY_FILES = [
   "src/export/effect.ts",
   "src/export/metal.ts",
   "src/export/metal-document.ts",
+  "src/export/footage-frames.ts",
   "src/export/timing.ts",
   "src/export/recorder.ts",
   "src/export/scene-render.ts",

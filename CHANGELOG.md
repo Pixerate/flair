@@ -1,5 +1,17 @@
 # @pixerate/flair
 
+## 0.177.0
+
+### Minor Changes
+
+- d2a6865: Add the `meadow-breeze` background shader: layered sunlit hills, distant misty treeline, swaying meadow grass with wildflowers, dappled light, and drifting pollen motes under a soft sky.
+
+## 0.176.0
+
+### Minor Changes
+
+- 6d2effc: Add multi-frame video shader support (`ShaderEffect.footage`, `iFootage1`..`iFootage8` up to 9 frames per draw) across `mountEffect`, `recordEffect`, `SceneCompositor`, and `exportEffect` (`flair render`), and six catalog video effects: `video-trail`, `motion-trail`, `video-slit-scan`, `video-chrono-split`, `strobe-sequence`, and `time-grid`.
+
 ## 0.175.0
 
 ### Minor Changes

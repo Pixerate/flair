@@ -334,6 +334,8 @@ export interface PageConfig {
     controls: PageControl[];
     /** Draws its frame opaque, as `ShaderRenderer` does without `alpha`: its own alpha is ignored. */
     opaque: boolean;
+    /** Each frame's state gives `iFootage1`..`iFootage8` pictures of their own; without it they show the first image control's. */
+    footage?: boolean;
     /** For an instanced (`// @vertex` + `// @fragment`) source: its vertex shader, drawn instead of the full-screen triangle. */
     vertex?: string;
     /** For an instanced source: the per-item attributes and their packed data (see {@link pageShader}). */
@@ -553,6 +555,17 @@ async function setControls() {
     else if (c.type === "bool") gl.uniform1i(loc, v ? 1 : 0);
     else if (Array.isArray(v)) gl["uniform" + v.length + "fv"](loc, v);
   }
+  // Other moments of the footage, for multi-frame video shaders.
+  const image = CONFIG.shader.controls.find((c) => c.type === "sampler2D");
+  for (let k = 1; k <= 8; k++) {
+    const name = "iFootage" + k;
+    const loc = u(name);
+    if (!loc) continue;
+    if (CONFIG.shader.footage) {
+      textures[name] = makeTexture(unit, image && image.texture);
+      gl.uniform1i(loc, unit++);
+    } else if (image) gl.uniform1i(loc, textures[image.name].unit);
+  }
   await Promise.all(loads);
 }
 
@@ -665,7 +678,7 @@ export interface FrameState {
   trail: number[];
   /** SVG markup to draw (vector frames). */
   svg?: string;
-  /** Image control → local file to show this frame (video frames). */
+  /** Image control (or `iFootage1`..`iFootage8`) → local file to show this frame (video frames). */
   video?: Record<string, string>;
 }
 
