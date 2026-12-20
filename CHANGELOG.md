@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.179.0
+
+### Minor Changes
+
+- 2c103ab: Add `code-diff` and `code-block` animated vector effects to the `ui` category, with syntax token tinting, `UI_HINTS` prop/colour contracts, semantic badge fallbacks, and Swift vector bundle parity.
+
 ## 0.178.0
 
 ### Minor Changes
