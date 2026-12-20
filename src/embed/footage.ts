@@ -3,8 +3,14 @@ import { MAX_EXTRA_FOOTAGE_FRAMES, type FootageContext, type FootageEdge, type F
 import type { ControlValue } from "../shader/controls.js";
 import { seekVideo, type LiveSource } from "../shader/textures.js";
 
-const MAX_CACHE_FRAMES = 48;
+/** Decoded frames kept: enough for the widest default spread (`time-grid`, 2 s at 30 fps). */
+const MAX_CACHE_FRAMES = 72;
 const MAX_CACHE_EDGE = 1280;
+/** Exact draws keep fewer, larger frames: a frame softer than the current one would read as movement. */
+const MAX_CACHE_FRAMES_EXACT = 48;
+const MAX_CACHE_EDGE_EXACT = 2048;
+/** Background decodes waiting at once; later syncs ask again for what is still missing. */
+const MAX_PENDING_DECODES = 16;
 
 let blankFrame: LiveSource | undefined;
 
@@ -85,7 +91,7 @@ function makeFrameCanvas(width: number, height: number): HTMLCanvasElement | Off
   return canvas;
 }
 
-function drawVideoToCanvas(video: HTMLVideoElement, maxEdge = MAX_CACHE_EDGE): HTMLCanvasElement | OffscreenCanvas {
+function drawVideoToCanvas(video: HTMLVideoElement, maxEdge: number): HTMLCanvasElement | OffscreenCanvas {
   const vw = Math.max(2, video.videoWidth || 640);
   const vh = Math.max(2, video.videoHeight || 360);
   const scale = Math.min(1, maxEdge / Math.max(vw, vh));
@@ -146,6 +152,8 @@ export interface FootageSampler {
 export function createFootageSampler(options: FootageSamplerOptions): FootageSampler {
   const { effectId, spec, video, setLiveSource, exact = false, fps = DEFAULT_FOOTAGE_FPS, onFrame } = options;
   const frameMs = 1000 / Math.max(1, fps);
+  const maxFrames = exact ? MAX_CACHE_FRAMES_EXACT : MAX_CACHE_FRAMES;
+  const maxEdge = exact ? MAX_CACHE_EDGE_EXACT : MAX_CACHE_EDGE;
   const cache = new Map<number, HTMLCanvasElement | OffscreenCanvas>();
   const initialTime = video.currentTime;
   const initialPaused = video.paused;
@@ -169,7 +177,7 @@ export function createFootageSampler(options: FootageSamplerOptions): FootageSam
   const putCache = (idx: number, canvas: HTMLCanvasElement | OffscreenCanvas) => {
     if (cache.has(idx)) cache.delete(idx);
     cache.set(idx, canvas);
-    if (cache.size > MAX_CACHE_FRAMES) {
+    if (cache.size > maxFrames) {
       const oldest = cache.keys().next().value;
       if (oldest !== undefined) cache.delete(oldest);
     }
@@ -197,7 +205,7 @@ export function createFootageSampler(options: FootageSamplerOptions): FootageSam
   };
 
   const scheduleShadowDecode = (idx: number) => {
-    if (disposed || pending.has(idx)) return;
+    if (disposed || pending.has(idx) || pending.size >= MAX_PENDING_DECODES) return;
     const src = video.currentSrc || video.src;
     if (!src || typeof document === "undefined") return;
     pending.add(idx);
@@ -216,14 +224,14 @@ export function createFootageSampler(options: FootageSamplerOptions): FootageSam
         if (disposed) return;
         await seekVideo(shadow, (idx * frameMs + frameMs * 0.5) / 1000);
         if (disposed) return;
-        putCache(idx, drawVideoToCanvas(shadow));
+        putCache(idx, drawVideoToCanvas(shadow, maxEdge));
         onFrame?.();
       })
       .catch(() => undefined)
       .finally(() => pending.delete(idx));
   };
 
-  const bindSlots = (resolved: (number | null)[], allowShadow: boolean) => {
+  const bindSlots = (resolved: (number | null)[], allowShadow: boolean, held?: ReadonlyMap<number, LiveSource>) => {
     for (let k = 0; k < MAX_EXTRA_FOOTAGE_FRAMES; k++) {
       const slot = `iFootage${k + 1}`;
       if (k >= resolved.length) {
@@ -236,7 +244,7 @@ export function createFootageSampler(options: FootageSamplerOptions): FootageSam
         continue;
       }
       const idx = Math.round(ms / frameMs);
-      const cached = getCached(idx);
+      const cached = held?.get(idx) ?? getCached(idx);
       if (cached) {
         setLiveSource(slot, cached);
       } else {
@@ -254,7 +262,7 @@ export function createFootageSampler(options: FootageSamplerOptions): FootageSam
       if (disposed || !Number.isFinite(video.duration) || video.duration <= 0) return;
       if (video.readyState >= 2) {
         const curIdx = Math.round((video.currentTime * 1000) / frameMs);
-        if (!cache.has(curIdx)) putCache(curIdx, drawVideoToCanvas(video));
+        if (!cache.has(curIdx)) putCache(curIdx, drawVideoToCanvas(video, maxEdge));
       }
       const resolved = sampleFootageTimes(spec, { time: timeMs, duration: video.duration * 1000, fps }, values);
       bindSlots(resolved, true);
@@ -269,19 +277,24 @@ export function createFootageSampler(options: FootageSamplerOptions): FootageSam
       }
       const durationMs = video.duration * 1000;
       const resolved = sampleFootageTimes(spec, { time: timeMs, duration: durationMs, fps }, values);
+      // Held for this draw, so decoding one slot's frame cannot evict another's.
+      const held = new Map<number, LiveSource>();
       for (const ms of resolved) {
         if (ms === null) continue;
         const idx = Math.round(ms / frameMs);
-        if (!cache.has(idx)) {
+        let frame = getCached(idx);
+        if (!frame) {
           await seekVideo(video, (idx * frameMs + frameMs * 0.5) / 1000);
           if (disposed) return;
-          putCache(idx, drawVideoToCanvas(video));
+          frame = drawVideoToCanvas(video, maxEdge);
+          putCache(idx, frame);
         }
+        held.set(idx, frame);
       }
       const targetSec = Math.min(Math.max(0, (timeMs + frameMs * 0.5) / 1000), video.duration);
       await seekVideo(video, targetSec);
       if (disposed) return;
-      bindSlots(resolved, false);
+      bindSlots(resolved, false, held);
     },
 
     dispose() {

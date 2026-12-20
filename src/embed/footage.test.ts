@@ -140,6 +140,42 @@ describe("createFootageSampler", () => {
   });
 });
 
+describe("exact sampling under a full cache", () => {
+  it("binds the right frame to every slot for a whole clip, however wide the spread", async () => {
+    // A canvas that remembers which moment of the video was drawn into it.
+    class StampCanvas {
+      at = -1;
+      constructor(public width: number, public height: number) {}
+      getContext() {
+        return { drawImage: (v: HTMLVideoElement) => (this.at = v.currentTime) };
+      }
+    }
+    vi.stubGlobal("document", undefined);
+    vi.stubGlobal("OffscreenCanvas", StampCanvas);
+    try {
+      for (const id of ["time-grid", "video-trail", "video-slit-scan"]) {
+        const effect = getEffect(id) as ShaderEffect;
+        const values = Object.fromEntries(parseControls(effect.source).map((c) => [c.name, c.default])) as Record<string, number>;
+        const { video } = mockVideo({ duration: 6 });
+        const bound = new Map<string, unknown>();
+        const sampler = createFootageSampler({ effectId: id, spec: effect.footage!, video, exact: true, fps: 30, setLiveSource: (name, source: LiveSource | null) => void bound.set(name, source) });
+        for (let i = 0; i < 180; i++) {
+          const time = (i * 1000) / 30;
+          await sampler.prepare(time, values);
+          sampleFootageTimes(effect.footage!, { time, duration: 6000, fps: 30 }, values).forEach((ms, k) => {
+            if (ms === null) return;
+            const shown = (bound.get(`iFootage${k + 1}`) as StampCanvas).at;
+            expect(Math.floor(shown * 30), `${id} frame ${i} slot ${k + 1}`).toBe(Math.round(ms / (1000 / 30)));
+          });
+        }
+        sampler.dispose();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("drawFrame iFootage bindings", () => {
   it("binds iFootage1..iFootageN when used by a multi-frame shader", () => {
     const gl = new FakeGl();

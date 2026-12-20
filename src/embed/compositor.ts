@@ -373,10 +373,13 @@ export class SceneCompositor {
         const currentValues = track ? { ...values, ...track.values } : values;
         if (track) frames.setValues(currentValues);
         if (footageSampler) {
-          if (this.options.exact ?? true) await footageSampler.prepare(local, currentValues);
+          // A clip shorter than its layer loops, as `follow` plays it.
+          const length = (video?.duration ?? 0) * 1000;
+          const at = length > 0 && Number.isFinite(length) ? local % length : local;
+          if (this.options.exact ?? true) await footageSampler.prepare(at, currentValues);
           else {
             if (video) await this.follow(video, local);
-            footageSampler.sync(local, currentValues);
+            footageSampler.sync(at, currentValues);
           }
         } else if (video) {
           await this.follow(video, local);
