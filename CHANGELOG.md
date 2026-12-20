@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.175.0
+
+### Minor Changes
+
+- 4143b5a: Add `desert-dunes` background shader to the `atmosphere` catalog: layered wind-sculpted sand dunes with slip-face ridge shading, atmospheric depth haze, drifting sand wisps, and shifting desert sky presets (`Sahara golden hour`, `Red rock noon`, `Moonlit dunes`).
+
 ## 0.174.0
 
 ### Minor Changes
