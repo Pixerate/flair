@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.177.0
+
+### Minor Changes
+
+- d2a6865: Add the `meadow-breeze` background shader: layered sunlit hills, distant misty treeline, swaying meadow grass with wildflowers, dappled light, and drifting pollen motes under a soft sky.
+
 ## 0.176.0
 
 ### Minor Changes
