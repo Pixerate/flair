@@ -14,6 +14,99 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const n = (name: string) => `{{${name}}}` as unknown as number;
 
 const SANS = `system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
+const MONO = `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
+
+const CODE_MAX_TOKENS = 10;
+const CODE_KEYWORDS = new Set([
+  "const", "let", "var", "function", "return", "if", "else", "for", "while",
+  "import", "export", "from", "default", "async", "await", "type", "interface",
+  "class", "new", "try", "catch", "throw", "true", "false", "null", "undefined",
+  "def", "in", "is", "not", "and", "or", "fn", "pub", "mut", "impl", "struct",
+  "enum", "match", "func", "package", "select", "where", "as", "switch", "case",
+  "break", "continue", "extends", "implements", "readonly", "typeof", "keyof",
+  "void", "yield", "process", "env",
+]);
+
+type CodeTokenColors = { ink: string; accent: string; stringColor: string; muted: string };
+type CodeToken = { text: string; color: string };
+
+/** Tokenises one code line into up to `CODE_MAX_TOKENS` coalesced `{ text, color }` slots, truncating at `maxChars`. */
+export function tokenizeCodeLine(line: string, maxChars: number, colors: CodeTokenColors): CodeToken[] {
+  const chars = Array.from(line);
+  const clipped = chars.length > maxChars ? chars.slice(0, Math.max(1, maxChars - 1)).join("") + "…" : line;
+  const raw: CodeToken[] = [];
+  let i = 0;
+  while (i < clipped.length) {
+    const ch = clipped[i]!;
+    const next = clipped[i + 1] ?? "";
+    // Line comments: //, --, or #
+    if ((ch === "/" && next === "/") || (ch === "-" && next === "-") || ch === "#") {
+      raw.push({ text: clipped.slice(i), color: colors.muted });
+      break;
+    }
+    // Quoted strings: "...", '...', `...`
+    if (ch === '"' || ch === "'" || ch === "`") {
+      let j = i + 1;
+      while (j < clipped.length) {
+        if (clipped[j] === "\\" && j + 1 < clipped.length) {
+          j += 2;
+          continue;
+        }
+        if (clipped[j] === ch) {
+          j++;
+          break;
+        }
+        j++;
+      }
+      raw.push({ text: clipped.slice(i, j), color: colors.stringColor });
+      i = j;
+      continue;
+    }
+    // Numbers
+    if (/[0-9]/.test(ch) && (i === 0 || !/[A-Za-z0-9_$]/.test(clipped[i - 1]!))) {
+      let j = i + 1;
+      while (j < clipped.length && /[0-9a-fA-FxX._]/.test(clipped[j]!)) j++;
+      raw.push({ text: clipped.slice(i, j), color: colors.stringColor });
+      i = j;
+      continue;
+    }
+    // Identifiers / keywords
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i + 1;
+      while (j < clipped.length && /[A-Za-z0-9_$]/.test(clipped[j]!)) j++;
+      const word = clipped.slice(i, j);
+      raw.push({ text: word, color: CODE_KEYWORDS.has(word) ? colors.accent : colors.ink });
+      i = j;
+      continue;
+    }
+    // Whitespace & punctuation
+    let j = i + 1;
+    while (j < clipped.length && !/[A-Za-z0-9_$"'\`/#-]/.test(clipped[j]!)) j++;
+    raw.push({ text: clipped.slice(i, j), color: colors.ink });
+    i = j;
+  }
+
+  const coalesced: CodeToken[] = [];
+  for (const tok of raw) {
+    const prev = coalesced[coalesced.length - 1];
+    if (prev && prev.color === tok.color) prev.text += tok.text;
+    else coalesced.push({ ...tok });
+  }
+  if (coalesced.length > CODE_MAX_TOKENS) {
+    const head = coalesced.slice(0, CODE_MAX_TOKENS - 1);
+    const tail = coalesced.slice(CODE_MAX_TOKENS - 1);
+    head.push({ text: tail.map((t) => t.text).join(""), color: tail[0]!.color });
+    coalesced.length = 0;
+    coalesced.push(...head);
+  }
+  while (coalesced.length < CODE_MAX_TOKENS) coalesced.push({ text: "", color: colors.ink });
+  return coalesced;
+}
+
+const splitCodeLines = (text: unknown): string[] => {
+  const s = String(text ?? "");
+  return s === "" ? [] : s.split(/\r?\n/);
+};
 
 /** Marquee: the copies of its row, and the picture's width. */
 const MARQUEE_COPIES = 6;
@@ -1056,4 +1149,356 @@ export const bubbleMenu: VectorEffect = {
   },
 };
 
-export const uiEffects: VectorEffect[] = [marquee, numberTicker, animatedBadge, swipeStack, packOpening, aiPromptBar, insightCards, detailPanel, logoCloud, bubbleMenu];
+const CODE_DIFF_SLOTS = 8;
+const CODE_DIFF_Y0 = 72;
+const CODE_DIFF_ROW_H = 23;
+const CODE_DIFF_MAX_CHARS = 48;
+
+export const codeDiff: VectorEffect = {
+  kind: "vector",
+  id: "code-diff",
+  name: "Code diff",
+  description:
+    "A modern code-editor diff card with filename header, line numbers, syntax-tinted context, red-struck deletions, green-typed additions with a scanning caret, and an applied status pill.",
+  category: "ui",
+  tags: ["ui", "code", "diff", "ai", "editor", "developer", "git", "pr", "patch", "product-demo"],
+  hold: 1800,
+  presets: [
+    {
+      name: "TypeScript fix",
+      values: {
+        filename: "src/api/fetchUser.ts",
+        status: "Applied",
+        startLine: 14,
+        contextBefore: "// Load user profile\nconst url = `/api/users/${id}`;",
+        before: "const res = await fetch(url);\nreturn res.json();",
+        after: "const res = await fetch(url, { signal });\nif (!res.ok) throw new Error(res.statusText);\nreturn (await res.json()) as User;",
+        contextAfter: "// Cache result for 60s",
+      },
+    },
+    {
+      name: "Dark AI patch",
+      values: {
+        background: [0.03, 0.04, 0.07],
+        panel: [0.07, 0.09, 0.14],
+        accent: [0.56, 0.48, 0.98],
+        stringColor: [0.4, 0.85, 0.92],
+        status: "AI Patch",
+        filename: "src/agent/tools.ts",
+      },
+    },
+    {
+      name: "Light PR",
+      values: {
+        background: [0.95, 0.96, 0.98],
+        panel: [1, 1, 1],
+        ink: [0.09, 0.13, 0.2],
+        muted: [0.45, 0.51, 0.6],
+        accent: [0.15, 0.39, 0.92],
+        stringColor: [0.72, 0.38, 0.04],
+        removed: [0.86, 0.15, 0.15],
+        added: [0.06, 0.58, 0.35],
+        status: "Merged",
+      },
+    },
+    { name: "Over the page", values: { backdrop: false } },
+  ],
+  derived: (v) => {
+    const startLine = Math.max(1, Math.round(Number(v.startLine) || 1));
+    const ctxBefore = splitCodeLines(v.contextBefore);
+    const beforeLines = splitCodeLines(v.before);
+    const afterLines = splitCodeLines(v.after);
+    const ctxAfter = splitCodeLines(v.contextAfter);
+
+    type DiffRow = { kind: "context" | "remove" | "add"; text: string; lineNo: number };
+    const rows: DiffRow[] = [];
+    let oldNo = startLine;
+    let newNo = startLine;
+    for (const text of ctxBefore) rows.push({ kind: "context", text, lineNo: newNo++ }), oldNo++;
+    for (const text of beforeLines) rows.push({ kind: "remove", text, lineNo: oldNo++ });
+    for (const text of afterLines) rows.push({ kind: "add", text, lineNo: newNo++ });
+    for (const text of ctxAfter) rows.push({ kind: "context", text, lineNo: newNo++ });
+
+    const visible = rows.slice(0, CODE_DIFF_SLOTS);
+    const colors: CodeTokenColors = {
+      ink: String(v.ink),
+      accent: String(v.accent),
+      stringColor: String(v.stringColor),
+      muted: String(v.muted),
+    };
+
+    const statusFit = fitLabel(v.status, 110, 10.5, 8);
+    const statusW = Math.max(54, Math.round(statusFit.length + 22));
+    const statusX = 446 - statusW;
+    const fileFit = fitLabel(v.filename, statusX - 102, 12, 9);
+
+    const strikeAt = 240;
+    const strikeMs = 340;
+    let addCursor = strikeAt + strikeMs + 100;
+    let firstAddAt = addCursor;
+    let lastAddEnd = addCursor;
+    let firstAddY = CODE_DIFF_Y0;
+    let lastAddY = CODE_DIFF_Y0;
+    let lastAddX = 90;
+    let hasAdds = false;
+
+    const out: Record<string, string | number> = {
+      backdropOpacity: v.backdrop ? 1 : 0,
+      fileText: fileFit.text,
+      fileSize: fileFit.size,
+      statusText: statusFit.text,
+      statusSize: statusFit.size,
+      statusLength: statusFit.length,
+      statusW,
+      statusX,
+      statusTextX: r1(statusX + statusW / 2),
+      strikeAt,
+      strikeMs,
+    };
+
+    for (let i = 0; i < CODE_DIFF_SLOTS; i++) {
+      const row = visible[i];
+      const y = CODE_DIFF_Y0 + i * CODE_DIFF_ROW_H;
+      if (!row) {
+        out[`show${i}`] = "none";
+        out[`num${i}`] = "";
+        out[`sign${i}`] = "";
+        out[`signColor${i}`] = colors.muted;
+        out[`remBgOp${i}`] = 0;
+        out[`rowOpTo${i}`] = 1;
+        out[`strikeTo${i}`] = 0;
+        out[`addBgTo${i}`] = 0;
+        out[`clipFrom${i}`] = 364;
+        out[`clipTo${i}`] = 364;
+        out[`addAt${i}`] = 0;
+        out[`addMs${i}`] = 1;
+        for (let t = 0; t < CODE_MAX_TOKENS; t++) {
+          out[`t${i}_${t}`] = "";
+          out[`c${i}_${t}`] = colors.ink;
+        }
+        continue;
+      }
+
+      const tokens = tokenizeCodeLine(row.text, CODE_DIFF_MAX_CHARS, colors);
+      const charCount = Math.max(1, Array.from(tokens.map((t) => t.text).join("")).length);
+      const textW = r1(Math.min(358, charCount * 7.2 + 4));
+
+      out[`show${i}`] = "inline";
+      out[`num${i}`] = row.lineNo;
+      out[`sign${i}`] = row.kind === "remove" ? "-" : row.kind === "add" ? "+" : " ";
+      out[`signColor${i}`] = row.kind === "remove" ? String(v.removed) : row.kind === "add" ? String(v.added) : colors.muted;
+      out[`remBgOp${i}`] = row.kind === "remove" ? 0.16 : 0;
+      out[`rowOpTo${i}`] = row.kind === "remove" ? 0.45 : 1;
+      out[`strikeTo${i}`] = row.kind === "remove" ? textW : 0;
+      out[`addBgTo${i}`] = row.kind === "add" ? 0.18 : 0;
+
+      if (row.kind === "add") {
+        const ms = Math.max(160, Math.min(420, charCount * 11));
+        if (!hasAdds) {
+          firstAddAt = addCursor;
+          firstAddY = y;
+          hasAdds = true;
+        }
+        out[`clipFrom${i}`] = 0;
+        out[`clipTo${i}`] = 364;
+        out[`addAt${i}`] = addCursor;
+        out[`addMs${i}`] = ms;
+        addCursor += ms + 60;
+        lastAddEnd = addCursor;
+        lastAddY = y;
+        lastAddX = r1(90 + Math.min(350, charCount * 7.2));
+      } else {
+        out[`clipFrom${i}`] = 364;
+        out[`clipTo${i}`] = 364;
+        out[`addAt${i}`] = 0;
+        out[`addMs${i}`] = 1;
+      }
+
+      for (let t = 0; t < CODE_MAX_TOKENS; t++) {
+        out[`t${i}_${t}`] = tokens[t]!.text;
+        out[`c${i}_${t}`] = tokens[t]!.color;
+      }
+    }
+
+    const appliedAt = Math.max(strikeAt + strikeMs + 120, lastAddEnd + 80);
+    out.caretAt = firstAddAt;
+    out.caretMs = Math.max(100, lastAddEnd - firstAddAt);
+    out.caretFrom = `translate(90 ${firstAddY - 11})`;
+    out.caretTo = `translate(${lastAddX} ${lastAddY - 11})`;
+    out.caretOpTo = hasAdds ? 1 : 0;
+    out.caretOffAt = Math.max(firstAddAt + 100, lastAddEnd);
+    out.appliedAt = appliedAt;
+    return out;
+  },
+  motion: (() => {
+    const rowSvg = (i: number) => {
+      const y = CODE_DIFF_Y0 + i * CODE_DIFF_ROW_H;
+      const tspans = Array.from({ length: CODE_MAX_TOKENS }, (_, t) => `<tspan fill="{{c${i}_${t}}}">{{t${i}_${t}}}</tspan>`).join("");
+      return `<g id="codeDiffRow${i}" display="{{show${i}}}" opacity="1"><rect x="20" y="${y - 16}" width="440" height="${CODE_DIFF_ROW_H}" fill="{{removed}}" fill-opacity="{{remBgOp${i}}}"/><rect id="codeDiffAddBg${i}" x="20" y="${y - 16}" width="440" height="${CODE_DIFF_ROW_H}" fill="{{added}}" fill-opacity="0"/><text x="58" y="${y}" text-anchor="end" font-size="11" fill="{{muted}}">{{num${i}}}</text><text x="73" y="${y}" font-size="12" font-weight="700" fill="{{signColor${i}}}">{{sign${i}}}</text><g clip-path="url(#codeDiffLineClip${i})"><text x="90" y="${y}" font-size="12" xml:space="preserve">${tspans}</text></g><rect id="codeDiffStrike${i}" x="90" y="${y - 4.5}" width="0" height="1.5" rx="0.75" fill="{{removed}}" opacity="0.9"/></g>`;
+    };
+    const lineClips = Array.from({ length: CODE_DIFF_SLOTS }, (_, i) => {
+      const y = CODE_DIFF_Y0 + i * CODE_DIFF_ROW_H;
+      return `<clipPath id="codeDiffLineClip${i}"><rect id="codeDiffLineClipRect${i}" x="88" y="${y - 16}" width="{{clipFrom${i}}}" height="${CODE_DIFF_ROW_H}"/></clipPath>`;
+    }).join("");
+    const svg = `<svg viewBox="0 0 480 280" font-family="${MONO}"><!-- {{filename: text default='src/api/fetchUser.ts' label='Filename'}} {{status: text default='Applied' label='Status pill'}} {{startLine: int min=1 max=9999 default=14 step=1 label='Start line'}} {{contextBefore: text default='// Load user profile\nconst url = "/api/users/" + id;' label='Context before'}} {{before: text default='const res = await fetch(url);\nreturn res.json();' label='Removed lines'}} {{after: text default='const res = await fetch(url, opts);\nif (!res.ok) throw new Error(res.statusText);\nreturn await res.json();' label='Added lines'}} {{contextAfter: text default='// Cache result for 60s' label='Context after'}} {{background: color default=#0B0F17 label='Background'}} {{backdrop: bool default=true label='Background'}} {{panel: color default=#131A26 label='Panel'}} {{ink: color default=#E2E8F0 label='Code ink'}} {{muted: color default=#64748B label='Muted'}} {{accent: color default=#60A5FA label='Keyword'}} {{stringColor: color default=#FBBF24 label='String'}} {{removed: color default=#F87171 label='Removed'}} {{added: color default=#34D399 label='Added'}} --><defs><clipPath id="codeDiffViewportClip"><rect x="20" y="54" width="440" height="208" rx="8"/></clipPath>${lineClips}</defs><g opacity="{{backdropOpacity}}"><rect width="480" height="280" fill="{{background}}"/></g><rect x="20" y="18" width="440" height="244" rx="12" fill="{{panel}}" stroke="{{ink}}" stroke-opacity="0.14" stroke-width="1"/><circle cx="38" cy="36" r="4.5" fill="#EF4444" opacity="0.85"/><circle cx="53" cy="36" r="4.5" fill="#F59E0B" opacity="0.85"/><circle cx="68" cy="36" r="4.5" fill="#22C55E" opacity="0.85"/><text x="86" y="40" font-size="{{fileSize}}" font-weight="600" fill="{{ink}}" opacity="0.9">{{fileText}}</text><g id="codeDiffStatus" opacity="0.35"><rect id="codeDiffStatusBg" x="{{statusX}}" y="25" width="{{statusW}}" height="22" rx="11" fill="{{added}}" fill-opacity="0.14" stroke="{{added}}" stroke-opacity="0.45" stroke-width="1"/><text x="{{statusTextX}}" y="39.5" text-anchor="middle" textLength="{{statusLength}}" lengthAdjust="spacingAndGlyphs" font-family="${SANS}" font-size="{{statusSize}}" font-weight="600" fill="{{added}}">{{statusText}}</text></g><line x1="20" y1="54" x2="460" y2="54" stroke="{{ink}}" stroke-opacity="0.1" stroke-width="1"/><g clip-path="url(#codeDiffViewportClip)"><line x1="66" y1="54" x2="66" y2="262" stroke="{{ink}}" stroke-opacity="0.08" stroke-width="1"/>${Array.from({ length: CODE_DIFF_SLOTS }, (_, i) => rowSvg(i)).join("")}<rect id="codeDiffCaret" x="0" y="0" width="2" height="14" rx="1" fill="{{added}}" transform="{{caretFrom}}" opacity="0"/></g></svg>`;
+    const animate: SvgAnimation[] = [
+      ...Array.from({ length: CODE_DIFF_SLOTS }, (_, i): SvgAnimation[] => [
+        { id: `codeDiffRow${i}`, attrs: { opacity: [1, n(`rowOpTo${i}`)] }, delay: n("strikeAt"), ms: n("strikeMs"), ease: "out" },
+        { id: `codeDiffStrike${i}`, attrs: { width: [0, n(`strikeTo${i}`)] }, delay: n("strikeAt"), ms: n("strikeMs"), ease: "out" },
+        { id: `codeDiffAddBg${i}`, attrs: { "fill-opacity": [0, n(`addBgTo${i}`)] }, delay: n(`addAt${i}`), ms: 180, ease: "out" },
+        { id: `codeDiffLineClipRect${i}`, attrs: { width: [n(`clipFrom${i}`), n(`clipTo${i}`)] }, delay: n(`addAt${i}`), ms: n(`addMs${i}`), ease: "linear" },
+      ]).flat(),
+      { id: "codeDiffCaret", attrs: { opacity: [0, n("caretOpTo")] }, delay: n("caretAt"), ms: 80, ease: "linear" },
+      { id: "codeDiffCaret", attrs: { transform: ["{{caretFrom}}", "{{caretTo}}"] }, delay: n("caretAt"), ms: n("caretMs"), ease: "linear" },
+      { id: "codeDiffCaret", attrs: { opacity: [n("caretOpTo"), 0] }, delay: n("caretOffAt"), ms: 160, ease: "linear" },
+      { id: "codeDiffStatus", attrs: { opacity: [0.35, 1] }, delay: n("appliedAt"), ms: 260, ease: "out" },
+      { id: "codeDiffStatusBg", attrs: { "fill-opacity": [0.14, 0.28] }, delay: n("appliedAt"), ms: 260, ease: "out" },
+    ];
+    return { svg, animate };
+  })(),
+};
+
+const CODE_BLOCK_SLOTS = 8;
+const CODE_BLOCK_Y0 = 68;
+const CODE_BLOCK_ROW_H = 21;
+const CODE_BLOCK_MAX_CHARS = 50;
+
+export const codeBlock: VectorEffect = {
+  kind: "vector",
+  id: "code-block",
+  name: "Code block",
+  description:
+    "A clean syntax-tinted code card with filename header, language badge, line numbers, line-by-line reveal, optional active-line spotlight, and an animated copy confirmation pill.",
+  category: "ui",
+  tags: ["ui", "code", "snippet", "syntax", "editor", "developer", "docs", "terminal", "product-demo"],
+  hold: 1800,
+  presets: [
+    {
+      name: "Dark",
+      values: {
+        filename: "src/client.ts",
+        language: "TypeScript",
+        code: 'import { mountEffect } from "@pixerate/flair/embed";\n// Mount a glowing background\nconst target = document.getElementById("hero");\nconst mounted = mountEffect(target, "aurora", {\n  preset: "Northern"\n});',
+        highlightLine: 4,
+      },
+    },
+    {
+      name: "Light",
+      values: {
+        background: [0.95, 0.96, 0.98],
+        panel: [1, 1, 1],
+        ink: [0.09, 0.13, 0.2],
+        muted: [0.45, 0.51, 0.6],
+        accent: [0.15, 0.39, 0.92],
+        stringColor: [0.72, 0.38, 0.04],
+        success: [0.06, 0.58, 0.35],
+      },
+    },
+    {
+      name: "Install command",
+      values: {
+        filename: "Terminal",
+        language: "Shell",
+        code: "pnpm add @pixerate/flair\nnpx flair effects --search aurora\nnpx flair render aurora --preset Northern -o out/",
+        highlightLine: 1,
+        copiedLabel: "Copied",
+      },
+    },
+    { name: "Over the page", values: { backdrop: false } },
+  ],
+  derived: (v) => {
+    const startLine = Math.max(1, Math.round(Number(v.startLine) || 1));
+    const lines = splitCodeLines(v.code).slice(0, CODE_BLOCK_SLOTS);
+    const hl = Math.max(0, Math.round(Number(v.highlightLine) || 0));
+    const hasHl = hl > 0 && hl <= lines.length;
+    const colors: CodeTokenColors = {
+      ink: String(v.ink),
+      accent: String(v.accent),
+      stringColor: String(v.stringColor),
+      muted: String(v.muted),
+    };
+
+    const copyFit = fitLabel(v.copiedLabel, 84, 10.5, 8);
+    const copyW = Math.max(60, Math.round(copyFit.length + 26));
+    const copyX = 428 - copyW;
+    const langFit = fitLabel(v.language, 96, 10.5, 8);
+    const langW = Math.max(46, Math.round(langFit.length + 18));
+    const langX = copyX - 8 - langW;
+    const fileFit = fitLabel(v.filename, Math.max(60, langX - 42), 11.5, 8);
+
+    const out: Record<string, string | number> = {
+      backdropOpacity: v.backdrop ? 1 : 0,
+      fileText: fileFit.text,
+      fileSize: fileFit.size,
+      langText: langFit.text,
+      langSize: langFit.size,
+      langLength: langFit.length,
+      langW,
+      langX,
+      langTextX: r1(langX + langW / 2),
+      copyText: copyFit.text,
+      copySize: copyFit.size,
+      copyLength: copyFit.length,
+      copyW,
+      copyX,
+      copyTextX: r1(copyX + copyW / 2 + 6),
+      copyIconX: r1(copyX + 12),
+      focusY: hasHl ? CODE_BLOCK_Y0 + (hl - 1) * CODE_BLOCK_ROW_H - 14 : 0,
+      focusOpTo: hasHl ? 1 : 0,
+    };
+
+    for (let i = 0; i < CODE_BLOCK_SLOTS; i++) {
+      const line = lines[i];
+      if (line === undefined) {
+        out[`show${i}`] = "none";
+        out[`num${i}`] = "";
+        out[`revealAt${i}`] = 0;
+        out[`dimTo${i}`] = 1;
+        for (let t = 0; t < CODE_MAX_TOKENS; t++) {
+          out[`t${i}_${t}`] = "";
+          out[`c${i}_${t}`] = colors.ink;
+        }
+        continue;
+      }
+      const tokens = tokenizeCodeLine(line, CODE_BLOCK_MAX_CHARS, colors);
+      out[`show${i}`] = "inline";
+      out[`num${i}`] = startLine + i;
+      out[`revealAt${i}`] = 140 + i * 110;
+      out[`dimTo${i}`] = hasHl && i + 1 !== hl ? 0.48 : 1;
+      for (let t = 0; t < CODE_MAX_TOKENS; t++) {
+        out[`t${i}_${t}`] = tokens[t]!.text;
+        out[`c${i}_${t}`] = tokens[t]!.color;
+      }
+    }
+
+    const revealEnd = 140 + Math.max(1, lines.length) * 110 + 220;
+    out.focusAt = revealEnd;
+    out.copyAt = revealEnd + 200;
+    return out;
+  },
+  motion: (() => {
+    const rowSvg = (i: number) => {
+      const y = CODE_BLOCK_Y0 + i * CODE_BLOCK_ROW_H;
+      const tspans = Array.from({ length: CODE_MAX_TOKENS }, (_, t) => `<tspan fill="{{c${i}_${t}}}">{{t${i}_${t}}}</tspan>`).join("");
+      return `<g id="codeBlockRow${i}" display="{{show${i}}}" opacity="0"><text x="48" y="${y}" text-anchor="end" font-size="11" fill="{{muted}}">{{num${i}}}</text><g clip-path="url(#codeBlockLineClip${i})"><text x="64" y="${y}" font-size="12" xml:space="preserve">${tspans}</text></g></g>`;
+    };
+    const lineClips = Array.from({ length: CODE_BLOCK_SLOTS }, (_, i) => {
+      const y = CODE_BLOCK_Y0 + i * CODE_BLOCK_ROW_H;
+      return `<clipPath id="codeBlockLineClip${i}"><rect id="codeBlockLineClipRect${i}" x="62" y="${y - 14}" width="0" height="${CODE_BLOCK_ROW_H}"/></clipPath>`;
+    }).join("");
+    const svg = `<svg viewBox="0 0 460 250" font-family="${MONO}"><!-- {{filename: text default='src/client.ts' label='Filename'}} {{language: text default='TypeScript' label='Language'}} {{code: text default='// Initialize Flair client\nconst url = "https://api.flair.dev/v1";\nconst key = process.env.FLAIR_KEY;\nconst res = await fetch(url + "/render");\nconst data = await res.json();\nreturn data.url;' label='Code'}} {{startLine: int min=1 max=9999 default=1 step=1 label='Start line'}} {{highlightLine: int min=0 max=8 default=3 step=1 label='Highlight line (0 = off)'}} {{copiedLabel: text default='Copied!' label='Copied label'}} {{background: color default=#0B0F17 label='Background'}} {{backdrop: bool default=true label='Background'}} {{panel: color default=#131A26 label='Panel'}} {{ink: color default=#E2E8F0 label='Code ink'}} {{muted: color default=#64748B label='Muted'}} {{accent: color default=#38BDF8 label='Keyword'}} {{stringColor: color default=#FBBF24 label='String'}} {{success: color default=#34D399 label='Success'}} --><defs><clipPath id="codeBlockViewportClip"><rect x="18" y="50" width="424" height="184" rx="8"/></clipPath>${lineClips}</defs><g opacity="{{backdropOpacity}}"><rect width="460" height="250" fill="{{background}}"/></g><rect x="18" y="16" width="424" height="218" rx="12" fill="{{panel}}" stroke="{{ink}}" stroke-opacity="0.14" stroke-width="1"/><text x="34" y="38" font-size="{{fileSize}}" font-weight="600" fill="{{ink}}" opacity="0.88">{{fileText}}</text><rect x="{{langX}}" y="23" width="{{langW}}" height="20" rx="6" fill="{{accent}}" fill-opacity="0.14" stroke="{{accent}}" stroke-opacity="0.35" stroke-width="1"/><text x="{{langTextX}}" y="36.5" text-anchor="middle" textLength="{{langLength}}" lengthAdjust="spacingAndGlyphs" font-family="${SANS}" font-size="{{langSize}}" font-weight="600" fill="{{accent}}">{{langText}}</text><g id="codeBlockCopyIdle" opacity="1"><rect x="{{copyX}}" y="23" width="{{copyW}}" height="20" rx="6" fill="{{ink}}" fill-opacity="0.06" stroke="{{ink}}" stroke-opacity="0.18" stroke-width="1"/><text x="{{copyTextX}}" y="36.5" text-anchor="middle" font-family="${SANS}" font-size="10.5" font-weight="600" fill="{{muted}}">Copy</text><rect x="{{copyIconX}}" y="29" width="7" height="8" rx="1.5" fill="none" stroke="{{muted}}" stroke-width="1.3"/></g><g id="codeBlockCopyDone" opacity="0"><rect x="{{copyX}}" y="23" width="{{copyW}}" height="20" rx="6" fill="{{success}}" fill-opacity="0.18" stroke="{{success}}" stroke-opacity="0.55" stroke-width="1"/><path d="M-3 0.5 L-0.5 3 L4 -2.5" transform="translate({{copyIconX}} 33)" fill="none" stroke="{{success}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><text x="{{copyTextX}}" y="36.5" text-anchor="middle" textLength="{{copyLength}}" lengthAdjust="spacingAndGlyphs" font-family="${SANS}" font-size="{{copySize}}" font-weight="600" fill="{{success}}">{{copyText}}</text></g><line x1="18" y1="50" x2="442" y2="50" stroke="{{ink}}" stroke-opacity="0.1" stroke-width="1"/><g clip-path="url(#codeBlockViewportClip)"><g id="codeBlockFocus" opacity="0"><rect x="18" y="{{focusY}}" width="424" height="${CODE_BLOCK_ROW_H}" fill="{{accent}}" fill-opacity="0.12"/><rect x="18" y="{{focusY}}" width="3" height="${CODE_BLOCK_ROW_H}" fill="{{accent}}"/></g><line x1="56" y1="50" x2="56" y2="234" stroke="{{ink}}" stroke-opacity="0.08" stroke-width="1"/>${Array.from({ length: CODE_BLOCK_SLOTS }, (_, i) => rowSvg(i)).join("")}</g></svg>`;
+    const animate: SvgAnimation[] = [
+      ...Array.from({ length: CODE_BLOCK_SLOTS }, (_, i): SvgAnimation[] => [
+        { id: `codeBlockRow${i}`, attrs: { opacity: [0, 1] }, delay: n(`revealAt${i}`), ms: 180, ease: "out" },
+        { id: `codeBlockLineClipRect${i}`, attrs: { width: [0, 368] }, delay: n(`revealAt${i}`), ms: 260, ease: "out" },
+        { id: `codeBlockRow${i}`, attrs: { opacity: [1, n(`dimTo${i}`)] }, delay: n("focusAt"), ms: 240, ease: "out" },
+      ]).flat(),
+      { id: "codeBlockFocus", attrs: { opacity: [0, n("focusOpTo")] }, delay: n("focusAt"), ms: 240, ease: "out" },
+      { id: "codeBlockCopyIdle", attrs: { opacity: [1, 0] }, delay: n("copyAt"), ms: 160, ease: "linear" },
+      { id: "codeBlockCopyDone", attrs: { opacity: [0, 1] }, delay: n("copyAt"), ms: 220, ease: "out" },
+    ];
+    return { svg, animate };
+  })(),
+};
+
+export const uiEffects: VectorEffect[] = [marquee, numberTicker, animatedBadge, swipeStack, packOpening, aiPromptBar, insightCards, detailPanel, logoCloud, bubbleMenu, codeDiff, codeBlock];

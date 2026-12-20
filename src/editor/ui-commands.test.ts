@@ -25,6 +25,12 @@ describe("UI components through the agent surface", () => {
     const switches = await run(registry, "catalog.search", { ui: "switch" });
     expect((switches.result!.effects as { id: string; ui: string }[]).map((e) => [e.id, e.ui])).toEqual([["toggle-switch", "switch"]]);
 
+    const codeDiffs = await run(registry, "catalog.search", { category: "ui", ui: "code-diff" });
+    expect((codeDiffs.result!.effects as { id: string; ui: string }[]).map((e) => [e.id, e.ui])).toEqual([["code-diff", "code-diff"]]);
+
+    const codeBlocks = await run(registry, "catalog.search", { category: "ui", ui: "code-block" });
+    expect((codeBlocks.result!.effects as { id: string; ui: string }[]).map((e) => [e.id, e.ui])).toEqual([["code-block", "code-block"]]);
+
     // Not UI: no `ui` in the result.
     const plain = await run(registry, "catalog.search", { ui: false, limit: 3 });
     for (const e of plain.result!.effects as { ui?: string }[]) expect(e.ui).toBeUndefined();

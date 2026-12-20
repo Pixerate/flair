@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkControlValue, parseControls } from "../shader/controls.js";
 import { svgFrame, svgMotionIssues } from "../vector/motion.js";
-import { svgInlineLayout } from "../vector/static.js";
+import { svgFrameMarkup, svgInlineLayout } from "../vector/static.js";
 import { svgAnimatedMarkup } from "../vector/animated.js";
 import { svgDuration } from "../vector/svg.js";
 import { subjectValues } from "../embed/mount.js";
@@ -9,7 +9,7 @@ import type { EffectCategory, ShaderEffect, VectorEffect } from "./types.js";
 import { CREDIT_SLOTS, parseCredits } from "./cinematic.js";
 import { parseTerminalLines, TERMINAL_LINES } from "./crt.js";
 import { EMERGENCY_MAX_RATE } from "./shaders/emergency.js";
-import { detailPanel, insightCards, wrapText } from "./ui.js";
+import { detailPanel, insightCards, tokenizeCodeLine, wrapText } from "./ui.js";
 import {
   EFFECT_CATEGORIES,
   EFFECT_CATEGORY_GROUPS,
@@ -2697,7 +2697,7 @@ describe("scroll effects", () => {
 describe("ui effects", () => {
   const ui = findEffects({ category: "ui" });
   const shaders = ["border-beam", "gradient-border", "meteors", "background-beams", "grid-spotlight", "dot-grid", "glass-card", "liquid-glass", "noise-grain-bg", "dichroic-glass", "metal-card", "card-spotlight", "agent-working-border", "change-pulse", "arcane-block-transform"];
-  const vectors = ["marquee", "number-ticker", "animated-badge", "app-window", "swipe-stack", "pack-opening", "ai-prompt-bar", "insight-cards", "detail-panel", "logo-cloud", "bubble-menu"];
+  const vectors = ["marquee", "number-ticker", "animated-badge", "app-window", "swipe-stack", "pack-opening", "ai-prompt-bar", "insight-cards", "detail-panel", "logo-cloud", "bubble-menu", "code-diff", "code-block"];
   const render = (id: string, values: Record<string, unknown> = {}) => {
     const effect = getEffect(id)!;
     if (effect.kind !== "vector") throw new Error("vector expected");
@@ -2725,7 +2725,7 @@ describe("ui effects", () => {
   });
 
   it("prefixes every vector id with the effect's name", () => {
-    for (const [id, prefix] of [["marquee", "marquee"], ["number-ticker", "numberTicker"], ["animated-badge", "animatedBadge"], ["swipe-stack", "swipeStack"], ["pack-opening", "packOpening"], ["ai-prompt-bar", "aiPromptBar"], ["insight-cards", "insightCards"], ["detail-panel", "detailPanel"], ["logo-cloud", "logoCloud"], ["bubble-menu", "bubbleMenu"]] as const)
+    for (const [id, prefix] of [["marquee", "marquee"], ["number-ticker", "numberTicker"], ["animated-badge", "animatedBadge"], ["swipe-stack", "swipeStack"], ["pack-opening", "packOpening"], ["ai-prompt-bar", "aiPromptBar"], ["insight-cards", "insightCards"], ["detail-panel", "detailPanel"], ["logo-cloud", "logoCloud"], ["bubble-menu", "bubbleMenu"], ["code-diff", "codeDiff"], ["code-block", "codeBlock"]] as const)
       for (const [, name] of render(id).svg.matchAll(/\sid="([^"]+)"/g)) expect(name, id).toMatch(new RegExp(`^${prefix}`));
   });
 
@@ -2846,6 +2846,70 @@ describe("ui effects", () => {
       expect(svgMotionIssues(m)).toEqual([]);
       expect(JSON.stringify(m)).not.toMatch(/\{\{|NaN|undefined/);
     }
+  });
+
+  it("tokenizeCodeLine highlights keywords, strings, comments and numbers and truncates long lines", () => {
+    const colors = { ink: "#E2E8F0", accent: "#60A5FA", stringColor: "#FBBF24", muted: "#64748B" };
+    const tokens = tokenizeCodeLine('const n = 42; // "hi"', 40, colors);
+    expect(tokens.length).toBe(10);
+    expect(tokens[0]).toEqual({ text: "const", color: colors.accent });
+    expect(tokens.some((t) => t.text === "42" && t.color === colors.stringColor)).toBe(true);
+    expect(tokens.some((t) => t.text.includes("//") && t.color === colors.muted)).toBe(true);
+
+    const clipped = tokenizeCodeLine("const veryLongVariableName = 'abcdefghijklmnopqrstuvwxyz0123456789';", 20, colors);
+    const joined = clipped.map((t) => t.text).join("");
+    expect(Array.from(joined).length).toBe(20);
+    expect(joined.endsWith("…")).toBe(true);
+  });
+
+  it("code-diff strikes deletions, reveals additions, and handles XML-sensitive code safely", () => {
+    const motion = render("code-diff", {
+      contextBefore: "type Box<T> = { value: T };",
+      before: 'const x = a < b && c > d ? "old" : "none";',
+      after: 'const x = a <= b && c >= d ? "new" : "ok";',
+    });
+    expect(svgMotionIssues(motion)).toEqual([]);
+    expect(JSON.stringify(motion)).not.toMatch(/\{\{|NaN|undefined/);
+    expect(motion.svg).toContain("&lt;T&gt;");
+    expect(motion.svg).toContain("&amp;&amp;");
+
+    const start = new Map(svgFrame(motion.animate!, [], 0));
+    const end = new Map(svgFrame(motion.animate!, [], svgDuration(motion)));
+    expect(Number(start.get("codeDiffStrike1")?.attrs.width)).toBe(0);
+    expect(Number(end.get("codeDiffStrike1")?.attrs.width)).toBeGreaterThan(0);
+    expect(Number(end.get("codeDiffRow1")?.attrs.opacity)).toBeCloseTo(0.45, 2);
+    expect(Number(start.get("codeDiffLineClipRect2")?.attrs.width)).toBe(0);
+    expect(Number(end.get("codeDiffLineClipRect2")?.attrs.width)).toBe(364);
+    expect(Number(end.get("codeDiffStatus")?.attrs.opacity)).toBe(1);
+
+    const frame = svgFrameMarkup(motion, { at: 500 });
+    expect(frame).toContain("<svg");
+    const animated = svgAnimatedMarkup(motion);
+    expect(animated).toContain("<svg");
+  });
+
+  it("code-block reveals lines, toggles highlightLine spotlight, and animates copy confirmation", () => {
+    const withSpotlight = render("code-block", {
+      code: 'const a = 1;\nconst b = "two";\nreturn a;',
+      highlightLine: 2,
+    });
+    expect(svgMotionIssues(withSpotlight)).toEqual([]);
+    expect(JSON.stringify(withSpotlight)).not.toMatch(/\{\{|NaN|undefined/);
+
+    const endSpot = new Map(svgFrame(withSpotlight.animate!, [], svgDuration(withSpotlight)));
+    expect(Number(endSpot.get("codeBlockFocus")?.attrs.opacity)).toBe(1);
+    expect(Number(endSpot.get("codeBlockRow0")?.attrs.opacity)).toBeCloseTo(0.48, 2);
+    expect(Number(endSpot.get("codeBlockRow1")?.attrs.opacity)).toBe(1);
+    expect(Number(endSpot.get("codeBlockCopyDone")?.attrs.opacity)).toBe(1);
+
+    const noSpotlight = render("code-block", {
+      code: 'const a = 1;\nconst b = "two";',
+      highlightLine: 0,
+    });
+    const endNoSpot = new Map(svgFrame(noSpotlight.animate!, [], svgDuration(noSpotlight)));
+    expect(Number(endNoSpot.get("codeBlockFocus")?.attrs.opacity)).toBe(0);
+    expect(Number(endNoSpot.get("codeBlockRow0")?.attrs.opacity)).toBe(1);
+    expect(Number(endNoSpot.get("codeBlockRow1")?.attrs.opacity)).toBe(1);
   });
 });
 
