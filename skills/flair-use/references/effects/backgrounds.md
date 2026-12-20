@@ -7,7 +7,7 @@ Categories: gradient, organic, pattern, relief, optical, space, 3d, weather, wat
 ## gradient
 
 - `mesh-gradient` (shader) Four colours blended across a slowly warping mesh, mixed in Oklab. Presets: Sunset, Lagoon, Mono. Tags: background, hero, brand, soft.
-- `aurora` (shader) Soft curtains of light drifting over a night sky. Presets: Arctic, Ember, Ice. Tags: background, hero, calm, night.
+- `aurora` (shader) Soft curtains of light drifting over a night sky. Presets: Arctic, Ember, Ice. Tags: background, hero, calm, night, loop.
 - `gradient-flow` (shader) Two colours flowing through each other along a warped noise field. Tags: background, brand, liquid.
 - `conic-sweep` (shader) A rotating conic gradient with a soft glowing core. Tags: background, spotlight, brand.
 - `silk` (shader) Folds of glossy fabric rippling in a slow breeze. Presets: Champagne, Midnight. Tags: background, luxury, soft.
@@ -20,11 +20,11 @@ Categories: gradient, organic, pattern, relief, optical, space, 3d, weather, wat
 ## organic
 
 - `marble` (shader) Veined marble swirling like ink in water (domain-warped noise). Presets: Nero, Jade. Tags: background, ink, liquid, luxury.
-- `smoke` (shader) Billowing smoke or cloud drifting upwards. Tags: background, atmosphere, clouds, mist.
-- `lava-lamp` (shader) Soft metaballs merging and parting as they rise and fall. Tags: background, playful, blob, retro.
+- `smoke` (shader) Billowing smoke or cloud drifting upwards. Tags: background, atmosphere, clouds, mist, loop.
+- `lava-lamp` (shader) Soft metaballs merging and parting as they rise and fall. Tags: background, playful, blob, retro, loop.
 - `plasma` (shader) The demoscene classic: interfering sine waves through a colour palette. Tags: background, retro, psychedelic, loop.
-- `caustics` (shader) Light dancing on the floor of a swimming pool. Tags: background, water, summer, calm.
-- `flames` (shader) A wall of fire licking upwards from the bottom edge. Presets: Spirit, Toxic. Tags: fire, energy, hot, overlay.
+- `caustics` (shader) Light dancing on the floor of a swimming pool. Tags: background, water, summer, calm, loop.
+- `flames` (shader) A wall of fire licking upwards from the bottom edge. Presets: Spirit, Toxic. Tags: fire, energy, hot, overlay, loop.
 - `meadow-breeze` (shader) Layered sunlit hills, distant misty treeline, and swaying meadow grass with wildflowers and drifting pollen motes. Presets: Summer afternoon, Misty morning valley, Golden-hour meadow, Spring gale. Tags: background, landscape, nature, meadow, forest, grass, wind, sky.
 - `impasto-canvas` (shader) Thick oil and palette-knife dabs layered over woven linen, with raised rim ridges, bristle grooves and wet gloss catching a drifting studio light. Presets: Starry swirl, Palette knife, Warm ochre, Scattered overlay. Tags: paint, painting, painterly, impasto, oil-paint, palette-knife, canvas, linen, brush, organic, background, texture.
 - `acrylic-pour` (shader) Fluid-art pour and combed Ebru marbling: rich pigment bands swirling in Oklab space and blooming into Voronoi silicone cells with fine lacing. Presets: Ocean cells, Turkish Ebru, Magma pour, Pastel swipe. Tags: paint, painting, acrylic, pour, marbling, fluid, cells, organic, background, artistic.
@@ -32,13 +32,13 @@ Categories: gradient, organic, pattern, relief, optical, space, 3d, weather, wat
 - `reaction-diffusion` (shader) Turing patterns of spots and labyrinth stripes slowly morphing, like a Gray-Scott simulation or an animal's coat. Presets: Coral, Zebra, Leopard spots. Tags: organic, background, pattern, turing, biology, animal-print.
 - `cell-division` (shader) Cells in a petri dish under the microscope, growing, pinching and splitting in two. Presets: Stained, Fluorescent. Tags: organic, biology, science, microscope, mitosis, loop.
 - `coral-growth` (shader) Branching coral growing outward from the centre in rings, softly translucent, with glowing growing tips. Presets: Lichen, Bleached. Tags: organic, background, growth, coral, lichen, underwater, branching.
-- `veins` (shader) Branching veins or roots with pulses of light travelling out along them. Presets: Leaf veins, Blood vessels, Tree roots. Tags: organic, background, branching, leaf, roots, blood, fractal.
+- `veins` (shader) Branching veins or roots with pulses of light travelling out along them. Presets: Leaf veins, Blood vessels, Tree roots. Tags: organic, background, branching, leaf, roots, blood, fractal, loop.
 - `ferrofluid` (shader) A glossy black ferrofluid puddle whose spikes rise as a magnet passes over it, following the pointer. Answers hover, pointer. Presets: Studio dark, Gold leaf. Tags: organic, interactive, hover, liquid, magnetic, glossy, 3d.
 - `jellyfish` (shader) Translucent jellyfish pulsing and drifting up through deep water, trailing glowing tentacles. Presets: Moon jelly, Sea nettle. Tags: organic, background, underwater, ocean, bioluminescent, creature.
 - `fur` (shader) Soft fur, moss or grass swaying in a breeze, parting around the pointer. Answers hover, pointer. Presets: Moss, Fur, Grass. Tags: organic, interactive, hover, texture, soft, nature.
-- `neon-fluid` (shader) Glowing strands of violet, cyan and gold swirling like dye in water, broken into fine grains with a haze of drifting sparks. Presets: Ice, Ember, Calm, Light. Tags: background, neon, fluid, swirl, ink, particles, glow, hero.
+- `neon-fluid` (shader) Glowing strands of violet, cyan and gold swirling like dye in water, broken into fine grains with a haze of drifting sparks. Presets: Ice, Ember, Calm, Light. Tags: background, neon, fluid, swirl, ink, particles, glow, hero, loop.
 - `molten-web` (shader) A web of white-hot ridges glowing orange through dark cooled rock, slowly drifting and flickering like cracked lava. Presets: Plasma, Light, Gold leaf. Tags: background, lava, molten, fire, glow, gold, cracks.
-- `iridescent-blobs` (shader) Glossy blobs of liquid chrome with an oil-slick sheen, slowly merging and pulling apart on a dark ground. Presets: Pearl, Bubbles, Flood. Tags: background, iridescent, holographic, chrome, liquid, blob, glossy, y2k.
+- `iridescent-blobs` (shader) Glossy blobs of liquid chrome with an oil-slick sheen, slowly merging and pulling apart on a dark ground. Presets: Pearl, Bubbles, Flood. Tags: background, iridescent, holographic, chrome, liquid, blob, glossy, y2k, loop.
 - `spider-web` (shader) An orb web strung across the frame, spokes and a spiral of straight silk threads swaying in the breeze, beaded with glinting dew over soft out-of-focus leaves. Presets: Moonlit, Dry, Morning dew, Light. Tags: background, web, spider, dew, nature, halloween, autumn, macro.
 - `blob-morph` (vector) An organic blob shape-shifting through three forms. Tags: shape, background, playful, brand.
 
@@ -46,17 +46,17 @@ Categories: gradient, organic, pattern, relief, optical, space, 3d, weather, wat
 
 - `dot-wave` (shader) A halftone grid of dots swelling in a travelling wave. Tags: background, halftone, tech, minimal.
 - `truchet` (shader) Quarter-circle Truchet tiles forming endless winding paths, with light flowing along them. Tags: background, maze, geometric, tech.
-- `hex-pulse` (shader) A honeycomb grid lighting up cell by cell in ripples. Tags: background, tech, honeycomb, sci-fi.
+- `hex-pulse` (shader) A honeycomb grid lighting up cell by cell in ripples. Tags: background, tech, honeycomb, sci-fi, loop.
 - `voronoi` (shader) Voronoi cells drifting and dividing, like a microscope slide. Tags: background, biology, cells, organic.
-- `moire` (shader) Two sets of concentric rings sliding over each other into shimmering interference. Tags: background, op-art, hypnotic, minimal.
-- `kaleidoscope` (shader) Mirrored wedges of shifting colour turning around the centre. Tags: psychedelic, music, symmetry.
+- `moire` (shader) Two sets of concentric rings sliding over each other into shimmering interference. Tags: background, op-art, hypnotic, minimal, loop.
+- `kaleidoscope` (shader) Mirrored wedges of shifting colour turning around the centre. Tags: psychedelic, music, symmetry, loop.
 - `stripes` (shader) Diagonal stripes marching across, for progress bars, banners and warnings. Tags: progress, banner, warning, loop.
 - `memphis-pattern` (shader) An 80s Memphis-design field of squiggles, zigzags, triangles, rings, dots and confetti, bobbing, drifting and boiling like hand-drawn ink. Presets: Saved by the bell, Pastel, After dark, Sparse. Tags: background, retro, 80s, playful, confetti.
 - `chevron-tunnel` (shader) Two-tone hazard chevrons radiating from a centre point and streaming outward like a tunnel, behind a title card. Presets: Hazard, Red alert, Rave warp, Suck in. Tags: background, hazard, warning, tunnel, title, loop.
-- `neon-circuit` (shader) Glowing neon traces routed up a circuit board, with pulses of light racing along them. Presets: Mainframe, Blueprint, Dense. Tags: background, neon, circuit, tech, 80s, vaporwave.
+- `neon-circuit` (shader) Glowing neon traces routed up a circuit board, with pulses of light racing along them. Presets: Mainframe, Blueprint, Dense. Tags: background, neon, circuit, tech, 80s, vaporwave, loop.
 - `ribbon-bands` (shader) Flat ribbons of clashing colour stacked across the frame, each edge riding its own slow wave so they overlap and part, with a soft shadow under every fold. Presets: Clash, Sorbet, Ink and paper, Calm stack. Tags: background, ribbon, stripe, wave, flat, bold, recap, story, loop.
-- `concentric-shapes` (shader) Flat-coloured shapes nested inside one another, growing out of the centre (or sinking into it) as they turn and morph between circle, squircle, flower and star. Presets: Shapeshifter, Bloom, Bullseye, Star dive, Squircle stack. Tags: background, concentric, ring, tunnel, shape, flat, bold, recap, story, title.
-- `shape-tiles` (shader) A grid of flat-coloured tiles, each holding a disc, quarter circle, half circle, diamond, ring or square that morphs into another and swaps colours on its own beat. Presets: Clash, Primary school, Two tone, All together. Tags: background, tiles, grid, geometric, shape, flat, bold, bauhaus, recap, story.
+- `concentric-shapes` (shader) Flat-coloured shapes nested inside one another, growing out of the centre (or sinking into it) as they turn and morph between circle, squircle, flower and star. Presets: Shapeshifter, Bloom, Bullseye, Star dive, Squircle stack. Tags: background, concentric, ring, tunnel, shape, flat, bold, recap, story, title, loop.
+- `shape-tiles` (shader) A grid of flat-coloured tiles, each holding a disc, quarter circle, half circle, diamond, ring or square that morphs into another and swaps colours on its own beat. Presets: Clash, Primary school, Two tone, All together. Tags: background, tiles, grid, geometric, shape, flat, bold, bauhaus, recap, story, loop.
 - `pixel-bloom` (shader) Rounded squares on a sunflower spiral, big at the bright centre and shrinking to pixel dust toward the edge, turning slowly while a shimmer ripples outward. On a clear background, for logos, headers and loaders. Overlay. Presets: Upright pixels, Galaxy, Sunflower, Mint. Tags: pixel, phyllotaxis, sunflower, spiral, logo, brand, squares, dissolve, generative, overlay.
 - `stained-glass` (shader) Jewel-coloured panes of mottled glass set in lead, glowing as the sun moves behind them; a rose window when you want one. Presets: Rose window, Tiffany, Cool. Tags: pattern, glass, stained-glass, church, window, mosaic, background.
 - `neon-worms` (shader) Glowing neon tubes looping and wriggling across a dark frame, their colour shifting slowly from one end of the screen to the other. Presets: Acid, Thin, Fat tubes, Light. Tags: background, neon, glow, line, squiggle, organic, loop.
@@ -95,7 +95,7 @@ Categories: gradient, organic, pattern, relief, optical, space, 3d, weather, wat
 
 ## space
 
-- `starfield` (shader) Flying through a field of stars, from cruising to warp speed. Tags: background, space, speed, sci-fi.
+- `starfield` (shader) Flying through a field of stars, from cruising to warp speed. Tags: background, space, speed, sci-fi, loop.
 - `nebula` (shader) Glowing gas clouds and stars drifting in deep space. Tags: background, space, cosmic, hero.
 - `event-horizon` (shader) A glowing accretion disc swirling into a black hole. Tags: space, dramatic, vortex, hero.
 - `planet` (shader) A turning planet, banded gas giant or rocky world, lit from one side with a soft terminator, a scattering atmosphere and optional rings. Presets: Gas giant, Ice giant, Red planet. Tags: space, planet, saturn, ring, astronomy, sci-fi, background.
@@ -123,7 +123,7 @@ Categories: gradient, organic, pattern, relief, optical, space, 3d, weather, wat
 
 ## weather
 
-- `rain-streaks` (shader) Rain falling in slanted streaks at several depths, splashing where it meets a ground line, to lay over any scene. Overlay. Presets: Drizzle, Downpour, No splashes. Tags: weather, rain, storm, overlay, particles, moody.
+- `rain-streaks` (shader) Rain falling in slanted streaks at several depths, splashing where it meets a ground line, to lay over any scene. Overlay. Presets: Drizzle, Downpour, No splashes. Tags: weather, rain, storm, overlay, particles, moody, loop.
 - `thunderstorm` (shader) Dark, roiling storm clouds lit from inside by flickering lightning, with bolts to the ground and driving rain. Presets: Distant storm, Supercell. Tags: weather, storm, lightning, clouds, rain, dramatic, background.
 - `rainbow` (shader) A soft rainbow arc fading in over a picture as if after rain, with a faint second bow and optional sun rays. Takes image, video, svg. Video: filter. Presets: Double rainbow, Low and wide. Tags: weather, rainbow, image, light, hopeful, spring.
 - `wind-gust` (shader) Gusts of wind sweeping across: curling wind lines with leaves and dust tumbling along, to lay over any scene. Overlay. Presets: Autumn, Dust storm, Breeze. Tags: weather, wind, leaves, autumn, overlay, particles.

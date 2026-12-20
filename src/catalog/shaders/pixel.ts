@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE } from "../glsl.js";
+import { FBM, FBM_PERIODIC, glsl, HASH, NOISE, NOISE_PERIODIC } from "../glsl.js";
 import { SAMPLE_IMAGES, textImage } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
@@ -318,6 +318,7 @@ export const pixelFire: ShaderEffect = {
   description: "Chunky Doom-style pixel fire licking up from the bottom through a stepped black, red, orange, yellow and white ramp.",
   category: "retro",
   tags: ["pixel", "retro", "fire", "flames", "doom", "demoscene", "loop"],
+  loop: 4,
   source: glsl(
     `// Pixel fire: Doom-style chunky flames in a stepped palette ramp.
 uniform float uPixel;    // @control min=2 max=16 default=6 step=1 label="Pixel size"
@@ -331,8 +332,8 @@ uniform vec3 uFlame;     // @control color default=#F2560E label="Flame"
 uniform vec3 uCore;      // @control color default=#FFE27A label="Core"
 uniform vec3 uBackground; // @control color default=#050303 label="Background"`,
     HASH,
-    NOISE,
-    FBM,
+    NOISE_PERIODIC,
+    FBM_PERIODIC,
     `// Background → embers → flame → core → white.
 vec3 ramp(float t) {
   vec3 c = mix(uBackground, uEmber, smoothstep(0.0, 0.3, t));
@@ -345,11 +346,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 cell = floor(fragCoord / uPixel);
   float rows = max(floor(iResolution.y / uPixel), 1.0);
   float t = iTime * uSpeed;
+  float phase = t / 4.0;
   float y = cell.y / rows;
   // Columns lean with the wind the higher they get.
-  float x = cell.x / rows - uWind * y * y * 0.8;
-  float n = fbm(vec2(x * 7.0 + uWind * t * 1.5, y * 4.0 - t * 2.6), 4);
-  float flick = hash12(cell + floor(t * 14.0) * 7.31) - 0.5;
+  float x = cell.x / rows - uWind * y * y * 0.8 + 0.2 * uWind * sin(phase * 6.2831853);
+  vec2 period = vec2(24.0, 10.0);
+  float n = fbmP(vec2(x * 7.0, y * 4.0 - phase * period.y), period, 4);
+  float flick = hash12(cell + mod(floor(t * 14.0), 56.0) * 7.31) - 0.5;
   float heat = 1.05 - (y / uHeight) * (0.35 + 1.5 * n) + flick * 0.22 * uFlicker;
   float levels = float(uLevels);
   float lvl = clamp(floor(heat * levels), 0.0, levels - 1.0);

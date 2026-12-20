@@ -676,8 +676,9 @@ export const leavesBlowing: ShaderEffect = {
   name: "Leaves blowing",
   description: "Autumn leaves of several shapes blown across in gusts, tumbling and flipping over as they go.",
   category: "debris",
-  tags: ["debris", "leaves", "autumn", "wind", "nature", "overlay"],
+  tags: ["debris", "leaves", "autumn", "wind", "nature", "overlay", "loop"],
   transparent: true,
+  loop: 8,
   source: glsl(
     `// Leaves blowing: maple, oval and oak leaves carried by a gusty wind, tumbling and flipping.
 uniform vec3 uColor1;      // @control color default=#C8371D label="Red"
@@ -695,8 +696,9 @@ uniform float uTumble;     // @control min=0 max=2 default=1 label="Tumble"`,
     `const float TAU = 6.28318;
 
 // How far the wind has carried things by time t: a steady wind with gusts on top.
-float carried(float t) {
-  return uWind * (t + uGust * ((1.0 - cos(0.8 * t)) + 0.5 * (cos(1.0) - cos(2.1 * t + 1.0)) / 2.1));
+float carried(float t, float w, float cs) {
+  float span = 20.0 * cs;
+  return (uWind / 0.6) * (t * (span / 8.0) + uGust * 0.6 * ((1.0 - cos(w)) + 0.5 * (cos(1.0) - cos(2.0 * w + 1.0)) / 2.0));
 }
 
 // How far inside a leaf q is (negative outside), the leaf one unit long each way, its stem end down.
@@ -722,30 +724,34 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
   float px = 1.0 / iResolution.y;
   vec4 acc = vec4(0.0);
-  float X = carried(iTime);
+  float cs = uSize * 4.5;
+  float w = iTime * (TAU / 8.0);
+  float X = carried(iTime, w, cs);
+  float windAngle = (X / max(20.0 * cs, 1e-4)) * TAU;
   for (int l = 2; l >= 0; l--) {
     // Three depths: farther leaves are smaller, slower and hazier.
     float sc = 1.0 - 0.25 * float(l);
-    float cs = uSize * 4.5;
-    vec2 drift = vec2(X * (0.8 + 0.2 * sc), -0.06 * iTime - 0.05 * uGust * sin(0.8 * iTime));
+    float cellsX = 20.0 - float(l);
+    vec2 drift = vec2(X * (0.8 + 0.2 * sc), -iTime * (4.0 * cs / 8.0) - 0.05 * uGust * sin(w));
     vec2 pl = p / sc - drift + float(l) * 7.3;
     vec2 cell = floor(pl / cs);
     for (int j = -1; j <= 1; j++) {
       for (int i = -1; i <= 1; i++) {
         vec2 c = cell + vec2(float(i), float(j));
-        vec4 h = vec4(hash22(c + 0.13 * float(l)), hash22(c + 3.7 + float(l)));
+        vec2 wc = mod(c, vec2(cellsX, 4.0));
+        vec4 h = vec4(hash22(wc + 0.13 * float(l)), hash22(wc + 3.7 + float(l)));
         if (h.x > uDensity) continue;
         // Bobbing and fluttering about its place in the moving air.
-        float t = iTime + h.y * 20.0;
+        float wt = w + h.y * TAU;
         vec2 centre = (c + 0.5 + 0.4 * (h.zw - 0.5)) * cs
-          + cs * vec2(0.12 * sin(t * 1.3), 0.15 * sin(t * 0.9 + h.z * 6.0) + 0.1 * uGust * sin(t * 2.3));
+          + cs * vec2(0.12 * sin(wt * 2.0), 0.15 * sin(wt + h.z * 6.0) + 0.1 * uGust * sin(wt * 3.0));
         float r = uSize * (0.75 + 0.5 * h.w);
         vec2 rel = pl - centre;
         if (length(rel) > r * 1.4) continue;
         // Tumbling and flipping faster as the wind carries it further.
         float spinDir = h.z < 0.5 ? -1.0 : 1.0;
-        float spin = h.y * TAU + uTumble * spinDir * (X * (2.0 + 2.0 * h.w) + 0.4 * sin(t));
-        float flip = h.w * TAU + uTumble * (X * (3.0 + 2.0 * h.y) + t * 0.6);
+        float spin = h.y * TAU + uTumble * spinDir * (windAngle * (2.0 + floor(h.w * 2.0)) + 0.4 * sin(wt));
+        float flip = h.w * TAU + uTumble * (windAngle * (3.0 + floor(h.y * 2.0)) + wt);
         float cf = cos(flip);
         vec2 q = rot(-spin) * rel / r;
         q.x /= sign(cf) * max(abs(cf), 0.06);

@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE } from "../glsl.js";
+import { FBM, FBM_PERIODIC, glsl, HASH, NOISE, NOISE_PERIODIC } from "../glsl.js";
 import { SAMPLE_IMAGES } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
@@ -290,7 +290,8 @@ export const fizz: ShaderEffect = {
   name: "Fizz",
   description: "Carbonation: tiny bubbles streaming up in columns from nucleation points, growing and speeding up as they rise through the drink.",
   category: "bubble",
-  tags: ["bubble", "fizz", "drink", "champagne", "soda", "carbonation", "background"],
+  tags: ["bubble", "fizz", "drink", "champagne", "soda", "carbonation", "background", "loop"],
+  loop: 6,
   source: glsl(
     `// Fizz: bubble streams rising from nucleation points, accelerating and growing, plus a few loose bubbles.
 uniform vec3 uDrink;       // @control color default=#E3B23C label="Drink"
@@ -332,18 +333,20 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 site = vec2((0.04 + 0.92 * h.x) * aspect, 0.02 + 0.4 * h.y * h.y);
     float dy = p.y - site.y;
     if (dy < -0.02 || abs(p.x - site.x) > 0.03 * uSize + 0.02 * uWiggle) continue;
-    float rate = uRate * (0.5 + hs);
+    float bubblesPerLoop = floor(uRate * (0.5 + hs) * 6.0 + 0.5);
+    float rate = max(bubblesPerLoop, 1.0) / 6.0;
     // The age a bubble has when it reaches this height: y = v0 t + a t² / 2.
     float ageHere = (-v0 + sqrt(v0 * v0 + 2.0 * acc * max(dy, 0.0))) / acc;
     float nf = floor((iTime - ageHere) * rate - hs * 7.0);
     for (int k = -1; k <= 1; k++) {
       float n = nf + float(k);
-      if (hash12(vec2(n, float(s) + 0.5)) < 0.15) continue;
+      float wn = mod(n, max(bubblesPerLoop, 1.0));
+      if (hash12(vec2(wn, float(s) + 0.5)) < 0.15) continue;
       float age = iTime - (n + hs * 7.0) / rate;
       if (age < 0.0) continue;
       float y = site.y + v0 * age + 0.5 * acc * age * age;
       float R = uSize * (0.0015 + 0.0035 * sqrt(max(y - site.y, 0.0) * 3.0));
-      float x = site.x + uWiggle * 0.004 * sin(age * 14.0 + n * 1.3) * min(age, 1.0);
+      float x = site.x + uWiggle * 0.004 * sin(age * 14.0 + wn * 1.3) * min(age, 1.0);
       col = bubble(col, p - vec2(x, y), R, px);
     }
   }
@@ -353,8 +356,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 h = hash22(vec2(float(i) * 1.9 + 0.3, 2.2));
     float hs = hash12(h * 13.0);
     float R = uSize * mix(0.002, 0.006, hs);
-    float y = mod(h.y * 1.2 + iTime * (0.05 + 0.1 * hs) * uAccel, 1.2) - 0.1;
-    float x = h.x * aspect + 0.01 * uWiggle * sin(iTime * (1.0 + hs) + h.y * 20.0);
+    float y = mod(h.y * 1.2 + iTime * (1.2 / 6.0) * uAccel, 1.2) - 0.1;
+    float x = h.x * aspect + 0.01 * uWiggle * sin(iTime * (6.2831853 / 6.0) * (1.0 + floor(hs * 2.0)) + h.y * 20.0);
     col = bubble(col, p - vec2(x, y), R, px);
   }
   fragColor = vec4(col, 1.0);
@@ -598,7 +601,8 @@ export const lavaBubbles: ShaderEffect = {
   name: "Lava bubbles",
   description: "Molten bubbles swelling out of a glowing, cracked lava crust and bursting into bright craters with spatter.",
   category: "bubble",
-  tags: ["bubble", "lava", "magma", "fire", "volcano", "background"],
+  tags: ["bubble", "lava", "magma", "fire", "volcano", "background", "loop"],
+  loop: 8,
   source: glsl(
     `// Lava bubbles: a cracked crust over glowing lava, with bubbles that swell, burst and spatter.
 uniform vec3 uHot;         // @control color default=#FFE08A label="Hot"
@@ -611,8 +615,8 @@ uniform float uFlow;       // @control min=0 max=1 default=0.25 label="Flow"
 uniform float uGlow;       // @control min=0 max=2 default=1 label="Glow"
 uniform float uSpatter;    // @control min=0 max=1.5 default=1 label="Spatter"`,
     HASH,
-    NOISE,
-    FBM,
+    NOISE_PERIODIC,
+    FBM_PERIODIC,
     `// Temperature (0 crust, 1 white hot) to colour.
 vec3 heat(float t) {
   vec3 c = mix(uCrust, uMolten, smoothstep(0.15, 0.55, t));
@@ -622,22 +626,25 @@ vec3 heat(float t) {
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 q = fragCoord / iResolution.y * uScale;
-  vec2 drift = vec2(0.05, 0.02) * iTime * uFlow;
+  float phase = iTime / 8.0;
+  float angW = phase * 6.2831853;
+  vec2 drift = vec2(cos(angW), sin(angW)) * 0.12 * (uFlow / 0.25);
+  vec2 period = vec2(32.0, 32.0);
   // The crust: plates of cooled rock with glowing cracks between them.
-  vec2 w = vec2(fbm(q * 0.5 + drift, 3), fbm(q * 0.5 - drift + 5.2, 3));
-  float f = fbm(q * 0.9 + drift + w * 1.5, 5);
-  float crack = 1.0 - smoothstep(0.0, 0.05, abs(fbm(q * 1.6 + w + drift * 1.5, 4) - 0.5));
+  vec2 w = vec2(fbmP(q * 0.5 + drift, period, 3), fbmP(q * 0.5 - drift + 5.2, period, 3));
+  float f = fbmP(q * 0.9 + drift + w * 1.5, period, 5);
+  float crack = 1.0 - smoothstep(0.0, 0.05, abs(fbmP(q * 1.6 + w + drift * 1.5, period, 4) - 0.5));
   float T = 0.12 + 0.55 * (1.0 - smoothstep(0.35, 0.62, f)) + 0.4 * crack * smoothstep(0.65, 0.4, f);
-  T += 0.06 * sin(iTime * 1.7 + f * 12.0);
+  T += 0.06 * sin(angW * 2.0 + f * 12.0);
   float spec = 0.0;
   vec2 g0 = floor(q);
   for (int j = -2; j <= 2; j++) {
     for (int i = -2; i <= 2; i++) {
       vec2 g = g0 + vec2(float(i), float(j));
       vec2 h = hash22(g + 31.7);
-      float period = (0.6 + 0.8 * hash12(g * 1.7 + 4.2)) / uRate;
-      float tt = iTime / period + h.x * 5.0;
-      float cyc = floor(tt);
+      float cyclesPerLoop = 2.0 + floor(hash12(g * 1.7 + 4.2) * 3.0);
+      float tt = iTime * (uRate / 0.35) * (cyclesPerLoop / 8.0) + h.x * 5.0;
+      float cyc = mod(floor(tt), cyclesPerLoop);
       float ph = fract(tt);
       // Only some spots bubble each round.
       if (hash12(g + cyc * 1.3 + 8.8) > 0.55) continue;
@@ -654,7 +661,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
           float u = dl / r;
           float z = sqrt(1.0 - u * u);
           float m = smoothstep(1.0, 0.85, u);
-          float skin = 0.28 + 0.42 * s * z * z + 0.12 * vnoise(d / r * 3.0 + cyc * 7.0);
+          float skin = 0.28 + 0.42 * s * z * z + 0.12 * vnoiseP(d / r * 3.0 + cyc * 7.0, vec2(16.0, 16.0));
           T = mix(T, max(T * 0.7, skin), m);
           vec3 n = vec3(d / r, z);
           spec = max(spec, pow(max(dot(n, normalize(vec3(-0.4, 0.5, 0.8))), 0.0), 24.0) * s * m * 0.7);

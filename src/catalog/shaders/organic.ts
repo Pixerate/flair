@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE, PALETTE } from "../glsl.js";
+import { FBM, FBM_PERIODIC, glsl, HASH, NOISE, NOISE_PERIODIC, PALETTE } from "../glsl.js";
 import type { ShaderEffect } from "../types.js";
 
 export const marble: ShaderEffect = {
@@ -44,7 +44,8 @@ export const smoke: ShaderEffect = {
   name: "Smoke",
   description: "Billowing smoke or cloud drifting upwards.",
   category: "organic",
-  tags: ["background", "atmosphere", "clouds", "mist"],
+  tags: ["background", "atmosphere", "clouds", "mist", "loop"],
+  loop: 8,
   source: glsl(
     `// Smoke: billowing fractal noise drifting upwards.
 uniform vec3 uBackground; // @control color default=#0B0F19 label="Background"
@@ -53,13 +54,16 @@ uniform float uSpeed;     // @control min=0 max=2 default=0.3 label="Speed"
 uniform float uDensity;   // @control min=0 max=2 default=1 label="Density"
 uniform int uDetail;      // @control min=1 max=8 default=6 label="Detail"`,
     HASH,
-    NOISE,
-    FBM,
+    NOISE_PERIODIC,
+    FBM_PERIODIC,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = fragCoord / iResolution.y * 3.0;
-  float t = iTime * uSpeed;
-  p.y -= t;
-  float n = fbm(p + fbm(p + vec2(t * 0.3, 0.0), uDetail), uDetail);
+  float phase = iTime * (uSpeed / 0.3) / 8.0;
+  float a = phase * 6.2831853;
+  vec2 period = vec2(12.0, 3.0);
+  p.y -= phase * period.y;
+  vec2 wobble = vec2(cos(a), sin(a)) * 0.35;
+  float n = fbmP(p + fbmP(p + wobble, period, uDetail), period, uDetail);
   float body = smoothstep(0.35, 0.85, n) * uDensity;
   float fade = smoothstep(0.0, 0.7, fragCoord.y / iResolution.y + 0.2);
   vec3 col = mix(uBackground, uSmoke, clamp(body * fade, 0.0, 1.0));
@@ -74,7 +78,8 @@ export const lavaLamp: ShaderEffect = {
   name: "Lava lamp",
   description: "Soft metaballs merging and parting as they rise and fall.",
   category: "organic",
-  tags: ["background", "playful", "blob", "retro"],
+  tags: ["background", "playful", "blob", "retro", "loop"],
+  loop: 8,
   source: glsl(
     `// Lava lamp: metaballs merging as they rise and fall.
 uniform vec3 uBackground; // @control color default=#1A0B2E label="Background"
@@ -87,15 +92,17 @@ uniform float uSize;      // @control min=0.02 max=0.3 default=0.12 label="Size"
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = fragCoord / iResolution.y;
   float aspect = iResolution.x / iResolution.y;
-  float t = iTime * uSpeed;
+  float w = iTime * (uSpeed / 0.5) * (6.2831853 / 8.0);
   float field = 0.0;
   float tint = 0.0;
   for (int i = 0; i < 12; i++) {
     if (i >= uCount) break;
     float fi = float(i);
     vec2 seed = hash22(vec2(fi, 7.0));
-    vec2 c = vec2(seed.x * aspect, 0.5 + 0.45 * sin(t * (0.4 + seed.y) + fi * 2.1));
-    c.x += 0.1 * sin(t * 0.7 + fi);
+    float fy = 1.0 + floor(seed.y * 2.0);
+    float fx = 1.0 + floor(seed.x * 2.0);
+    vec2 c = vec2(seed.x * aspect, 0.5 + 0.45 * sin(w * fy + fi * 2.1));
+    c.x += 0.1 * sin(w * fx + fi);
     float r = uSize * (0.7 + 0.6 * seed.y);
     float k = r * r / dot(p - c, p - c);
     field += k;
@@ -118,7 +125,7 @@ export const plasma: ShaderEffect = {
   description: "The demoscene classic: interfering sine waves through a colour palette.",
   category: "organic",
   tags: ["background", "retro", "psychedelic", "loop"],
-  loop: 6.28318,
+  loop: 12.56637,
   source: glsl(
     `// Plasma: interfering sine waves through a cosine palette.
 uniform float uScale;   // @control min=1 max=20 default=8 label="Scale"
@@ -145,7 +152,8 @@ export const caustics: ShaderEffect = {
   name: "Caustics",
   description: "Light dancing on the floor of a swimming pool.",
   category: "organic",
-  tags: ["background", "water", "summer", "calm"],
+  tags: ["background", "water", "summer", "calm", "loop"],
+  loop: 8,
   source: glsl(
     `// Caustics: light dancing on the floor of a pool.
 uniform vec3 uWater;    // @control color default=#0369A1 label="Water"
@@ -156,13 +164,14 @@ uniform float uBright;  // @control min=0 max=2 default=1 label="Brightness"`,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   // After Dave Hoskins' "Tileable water caustic".
   vec2 uv = fragCoord / iResolution.y * uScale * 0.25;
-  float t = iTime * uSpeed * 0.5 + 23.0;
+  float w = iTime * (uSpeed / 0.5) * (6.2831853 / 8.0);
   vec2 p = mod(uv * 6.28318, 6.28318) - 250.0;
   vec2 i = p;
   float c = 1.0;
   float inten = 0.005;
   for (int n = 0; n < 5; n++) {
-    float tn = t * (1.0 - 3.5 / float(n + 1));
+    float mult = n < 2 ? -1.0 : 1.0;
+    float tn = 23.0 * (1.0 - 3.5 / float(n + 1)) + w * mult;
     i = p + vec2(cos(tn - i.x) + sin(tn + i.y), sin(tn - i.y) + cos(tn + i.x));
     c += 1.0 / length(vec2(p.x / (sin(i.x + tn) / inten), p.y / (cos(i.y + tn) / inten)));
   }
@@ -181,7 +190,8 @@ export const flames: ShaderEffect = {
   name: "Flames",
   description: "A wall of fire licking upwards from the bottom edge.",
   category: "organic",
-  tags: ["fire", "energy", "hot", "overlay"],
+  tags: ["fire", "energy", "hot", "overlay", "loop"],
+  loop: 6,
   source: glsl(
     `// Flames: a wall of fire licking upwards.
 uniform vec3 uHot;      // @control color default=#FFF3B0 label="Hot"
@@ -191,13 +201,14 @@ uniform float uSpeed;   // @control min=0 max=3 default=1.2 label="Speed"
 uniform float uHeight;  // @control min=0.1 max=1.5 default=0.7 label="Height"
 uniform vec3 uBackground; // @control color default=#000000 label="Background"`,
     HASH,
-    NOISE,
-    FBM,
+    NOISE_PERIODIC,
+    FBM_PERIODIC,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 uv = fragCoord / iResolution.xy;
   vec2 p = vec2(fragCoord.x / iResolution.y, uv.y);
-  float t = iTime * uSpeed;
-  float n = fbm(vec2(p.x * 4.0, p.y * 3.0 - t * 1.5), 5);
+  float phase = iTime * (uSpeed / 1.2) / 6.0;
+  vec2 period = vec2(16.0, 11.0);
+  float n = fbmP(vec2(p.x * 4.0, p.y * 3.0 - phase * period.y), period, 5);
   float heat = (1.0 - uv.y / uHeight) + (n - 0.5) * 1.1;
   heat = clamp(heat, 0.0, 1.0);
   vec3 col = mix(uBackground, uCool, smoothstep(0.05, 0.3, heat));

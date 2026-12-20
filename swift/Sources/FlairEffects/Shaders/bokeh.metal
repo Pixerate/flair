@@ -1,4 +1,4 @@
-// flair-metal-hash: 8314caf8
+// flair-metal-hash: 8e94f8fe
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -58,6 +58,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
 {
     float2 p = fragCoord / float2(_97.iResolution[1u]);
     float aspect = _97.iResolution[0u] / _97.iResolution[1u];
+    float phase = (_97.iTime * (_97.uSpeed / 0.1500000059604644775390625)) / 8.0;
     float3 col = (float3(_97.uBackground) * (0.699999988079071044921875 + ((0.300000011920928955078125 * fragCoord.y) / _97.iResolution[1u]))) * _97.uBackgroundAlpha;
     float lightAlpha = 0.0;
     for (int i = 0; i < 60; i++)
@@ -71,8 +72,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float2 h = hash22(param);
         float2 param_1 = float2(fi, 9.69999980926513671875);
         float depth = hash12(param_1);
-        float2 c = float2((fract(h.x + (((_97.iTime * _97.uSpeed) * (0.20000000298023223876953125 + depth)) * 0.100000001490116119384765625)) * (aspect + 0.4000000059604644775390625)) - 0.20000000298023223876953125, h.y);
-        c.y += (0.02999999932944774627685546875 * sin((_97.iTime * 0.5) + fi));
+        float2 c = float2((fract(h.x + phase) * (aspect + 0.4000000059604644775390625)) - 0.20000000298023223876953125, h.y);
+        c.y += (0.02999999932944774627685546875 * sin((phase * 6.283185482025146484375) + fi));
         float r = _97.uSize * (0.5 + depth);
         float d = length(p - c);
         float disc = smoothstep(r, r * 0.85000002384185791015625, d) * (0.60000002384185791015625 + (0.4000000059604644775390625 * smoothstep(r * 0.4000000059604644775390625, r, d)));

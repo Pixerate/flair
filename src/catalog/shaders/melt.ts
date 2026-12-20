@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE } from "../glsl.js";
+import { FBM, FBM_PERIODIC, glsl, HASH, NOISE, NOISE_PERIODIC } from "../glsl.js";
 import { SAMPLE_IMAGES, textImage } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
@@ -651,7 +651,8 @@ export const lavaFlow: ShaderEffect = {
   name: "Lava flow",
   description: "Glowing molten rock oozing downhill, dark cooling crust plates cracking apart over bright flowing lava.",
   category: "melt",
-  tags: ["melt", "lava", "fire", "volcano", "glow", "background"],
+  tags: ["melt", "lava", "fire", "volcano", "glow", "background", "loop"],
+  loop: 8,
   source: glsl(
     `// Lava flow: crust plates (Voronoi cells) drifting downhill over brighter, faster lava.
 uniform float uSpeed;      // @control min=0 max=2 default=0.5 label="Flow speed"
@@ -662,10 +663,10 @@ uniform vec3 uLava;        // @control color default=#FF4A0A label="Lava"
 uniform vec3 uCrustColor;  // @control color default=#1C1310 label="Crust colour"
 uniform float uGlow;       // @control min=0 max=2 default=1 label="Heat glow"`,
     HASH,
-    NOISE,
-    FBM,
+    NOISE_PERIODIC,
+    FBM_PERIODIC,
     `// Voronoi of slowly shifting points: x = distance to the nearest edge (about), y = the cell's id hash.
-vec2 plates(vec2 q, float t) {
+vec2 plates(vec2 q, float w) {
   vec2 cell = floor(q);
   vec2 f = fract(q);
   float d1 = 8.0;
@@ -674,10 +675,11 @@ vec2 plates(vec2 q, float t) {
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
       vec2 g = vec2(float(x), float(y));
-      vec2 h = hash22(cell + g);
-      vec2 o = g + 0.5 + 0.38 * sin(t * 0.6 + 6.2831 * h) - f;
+      vec2 wc = vec2(cell.x + g.x, mod(cell.y + g.y, 4.0));
+      vec2 h = hash22(wc);
+      vec2 o = g + 0.5 + 0.38 * sin(w + 6.2831 * h) - f;
       float d = dot(o, o);
-      if (d < d1) { d2 = d1; d1 = d; nearest = cell + g; }
+      if (d < d1) { d2 = d1; d1 = d; nearest = wc; }
       else if (d < d2) d2 = d;
     }
   }
@@ -686,22 +688,22 @@ vec2 plates(vec2 q, float t) {
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = fragCoord / iResolution.y;
-  float t = iTime * uSpeed;
+  float phase = iTime * (uSpeed / 0.5) / 8.0;
+  float w = phase * 6.2831853;
   // Downhill is down the screen; the warp makes it flow sluggishly round obstacles.
-  vec2 flow = vec2(0.0, t * 0.35);
-  vec2 warp = vec2(fbm(p * 2.0 + flow * 0.6, 3), fbm(p * 2.0 + flow * 0.6 + 7.3, 3)) - 0.5;
-  vec2 q = p * uScale + warp * 1.6 + flow * uScale * 0.3;
-  vec2 v = plates(q, t);
+  vec2 warp = vec2(fbmP(p * 2.0 + vec2(0.0, phase * 2.0), vec2(16.0, 2.0), 3), fbmP(p * 2.0 + vec2(0.0, phase * 2.0) + 7.3, vec2(16.0, 2.0), 3)) - 0.5;
+  vec2 q = p * uScale + warp * 1.6 + vec2(0.0, phase * 4.0);
+  vec2 v = plates(q, w);
   // The molten lava under the crust flows faster and churns.
-  float churn = fbm(p * uScale * 0.9 + vec2(0.0, t * 0.9) + warp * 3.0, 5);
+  float churn = fbmP(p * uScale * 0.9 + vec2(0.0, phase * 4.0) + warp * 3.0, vec2(24.0, 4.0), 5);
   vec3 lava = mix(uLava * 0.45, uLava, smoothstep(0.3, 0.5, churn));
   lava = mix(lava, uHot, smoothstep(0.55, 0.8, churn));
   // Cracks open wider where there is less crust; some plates melt through entirely.
-  float crack = mix(0.3, 0.02, uCrust) * (0.6 + 0.8 * fbm(q * 0.7 + 3.0, 2));
+  float crack = mix(0.3, 0.02, uCrust) * (0.6 + 0.8 * fbmP(q * 0.5 + 3.0, vec2(32.0, 2.0), 2));
   float molten = step(0.55 + 0.45 * uCrust, v.y);
   float crust = smoothstep(crack, crack + 0.06, v.x) * (1.0 - molten);
   // Crust: rough, dark, glowing dull red near the cracks and in its pores.
-  float rough = fbm(q * 4.0, 3);
+  float rough = fbmP(q * 4.0, vec2(64.0, 16.0), 3);
   float heat = exp(-max(v.x - crack, 0.0) * 6.0);
   vec3 rock = uCrustColor * (0.5 + 1.2 * rough) + uLava * heat * 0.6 * uGlow;
   rock += uLava * 0.3 * uGlow * smoothstep(0.62, 0.8, rough) * (1.0 - smoothstep(0.0, 0.4, v.x));

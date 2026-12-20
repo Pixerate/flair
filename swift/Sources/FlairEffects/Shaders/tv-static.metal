@@ -1,4 +1,4 @@
-// flair-metal-hash: 576f2c4a
+// flair-metal-hash: f051e8c1
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -7,6 +7,13 @@
 #include <simd/simd.h>
 
 using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
 
 struct FlairUniforms
 {
@@ -46,7 +53,7 @@ static inline __attribute__((always_inline))
 void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _65)
 {
     float2 uv = fragCoord / float2(_65.iResolution[0], _65.iResolution[1]);
-    float2 param = floor(fragCoord * 0.5) + float2(floor(_65.iTime * 30.0) * 17.3099994659423828125);
+    float2 param = floor(fragCoord * 0.5) + float2(mod(floor(_65.iTime * 30.0), 150.0) * 17.3099994659423828125);
     float n = hash12(param);
     float scan = 1.0 - ((_65.uScanlines * 0.5) * (1.0 + sin(fragCoord.y * 3.141590118408203125)));
     float bar = 1.0 + ((_65.uRoll * 0.60000002384185791015625) * smoothstep(0.1500000059604644775390625, 0.0, abs(fract(uv.y - (_65.iTime * 0.20000000298023223876953125)) - 0.5) - 0.300000011920928955078125));
@@ -59,16 +66,16 @@ fragment flair_tv_static_frag_out flair_tv_static_frag(constant FlairUniforms& _
 {
     flair_tv_static_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _170;
+    float _172;
     if (_65.flair_flipY > 0.5)
     {
-        _170 = _65.iResolution[1u] - gl_FragCoord.y;
+        _172 = _65.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _170 = gl_FragCoord.y;
+        _172 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _170);
+    float2 flair_coord = float2(gl_FragCoord.x, _172);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _65);

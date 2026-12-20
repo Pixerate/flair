@@ -1,4 +1,4 @@
-import { checkEffectProvider, checkEffectSequence, isEffectError, type EffectPixels, type EffectProvider } from "@pixerate/editor/effects";
+import { checkEffectProvider, checkEffectSequence, isEffectError, type EffectPixels } from "@pixerate/editor/effects";
 import { getCameraMove } from "../catalog/camera.js";
 import { getTimingEffect, timingLength, timingSample } from "../catalog/timing.js";
 import { getTextTreatment, textTreatmentPlan, textTreatments } from "../catalog/treatment.js";
@@ -11,7 +11,7 @@ import { PRIMITIVES } from "../motion/library.js";
 import { installFakeImages, installFakeWebGl, type FakeGl } from "../shader/test-utils.js";
 import { ENDLESS_PLAY_MS } from "./effects.js";
 import { sequenceOf } from "./templates.js";
-import { flairEffects, type SvgRasterizer } from "./index.js";
+import { flairEffects, type FlairEffectProvider, type SvgRasterizer } from "./index.js";
 
 /** Draws a vector frame as a solid picture: jsdom has no SVG layout. */
 const fakeRaster: SvgRasterizer = async (_motion, _time, { width, height }) => ({ width, height, data: new Uint8ClampedArray(width * height * 4).fill(200) });
@@ -50,7 +50,7 @@ describe("flairEffects conforms to @pixerate/editor/effects", () => {
 });
 
 describe("the catalog as the contract sees it", () => {
-  let provider: EffectProvider;
+  let provider: FlairEffectProvider;
   beforeEach(() => {
     provider = setup().provider;
   });
@@ -80,7 +80,9 @@ describe("the catalog as the contract sees it", () => {
     expect(ripple.controls.properties.uBackgroundAlpha).toMatchObject({ type: "number", minimum: 0, maximum: 1 });
     expect(ripple.defaults.uBackgroundAlpha).toBe(1);
     // A shader that moves without repeating plays for ENDLESS_PLAY_MS; a still one has no duration.
-    expect(await provider.describe("starfield")).toMatchObject({ loop: false, duration: ENDLESS_PLAY_MS, backgroundOpacity: "uBackgroundAlpha" });
+    expect(await provider.describe("flow-particles")).toMatchObject({ loop: false, loopable: false, duration: ENDLESS_PLAY_MS, backgroundOpacity: "uBackgroundAlpha" });
+    expect((await provider.describe("flow-particles")).loopDuration).toBeUndefined();
+    expect(await provider.describe("starfield")).toMatchObject({ loop: true, loopable: true, loopDuration: 8, duration: 8000 });
     const still = (await provider.list()).find((e) => e.kind === "shader" && !EFFECT_META.find((m) => m.id === e.id)!.animated)!;
     expect(still.duration).toBeUndefined();
     expect((await provider.list()).filter((e) => (e as { backgroundOpacity?: string }).backgroundOpacity).length).toBeGreaterThan(50);
@@ -150,6 +152,10 @@ describe("paint hints", () => {
     // Light painting draws the whole stroke, still, on a clear ground (its vignette and grain fade with it).
     expect((await provider.describe("light-painting")).paint).toEqual({ map: "path", colors: [], values: { uBackgroundAlpha: 0 }, live: false });
     expect((await provider.describe("neon-ripple")).paint).toEqual({ map: "canvas", colors: ["uNeon"], values: { uBackgroundAlpha: 0 }, live: true });
+    // Top-level loopability metadata distinguishes clean loops from crossfade-required live paints.
+    expect(await provider.describe("aurora")).toMatchObject({ loop: true, loopable: true, loopDuration: 8, duration: 8000 });
+    expect(await provider.describe("prism-burst")).toMatchObject({ loop: false, loopable: false, duration: ENDLESS_PLAY_MS });
+    expect(await provider.describe("comet-trail")).toMatchObject({ loop: false, loopable: false, duration: ENDLESS_PLAY_MS });
     // A single prism and its beam: painting only uncovers a fragment of it.
     expect((await provider.describe("prism-light")).paint).toBeUndefined();
   });
@@ -315,7 +321,7 @@ describe("camera moves", () => {
   const stage = { width: 1920, height: 1080 };
   const wide = { zoom: 1, scrollX: 0, scrollY: 0 };
   const close = { zoom: 2, scrollX: -400, scrollY: -200 };
-  let provider: EffectProvider;
+  let provider: FlairEffectProvider;
   beforeEach(() => {
     provider = setup().provider;
   });
@@ -370,7 +376,7 @@ describe("camera moves", () => {
 });
 
 describe("timing effects", () => {
-  let provider: EffectProvider;
+  let provider: FlairEffectProvider;
   beforeEach(() => {
     provider = setup().provider;
   });
@@ -420,7 +426,7 @@ describe("timing effects", () => {
 });
 
 describe("text treatments", () => {
-  let provider: EffectProvider;
+  let provider: FlairEffectProvider;
   beforeEach(() => {
     provider = setup().provider;
   });
@@ -508,7 +514,7 @@ describe("text treatments", () => {
 });
 
 describe("sequence templates", () => {
-  let provider: EffectProvider;
+  let provider: FlairEffectProvider;
   beforeEach(() => {
     provider = setup().provider;
   });
@@ -642,7 +648,7 @@ describe("authoring", () => {
   /** The fake GPU fails a source containing COMPILE_ERROR, at line 3. */
   const BROKEN = { compileLog: "ERROR: 0:3: 'oops' : syntax error\n" };
 
-  async function open(source: Parameters<NonNullable<EffectProvider["openAuthoring"]>>[0] = { effectId: "aurora" }, gl: Parameters<typeof installFakeWebGl>[0] = BROKEN) {
+  async function open(source: Parameters<NonNullable<FlairEffectProvider["openAuthoring"]>>[0] = { effectId: "aurora" }, gl: Parameters<typeof installFakeWebGl>[0] = BROKEN) {
     const { webgl, provider } = setup({}, gl);
     const session = await provider.openAuthoring!(source);
     return { webgl, provider, session };

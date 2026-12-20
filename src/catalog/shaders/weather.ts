@@ -17,8 +17,9 @@ export const rainStreaks: ShaderEffect = {
   name: "Rain streaks",
   description: "Rain falling in slanted streaks at several depths, splashing where it meets a ground line, to lay over any scene.",
   category: "weather",
-  tags: ["weather", "rain", "storm", "overlay", "particles", "moody"],
+  tags: ["weather", "rain", "storm", "overlay", "particles", "moody", "loop"],
   transparent: true,
+  loop: 4,
   source: glsl(
     `// Rain streaks: layers of streaks in sheared grid cells (far layers finer, slower and fainter), and splashes
 // (a ring and a few flying droplets) in cells along the ground line.
@@ -44,17 +45,19 @@ uniform float uOpacity;   // @control min=0 max=1 default=0.75 label="Opacity"`,
     float cellH = 6.0;
     // Shear so streaks slant with the wind.
     vec2 q = vec2(p.x - (p.y - uGround) * uWind, p.y);
-    float fall = iTime * uSpeed * mix(1.4, 3.2, depth);
+    float fallCells = floor(mix(1.4, 3.2, depth) * cols / cellH * 4.0 + 0.5);
+    float fall = iTime * uSpeed * (fallCells / 4.0);
     float column = floor(q.x * cols + float(i) * 7.3);
     // Each column's cells start at a height of their own, so streaks never line up in rows.
-    vec2 g = vec2(q.x * cols + float(i) * 7.3, (q.y + fall) * cols / cellH + hash12(vec2(column, float(i))));
+    vec2 g = vec2(q.x * cols + float(i) * 7.3, q.y * cols / cellH + fall + hash12(vec2(column, float(i))));
     vec2 cell = floor(g);
+    vec2 wrappedCell = vec2(cell.x, mod(cell.y, fallCells));
     vec2 f = fract(g);
-    float h = hash12(cell + float(i) * 13.1);
+    float h = hash12(wrappedCell + float(i) * 13.1);
     if (h > uDensity) continue;
-    float x = 0.2 + 0.6 * hash12(cell + 3.3);
-    float len = clamp(0.35 * uLength * mix(0.6, 1.0, depth) * (0.7 + 0.6 * hash12(cell + 5.7)), 0.05, 0.95);
-    float top = 0.05 + (0.95 - len) * hash12(cell + 9.1);
+    float x = 0.2 + 0.6 * hash12(wrappedCell + 3.3);
+    float len = clamp(0.35 * uLength * mix(0.6, 1.0, depth) * (0.7 + 0.6 * hash12(wrappedCell + 5.7)), 0.05, 0.95);
+    float top = 0.05 + (0.95 - len) * hash12(wrappedCell + 9.1);
     // Distance across the streak in pixels (a column is iResolution.y / cols pixels wide).
     float across = abs(f.x - x) / (px * cols);
     float width = mix(0.5, 1.4, depth);
@@ -71,9 +74,10 @@ uniform float uOpacity;   // @control min=0 max=1 default=0.75 label="Opacity"`,
       float w = 0.045;
       float sx = p.x / w + float(k) * 0.5;
       float cell = floor(sx);
-      float period = 0.45 + 0.5 * hash12(vec2(cell, float(k)));
+      float cyclesPerLoop = 4.0 + floor(hash12(vec2(cell, float(k))) * 5.0);
+      float period = 4.0 / cyclesPerLoop;
       float time = iTime * uSpeed + hash12(vec2(cell, 7.0 + float(k))) * period;
-      float cycle = floor(time / period);
+      float cycle = mod(floor(time / period), cyclesPerLoop);
       float age = fract(time / period) * period;
       if (hash12(vec2(cell, cycle + float(k) * 19.0)) > uSplashes * uDensity * 1.4) continue;
       vec2 centre = vec2((cell + 0.25 + 0.5 * hash12(vec2(cell, cycle + 2.0)) - float(k) * 0.5) * w, uGround);

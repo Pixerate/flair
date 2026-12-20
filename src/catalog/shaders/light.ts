@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
+import { FBM, glsl, HASH, NOISE, NOISE_PERIODIC, ROTATE } from "../glsl.js";
 import { SAMPLE_IMAGES, textImage } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
@@ -9,8 +9,9 @@ export const bokeh: ShaderEffect = {
   name: "Bokeh",
   description: "Out-of-focus city lights drifting softly.",
   category: "light",
-  tags: ["background", "festive", "dreamy", "night", "overlay"],
+  tags: ["background", "festive", "dreamy", "night", "overlay", "loop"],
   transparent: true,
+  loop: 8,
   source: glsl(
     `// Bokeh: soft out-of-focus lights drifting.
 uniform vec3 uBackground;       // @control color default=#0B1026 label="Background"
@@ -24,6 +25,7 @@ uniform float uSpeed;           // @control min=0 max=1 default=0.15 label="Drif
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = fragCoord / iResolution.y;
   float aspect = iResolution.x / iResolution.y;
+  float phase = iTime * (uSpeed / 0.15) / 8.0;
   vec3 col = uBackground * (0.7 + 0.3 * fragCoord.y / iResolution.y) * uBackgroundAlpha;
   float lightAlpha = 0.0;
   for (int i = 0; i < 60; i++) {
@@ -31,8 +33,8 @@ uniform float uSpeed;           // @control min=0 max=1 default=0.15 label="Drif
     float fi = float(i);
     vec2 h = hash22(vec2(fi, 3.1));
     float depth = hash12(vec2(fi, 9.7));
-    vec2 c = vec2(fract(h.x + iTime * uSpeed * (0.2 + depth) * 0.1) * (aspect + 0.4) - 0.2, h.y);
-    c.y += 0.03 * sin(iTime * 0.5 + fi);
+    vec2 c = vec2(fract(h.x + phase) * (aspect + 0.4) - 0.2, h.y);
+    c.y += 0.03 * sin(phase * 6.2831853 + fi);
     float r = uSize * (0.5 + depth);
     float d = length(p - c);
     float disc = smoothstep(r, r * 0.85, d) * (0.6 + 0.4 * smoothstep(r * 0.4, r, d));
@@ -56,7 +58,8 @@ export const godRays: ShaderEffect = {
   name: "God rays",
   description: "Shafts of light fanning down through haze.",
   category: "light",
-  tags: ["background", "hero", "heavenly", "spotlight"],
+  tags: ["background", "hero", "heavenly", "spotlight", "loop"],
+  loop: 8,
   source: glsl(
     `// God rays: shafts of light fanning through haze.
 uniform vec3 uBackground; // @control color default=#0C0A09 label="Background"
@@ -66,14 +69,15 @@ uniform float uRays;      // @control min=4 max=60 default=18 label="Rays"
 uniform float uSpeed;     // @control min=0 max=2 default=0.3 label="Speed"
 uniform float uStrength;  // @control min=0 max=2 default=1 label="Strength"`,
     HASH,
-    NOISE,
+    NOISE_PERIODIC,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
   vec2 d = p - uSource * vec2(iResolution.x / iResolution.y, 1.0) * 0.5;
   float a = atan(d.x, -d.y);
   float r = length(d);
-  float t = iTime * uSpeed;
-  float rays = vnoise(vec2(a * uRays, t)) * 0.6 + vnoise(vec2(a * uRays * 2.3, -t * 1.3)) * 0.4;
+  float phase = iTime * (uSpeed / 0.3) / 8.0;
+  float rays = vnoiseP(vec2(a * uRays, phase * 3.0), vec2(4096.0, 3.0)) * 0.6
+    + vnoiseP(vec2(a * uRays * 2.3, -phase * 4.0), vec2(4096.0, 4.0)) * 0.4;
   rays = pow(rays, 2.0) * smoothstep(1.6, 0.0, r);
   float glow = exp(-r * 4.0);
   vec3 col = uBackground + uLight * (rays * 0.9 + glow * 0.8) * uStrength;
@@ -88,8 +92,9 @@ export const sparkles: ShaderEffect = {
   name: "Sparkles",
   description: "Four-pointed glints twinkling on and off across the frame.",
   category: "light",
-  tags: ["overlay", "magic", "celebration", "premium"],
+  tags: ["overlay", "magic", "celebration", "premium", "loop"],
   transparent: true,
+  loop: 4,
   source: glsl(
     `// Sparkles: four-pointed glints twinkling across the frame.
 uniform vec3 uBackground;       // @control color default=#1E1B4B label="Background"
@@ -111,7 +116,7 @@ uniform float uSpeed;           // @control min=0 max=4 default=1 label="Twinkle
     vec2 o = hash22(id) - 0.5;
     vec2 d = f - o * 0.6;
     float phase = hash12(id + 4.0) * 6.28318;
-    float tw = pow(max(0.0, sin(iTime * uSpeed * 2.0 + phase)), 4.0);
+    float tw = pow(max(0.0, sin(iTime * uSpeed * (6.2831853 / 4.0) + phase)), 4.0);
     float r = length(d);
     float rays = max(0.0, 1.0 - abs(d.x * d.y) * 3000.0);
     float core = 0.01 / (r + 0.01);
@@ -163,7 +168,8 @@ export const starfield: ShaderEffect = {
   name: "Warp starfield",
   description: "Flying through a field of stars, from cruising to warp speed.",
   category: "space",
-  tags: ["background", "space", "speed", "sci-fi"],
+  tags: ["background", "space", "speed", "sci-fi", "loop"],
+  loop: 8,
   source: glsl(
     `// Warp starfield: flying through layers of stars.
 uniform vec3 uBackground; // @control color default=#000005 label="Background"
@@ -179,7 +185,7 @@ uniform int uLayers;      // @control min=1 max=8 default=5 label="Layers"`,
   float n = float(uLayers);
   for (int i = 0; i < 8; i++) {
     if (i >= uLayers) break;
-    float depth = fract(float(i) / n + iTime * uSpeed * 0.1);
+    float depth = fract(float(i) / n + iTime * (uSpeed / 0.6) / 8.0);
     float scale = mix(20.0, 0.5, depth);
     float fade = depth * smoothstep(1.0, 0.85, depth);
     vec2 q = rot(float(i) * 1.7) * p * scale + float(i) * 13.1;
@@ -274,7 +280,8 @@ export const lightRibbons: ShaderEffect = {
   name: "Light ribbons",
   description: "A bundle of thin iridescent light strands weaving across a dark frame.",
   category: "light",
-  tags: ["background", "hero", "tech", "iridescent", "flow"],
+  tags: ["background", "hero", "tech", "iridescent", "flow", "loop"],
+  loop: 8,
   source: glsl(
     `// Light ribbons: thin glowing strands weaving across the frame, shading from one colour to the next.
 uniform vec3 uBackground; // @control color default=#05060D label="Background"
@@ -296,22 +303,23 @@ vec3 shade(float g) {
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
   float px = 1.0 / iResolution.y;
-  float t = iTime * uSpeed;
+  float phase = iTime * (uSpeed / 0.5) / 8.0;
+  float w = phase * 6.2831853;
   float halfWidth = 0.5 * iResolution.x / iResolution.y;
   float x = p.x;
   float y = p.y - x * uTilt;
   // The bundle pinches and opens along its length, like ribbons twisting.
-  float pinch = 0.35 + 0.65 * abs(sin(x * 1.3 - t * 0.7));
+  float pinch = 0.35 + 0.65 * abs(sin(x * 1.3 - w));
   vec3 light = vec3(0.0);
   for (int i = 0; i < 24; i++) {
     if (float(i) >= uCount) break;
     float f = float(i) / max(uCount - 1.0, 1.0) - 0.5;
     float centre = f * uSpread * pinch
-      + uWave * (0.6 * sin(x * 1.7 + t + f * 2.0) + 0.3 * sin(x * 3.3 - t * 1.3 + f * 5.0));
+      + uWave * (0.6 * sin(x * 1.7 + w + f * 2.0) + 0.3 * sin(x * 3.3 - w * 2.0 + f * 5.0));
     float d = abs(y - centre);
     float core = 1.0 - smoothstep(0.0, px * 1.5, d);
     float glow = uGlow * 0.006 / (d + 0.006);
-    light += shade(f * 0.6 + x * 0.12 + t * 0.05) * (core * 0.9 + glow * 0.4);
+    light += shade(f * 0.6 + x * 0.12 + phase) * (core * 0.9 + glow * 0.4);
   }
   light *= 1.0 - 0.75 * pow(min(abs(x) / halfWidth, 1.0), 2.0);
   fragColor = vec4(uBackground + (1.0 - exp(-light)), 1.0);

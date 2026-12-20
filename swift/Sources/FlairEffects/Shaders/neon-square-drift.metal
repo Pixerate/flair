@@ -1,4 +1,4 @@
-// flair-metal-hash: f77aa98c
+// flair-metal-hash: 1519f08d
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -98,20 +98,21 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float2 uv = fragCoord / float2(_165.iResolution[0], _165.iResolution[1]);
     float aspect = _165.iResolution[0u] / fast::max(_165.iResolution[1u], 1.0);
     float2 p = (uv - float2(0.5)) * float2(aspect, 1.0);
-    float tSec = _165.iTime * _165.uSpeed;
+    float phase = (_165.iTime * (_165.uSpeed / 0.64999997615814208984375)) / 8.0;
+    float w = phase * 6.283185482025146484375;
     float px = 1.0 / _165.iResolution[1u];
     float4 acc = float4(0.0);
-    bool _248 = _165.uFloorGlow > 0.001000000047497451305389404296875;
-    bool _255;
-    if (_248)
+    bool _256 = _165.uFloorGlow > 0.001000000047497451305389404296875;
+    bool _263;
+    if (_256)
     {
-        _255 = uv.y < 0.2800000011920928955078125;
+        _263 = uv.y < 0.2800000011920928955078125;
     }
     else
     {
-        _255 = _248;
+        _263 = _256;
     }
-    if (_255)
+    if (_263)
     {
         float floorFade = smoothstep(0.2800000011920928955078125, 0.0, uv.y) * _165.uFloorGlow;
         float spread = exp(((-p.x) * p.x) * 2.5);
@@ -135,39 +136,38 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float2 r2 = hash22(param_4);
         float r1x = r1.x;
         float depth = mix(0.25, 1.0, r1x);
-        float speedMul = mix(0.3499999940395355224609375, 1.14999997615814208984375, depth);
-        float2 origin = float2(((r1.y - 0.5) * aspect) * 0.89999997615814208984375, (r2.x - 0.4199999868869781494140625) * 0.839999973773956298828125);
-        float2 driftVec = (float2((r2.y - 0.5) * 0.14000000059604644775390625, _165.uDrift * 0.2599999904632568359375) * tSec) * speedMul;
-        float2 wobble = (float2(sin((tSec * 0.85000002384185791015625) + (fi * 1.7000000476837158203125)), cos((tSec * 0.7200000286102294921875) + (fi * 2.2999999523162841796875))) * 0.0199999995529651641845703125) * depth;
-        float2 center = (origin + driftVec) + wobble;
         float wrapX = aspect * 0.560000002384185791015625;
         float wrapY = 0.560000002384185791015625;
+        float2 origin = float2(((r1.y - 0.5) * aspect) * 0.89999997615814208984375, (r2.x - 0.4199999868869781494140625) * 0.839999973773956298828125);
+        float2 driftVec = float2((2.0 * wrapX) * (floor(r2.y * 3.0) - 1.0), ((_165.uDrift / 0.2199999988079071044921875) * 2.0) * wrapY) * phase;
+        float2 wobble = (float2(sin(w + (fi * 1.7000000476837158203125)), cos(w + (fi * 2.2999999523162841796875))) * 0.0199999995529651641845703125) * depth;
+        float2 center = (origin + driftVec) + wobble;
         center.x = mod(center.x + wrapX, 2.0 * wrapX) - wrapX;
         center.y = mod(center.y + wrapY, 2.0 * wrapY) - wrapY;
         float sz = _165.uSize * mix(0.4199999868869781494140625, 1.37999999523162841796875, depth * depth);
         float2 rel = p - center;
         float reach = (sz * 4.5) + (px * 8.0);
-        bool _471 = abs(rel.x) > reach;
-        bool _480;
-        if (!_471)
+        bool _473 = abs(rel.x) > reach;
+        bool _482;
+        if (!_473)
         {
-            _480 = abs(rel.y) > reach;
+            _482 = abs(rel.y) > reach;
         }
         else
         {
-            _480 = _471;
+            _482 = _473;
         }
-        if (_480)
+        if (_482)
         {
             continue;
         }
         float2 param_5 = float2(fi * 11.30000019073486328125, fi * 1.9700000286102294921875);
         float r3 = hash12(param_5);
-        float ang = (r3 * 6.28318023681640625) + ((tSec * (0.20000000298023223876953125 + (0.3499999940395355224609375 * r2.y))) * ((r1.y > 0.5) ? 1.0 : (-1.0)));
+        float ang = (r3 * 6.28318023681640625) + (w * ((r1.y > 0.5) ? 1.0 : (-1.0)));
         float ca = cos(ang);
         float sa = sin(ang);
         float2 q = float2((rel.x * ca) + (rel.y * sa), ((-rel.x) * sa) + (rel.y * ca));
-        float tumble = mix(1.0, fast::max(0.7200000286102294921875, abs(cos((tSec * 0.699999988079071044921875) + (fi * 1.89999997615814208984375)))), _165.uTilt);
+        float tumble = mix(1.0, fast::max(0.7200000286102294921875, abs(cos(w + (fi * 1.89999997615814208984375)))), _165.uTilt);
         q.y /= tumble;
         float rad = sz * 0.23999999463558197021484375;
         float2 param_6 = q;
@@ -179,7 +179,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float rim = smoothstep(rimWidth + softness, fast::max(0.0, rimWidth - softness), abs(d));
         float fill = smoothstep(softness, -softness, d) * mix(0.319999992847442626953125, 0.4199999868869781494140625, depth);
         float halo = ((exp((-fast::max(d, 0.0)) / (sz * 0.64999997615814208984375)) * 0.519999980926513671875) * _165.uGlow) * depth;
-        float twinkle = 0.7200000286102294921875 + (0.2800000011920928955078125 * sin((tSec * (1.0 + (r3 * 1.2000000476837158203125))) + (fi * 2.099999904632568359375)));
+        float twinkle = 0.7200000286102294921875 + (0.2800000011920928955078125 * sin((w * (1.0 + floor(r3 * 2.0))) + (fi * 2.099999904632568359375)));
         float alpha = fast::clamp(((((rim * 0.939999997615814208984375) + fill) + halo) * twinkle) * mix(0.449999988079071044921875, 1.0, depth), 0.0, 1.0);
         float param_9 = fract((fi * 0.2899999916553497314453125) + (r3 * 0.3499999940395355224609375));
         float3 tint = pickTint(param_9, _165);
@@ -191,16 +191,16 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     }
     float bgA = fast::clamp(_165.uBackgroundAlpha, 0.0, 1.0);
     float4 outPremul = float4(acc.xyz + ((float3(_165.uBackground) * bgA) * (1.0 - acc.w)), acc.w + (bgA * (1.0 - acc.w)));
-    float3 _725;
+    float3 _720;
     if (outPremul.w > 9.9999997473787516355514526367188e-05)
     {
-        _725 = outPremul.xyz / float3(outPremul.w);
+        _720 = outPremul.xyz / float3(outPremul.w);
     }
     else
     {
-        _725 = float3(_165.uBackground);
+        _720 = float3(_165.uBackground);
     }
-    float3 outRgb = _725;
+    float3 outRgb = _720;
     fragColor = float4(fast::clamp(outRgb, float3(0.0), float3(1.0)), fast::clamp(outPremul.w, 0.0, 1.0));
 }
 
@@ -208,16 +208,16 @@ fragment flair_neon_square_drift_frag_out flair_neon_square_drift_frag(constant 
 {
     flair_neon_square_drift_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _761;
+    float _756;
     if (_165.flair_flipY > 0.5)
     {
-        _761 = _165.iResolution[1u] - gl_FragCoord.y;
+        _756 = _165.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _761 = gl_FragCoord.y;
+        _756 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _761);
+    float2 flair_coord = float2(gl_FragCoord.x, _756);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _165);

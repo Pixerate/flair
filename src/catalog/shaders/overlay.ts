@@ -129,8 +129,9 @@ export const snowfall: ShaderEffect = {
   name: "Snowfall",
   description: "Layers of snowflakes drifting down on the wind, the far ones smaller and softer.",
   category: "overlay",
-  tags: ["overlay", "snow", "winter", "festive", "particles"],
+  tags: ["overlay", "snow", "winter", "festive", "particles", "loop"],
   transparent: true,
+  loop: 8,
   source: glsl(
     `// Snowfall: layered flakes drifting with the wind, far layers smaller and blurrier.
 uniform vec3 uColor;      // @control color default=#FFFFFF label="Colour"
@@ -150,13 +151,17 @@ uniform int uLayers;      // @control min=1 max=6 default=4 label="Layers"`,
     // Layer 0 is the farthest: smaller, slower, softer and fainter.
     float depth = (fi + 1.0) / float(uLayers);
     float scale = mix(22.0, 6.0, depth);
-    vec2 vel = vec2(uWind * 0.12 * (0.4 + depth), -uSpeed * mix(0.06, 0.25, depth));
-    vec2 q = (p - vel * iTime) * scale + fi * 11.3;
-    vec2 id = floor(q);
+    float phaseT = iTime / 8.0;
+    float w = phaseT * 6.2831853;
+    float cellsX = floor((uWind / 0.3) * mix(24.0, 12.0, depth) + 0.5);
+    float cellsY = -floor(uSpeed * mix(16.0, 12.0, depth) + 0.5);
+    vec2 q = p * scale - vec2(cellsX, cellsY) * phaseT + fi * 11.3;
+    vec2 rawId = floor(q);
+    vec2 id = vec2(abs(cellsX) >= 1.0 ? mod(rawId.x, abs(cellsX)) : rawId.x, abs(cellsY) >= 1.0 ? mod(rawId.y, abs(cellsY)) : rawId.y);
     vec2 h = hash22(id);
     if (hash12(id + 3.7) > uDensity) continue;
-    float phase = iTime * (0.4 + 0.6 * h.x) + h.y * 6.28318;
-    vec2 centre = (h - 0.5) * 0.3 + vec2(sin(phase) * 0.12, cos(phase * 0.7) * 0.05);
+    float phase = w * (1.0 + floor(h.x * 2.0)) + h.y * 6.28318;
+    vec2 centre = (h - 0.5) * 0.3 + vec2(sin(phase) * 0.12, cos(phase) * 0.05);
     vec2 dp = fract(q) - 0.5 - centre;
     float d = length(dp);
     float r = 0.065 * uSize * (0.55 + 0.85 * hash12(id + 9.1));
@@ -363,8 +368,9 @@ export const embers: ShaderEffect = {
   name: "Embers",
   description: "Glowing sparks rising from below, swaying and flickering out as they cool.",
   category: "overlay",
-  tags: ["overlay", "fire", "sparks", "particles", "warm"],
+  tags: ["overlay", "fire", "sparks", "particles", "warm", "loop"],
   transparent: true,
+  loop: 8,
   source: glsl(
     `// Embers: sparks rising, swaying and flickering out as they cool.
 uniform int uCount;       // @control min=5 max=80 default=40 label="Sparks"
@@ -382,10 +388,11 @@ uniform float uSize;      // @control min=0.3 max=3 default=1 label="Size"`,
     if (i >= uCount) break;
     float fi = float(i);
     vec2 h = hash22(vec2(fi, 1.3));
-    float clock = iTime * uSpeed * 0.22 * (0.6 + 0.8 * h.y) + h.x;
+    float livesPerLoop = 1.0 + floor(h.y * 2.0);
+    float clock = iTime * uSpeed * (livesPerLoop / 8.0) + h.x;
     float life = fract(clock);
     // Each life starts somewhere new along the bottom.
-    vec2 seed = vec2(fi, floor(clock));
+    vec2 seed = vec2(fi, mod(floor(clock), livesPerLoop));
     float drift = (hash12(seed + 2.0) - 0.5) * 0.22;
     float sway = 0.045 * sin(life * 9.0 + fi * 1.7);
     float x = hash12(seed) * aspect + sway + life * drift;
@@ -401,7 +408,8 @@ uniform float uSize;      // @control min=0.3 max=3 default=1 label="Size"`,
     float dist = length(ld);
     if (dist > r * 14.0) continue;
     float fade = smoothstep(0.0, 0.07, life) * (1.0 - smoothstep(0.5, 1.0, life));
-    float flicker = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(iTime * 19.0 + fi * 3.7) * sin(iTime * 8.3 + fi), 1.5);
+    float w = iTime * (6.2831853 / 8.0);
+    float flicker = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(w * 24.0 + fi * 3.7) * sin(w * 11.0 + fi), 1.5);
     vec3 heat = mix(vec3(1.0, 0.97, 0.82), uHeat, smoothstep(0.0, 0.45, life));
     heat = mix(heat, uHeat * vec3(0.85, 0.22, 0.08), smoothstep(0.45, 1.0, life));
     float core = 1.0 - smoothstep(r * 0.35, r, dist);
@@ -705,8 +713,9 @@ export const neonSquareDrift: ShaderEffect = {
   description:
     "Glowing 3D-tilted rounded-square outlines and soft bokeh chips drifting upward across depth planes, in ice blue, violet and orchid pink.",
   category: "overlay",
-  tags: ["overlay", "neon", "squares", "particles", "bokeh", "glow", "3d", "ambient", "hero"],
+  tags: ["overlay", "neon", "squares", "particles", "bokeh", "glow", "3d", "ambient", "hero", "loop"],
   transparent: true,
+  loop: 8,
   rest: 1.5,
   source: glsl(
     `// Neon square drift: 3D-tilted glowing neon rounded-square outlines and soft bokeh chips drifting in depth.
@@ -739,7 +748,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 uv = fragCoord / iResolution.xy;
   float aspect = iResolution.x / max(iResolution.y, 1.0);
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-  float tSec = iTime * uSpeed;
+  float phase = iTime * (uSpeed / 0.65) / 8.0;
+  float w = phase * 6.2831853;
   float px = 1.0 / iResolution.y;
 
   vec4 acc = vec4(0.0);
@@ -759,14 +769,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 r2 = hash22(vec2(fi * 5.71 + 4.7, fi * 2.13 + 9.1));
     float r1x = r1.x;
     float depth = mix(0.25, 1.0, r1x);
-    float speedMul = mix(0.35, 1.15, depth);
-    vec2 origin = vec2((r1.y - 0.5) * aspect * 0.9, (r2.x - 0.42) * 0.84);
-    vec2 driftVec = vec2((r2.y - 0.5) * 0.14, uDrift * 0.26) * tSec * speedMul;
-    vec2 wobble = vec2(sin(tSec * 0.85 + fi * 1.7), cos(tSec * 0.72 + fi * 2.3)) * 0.02 * depth;
-
-    vec2 center = origin + driftVec + wobble;
     float wrapX = aspect * 0.56;
     float wrapY = 0.56;
+    vec2 origin = vec2((r1.y - 0.5) * aspect * 0.9, (r2.x - 0.42) * 0.84);
+    vec2 driftVec = vec2(2.0 * wrapX * (floor(r2.y * 3.0) - 1.0), (uDrift / 0.22) * 2.0 * wrapY) * phase;
+    vec2 wobble = vec2(sin(w + fi * 1.7), cos(w + fi * 2.3)) * 0.02 * depth;
+
+    vec2 center = origin + driftVec + wobble;
     center.x = mod(center.x + wrapX, 2.0 * wrapX) - wrapX;
     center.y = mod(center.y + wrapY, 2.0 * wrapY) - wrapY;
 
@@ -776,12 +785,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     if (abs(rel.x) > reach || abs(rel.y) > reach) continue;
 
     float r3 = hash12(vec2(fi * 11.3, fi * 1.97));
-    float ang = r3 * 6.28318 + tSec * (0.2 + 0.35 * r2.y) * (r1.y > 0.5 ? 1.0 : -1.0);
+    float ang = r3 * 6.28318 + w * (r1.y > 0.5 ? 1.0 : -1.0);
     float ca = cos(ang);
     float sa = sin(ang);
     vec2 q = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
 
-    float tumble = mix(1.0, max(0.72, abs(cos(tSec * 0.7 + fi * 1.9))), uTilt);
+    float tumble = mix(1.0, max(0.72, abs(cos(w + fi * 1.9))), uTilt);
     q.y /= tumble;
 
     float rad = sz * 0.24;
@@ -793,7 +802,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float fill = smoothstep(softness, -softness, d) * mix(0.32, 0.42, depth);
     float halo = exp(-max(d, 0.0) / (sz * 0.65)) * 0.52 * uGlow * depth;
 
-    float twinkle = 0.72 + 0.28 * sin(tSec * (1.0 + r3 * 1.2) + fi * 2.1);
+    float twinkle = 0.72 + 0.28 * sin(w * (1.0 + floor(r3 * 2.0)) + fi * 2.1);
     float alpha = clamp((rim * 0.94 + fill + halo) * twinkle * mix(0.45, 1.0, depth), 0.0, 1.0);
 
     vec3 tint = pickTint(fract(fi * 0.29 + r3 * 0.35));

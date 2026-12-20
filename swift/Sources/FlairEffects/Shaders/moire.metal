@@ -1,4 +1,4 @@
-// flair-metal-hash: 9623b58a
+// flair-metal-hash: 07241e1d
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -38,7 +38,8 @@ static inline __attribute__((always_inline))
 void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _30)
 {
     float2 p = (fragCoord - (float2(_30.iResolution[0], _30.iResolution[1]) * 0.5)) / float2(_30.iResolution[1u]);
-    float2 o = float2(sin(_30.iTime * 0.4000000059604644775390625), cos(_30.iTime * 0.300000011920928955078125)) * _30.uDrift;
+    float w = _30.iTime * 0.785398185253143310546875;
+    float2 o = float2(sin(w), cos(w * 2.0)) * _30.uDrift;
     float a = sin(length(p - o) * _30.uRings);
     float b = sin(length(p + o) * _30.uRings);
     float v = smoothstep(-0.20000000298023223876953125, 0.20000000298023223876953125, a * b);
@@ -49,16 +50,16 @@ fragment flair_moire_frag_out flair_moire_frag(constant FlairUniforms& _30 [[buf
 {
     flair_moire_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _117;
+    float _118;
     if (_30.flair_flipY > 0.5)
     {
-        _117 = _30.iResolution[1u] - gl_FragCoord.y;
+        _118 = _30.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _117 = gl_FragCoord.y;
+        _118 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _117);
+    float2 flair_coord = float2(gl_FragCoord.x, _118);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _30);

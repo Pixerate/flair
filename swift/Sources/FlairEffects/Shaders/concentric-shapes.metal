@@ -1,4 +1,4 @@
-// flair-metal-hash: e3204fb9
+// flair-metal-hash: 4330987a
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -119,13 +119,14 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float first = fast::max(floor((rr / spacing) - shift), 0.0);
     float3 col = float3(0.0);
     float acc = 0.0;
+    float spin = ((_54.uSpin / 0.1500000059604644775390625) * 0.785398185253143310546875) * _54.iTime;
     float R;
-    int _311;
+    int _316;
     for (int k = 0; k < 28; k++)
     {
         float j = first + float(k);
         float rho = (j + shift) * spacing;
-        float a = (th - ((_54.uTwist * rho) * 2.0)) - (_54.uSpin * _54.iTime);
+        float a = (th - ((_54.uTwist * rho) * 2.0)) - spin;
         if (_54.uShape < 4)
         {
             float param = a;
@@ -135,17 +136,17 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         }
         else
         {
-            float m = ((_54.iTime * _54.uSpeed) * 0.5) - (rho * 0.449999988079071044921875);
+            float m = (_54.iTime * _54.uSpeed) - (rho * 0.449999988079071044921875);
             int k0 = int(mod(floor(m), 4.0));
             if (k0 == 3)
             {
-                _311 = 0;
+                _316 = 0;
             }
             else
             {
-                _311 = k0 + 1;
+                _316 = k0 + 1;
             }
-            int k1 = _311;
+            int k1 = _316;
             float param_3 = a;
             int param_4 = k0;
             float param_5 = n;
@@ -170,16 +171,16 @@ fragment flair_concentric_shapes_frag_out flair_concentric_shapes_frag(constant 
 {
     flair_concentric_shapes_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _399;
+    float _404;
     if (_54.flair_flipY > 0.5)
     {
-        _399 = _54.iResolution[1u] - gl_FragCoord.y;
+        _404 = _54.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _399 = gl_FragCoord.y;
+        _404 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _399);
+    float2 flair_coord = float2(gl_FragCoord.x, _404);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _54);

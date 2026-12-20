@@ -1,4 +1,4 @@
-// flair-metal-hash: be95f63c
+// flair-metal-hash: 2ed37e9c
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -7,6 +7,13 @@
 #include <simd/simd.h>
 
 using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
 
 struct FlairUniforms
 {
@@ -63,23 +70,25 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float cols = mix(70.0, 18.0, depth);
         float cellH = 6.0;
         float2 q = float2(p.x - ((p.y - _65.uGround) * _65.uWind), p.y);
-        float fall = (_65.iTime * _65.uSpeed) * mix(1.39999997615814208984375, 3.2000000476837158203125, depth);
+        float fallCells = floor((((mix(1.39999997615814208984375, 3.2000000476837158203125, depth) * cols) / cellH) * 4.0) + 0.5);
+        float fall = (_65.iTime * _65.uSpeed) * (fallCells / 4.0);
         float column = floor((q.x * cols) + (float(i) * 7.30000019073486328125));
         float2 param = float2(column, float(i));
-        float2 g = float2((q.x * cols) + (float(i) * 7.30000019073486328125), (((q.y + fall) * cols) / cellH) + hash12(param));
+        float2 g = float2((q.x * cols) + (float(i) * 7.30000019073486328125), (((q.y * cols) / cellH) + fall) + hash12(param));
         float2 cell = floor(g);
+        float2 wrappedCell = float2(cell.x, mod(cell.y, fallCells));
         float2 f = fract(g);
-        float2 param_1 = cell + float2(float(i) * 13.1000003814697265625);
+        float2 param_1 = wrappedCell + float2(float(i) * 13.1000003814697265625);
         float h = hash12(param_1);
         if (h > _65.uDensity)
         {
             continue;
         }
-        float2 param_2 = cell + float2(3.2999999523162841796875);
+        float2 param_2 = wrappedCell + float2(3.2999999523162841796875);
         float x = 0.20000000298023223876953125 + (0.60000002384185791015625 * hash12(param_2));
-        float2 param_3 = cell + float2(5.69999980926513671875);
+        float2 param_3 = wrappedCell + float2(5.69999980926513671875);
         float len = fast::clamp(((0.3499999940395355224609375 * _65.uLength) * mix(0.60000002384185791015625, 1.0, depth)) * (0.699999988079071044921875 + (0.60000002384185791015625 * hash12(param_3))), 0.0500000007450580596923828125, 0.949999988079071044921875);
-        float2 param_4 = cell + float2(9.1000003814697265625);
+        float2 param_4 = wrappedCell + float2(9.1000003814697265625);
         float top = 0.0500000007450580596923828125 + ((0.949999988079071044921875 - len) * hash12(param_4));
         float across = abs(f.x - x) / (px * cols);
         float width = mix(0.5, 1.39999997615814208984375, depth);
@@ -97,10 +106,11 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             float sx = (p.x / w) + (float(k) * 0.5);
             float cell_1 = floor(sx);
             float2 param_5 = float2(cell_1, float(k));
-            float period = 0.449999988079071044921875 + (0.5 * hash12(param_5));
+            float cyclesPerLoop = 4.0 + floor(hash12(param_5) * 5.0);
+            float period = 4.0 / cyclesPerLoop;
             float2 param_6 = float2(cell_1, 7.0 + float(k));
             float time = (_65.iTime * _65.uSpeed) + (hash12(param_6) * period);
-            float cycle = floor(time / period);
+            float cycle = mod(floor(time / period), cyclesPerLoop);
             float age = fract(time / period) * period;
             float2 param_7 = float2(cell_1, cycle + (float(k) * 19.0));
             if (hash12(param_7) > ((_65.uSplashes * _65.uDensity) * 1.39999997615814208984375))
@@ -134,16 +144,16 @@ fragment flair_rain_streaks_frag_out flair_rain_streaks_frag(constant FlairUnifo
 {
     flair_rain_streaks_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _569;
+    float _593;
     if (_65.flair_flipY > 0.5)
     {
-        _569 = _65.iResolution[1u] - gl_FragCoord.y;
+        _593 = _65.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _569 = gl_FragCoord.y;
+        _593 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _569);
+    float2 flair_coord = float2(gl_FragCoord.x, _593);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _65);

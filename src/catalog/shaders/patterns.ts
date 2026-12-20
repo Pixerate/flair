@@ -72,7 +72,8 @@ export const hexPulse: ShaderEffect = {
   name: "Hex pulse",
   description: "A honeycomb grid lighting up cell by cell in ripples.",
   category: "pattern",
-  tags: ["background", "tech", "honeycomb", "sci-fi"],
+  tags: ["background", "tech", "honeycomb", "sci-fi", "loop"],
+  loop: 4,
   source: glsl(
     `// Hex pulse: a honeycomb grid lighting up in ripples.
 uniform vec3 uBackground; // @control color default=#020617 label="Background"
@@ -95,8 +96,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec4 h = hexCoords(p);
   vec2 gv = abs(h.xy);
   float edgeDist = 0.5 - max(dot(gv, normalize(vec2(1.0, 1.7320508))), gv.x);
-  float ripple = 0.5 + 0.5 * sin(length(h.zw) * 0.6 - iTime * uSpeed * 3.0);
-  float spark = step(0.92, hash12(h.zw + floor(iTime * uSpeed * 2.0)));
+  float ripple = 0.5 + 0.5 * sin(length(h.zw) * 0.6 - iTime * uSpeed * (6.2831853 / 4.0) * 2.0);
+  float spark = step(0.92, hash12(h.zw + mod(floor(iTime * uSpeed * 2.0), 8.0)));
   float lit = clamp(pow(ripple, 6.0) + spark * 0.6, 0.0, 1.0);
   vec3 col = mix(uBackground, uFill, lit * smoothstep(0.0, 0.1, edgeDist));
   col = mix(col, uEdge, (1.0 - smoothstep(0.0, 0.04, edgeDist)) * (0.3 + 0.7 * ripple));
@@ -111,7 +112,8 @@ export const moire: ShaderEffect = {
   name: "Moiré rings",
   description: "Two sets of concentric rings sliding over each other into shimmering interference.",
   category: "pattern",
-  tags: ["background", "op-art", "hypnotic", "minimal"],
+  tags: ["background", "op-art", "hypnotic", "minimal", "loop"],
+  loop: 8,
   source: glsl(
     `// Moiré rings: two ring sets interfering as they slide.
 uniform vec3 uInk;      // @control color default=#111111 label="Ink"
@@ -120,7 +122,8 @@ uniform float uRings;   // @control min=10 max=200 default=80 label="Rings"
 uniform float uDrift;   // @control min=0 max=0.5 default=0.15 label="Drift"`,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
-  vec2 o = uDrift * vec2(sin(iTime * 0.4), cos(iTime * 0.3));
+  float w = iTime * (6.2831853 / 8.0);
+  vec2 o = uDrift * vec2(sin(w), cos(w * 2.0));
   float a = sin(length(p - o) * uRings);
   float b = sin(length(p + o) * uRings);
   float v = smoothstep(-0.2, 0.2, a * b);
@@ -201,7 +204,8 @@ export const kaleidoscope: ShaderEffect = {
   name: "Kaleidoscope",
   description: "Mirrored wedges of shifting colour turning around the centre.",
   category: "pattern",
-  tags: ["psychedelic", "music", "symmetry"],
+  tags: ["psychedelic", "music", "symmetry", "loop"],
+  loop: 8,
   source: glsl(
     `// Kaleidoscope: mirrored wedges of shifting colour.
 uniform int uSegments;  // @control min=2 max=16 default=8 label="Segments"
@@ -211,16 +215,16 @@ uniform vec3 uTint;     // @control color default=#FFFFFF label="Tint"`,
     ROTATE,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
-  float t = iTime * uSpeed;
+  float w = iTime * (uSpeed / 0.4) * (6.2831853 / 8.0);
   float n = float(uSegments);
-  float a = atan(p.y, p.x) + t * 0.3;
+  float a = atan(p.y, p.x) + w;
   float r = length(p);
   float wedge = 6.28318 / n;
   a = mod(a, wedge);
   a = abs(a - wedge * 0.5);
   vec2 q = vec2(cos(a), sin(a)) * r * uZoom;
-  q = rot(t * 0.2) * q + t;
-  vec3 col = 0.5 + 0.5 * cos(vec3(0.0, 2.0, 4.0) + q.x * 2.0 + sin(q.y * 3.0) + t);
+  q = rot(w) * q + vec2(cos(w), sin(w)) * 1.2;
+  vec3 col = 0.5 + 0.5 * cos(vec3(0.0, 2.0, 4.0) + q.x * 2.0 + sin(q.y * 3.0) + w);
   col *= 0.6 + 0.4 * sin(q.x * 5.0) * sin(q.y * 5.0);
   col *= smoothstep(1.2, 0.2, r);
   fragColor = vec4(col * uTint, 1.0);
@@ -234,7 +238,8 @@ export const neonCircuit: ShaderEffect = {
   name: "Neon circuit",
   description: "Glowing neon traces routed up a circuit board, with pulses of light racing along them.",
   category: "pattern",
-  tags: ["background", "neon", "circuit", "tech", "80s", "vaporwave"],
+  tags: ["background", "neon", "circuit", "tech", "80s", "vaporwave", "loop"],
+  loop: 8,
   source: glsl(
     `// Neon circuit: glowing traces climbing a board in rounded jogs, with pulses running along them.
 uniform vec3 uBackground; // @control color default=#170A2E label="Background"
@@ -257,7 +262,7 @@ const float RUN = 2.5;
 const float RADIUS = 0.35;
 
 float laneOf(float k, float j) {
-  return 3.0 * k + floor(hash12(vec2(k, j) + 0.37) * 3.0) + 0.5;
+  return 3.0 * k + floor(hash12(vec2(k, mod(j, 3.0)) + 0.37) * 3.0) + 0.5;
 }
 
 vec3 traceColor(float k) {
@@ -297,14 +302,14 @@ vec4 run(vec2 p, float k, float j) {
 float pulseAt(float k, float j, float s) {
   float cycle = iTime * uSpeed * 1.5 + hash12(vec2(k, 8.8));
   float behind = fract(cycle) * (RUN + abs(laneOf(k, j + 1.0) - laneOf(k, j))) - s;
-  float lit = step(hash12(vec2(k, floor(cycle) - j)), uPulses);
+  float lit = step(hash12(vec2(k, mod(floor(cycle) - j, 9.0))), uPulses);
   return lit * (behind >= 0.0 ? exp(-behind * 0.8) : exp(behind * 30.0));
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float px = uLanes / iResolution.y;
   vec2 p = fragCoord * px;
-  p.y += iTime * uScroll;
+  p.y += iTime * (uScroll / 0.4) * (7.5 / 8.0);
 
   vec2 g = abs(fract(p / 1.5) - 0.5);
   float grid = 1.0 - smoothstep(0.0, px * 1.5, (0.5 - max(g.x, g.y)) * 1.5);
