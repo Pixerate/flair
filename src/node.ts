@@ -23,7 +23,16 @@ export {
   type PointerMode,
   type RenderJob,
 } from "./export/recorder.js";
-export { prepareDemoVideo, renderDemoVideo, renderScene, type DemoRenderOptions, type DemoRenderResult, type SceneRenderOptions } from "./export/scene-render.js";
+export {
+  planSceneRender,
+  prepareDemoVideo,
+  renderDemoVideo,
+  renderScene,
+  type DemoRenderOptions,
+  type DemoRenderResult,
+  type SceneRenderOptions,
+  type SceneRenderPlan,
+} from "./export/scene-render.js";
 export {
   backdropSize,
   checkRegion,

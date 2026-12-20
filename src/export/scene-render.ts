@@ -12,35 +12,69 @@ import type http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scenePlan } from '../scene/plan.js';
+import { opaqueAlphaWarnings, scenePlan } from '../scene/plan.js';
+import type { SceneSubject, SubjectResolver } from '../scene/layers.js';
 import type { ScenePlan } from '../scene/plan-types.js';
 import type { DemoTheme, DemoVideo, DemoVideoScene } from '../scene/demo.js';
 import type { Scene } from '../scene/types.js';
-import { ffmpegPath, planOutput, runRender, type FrameState } from './recorder.js';
+import type { SceneIssue } from '../scene/validate.js';
+import { ffmpegPath, planOutput, runRender, type FrameState, type OutputPlan } from './recorder.js';
+import { checkShutter, shutterTimes, type Shutter, type ShutterOptions } from './shutter.js';
 
 /** How {@link renderScene} renders. */
-export interface SceneRenderOptions {
+export interface SceneRenderOptions extends ShutterOptions {
   /** Where to write: `.mp4`, `.webm`, `.mov`, `.gif`, or PNG frames (a folder, or a pattern like `out_%04d.png`). */
   outputPath: string;
+  /** Subjects for the scene's slots (e.g. `{ productShot: { image: './mug.png' } }`). */
+  subjects?: Record<string, SceneSubject>;
+  /** The host's asset library, for `{ "asset": ref }` subjects. */
+  resolveAsset?: SubjectResolver;
   /** Frames per second (default 30). */
   fps?: number;
+  /** Time of the first frame, in seconds (default 0). Cannot be combined with `times`. */
+  start?: number;
+  /** Seconds to render (default the rest of the scene from `start`). Cannot be combined with `times`. */
+  duration?: number;
   /**
    * Seconds into the scene of each frame to draw, in order, instead of the
-   * whole scene (stills: write them as PNG frames).
+   * whole scene (stills: write them as PNG frames). Cannot be combined with `start` or `duration`.
    */
   times?: readonly number[];
   /** Pixels (default the scene's stage). */
   width?: number;
   height?: number;
-  /** The colour under everything (default black). */
+  /** Keep transparent pixels instead of filling `background` (default false). Not supported for `.mp4`. */
+  alpha?: boolean;
+  /** The colour under everything when `alpha` is false (default black). */
   background?: string;
+  /** Draw the shots' titles and captions (default true). */
+  words?: boolean;
   /** Where relative media paths in the scene are found (default the working directory). */
   base?: string;
   /** Draw with SwiftShader (see `ExportOptions.software`). */
   software?: boolean;
+  /** Extra flags passed to headless Chrome. */
+  chromeFlags?: string[];
+  /** Timeout in ms waiting for headless Chrome to render a frame (default 180000). */
+  stallTimeoutMs?: number;
   /** Called with each step of preparing media (a video made seekable), before frames are drawn. */
   onStep?: (message: string) => void;
   onProgress?: (frame: number, total: number) => void;
+}
+
+/** Validated render plan computed by {@link planSceneRender} before launching Chrome. */
+export interface SceneRenderPlan {
+  plan: ScenePlan;
+  output: OutputPlan;
+  fps: number;
+  width: number;
+  height: number;
+  start: number;
+  duration: number;
+  frames: number;
+  times?: number[];
+  shutter?: Shutter;
+  warnings: SceneIssue[];
 }
 
 const VIDEO_TYPES: Record<string, string> = { '.webm': 'video/webm', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime' };
@@ -51,8 +85,9 @@ const FOOTAGE_MAX_PIXELS = 2048;
 /** JSON that is safe inside a `<script>`. */
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
-/** A local file a subject names, or undefined for a URL (or a file that is not there). */
+/** A local file a subject names, or undefined for a URL, inline SVG markup, or a file that is not there. */
 function localFile(value: string, base: string): string | undefined {
+  if (value.trimStart().startsWith('<')) return undefined;
   if (value.startsWith('file:')) return fileURLToPath(value);
   if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return undefined;
   const file = path.resolve(base, value);
@@ -122,7 +157,7 @@ async function servePlanMedia(plan: ScenePlan, base: string, onStep?: (message: 
     if (!value || typeof value !== 'object') return value;
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) {
-      const file = (k === 'video' || k === 'image') && typeof v === 'string' ? localFile(v, base) : undefined;
+      const file = (k === 'video' || k === 'image' || k === 'svg') && typeof v === 'string' ? localFile(v, base) : undefined;
       if (!file) {
         out[k] = await visit(v);
         continue;
@@ -143,53 +178,119 @@ async function servePlanMedia(plan: ScenePlan, base: string, onStep?: (message: 
 }
 
 /**
+ * Validates {@link renderScene} options and computes the {@link SceneRenderPlan}
+ * without launching Chrome or encoding video. Rejects with a sentence when an
+ * option is invalid or incompatible with the output format.
+ */
+export async function planSceneRender(scene: Scene, options: SceneRenderOptions): Promise<SceneRenderPlan> {
+  const fps = options.fps ?? 30;
+  if (typeof fps !== 'number' || !Number.isFinite(fps) || !(fps > 0 && fps <= 240)) {
+    throw new Error(`fps is frames per second, above 0 and up to 240; it was ${String(options.fps)}.`);
+  }
+  if (options.width !== undefined && (typeof options.width !== 'number' || !Number.isFinite(options.width) || options.width <= 0)) {
+    throw new Error(`width must be a positive number of pixels; it was ${String(options.width)}.`);
+  }
+  if (options.height !== undefined && (typeof options.height !== 'number' || !Number.isFinite(options.height) || options.height <= 0)) {
+    throw new Error(`height must be a positive number of pixels; it was ${String(options.height)}.`);
+  }
+  if (options.times !== undefined && (options.start !== undefined || options.duration !== undefined)) {
+    throw new Error('times cannot be combined with start or duration; pass either times for specific still moments or start/duration for a continuous range.');
+  }
+  const shutter = checkShutter(options);
+  const made = await scenePlan(scene, {
+    fps,
+    ...(options.subjects ? { subjects: options.subjects } : {}),
+    ...(options.resolveAsset ? { resolveAsset: options.resolveAsset } : {}),
+  });
+  const sceneDuration = made.durationMs / 1000;
+  const times = options.times ? [...options.times] : undefined;
+  if (times) {
+    if (!times.length) throw new Error('times lists the seconds to draw; it is empty.');
+    const bad = times.find((t) => !(typeof t === 'number' && Number.isFinite(t) && t >= 0 && t * 1000 < made.durationMs));
+    if (bad !== undefined) throw new Error(`${bad} s is outside the scene, which runs 0 to ${sceneDuration.toFixed(2)} s.`);
+  }
+  const start = options.start ?? 0;
+  if (options.start !== undefined && (typeof start !== 'number' || !Number.isFinite(start) || start < 0 || (sceneDuration > 0 && start >= sceneDuration))) {
+    throw new Error(`start must be between 0 and ${sceneDuration.toFixed(2)} s (the scene's length); it was ${String(options.start)}.`);
+  }
+  const duration = options.duration ?? Math.max(0.001, sceneDuration - start);
+  if (options.duration !== undefined && (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0)) {
+    throw new Error(`duration must be a number of seconds above 0; it was ${String(options.duration)}.`);
+  }
+  const frames = times ? times.length : Math.max(1, Math.round(duration * fps));
+  const output = planOutput(options.outputPath, { alpha: Boolean(options.alpha), frames });
+  if (output.format === 'svg') throw new Error('A scene renders to .mp4, .webm, .mov, .gif or .png frames, not .svg.');
+  const width = Math.round(options.width ?? made.stage.width);
+  const height = Math.round(options.height ?? made.stage.height);
+  const warnings = options.alpha ? opaqueAlphaWarnings(made) : [];
+  return {
+    plan: made,
+    output,
+    fps,
+    width,
+    height,
+    start,
+    duration,
+    frames,
+    ...(times ? { times } : {}),
+    ...(shutter ? { shutter } : {}),
+    warnings,
+  };
+}
+
+/**
  * Renders a scene to a video, a GIF or PNG frames in headless Chrome, drawn
  * by the scene compositor exactly as `recordScene` draws it in a browser:
  * layers, transitions (overlays included), camera moves, retimed footage and
- * words. Local videos and pictures the scene names are served to the page
- * (videos made into seekable VP9 WebM once, so any Chrome decodes them).
- * With `times`, only those moments are drawn, one frame each. Resolves with
- * the path written; rejects with a sentence when Chrome, ffmpeg or a layer
- * fails.
+ * words. Local videos, pictures and SVGs the scene (or `subjects`) names are
+ * served to the page (videos made into seekable VP9 WebM once, so any Chrome
+ * decodes them). With `times`, only those moments are drawn, one frame each.
+ * Resolves with the path written; rejects with a sentence when Chrome, ffmpeg
+ * or a layer fails.
  */
 export async function renderScene(scene: Scene, options: SceneRenderOptions): Promise<string> {
-  const fps = options.fps ?? 30;
-  if (!(fps > 0 && fps <= 240)) throw new Error(`fps is frames per second, above 0 and up to 240; it was ${String(options.fps)}.`);
-  const made = await scenePlan(scene, { fps });
-  const times = options.times ? [...options.times] : undefined;
-  if (times) {
-    const bad = times.find((t) => !(typeof t === 'number' && t >= 0 && t * 1000 < made.durationMs));
-    if (bad !== undefined) throw new Error(`${bad} s is outside the scene, which runs 0 to ${(made.durationMs / 1000).toFixed(2)} s.`);
-    if (!times.length) throw new Error('times lists the seconds to draw; it is empty.');
-  }
-  const frames = times ? times.length : Math.max(1, Math.round((made.durationMs / 1000) * fps));
-  const plan = planOutput(options.outputPath, { frames });
-  if (plan.format === 'svg') throw new Error('A scene renders to .mp4, .webm, .mov, .gif or .png frames, not .svg.');
-  const { plan: served, media } = await servePlanMedia(made, options.base ?? process.cwd(), options.onStep);
-  const width = Math.round(options.width ?? made.stage.width);
-  const height = Math.round(options.height ?? made.stage.height);
+  const planned = await planSceneRender(scene, options);
+  for (const w of planned.warnings) options.onStep?.(`Note (Shot ${w.shot}): ${w.message}`);
+  const { plan: served, media } = await servePlanMedia(planned.plan, options.base ?? process.cwd(), options.onStep);
+  const samples = planned.shutter?.samples ?? 1;
+  const totalSubframes = planned.frames * samples;
   // Raw pixels: a PNG made in the page for every frame costs more than the drawing.
   const send = 'rgba';
   const { SCENE_RUNTIME } = await import('../scene/runtime.generated.js');
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head><body>
+  const bg = options.alpha ? 'transparent' : '#000';
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:${bg}}</style></head><body>
 <script type="application/json" id="flair-scene-plan">${scriptJson(served)}</script>
-<script type="application/json" id="flair-scene-render">${scriptJson({ frames, send, width, height, ...(options.background ? { background: options.background } : {}) })}</script>
+<script type="application/json" id="flair-scene-render">${scriptJson({
+    frames: totalSubframes,
+    send,
+    width: planned.width,
+    height: planned.height,
+    ...(options.alpha ? { alpha: true } : {}),
+    ...(options.words !== undefined ? { words: options.words } : {}),
+    ...(options.background ? { background: options.background } : {}),
+  })}</script>
 <script>${SCENE_RUNTIME.replace(/<\/script/gi, '<\\/script')}</script>
 </body></html>`;
   const state = (i: number): FrameState => {
-    const time = times ? times[i]! : i / fps;
-    return { time, delta: 1 / fps, frame: i, mouse: [0, 0, 0, 0], pointer: [0, 0, 0, 0], clicks: [], trail: [] };
+    const frameIndex = Math.floor(i / samples);
+    const sampleIndex = i % samples;
+    const baseTime = planned.times ? planned.times[frameIndex]! : planned.start + frameIndex / planned.fps;
+    const time = planned.shutter ? shutterTimes(baseTime, planned.fps, planned.shutter)[sampleIndex]! : baseTime;
+    return { time, delta: 1 / planned.fps, frame: i, mouse: [0, 0, 0, 0], pointer: [0, 0, 0, 0], clicks: [], trail: [] };
   };
   return runRender({
-    page: { width, height, frames, alpha: false, background: options.background ?? '#000000', send },
+    page: { width: planned.width, height: planned.height, frames: planned.frames, alpha: Boolean(options.alpha), background: options.background ?? '#000000', send },
     html,
     raw: true,
     // The canvas is not in the page, so the window's size is free: headless Chrome stalls decoding video in a window under about 400 pixels wide.
-    window: { width: Math.max(width, 800), height: Math.max(height, 600) },
+    window: { width: Math.max(planned.width, 800), height: Math.max(planned.height, 600) },
     state,
-    plan,
-    fps,
+    plan: planned.output,
+    fps: planned.fps,
+    ...(samples > 1 ? { subframes: samples } : {}),
     ...(options.software ? { software: true } : {}),
+    ...(options.chromeFlags ? { chromeFlags: options.chromeFlags } : {}),
+    ...(options.stallTimeoutMs !== undefined ? { stallTimeoutMs: options.stallTimeoutMs } : {}),
     serve: (url, req, res) => {
       const entry = media.get(url.pathname);
       if (!entry) return false;

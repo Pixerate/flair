@@ -10,6 +10,7 @@ import { MemorySceneBoard, playScene, type ActiveLayer } from './player.js';
 import { SCENE_PLAN_VERSION, type PlanDraw, type PlanFilter, type PlanLayer, type PlanPlacement, type PlanShot, type PlanTiming, type PlanTransition, type ScenePlan } from './plan-types.js';
 import { sceneTimeline } from './timeline.js';
 import type { Scene } from './types.js';
+import type { SceneIssue } from './validate.js';
 
 export * from './plan-types.js';
 
@@ -257,4 +258,23 @@ export async function scenePlan(given: Scene, options: ScenePlanOptions = {}): P
     transitions,
     notes,
   };
+}
+
+/**
+ * Warnings for an alpha render when the plan contains full-frame opaque
+ * shader layers (which cover the canvas opaquely even when the backdrop is
+ * cleared). Only flags layers reliably known to be full-frame and opaque.
+ */
+export function opaqueAlphaWarnings(plan: ScenePlan): SceneIssue[] {
+  const warnings: SceneIssue[] = [];
+  for (const layer of plan.layers) {
+    if ('screen' in layer.place && layer.place.screen && layer.draw.kind === 'shader' && !layer.draw.transparent && layer.opacity >= 1) {
+      const what = layer.draw.effect ? `"${layer.draw.effect}"` : 'custom shader';
+      warnings.push({
+        shot: layer.shot + 1,
+        message: `Layer "${layer.key}" is a full-frame opaque shader (${what}), so frames while it plays will be opaque even with alpha enabled.`,
+      });
+    }
+  }
+  return warnings;
 }
