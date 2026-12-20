@@ -17,8 +17,8 @@ const ids = Object.keys(UI_HINTS);
 const vector = (id: string) => getEffect(id) as VectorEffect;
 
 describe("UI hints", () => {
-  it("covers the 33 UI components across interaction, loader, ui and data", () => {
-    expect(ids.length).toBe(33);
+  it("covers the 35 UI components across interaction, loader, ui and data", () => {
+    expect(ids.length).toBe(35);
     expect(findEffects({ ui: true }).map((e) => e.id).sort()).toEqual([...ids].sort());
     expect(findEffects({ ui: "gauge" }).map((e) => e.id)).toEqual(["gauge"]);
     expect(findEffects({ ui: "progress" }).map((e) => e.id).sort()).toEqual(["progress-bar", "progress-ring", "xp-bar"]);
@@ -101,6 +101,8 @@ describe("UI hints", () => {
       leaderboard: ["Ava Stone", "Ben Ito"],
       "step-progress": ["Cart", "Details"],
       "insight-cards": ["AI ANALYSIS", "Critical concerns"],
+      "code-diff": ["src/api/fetchUser.ts", "Applied", "fetch"],
+      "code-block": ["src/client.ts", "TypeScript", "Copied!"],
     };
     for (const id of ids.filter((i) => getEffect(i)!.kind === "vector")) {
       const effect = vector(id);
@@ -261,6 +263,8 @@ describe("encodings", () => {
     const withFallback = ids.filter((id) => UI_HINTS[id]!.ui.fallback);
     expect(withFallback.sort()).toEqual([
       "ai-prompt-bar",
+      "code-block",
+      "code-diff",
       "flame-loader",
       "gauge",
       "generating-field",
@@ -366,5 +370,46 @@ describe("loader progress", () => {
     expect(ui.implements).toBe("loader");
     expect(ui.contract?.a11y?.role).toBe("progressbar");
     expect(effectMeta(getEffect("flame-loader")!).ui?.contentHash).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe("code-diff and code-block UI hints", () => {
+  it("accepts code containing commas, semicolons, braces and angle brackets via newline join", () => {
+    const diff = getEffect("code-diff")!;
+    const diffRes = uiValues(diff, {
+      filename: "src/app.ts",
+      status: "Merged",
+      before: ['const a = fn<T>(1, 2);'],
+      after: ['const a = fn<T>(1, 2, { ok: true });'],
+    });
+    expect(diffRes.values.before).toBe('const a = fn<T>(1, 2);');
+    expect(diffRes.values.after).toBe('const a = fn<T>(1, 2, { ok: true });');
+    expect(uiFallback(diff, { filename: "src/app.ts", status: "Merged", before: ["a"], after: ["b", "c"] })).toEqual({
+      implements: "badge",
+      props: { label: "src/app.ts: -1 +2 (Merged)" },
+    });
+
+    const block = getEffect("code-block")!;
+    const blockRes = uiValues(block, {
+      filename: "src/index.ts",
+      language: "TypeScript",
+      lines: ['import { a, b } from "./m";', "export const x: Array<string> = [];"],
+      highlightLine: 2,
+    });
+    expect(blockRes.values.code).toBe('import { a, b } from "./m";\nexport const x: Array<string> = [];');
+    expect(uiFallback(block, { filename: "src/index.ts", language: "TypeScript", lines: ["a", "b"] })).toEqual({
+      implements: "badge",
+      props: { label: "src/index.ts (TypeScript, 2 lines)" },
+    });
+  });
+
+  it("refuses highlightLine exceeding lines.length and embedded newlines inside a single line", () => {
+    const block = getEffect("code-block")!;
+    expect(() => uiValues(block, { lines: ["const a = 1;", "const b = 2;"], highlightLine: 3 })).toThrow(
+      /"highlightLine" is 3, but there are only 2 line\(s\)/,
+    );
+    expect(() => uiValues(block, { lines: ["const a = 1;\nconst b = 2;"] })).toThrow(
+      /contains "\\n"/,
+    );
   });
 });

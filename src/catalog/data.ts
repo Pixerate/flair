@@ -41,8 +41,8 @@ export function fitLabel(text: unknown, width: number, max: number, min: number)
   return { text: cut, ...fit(cut, width, max) };
 }
 
-/** A colour control's value as paint: `#rrggbb`, or `currentColor`. */
-const paint = (v: unknown) => (isCurrentColor(v) ? "currentColor" : Array.isArray(v) ? rgbToHex(v as number[]) : "#000000");
+/** A colour control's value as paint: `#rrggbb`, or `currentColor` (for derived values written into SVG attributes). */
+export const paint = (v: unknown) => (isCurrentColor(v) ? "currentColor" : Array.isArray(v) ? rgbToHex(v as number[]) : "#000000");
 
 /** Text safe inside a count's `format` (braces would read as `{n}`). */
 const formatSafe = (v: unknown) => String(v ?? "").replace(/[{}]/g, "");

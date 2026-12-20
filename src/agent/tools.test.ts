@@ -270,6 +270,12 @@ describe('layers through the scene tools', () => {
     const vector = await applySceneTool(board, 'find_layer_effects', { kind: 'vector', text: 'lower third' });
     expect((vector.output.effects as { kind: string }[]).every((e) => e.kind === 'vector')).toBe(true);
 
+    const codeDiffSearch = await applySceneTool(board, 'find_layer_effects', { kind: 'vector', text: 'code diff' });
+    expect((codeDiffSearch.output.effects as { id: string }[]).map((e) => e.id)).toContain('code-diff');
+
+    const codeBlockSearch = await applySceneTool(board, 'find_layer_effects', { kind: 'vector', text: 'code block' });
+    expect((codeBlockSearch.output.effects as { id: string }[]).map((e) => e.id)).toContain('code-block');
+
     const none = await applySceneTool(board, 'find_layer_effects', { text: 'zzzz' });
     expect(none.output).toMatchObject({ total: 0, effects: [], note: expect.stringMatching(/No layer effect matches "zzzz"/) });
   });
