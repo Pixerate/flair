@@ -1,18 +1,19 @@
 [
   {
-    "id": "mirror-ball-flecks",
-    "name": "Mirror ball flecks",
+    "id": "disco-ball",
+    "name": "Disco ball",
     "kind": "shader",
-    "category": "overlay",
-    "description": "Rows of soft squarish light flecks sweeping across the frame, curving as they would off a turning mirror ball.",
+    "category": "light",
+    "description": "Faceted mirror ball turning on its cable, its tiles glinting in coloured spots while throwing drifting flecks of light round the room.",
     "tags": [
       "disco",
-      "overlay",
-      "light",
-      "party",
+      "background",
+      "hero",
       "club",
-      "sparkle",
-      "retro"
+      "party",
+      "retro",
+      "3d",
+      "light"
     ],
     "controls": [
       {
@@ -29,14 +30,6 @@
         "line": 2
       },
       {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 0,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 3
-      },
-      {
         "n": "uColorA",
         "t": "vec3",
         "d": {
@@ -48,7 +41,7 @@
         },
         "l": "Colour A",
         "c": 1,
-        "line": 4
+        "line": 3
       },
       {
         "n": "uColorB",
@@ -62,7 +55,7 @@
         },
         "l": "Colour B",
         "c": 1,
-        "line": 5
+        "line": 4
       },
       {
         "n": "uColorC",
@@ -76,25 +69,26 @@
         },
         "l": "Colour C",
         "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBallSize",
+        "t": "float",
+        "d": 0.24,
+        "min": 0.12,
+        "max": 0.42,
+        "b": 3,
         "line": 6
       },
       {
-        "n": "uFleckSize",
-        "t": "float",
-        "d": 0.42,
-        "min": 0.15,
-        "max": 0.85,
+        "n": "uTiles",
+        "t": "int",
+        "d": 20,
+        "l": "Tile rows",
+        "min": 8,
+        "max": 36,
         "b": 3,
         "line": 7
-      },
-      {
-        "n": "uDensity",
-        "t": "float",
-        "d": 11,
-        "min": 4,
-        "max": 24,
-        "b": 3,
-        "line": 8
       },
       {
         "n": "uSpeed",
@@ -102,54 +96,204 @@
         "d": 1,
         "max": 3,
         "b": 3,
-        "line": 9
+        "line": 8
       },
       {
         "n": "uBrightness",
         "t": "float",
-        "d": 1.15,
+        "d": 1.2,
         "min": 0.2,
         "max": 2.5,
         "b": 3,
-        "line": 10
+        "line": 9
       },
       {
         "n": "uHaze",
         "t": "float",
-        "d": 0.45,
+        "d": 0.55,
         "max": 1.5,
         "b": 3,
-        "line": 11
+        "line": 10
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 186
       }
     ],
     "presets": [
       "70s gold",
       "Neon club",
-      "Pastel roller rink",
-      "With background"
+      "Pastel roller rink"
     ],
     "inputs": {
       "accepts": [],
       "images": [],
       "texts": [],
       "interactions": [],
-      "transparent": true
+      "transparent": false
     },
     "swiftReady": true,
-    "transparent": true,
     "animated": true,
-    "paint": {
-      "map": "canvas",
-      "colors": [
-        "uColorA",
-        "uColorB"
-      ],
-      "live": true
-    },
     "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:31:43Z",
-    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 827
+    "addedAt": "2026-12-20T16:14:42.961Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "disco-floor",
+    "name": "Disco floor",
+    "kind": "shader",
+    "category": "light",
+    "description": "Light-up dance floor in perspective with glossy reflections and colour patterns pulsing on the beat.",
+    "tags": [
+      "disco",
+      "background",
+      "floor",
+      "club",
+      "party",
+      "audio",
+      "beat",
+      "retro"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            7,
+            5,
+            16
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            45,
+            149
+          ]
+        },
+        "l": "Colour A",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            212,
+            255
+          ]
+        },
+        "l": "Colour B",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            209,
+            102
+          ]
+        },
+        "l": "Colour C",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uPattern",
+        "t": "int",
+        "d": 0,
+        "l": "Pattern (0 chase, 1 checker, 2 ripple, 3 random)",
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uTileSize",
+        "t": "float",
+        "d": 0.65,
+        "min": 0.25,
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBrightness",
+        "t": "float",
+        "d": 1.2,
+        "min": 0.2,
+        "max": 2.5,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.55,
+        "max": 1.5,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
+        "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 136
+      }
+    ],
+    "presets": [
+      "70s gold",
+      "Neon club",
+      "Pastel roller rink"
+    ],
+    "inputs": {
+      "accepts": [
+        "audio"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/disco",
+    "addedAt": "2026-12-20T16:14:42.961Z",
+    "commitHash": "",
+    "order": 0
   },
   {
     "id": "laser-show",
@@ -310,177 +454,24 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:31:43Z",
-    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 826
+    "addedAt": "2026-12-20T16:14:42.961Z",
+    "commitHash": "",
+    "order": 0
   },
   {
-    "id": "disco-floor",
-    "name": "Disco floor",
+    "id": "mirror-ball-flecks",
+    "name": "Mirror ball flecks",
     "kind": "shader",
-    "category": "light",
-    "description": "Light-up dance floor in perspective with glossy reflections and colour patterns pulsing on the beat.",
+    "category": "overlay",
+    "description": "Rows of soft squarish light flecks sweeping across the frame, curving as they would off a turning mirror ball.",
     "tags": [
       "disco",
-      "background",
-      "floor",
-      "club",
+      "overlay",
+      "light",
       "party",
-      "audio",
-      "beat",
+      "club",
+      "sparkle",
       "retro"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            7,
-            5,
-            16
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            45,
-            149
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            45,
-            212,
-            255
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uColorC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            209,
-            102
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uPattern",
-        "t": "int",
-        "d": 0,
-        "l": "Pattern (0 chase, 1 checker, 2 ripple, 3 random)",
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uTileSize",
-        "t": "float",
-        "d": 0.65,
-        "min": 0.25,
-        "max": 1.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 3,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBrightness",
-        "t": "float",
-        "d": 1.2,
-        "min": 0.2,
-        "max": 2.5,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uHaze",
-        "t": "float",
-        "d": 0.55,
-        "max": 1.5,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when silent",
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 136
-      }
-    ],
-    "presets": [
-      "70s gold",
-      "Neon club",
-      "Pastel roller rink"
-    ],
-    "inputs": {
-      "accepts": [
-        "audio"
-      ],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:31:43Z",
-    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 825
-  },
-  {
-    "id": "disco-ball",
-    "name": "Disco ball",
-    "kind": "shader",
-    "category": "light",
-    "description": "Faceted mirror ball turning on its cable, its tiles glinting in coloured spots while throwing drifting flecks of light round the room.",
-    "tags": [
-      "disco",
-      "background",
-      "hero",
-      "club",
-      "party",
-      "retro",
-      "3d",
-      "light"
     ],
     "controls": [
       {
@@ -497,6 +488,14 @@
         "line": 2
       },
       {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 3
+      },
+      {
         "n": "uColorA",
         "t": "vec3",
         "d": {
@@ -508,7 +507,7 @@
         },
         "l": "Colour A",
         "c": 1,
-        "line": 3
+        "line": 4
       },
       {
         "n": "uColorB",
@@ -522,7 +521,7 @@
         },
         "l": "Colour B",
         "c": 1,
-        "line": 4
+        "line": 5
       },
       {
         "n": "uColorC",
@@ -536,26 +535,25 @@
         },
         "l": "Colour C",
         "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uBallSize",
-        "t": "float",
-        "d": 0.24,
-        "min": 0.12,
-        "max": 0.42,
-        "b": 3,
         "line": 6
       },
       {
-        "n": "uTiles",
-        "t": "int",
-        "d": 20,
-        "l": "Tile rows",
-        "min": 8,
-        "max": 36,
+        "n": "uFleckSize",
+        "t": "float",
+        "d": 0.42,
+        "min": 0.15,
+        "max": 0.85,
         "b": 3,
         "line": 7
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 11,
+        "min": 4,
+        "max": 24,
+        "b": 3,
+        "line": 8
       },
       {
         "n": "uSpeed",
@@ -563,38 +561,188 @@
         "d": 1,
         "max": 3,
         "b": 3,
-        "line": 8
+        "line": 9
       },
       {
         "n": "uBrightness",
         "t": "float",
-        "d": 1.2,
+        "d": 1.15,
         "min": 0.2,
         "max": 2.5,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uHaze",
-        "t": "float",
-        "d": 0.55,
-        "max": 1.5,
         "b": 3,
         "line": 10
       },
       {
-        "n": "uBackgroundAlpha",
+        "n": "uHaze",
         "t": "float",
-        "d": 1,
-        "l": "Background opacity",
+        "d": 0.45,
+        "max": 1.5,
         "b": 3,
-        "line": 186
+        "line": 11
       }
     ],
     "presets": [
       "70s gold",
       "Neon club",
-      "Pastel roller rink"
+      "Pastel roller rink",
+      "With background"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uColorA",
+        "uColorB"
+      ],
+      "live": true
+    },
+    "module": "shaders/disco",
+    "addedAt": "2026-12-20T16:14:42.961Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "desert-dunes",
+    "name": "Desert dunes",
+    "kind": "shader",
+    "category": "atmosphere",
+    "description": "Layered wind-sculpted sand dunes with crisp sunlit and shadowed ridge crests, atmospheric depth haze, drifting sand wisps, and a shifting desert sky.",
+    "tags": [
+      "atmosphere",
+      "background",
+      "landscape",
+      "desert",
+      "dunes",
+      "sand",
+      "nature",
+      "sunset",
+      "warm"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            43,
+            74,
+            120
+          ]
+        },
+        "l": "Sky (top)",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            246,
+            174,
+            104
+          ]
+        },
+        "l": "Sky (horizon)",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uSunColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            224,
+            163
+          ]
+        },
+        "l": "Sun colour",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSandLight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            232,
+            164,
+            92
+          ]
+        },
+        "l": "Sand (lit)",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uSandShadow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            109,
+            62,
+            50
+          ]
+        },
+        "l": "Sand (shadow)",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uSunElevation",
+        "t": "float",
+        "d": 0.18,
+        "min": -0.2,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uRidgeSharpness",
+        "t": "float",
+        "d": 1.6,
+        "min": 0.5,
+        "max": 3,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uWindSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uWisps",
+        "t": "float",
+        "d": 0.55,
+        "l": "Sand wisps",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.55,
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Sahara golden hour",
+      "Red rock noon",
+      "Moonlit dunes"
     ],
     "inputs": {
       "accepts": [],
@@ -605,9 +753,9 @@
     },
     "swiftReady": true,
     "animated": true,
-    "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:31:43Z",
-    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
+    "module": "shaders/atmosphere",
+    "addedAt": "2026-12-19T17:54:33Z",
+    "commitHash": "4143b5adebf948231b9621d1d024eb8372e89bf2",
     "order": 824
   },
   {
@@ -2921,193 +3069,5 @@
     "addedAt": "2026-12-12T16:29:43Z",
     "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
     "order": 809
-  },
-  {
-    "id": "motion-aftereffect",
-    "name": "Motion aftereffect",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Stare at the dot in a turning black and white spiral while a ring counts down; when it gives way to a still picture, the picture seems to swirl and shrink (or swell) the other way for a few seconds.",
-    "tags": [
-      "optical",
-      "illusion",
-      "waterfall-illusion",
-      "spiral",
-      "stare",
-      "hypnotic",
-      "image"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "mirror"
-        }
-      },
-      {
-        "n": "uStare",
-        "t": "float",
-        "d": 15,
-        "l": "Stare (s)",
-        "min": 5,
-        "max": 30,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uAfter",
-        "t": "float",
-        "d": 6,
-        "l": "Still picture (s)",
-        "min": 2,
-        "max": 15,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uArms",
-        "t": "int",
-        "d": 2,
-        "l": "Spiral arms",
-        "min": 1,
-        "max": 4,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uTurns",
-        "t": "float",
-        "d": 0.4,
-        "l": "Turns a second",
-        "min": 0.05,
-        "max": 0.7,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uInward",
-        "t": "bool",
-        "d": false,
-        "l": "Spin inward",
-        "line": 7
-      },
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "l": "Spiral ink",
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            241,
-            234
-          ]
-        },
-        "l": "Spiral paper",
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uDot",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            45,
-            45
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uDotSize",
-        "t": "float",
-        "d": 0.01,
-        "min": 0.004,
-        "max": 0.03,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uCountdown",
-        "t": "bool",
-        "d": true,
-        "l": "Countdown ring",
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Inward",
-      "Quick",
-      "Four arms",
-      "Portrait"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "stills",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "stills",
-    "loop": 21,
-    "animated": true,
-    "duration": 21000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 808
   }
 ]

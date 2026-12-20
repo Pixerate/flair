@@ -365,6 +365,7 @@ public enum FlairCatalog {
         AnyFlairEffect(SkyTimelapse()),
         AnyFlairEffect(SmokeCurl()),
         AnyFlairEffect(DryIceFog()),
+        AnyFlairEffect(DesertDunes()),
         AnyFlairEffect(Aura()),
         AnyFlairEffect(Bloom()),
         AnyFlairEffect(PulsingHalo()),
