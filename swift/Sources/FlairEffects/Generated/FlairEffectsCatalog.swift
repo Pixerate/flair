@@ -21,6 +21,7 @@ public enum FlairCatalog {
         AnyFlairEffect(Plasma()),
         AnyFlairEffect(Caustics()),
         AnyFlairEffect(Flames()),
+        AnyFlairEffect(MeadowBreeze()),
         AnyFlairEffect(DotWave()),
         AnyFlairEffect(Truchet()),
         AnyFlairEffect(HexPulse()),

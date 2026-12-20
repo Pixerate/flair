@@ -6,6 +6,64 @@ import simd
 
 
 
+/// **Event horizon** (`event-horizon`, category: `space`).
+/// A glowing accretion disc swirling into a black hole.
+public struct EventHorizon: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "event-horizon"
+    public static let effectName = "Event horizon"
+    public static let category = "space"
+    public static let effectDescription = "A glowing accretion disc swirling into a black hole."
+    public static let tags: [String] = ["space", "dramatic", "vortex", "hero"]
+    public static let phase: Int = 1
+    public static let functionName = "flair_event_horizon_frag"
+    public static let uniformByteLength: Int = 1040
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uHot", property: "hot", type: .vec3, label: "Hot", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDisc", property: "disc", type: .vec3, label: "Disc", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uRadius", property: "radius", type: .float, label: "Horizon", min: 0.05, max: 0.4, step: 0.00175),
+        FlairControlDescriptor(name: "uSpin", property: "spin", type: .float, label: "Spin", min: 0.0, max: 4.0, step: 0.02),
+    ]
+    public static let presets: [String: EventHorizon] = [:]
+
+    /// Hot (`uHot`).
+    public var hot: SIMD3<Float> = flairVec3(1.0, 0.894118, 0.709804)
+    /// Disc (`uDisc`).
+    public var disc: SIMD3<Float> = flairVec3(1.0, 0.415686, 0.0)
+    /// Horizon (`uRadius`).
+    public var radius: Float = 0.15
+    /// Spin (`uSpin`).
+    public var spin: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(hot, min: 0.0, max: 1.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(disc, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(radius, min: 0.05, max: 0.4), to: buffer, at: 1020)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(spin, min: 0.0, max: 4.0), to: buffer, at: 1024)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.hot = bag.decodeVec3("uHot", "hot", default: flairVec3(1.0, 0.894118, 0.709804), isColor: true)
+        self.disc = bag.decodeVec3("uDisc", "disc", default: flairVec3(1.0, 0.415686, 0.0), isColor: true)
+        self.radius = bag.decodeFloat("uRadius", "radius", default: 0.15, min: 0.05, max: 0.4)
+        self.spin = bag.decodeFloat("uSpin", "spin", default: 1.0, min: 0.0, max: 4.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeVec3(self.hot, for: "uHot")
+        bag.encodeVec3(self.disc, for: "uDisc")
+        bag.encodeFloat(self.radius, for: "uRadius")
+        bag.encodeFloat(self.spin, for: "uSpin")
+        try bag.encode(to: encoder)
+    }
+}
+
 /// **Planet** (`planet`, category: `space`).
 /// A turning planet, banded gas giant or rocky world, lit from one side with a soft terminator, a scattering atmosphere and optional rings.
 public struct Planet: FlairEffect, Codable, Sendable, Equatable {
@@ -5056,130 +5114,6 @@ public struct Daydream: FlairEffect, Codable, Sendable, Equatable {
         bag.encodeFloat(self.feather, for: "uFeather")
         bag.encodeFloat(self.shimmer, for: "uShimmer")
         bag.encodeFloat(self.fade, for: "uFade")
-        bag.encodeVec3(self.backdrop, for: "uBackdrop")
-        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
-        try bag.encode(to: encoder)
-    }
-}
-
-/// **Focus pull** (`transition-focus-pull`, category: `transition`).
-/// The first picture falls out of focus into soft lens blur, its highlights opening into discs, and the next one is pulled sharp out of the blur. Loops back and forth; or turn Animate off and set Progress.
-public struct TransitionFocusPull: FlairEffect, Codable, Sendable, Equatable {
-    public static let effectId = "transition-focus-pull"
-    public static let effectName = "Focus pull"
-    public static let category = "transition"
-    public static let effectDescription = "The first picture falls out of focus into soft lens blur, its highlights opening into discs, and the next one is pulled sharp out of the blur. Loops back and forth; or turn Animate off and set Progress."
-    public static let tags: [String] = ["transition", "cinematic", "focus", "blur", "bokeh", "lens", "image", "slideshow"]
-    public static let phase: Int = 2
-    public static let functionName = "flair_transition_focus_pull_frag"
-    public static let uniformByteLength: Int = 1040
-    public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = 4.0
-    public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uFrom", property: "from", type: .sampler2D, label: "From image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
-        FlairControlDescriptor(name: "uTo", property: "to", type: .sampler2D, label: "To image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
-        FlairControlDescriptor(name: "uAnimate", property: "animate", type: .bool, label: "Animate", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uProgress", property: "progress", type: .float, label: "Progress (when still)", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uAperture", property: "aperture", type: .float, label: "Widest blur (share of height)", min: 0.005, max: 0.06, step: 0.000275),
-        FlairControlDescriptor(name: "uBloom", property: "bloom", type: .float, label: "Bokeh highlights", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uOval", property: "oval", type: .float, label: "Bokeh shape (0 round, 1 anamorphic oval)", min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBreathing", property: "breathing", type: .float, label: "Lens breathing", min: 0.0, max: 0.08, step: 0.0004),
-        FlairControlDescriptor(name: "uBlend", property: "blend", type: .float, label: "Cross-fade width", min: 0.0, max: 0.5, step: 0.0025),
-        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
-        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
-    ]
-    public static let samplerBindings: [FlairSamplerBinding] = [
-        FlairSamplerBinding(name: "uFrom", property: "from", type: .sampler2D, binding: 1, filter: .linear, wrap: .clamp),
-        FlairSamplerBinding(name: "uTo", property: "to", type: .sampler2D, binding: 2, filter: .linear, wrap: .clamp),
-    ]
-    public static let presets: [String: TransitionFocusPull] = {
-        var map: [String: TransitionFocusPull] = [:]
-        do { var p = TransitionFocusPull(); p.blend = 0.0; map["Hard cut in the blur"] = p }
-        do { var p = TransitionFocusPull(); p.bloom = 0.8; p.oval = 1.0; map["Anamorphic"] = p }
-        do { var p = TransitionFocusPull(); p.aperture = 0.05; p.bloom = 0.9; p.breathing = 0.05; p.blend = 0.45; map["Dreamy"] = p }
-        return map
-    }()
-
-    /// From image (`uFrom`).
-    public var from: FlairTextureInput = .sample(.landscape)
-    /// To image (`uTo`).
-    public var to: FlairTextureInput = .sample(.city)
-    /// Animate (`uAnimate`).
-    public var animate: Bool = true
-    /// Progress (when still) (`uProgress`).
-    public var progress: Float = 0.5
-    /// Widest blur (share of height) (`uAperture`).
-    public var aperture: Float = 0.03
-    /// Bokeh highlights (`uBloom`).
-    public var bloom: Float = 0.6
-    /// Bokeh shape (0 round, 1 anamorphic oval) (`uOval`).
-    public var oval: Float = 0.0
-    /// Lens breathing (`uBreathing`).
-    public var breathing: Float = 0.03
-    /// Cross-fade width (`uBlend`).
-    public var blend: Float = 0.2
-    /// Backdrop (`uBackdrop`).
-    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
-    /// Backdrop opacity (`uBackdropAlpha`).
-    public var backdropAlpha: Float = 1.0
-
-    public init() {}
-
-    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
-        state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeBool(animate, to: buffer, at: 992)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(progress, min: 0.0, max: 1.0), to: buffer, at: 996)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(aperture, min: 0.005, max: 0.06), to: buffer, at: 1000)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(bloom, min: 0.0, max: 1.0), to: buffer, at: 1004)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(oval, min: 0.0, max: 1.0), to: buffer, at: 1008)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(breathing, min: 0.0, max: 0.08), to: buffer, at: 1012)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(blend, min: 0.0, max: 0.5), to: buffer, at: 1016)
-        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1024)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1036)
-    }
-
-    public func textureInput(for binding: Int) -> FlairTextureInput {
-        switch binding {
-        case 1: return self.from
-        case 2: return self.to
-        default: return .none
-        }
-    }
-
-    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
-        switch binding {
-        case 1: self.from = input
-        case 2: self.to = input
-        default: break
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let bag = try FlairJSONBag(from: decoder)
-        self.from = bag.decodeTexture("uFrom", "from", default: .sample(.landscape), fit: .contain, margin: 0.1)
-        self.to = bag.decodeTexture("uTo", "to", default: .sample(.city), fit: .contain, margin: 0.1)
-        self.animate = bag.decodeBool("uAnimate", "animate", default: true)
-        self.progress = bag.decodeFloat("uProgress", "progress", default: 0.5, min: 0.0, max: 1.0)
-        self.aperture = bag.decodeFloat("uAperture", "aperture", default: 0.03, min: 0.005, max: 0.06)
-        self.bloom = bag.decodeFloat("uBloom", "bloom", default: 0.6, min: 0.0, max: 1.0)
-        self.oval = bag.decodeFloat("uOval", "oval", default: 0.0, min: 0.0, max: 1.0)
-        self.breathing = bag.decodeFloat("uBreathing", "breathing", default: 0.03, min: 0.0, max: 0.08)
-        self.blend = bag.decodeFloat("uBlend", "blend", default: 0.2, min: 0.0, max: 0.5)
-        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
-        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var bag = FlairJSONBag()
-        bag.encodeTexture(self.from, for: "uFrom")
-        bag.encodeTexture(self.to, for: "uTo")
-        bag.encodeBool(self.animate, for: "uAnimate")
-        bag.encodeFloat(self.progress, for: "uProgress")
-        bag.encodeFloat(self.aperture, for: "uAperture")
-        bag.encodeFloat(self.bloom, for: "uBloom")
-        bag.encodeFloat(self.oval, for: "uOval")
-        bag.encodeFloat(self.breathing, for: "uBreathing")
-        bag.encodeFloat(self.blend, for: "uBlend")
         bag.encodeVec3(self.backdrop, for: "uBackdrop")
         bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
         try bag.encode(to: encoder)
