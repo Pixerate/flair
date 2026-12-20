@@ -241,61 +241,60 @@ float windField(float x, float t, float gustStr, float seed) {
   return mix(primary, primary * 0.55 + gust * 0.75, gustStr);
 }
 
-// Evaluates a swaying grass & wildflower band: vec4(coverage, heightFrac, waveCrest, flowerType).
-// flowerType: 0 = grass, >0 = wildflower bloom.
-vec4 meadowLayer(float x, float y, float px, float baseH, float freq, float t, float gustStr, float seed) {
+// Evaluates a swaying grass & wildflower band: vec4(coverage, heightFrac, waveCrest, flowerCoverage),
+// with the topmost bloom's kind (0..1) in flowerKind.
+vec4 meadowLayer(float x, float y, float px, float baseH, float freq, float t, float gustStr, float seed, out float flowerKind) {
+  flowerKind = 0.0;
   float maxReach = 0.22;
   if (y > baseH + maxReach) return vec4(0.0);
   if (y < baseH - 0.01) return vec4(1.0, 0.0, windField(x, t, gustStr, seed), 0.0);
 
-  float sx = x * freq;
-  float ci = floor(sx);
+  float ci = floor(x * freq);
+  // Blades lean right by up to 0.08, so how many cells upstream can reach this pixel depends on the spacing.
+  int reach = int(ceil(0.08 * freq)) + 1;
+  // Composited front to back (premultiplied), so every blade keeps its anti-aliased edge over the one behind.
   float cov = 0.0;
-  float bestH = 0.0;
-  float bestWave = 0.0;
+  float sumH = 0.0;
+  float sumWave = 0.0;
   float flower = 0.0;
-
-  // Check current cell and two upstream neighbors so leaning blades overlap cleanly.
-  for (int k = 0; k < 3; k++) {
+  for (int k = -1; k <= 6; k++) {
+    if (k > reach || cov > 0.995) break;
     float id = ci - float(k);
     vec2 rnd = hash22(vec2(id, seed));
     float bx = (id + 0.25 + 0.5 * rnd.x) / freq;
     float bh = (0.075 + 0.105 * rnd.y) * (0.85 + 0.3 * vnoise(vec2(bx * 2.5, seed + 4.1)));
-    float fy = clamp((y - baseH) / bh, 0.0, 1.0);
-    if (y <= baseH + bh) {
-      float wv = windField(bx, t, gustStr, seed);
-      float lean = (rnd.x - 0.42) * 0.018 + (0.012 + 0.055 * wv) * (0.6 + 0.4 * rnd.y);
-      float cx = bx + lean * fy * fy;
-      float halfW = (0.55 / freq) * (1.0 - 0.85 * fy);
-      float d = abs(x - cx) - halfW;
-      float blade = 1.0 - smoothstep(-px * 1.2, px * 1.2, d);
-      float tip = 1.0 - smoothstep(bh - px * 2.0, bh + px, y - baseH);
-      float a = blade * tip;
-      if (a > cov) {
-        cov = a;
-        bestH = fy;
-        bestWave = wv;
-      }
+    float rise = y - baseH;
+    if (rise > bh + 0.012) continue;
+    float wv = windField(bx, t, gustStr, seed);
+    float lean = (rnd.x - 0.42) * 0.018 + (0.012 + 0.055 * wv) * (0.6 + 0.4 * rnd.y);
 
-      // Sparse wildflower blooms at the tips of select stems.
-      if (uWildflowers > 0.01) {
-        float fRnd = hash12(vec2(id, seed + 19.3));
-        if (fRnd < uWildflowers * 0.18) {
-          vec2 tipPos = vec2(bx + lean, baseH + bh);
-          float fd = length(vec2(x - tipPos.x, y - tipPos.y));
-          float fRadius = (0.0055 + 0.0035 * rnd.y) * (0.8 + 0.2 * sin(t * 2.0 + id));
-          float fMask = 1.0 - smoothstep(fRadius - px, fRadius + px, fd);
-          if (fMask > 0.1) {
-            cov = max(cov, fMask);
-            bestH = 1.0;
-            bestWave = wv;
-            flower = 0.3 + 0.7 * fract(fRnd * 37.0);
-          }
-        }
+    // Sparse wildflower blooms at the tips of select stems, in front of their own blade.
+    float fRnd = hash12(vec2(id, seed + 19.3));
+    if (uWildflowers > 0.01 && fRnd < uWildflowers * 0.18) {
+      float fd = length(vec2(x - bx - lean, rise - bh));
+      float fRadius = (0.0055 + 0.0035 * rnd.y) * (0.8 + 0.2 * sin(t * 2.0 + id));
+      float w = (1.0 - cov) * (1.0 - smoothstep(fRadius - px, fRadius + px, fd));
+      if (w > 0.0) {
+        if (flower <= 0.0) flowerKind = 0.3 + 0.7 * fract(fRnd * 37.0);
+        cov += w;
+        flower += w;
+        sumH += w;
+        sumWave += w * wv;
       }
     }
+
+    float fy = clamp(rise / bh, 0.0, 1.0);
+    float cx = bx + lean * fy * fy;
+    float halfW = (0.8 / freq) * (1.0 - 0.95 * fy);
+    float blade = 1.0 - smoothstep(-px * 1.2, px * 1.2, abs(x - cx) - halfW);
+    float tip = 1.0 - smoothstep(bh - px * 2.0, bh + px, rise);
+    float w = (1.0 - cov) * blade * tip;
+    cov += w;
+    sumH += w * fy;
+    sumWave += w * wv;
   }
-  return vec4(cov, bestH, bestWave, flower);
+  if (cov <= 0.0) return vec4(0.0);
+  return vec4(cov, sumH / cov, sumWave / cov, flower / cov);
 }
 
 // Fast O(1) drifting pollen / dandelion motes layer.
@@ -369,29 +368,31 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
 
   // Back meadow grass band.
-  vec4 backGrass = meadowLayer(x, y, px, 0.19 + 0.015 * sin(x * 1.9 + 0.5), 54.0, t, uWindGust, 11.3);
+  float backKind;
+  vec4 backGrass = meadowLayer(x, y, px, 0.19 + 0.015 * sin(x * 1.9 + 0.5), 54.0, t, uWindGust, 11.3, backKind);
   if (backGrass.x > 0.001) {
     float dappleBack = smoothstep(0.28, 0.74, vnoise(vec2(x * 1.4 - t * 0.09, 8.2)));
     vec3 gDark = uFoliage * vec3(0.36, 0.46, 0.34);
     vec3 gLit = mix(uFoliage * vec3(1.12, 1.25, 0.72), sunCol * 0.95, 0.22 + 0.32 * uWarmth);
     vec3 gCol = mix(gDark, gLit, clamp(backGrass.y * 0.55 + backGrass.z * 0.35 + dappleBack * 0.35, 0.0, 1.0));
-    if (backGrass.w > 0.01) {
-      vec3 flCol = mix(vec3(1.0, 0.96, 0.75), vec3(0.98, 0.78, 0.88), step(0.65, backGrass.w));
-      gCol = mix(gCol, flCol * mix(vec3(1.0), sunCol, uWarmth * 0.5), 0.9);
+    if (backGrass.w > 0.001) {
+      vec3 flCol = mix(vec3(1.0, 0.96, 0.75), vec3(0.98, 0.78, 0.88), step(0.65, backKind));
+      gCol = mix(gCol, flCol * mix(vec3(1.0), sunCol, uWarmth * 0.5), 0.9 * backGrass.w);
     }
     gCol = mix(gCol, skyHorizon, 0.08 + 0.22 * uHaze);
     col = mix(col, gCol, backGrass.x);
   }
 
   // Foreground grass & wildflower silhouettes.
-  vec4 fgGrass = meadowLayer(x, y, px, 0.085 + 0.012 * sin(x * 1.4 - 0.8), 36.0, t * 1.08, uWindGust, 23.7);
+  float fgKind;
+  vec4 fgGrass = meadowLayer(x, y, px, 0.085 + 0.012 * sin(x * 1.4 - 0.8), 36.0, t * 1.08, uWindGust, 23.7, fgKind);
   if (fgGrass.x > 0.001) {
     vec3 fgRoot = uFoliage * vec3(0.16, 0.24, 0.17);
     vec3 fgTip = mix(uFoliage * vec3(0.88, 1.08, 0.58), sunCol * 0.9, 0.28 + 0.35 * uWarmth);
     vec3 fgCol = mix(fgRoot, fgTip, clamp(pow(fgGrass.y, 1.35) * (0.65 + 0.45 * fgGrass.z), 0.0, 1.0));
-    if (fgGrass.w > 0.01) {
-      vec3 flCol = mix(vec3(1.0, 0.92, 0.45), vec3(0.98, 0.96, 0.92), step(0.5, fgGrass.w));
-      fgCol = mix(fgCol, flCol * mix(vec3(1.0), sunCol, uWarmth * 0.45), 0.95);
+    if (fgGrass.w > 0.001) {
+      vec3 flCol = mix(vec3(1.0, 0.92, 0.45), vec3(0.98, 0.96, 0.92), step(0.5, fgKind));
+      fgCol = mix(fgCol, flCol * mix(vec3(1.0), sunCol, uWarmth * 0.45), 0.95 * fgGrass.w);
     }
     col = mix(col, fgCol, fgGrass.x);
   }

@@ -592,6 +592,174 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+export const desertDunes: ShaderEffect = {
+  kind: "shader",
+  id: "desert-dunes",
+  name: "Desert dunes",
+  description: "Layered wind-sculpted sand dunes with crisp sunlit and shadowed ridge crests, atmospheric depth haze, drifting sand wisps, and a shifting desert sky.",
+  category: "atmosphere",
+  tags: ["atmosphere", "background", "landscape", "desert", "dunes", "sand", "nature", "sunset", "warm"],
+  source: glsl(
+    `// Desert dunes: layered wind-sculpted ridge profiles with slip-face shading, depth haze, and blowing sand wisps.
+uniform vec3 uSkyTop;          // @control color default=#2B4A78 label="Sky (top)"
+uniform vec3 uSkyHorizon;      // @control color default=#F6AE68 label="Sky (horizon)"
+uniform vec3 uSunColor;        // @control color default=#FFE0A3 label="Sun colour"
+uniform vec3 uSandLight;       // @control color default=#E8A45C label="Sand (lit)"
+uniform vec3 uSandShadow;      // @control color default=#6D3E32 label="Sand (shadow)"
+uniform float uSunElevation;   // @control min=-0.2 max=1 default=0.18 label="Sun elevation"
+uniform float uRidgeSharpness; // @control min=0.5 max=3 default=1.6 label="Ridge sharpness"
+uniform float uWindSpeed;      // @control min=0 max=3 default=1 label="Wind speed"
+uniform float uWisps;          // @control min=0 max=1 default=0.55 label="Sand wisps"
+uniform float uHaze;           // @control min=0 max=1 default=0.55 label="Haze"`,
+    HASH,
+    NOISE,
+    FBM,
+    `float duneProfile(float x, float seed, float sharp) {
+  float w = vnoise(vec2(x * 0.45, seed)) * 1.4;
+  float r1 = 1.0 - abs(vnoise(vec2(x * 0.85 + w * 0.5, seed + 3.7)) * 2.0 - 1.0);
+  float r2 = 1.0 - abs(vnoise(vec2(x * 1.9 - w * 0.3, seed + 9.1)) * 2.0 - 1.0);
+  return pow(clamp(r1, 0.0, 1.0), sharp) * 0.72 + pow(clamp(r2, 0.0, 1.0), sharp * 0.85) * 0.28;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 uv = fragCoord / iResolution.xy;
+  float x = (fragCoord.x - 0.5 * iResolution.x) / iResolution.y;
+  float px = 1.0 / iResolution.y;
+  float t = iTime * uWindSpeed;
+
+  // Sky gradient from horizon to zenith.
+  vec3 col = mix(uSkyHorizon, uSkyTop, pow(clamp(uv.y, 0.0, 1.0), 0.62));
+  vec2 sunPos = vec2(0.32, 0.44 + uSunElevation * 0.52);
+  float sd = length(vec2(x, uv.y) - sunPos);
+  float sunDisc = smoothstep(0.036, 0.031, sd) * smoothstep(-0.05, 0.05, uSunElevation);
+  float sunGlow = exp(-sd * 4.5) * 0.42 + exp(-sd * 14.0) * 0.35;
+  col += uSunColor * (sunDisc * 1.8 + sunGlow);
+
+  // Stars fade in automatically when the upper sky is dark (starlit dusk or moonlit night).
+  float skyLum = dot(uSkyTop, vec3(0.299, 0.587, 0.114));
+  float night = (1.0 - smoothstep(0.06, 0.25, skyLum)) * smoothstep(0.45, 0.85, uv.y);
+  if (night > 0.001) {
+    vec2 starGrid = vec2(x, uv.y) * 95.0;
+    vec2 sid = floor(starGrid);
+    vec2 sf = fract(starGrid) - 0.5;
+    vec2 rnd = hash22(sid);
+    float star = smoothstep(0.14, 0.02, length(sf - (rnd - 0.5) * 0.65));
+    float twinkle = 0.65 + 0.35 * sin(iTime * 1.8 + rnd.x * 40.0);
+    star *= step(0.92, rnd.y) * twinkle * night;
+    col += vec3(0.9, 0.94, 1.0) * star;
+  }
+
+  vec3 hazeCol = mix(uSkyHorizon, uSunColor, 0.2 * exp(-abs(x - sunPos.x) * 2.0));
+
+  // Six layered dune ridges from far horizon (i = 0) to foreground (i = 5).
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float depth = fi / 5.0;
+    float seed = fi * 17.3 + 2.1;
+    float scale = mix(2.8, 0.85, depth);
+    float qx = x * scale + fi * 1.9;
+    float amp = mix(0.075, 0.19, pow(depth, 0.9));
+    float baseY = mix(0.43, 0.04, pow(depth, 0.88));
+
+    float prof = duneProfile(qx, seed, uRidgeSharpness);
+    float h = baseY + prof * amp;
+
+    // Wind-blown sand wisps streaming off the ridge crests.
+    if (uWisps > 0.001 && uv.y > h - 0.006 && uv.y < h + 0.065) {
+      float dyWisp = max(uv.y - h, 0.0);
+      vec2 wq = vec2(qx * 1.6 - t * (1.1 + depth * 0.6), dyWisp * 18.0 + fi * 3.1);
+      float wispNoise = fbm(wq, 3);
+      float wisp = smoothstep(0.44, 0.82, wispNoise)
+        * exp(-dyWisp / (0.014 + 0.022 * depth))
+        * smoothstep(-0.004, 0.003, uv.y - h)
+        * smoothstep(0.25, 0.78, prof);
+      vec3 wispCol = mix(uSandLight, uSunColor, 0.45);
+      wispCol = mix(wispCol, hazeCol, pow(1.0 - depth, 1.6) * uHaze * 0.65);
+      col = mix(col, wispCol, clamp(wisp * uWisps * 0.75, 0.0, 1.0));
+    }
+
+    // Crisp anti-aliased dune silhouette.
+    float mask = smoothstep(h + px * 1.2, h - px * 1.2, uv.y);
+    if (mask > 0.001) {
+      float dy = max(h - uv.y, 0.0) / amp;
+      // Internal slip-face spine curving down from the ridge peak.
+      float spineShift = dy * 1.05;
+      float pA = duneProfile(qx - spineShift, seed, uRidgeSharpness);
+      float pB = duneProfile(qx - spineShift + 0.06, seed, uRidgeSharpness);
+      float faceSlope = (pA - pB) / 0.06;
+      float lit = smoothstep(-0.18, 0.22, faceSlope);
+
+      // Sun elevation softens or deepens the shadow contrast.
+      float sunBoost = mix(0.65, 1.15, clamp(uSunElevation + 0.2, 0.0, 1.0));
+      vec3 shadowCol = mix(uSandShadow, uSandShadow * 0.65 + uSkyTop * 0.2, 0.25);
+      vec3 duneCol = mix(shadowCol, uSandLight * sunBoost, lit);
+
+      // Subtle wind ripples on closer sunlit dune faces.
+      if (depth > 0.25) {
+        float ripple = sin(qx * 52.0 + dy * 34.0 + vnoise(vec2(qx * 7.0, dy * 7.0)) * 3.0);
+        duneCol += uSandLight * ripple * 0.025 * depth * lit;
+      }
+
+      // Warm rim catchlight along the very crest.
+      float crestRim = exp(-dy * 22.0) * (0.18 + 0.22 * lit);
+      duneCol += uSunColor * crestRim * 0.35;
+
+      // Atmospheric depth haze toward the far horizon.
+      float layerHaze = pow(1.0 - depth, 1.55) * uHaze * 0.85;
+      duneCol = mix(duneCol, hazeCol, layerHaze);
+
+      col = mix(col, duneCol, mask);
+    }
+  }
+
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`,
+  ),
+  presets: [
+    {
+      name: "Sahara golden hour",
+      values: {
+        uSkyTop: [0.17, 0.29, 0.47],
+        uSkyHorizon: [0.96, 0.68, 0.41],
+        uSunColor: [1.0, 0.88, 0.64],
+        uSandLight: [0.91, 0.64, 0.36],
+        uSandShadow: [0.43, 0.24, 0.2],
+        uSunElevation: 0.14,
+        uWisps: 0.65,
+        uHaze: 0.6,
+      },
+    },
+    {
+      name: "Red rock noon",
+      values: {
+        uSkyTop: [0.11, 0.34, 0.66],
+        uSkyHorizon: [0.94, 0.84, 0.7],
+        uSunColor: [1.0, 0.97, 0.9],
+        uSandLight: [0.85, 0.43, 0.23],
+        uSandShadow: [0.45, 0.18, 0.13],
+        uSunElevation: 0.78,
+        uRidgeSharpness: 2.1,
+        uWisps: 0.3,
+        uHaze: 0.3,
+      },
+    },
+    {
+      name: "Moonlit dunes",
+      values: {
+        uSkyTop: [0.04, 0.06, 0.14],
+        uSkyHorizon: [0.13, 0.2, 0.33],
+        uSunColor: [0.86, 0.91, 1.0],
+        uSandLight: [0.35, 0.43, 0.55],
+        uSandShadow: [0.09, 0.12, 0.2],
+        uSunElevation: 0.28,
+        uWindSpeed: 0.7,
+        uWisps: 0.4,
+        uHaze: 0.5,
+      },
+    },
+  ],
+};
+
 /** Atmosphere: clouds, fog, steam, mist and drifting wisps. */
 export const atmosphereShaders: ShaderEffect[] = [
   volumetricClouds,
@@ -601,4 +769,5 @@ export const atmosphereShaders: ShaderEffect[] = [
   skyTimelapse,
   smokeCurl,
   dryIceFog,
+  desertDunes,
 ];

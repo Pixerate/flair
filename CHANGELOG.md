@@ -1,5 +1,17 @@
 # @pixerate/flair
 
+## 0.175.0
+
+### Minor Changes
+
+- 4143b5a: Add `desert-dunes` background shader to the `atmosphere` catalog: layered wind-sculpted sand dunes with slip-face ridge shading, atmospheric depth haze, drifting sand wisps, and shifting desert sky presets (`Sahara golden hour`, `Red rock noon`, `Moonlit dunes`).
+
+## 0.174.0
+
+### Minor Changes
+
+- 6a0c8c8: Add disco light effects family (`disco-ball`, `mirror-ball-flecks`, `disco-floor`, `laser-show`) with shared mood presets (`70s gold`, `Neon club`, `Pastel roller rink`) and audio reactivity on `disco-floor` and `laser-show`.
+
 ## 0.173.1
 
 ### Patch Changes

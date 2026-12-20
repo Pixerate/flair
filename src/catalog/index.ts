@@ -132,6 +132,7 @@ import { opticalMoreShaders } from "./shaders/optical-more.js";
 import { gradeShaders } from "./shaders/grade.js";
 import { distortionShaders } from "./shaders/distortion.js";
 import { lightingShaders } from "./shaders/lighting.js";
+import { discoShaders } from "./shaders/disco.js";
 import { audioShaders } from "./shaders/audio.js";
 import { scrollShaders } from "./shaders/scroll.js";
 import { scrollEffects } from "./scroll.js";
@@ -346,6 +347,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ledNet,
   tarotReveal,
   ...lightingShaders,
+  ...discoShaders,
   starfield,
   nebula,
   blackHole,

@@ -1,5 +1,764 @@
 [
   {
+    "id": "disco-floor",
+    "name": "Disco floor",
+    "kind": "shader",
+    "category": "light",
+    "description": "Light-up dance floor in perspective with glossy reflections and colour patterns pulsing on the beat.",
+    "tags": [
+      "disco",
+      "background",
+      "floor",
+      "club",
+      "party",
+      "audio",
+      "beat",
+      "retro"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            7,
+            5,
+            16
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            45,
+            149
+          ]
+        },
+        "l": "Colour A",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            212,
+            255
+          ]
+        },
+        "l": "Colour B",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            209,
+            102
+          ]
+        },
+        "l": "Colour C",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uPattern",
+        "t": "int",
+        "d": 0,
+        "l": "Pattern (0 chase, 1 checker, 2 ripple, 3 random)",
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uTileSize",
+        "t": "float",
+        "d": 0.65,
+        "min": 0.25,
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBrightness",
+        "t": "float",
+        "d": 1.2,
+        "min": 0.2,
+        "max": 2.5,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.55,
+        "max": 1.5,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
+        "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 136
+      }
+    ],
+    "presets": [
+      "70s gold",
+      "Neon club",
+      "Pastel roller rink"
+    ],
+    "inputs": {
+      "accepts": [
+        "audio"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/disco",
+    "addedAt": "2026-12-20T17:22:38.282Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "laser-show",
+    "name": "Laser show",
+    "kind": "shader",
+    "category": "light",
+    "description": "Fans of thin laser beams sweeping and crossing through haze, pulsing on the beat.",
+    "tags": [
+      "disco",
+      "background",
+      "overlay",
+      "laser",
+      "club",
+      "party",
+      "audio",
+      "beat"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            5,
+            4,
+            13
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            45,
+            149
+          ]
+        },
+        "l": "Colour A",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            212,
+            255
+          ]
+        },
+        "l": "Colour B",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            209,
+            102
+          ]
+        },
+        "l": "Colour C",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uBeams",
+        "t": "int",
+        "d": 7,
+        "l": "Beams per fan",
+        "min": 3,
+        "max": 14,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSpread",
+        "t": "float",
+        "d": 62,
+        "l": "Spread (deg)",
+        "min": 15,
+        "max": 115,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBrightness",
+        "t": "float",
+        "d": 1.2,
+        "min": 0.2,
+        "max": 2.5,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.6,
+        "max": 1.5,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uStrobe",
+        "t": "float",
+        "d": 0,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
+        "line": 13
+      }
+    ],
+    "presets": [
+      "70s gold",
+      "Neon club",
+      "Pastel roller rink",
+      "With background"
+    ],
+    "inputs": {
+      "accepts": [
+        "audio"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/disco",
+    "addedAt": "2026-12-20T17:22:38.282Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "mirror-ball-flecks",
+    "name": "Mirror ball flecks",
+    "kind": "shader",
+    "category": "overlay",
+    "description": "Rows of soft squarish light flecks sweeping across the frame, curving as they would off a turning mirror ball.",
+    "tags": [
+      "disco",
+      "overlay",
+      "light",
+      "party",
+      "club",
+      "sparkle",
+      "retro"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            9,
+            6,
+            18
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            45,
+            149
+          ]
+        },
+        "l": "Colour A",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            212,
+            255
+          ]
+        },
+        "l": "Colour B",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            209,
+            102
+          ]
+        },
+        "l": "Colour C",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uFleckSize",
+        "t": "float",
+        "d": 0.42,
+        "min": 0.15,
+        "max": 0.85,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 11,
+        "min": 4,
+        "max": 24,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBrightness",
+        "t": "float",
+        "d": 1.15,
+        "min": 0.2,
+        "max": 2.5,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.45,
+        "max": 1.5,
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "70s gold",
+      "Neon club",
+      "Pastel roller rink",
+      "With background"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uColorA",
+        "uColorB"
+      ],
+      "live": true
+    },
+    "module": "shaders/disco",
+    "addedAt": "2026-12-20T17:22:38.282Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "desert-dunes",
+    "name": "Desert dunes",
+    "kind": "shader",
+    "category": "atmosphere",
+    "description": "Layered wind-sculpted sand dunes with crisp sunlit and shadowed ridge crests, atmospheric depth haze, drifting sand wisps, and a shifting desert sky.",
+    "tags": [
+      "atmosphere",
+      "background",
+      "landscape",
+      "desert",
+      "dunes",
+      "sand",
+      "nature",
+      "sunset",
+      "warm"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            43,
+            74,
+            120
+          ]
+        },
+        "l": "Sky (top)",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            246,
+            174,
+            104
+          ]
+        },
+        "l": "Sky (horizon)",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uSunColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            224,
+            163
+          ]
+        },
+        "l": "Sun colour",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSandLight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            232,
+            164,
+            92
+          ]
+        },
+        "l": "Sand (lit)",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uSandShadow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            109,
+            62,
+            50
+          ]
+        },
+        "l": "Sand (shadow)",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uSunElevation",
+        "t": "float",
+        "d": 0.18,
+        "min": -0.2,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uRidgeSharpness",
+        "t": "float",
+        "d": 1.6,
+        "min": 0.5,
+        "max": 3,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uWindSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uWisps",
+        "t": "float",
+        "d": 0.55,
+        "l": "Sand wisps",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.55,
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Sahara golden hour",
+      "Red rock noon",
+      "Moonlit dunes"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/atmosphere",
+    "addedAt": "2026-12-20T17:22:38.282Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
+    "id": "disco-ball",
+    "name": "Disco ball",
+    "kind": "shader",
+    "category": "light",
+    "description": "Faceted mirror ball turning on its cable, its tiles glinting in coloured spots while throwing drifting flecks of light round the room.",
+    "tags": [
+      "disco",
+      "background",
+      "hero",
+      "club",
+      "party",
+      "retro",
+      "3d",
+      "light"
+    ],
+    "controls": [
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            9,
+            6,
+            18
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            45,
+            149
+          ]
+        },
+        "l": "Colour A",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            212,
+            255
+          ]
+        },
+        "l": "Colour B",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            209,
+            102
+          ]
+        },
+        "l": "Colour C",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBallSize",
+        "t": "float",
+        "d": 0.24,
+        "min": 0.12,
+        "max": 0.42,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uTiles",
+        "t": "int",
+        "d": 20,
+        "l": "Tile rows",
+        "min": 8,
+        "max": 36,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBrightness",
+        "t": "float",
+        "d": 1.2,
+        "min": 0.2,
+        "max": 2.5,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.55,
+        "max": 1.5,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 186
+      }
+    ],
+    "presets": [
+      "70s gold",
+      "Neon club",
+      "Pastel roller rink"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/disco",
+    "addedAt": "2026-12-20T17:22:38.281Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "meadow-breeze",
     "name": "Meadow breeze",
     "kind": "shader",
@@ -133,9 +892,9 @@
     "swiftReady": true,
     "animated": true,
     "module": "shaders/organic",
-    "addedAt": "2026-12-19T17:40:10.706Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-19T17:45:26Z",
+    "commitHash": "d2a686594ce32f4794b2bd04c2f7f9bb45d50def",
+    "order": 824
   },
   {
     "id": "transition-cosmic-vortex",
@@ -2316,746 +3075,5 @@
     "addedAt": "2026-12-12T16:29:43Z",
     "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
     "order": 810
-  },
-  {
-    "id": "stepping-feet",
-    "name": "Stepping feet",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A dark block and a light block gliding across black and white stripes at one steady speed, yet seeming to take turns to step forward like a pair of feet; fade the stripes and they glide together.",
-    "tags": [
-      "optical",
-      "illusion",
-      "stepping-feet",
-      "stripe",
-      "motion",
-      "minimal",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "l": "Stripe ink",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            242,
-            242,
-            242
-          ]
-        },
-        "l": "Stripe paper",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uDark",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            29,
-            60,
-            143
-          ]
-        },
-        "l": "Dark block",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uLight",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            211,
-            58
-          ]
-        },
-        "l": "Light block",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uStripes",
-        "t": "float",
-        "d": 40,
-        "l": "Stripes (across)",
-        "min": 10,
-        "max": 80,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uBlock",
-        "t": "float",
-        "d": 0.16,
-        "l": "Block length",
-        "min": 0.06,
-        "max": 0.4,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uStripeContrast",
-        "t": "float",
-        "d": 1,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 8,
-        "l": "Seconds to cross",
-        "min": 3,
-        "max": 20,
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "No stripes (they glide)",
-      "Fine stripes",
-      "Slow",
-      "Red and green"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 8,
-    "animated": true,
-    "duration": 8000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 809
-  },
-  {
-    "id": "motion-aftereffect",
-    "name": "Motion aftereffect",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Stare at the dot in a turning black and white spiral while a ring counts down; when it gives way to a still picture, the picture seems to swirl and shrink (or swell) the other way for a few seconds.",
-    "tags": [
-      "optical",
-      "illusion",
-      "waterfall-illusion",
-      "spiral",
-      "stare",
-      "hypnotic",
-      "image"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "mirror"
-        }
-      },
-      {
-        "n": "uStare",
-        "t": "float",
-        "d": 15,
-        "l": "Stare (s)",
-        "min": 5,
-        "max": 30,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uAfter",
-        "t": "float",
-        "d": 6,
-        "l": "Still picture (s)",
-        "min": 2,
-        "max": 15,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uArms",
-        "t": "int",
-        "d": 2,
-        "l": "Spiral arms",
-        "min": 1,
-        "max": 4,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uTurns",
-        "t": "float",
-        "d": 0.4,
-        "l": "Turns a second",
-        "min": 0.05,
-        "max": 0.7,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uInward",
-        "t": "bool",
-        "d": false,
-        "l": "Spin inward",
-        "line": 7
-      },
-      {
-        "n": "uInk",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "l": "Spiral ink",
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uPaper",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            241,
-            234
-          ]
-        },
-        "l": "Spiral paper",
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uDot",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            45,
-            45
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uDotSize",
-        "t": "float",
-        "d": 0.01,
-        "min": 0.004,
-        "max": 0.03,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uCountdown",
-        "t": "bool",
-        "d": true,
-        "l": "Countdown ring",
-        "line": 12
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Inward",
-      "Quick",
-      "Four arms",
-      "Portrait"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "stills",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "stills",
-    "loop": 21,
-    "animated": true,
-    "duration": 21000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 808
-  },
-  {
-    "id": "afterimage",
-    "name": "Afterimage",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Stare at the dot on a picture in strange negative colours while a ring counts down; when it turns black and white the eye paints the real colours back in for a few seconds.",
-    "tags": [
-      "optical",
-      "illusion",
-      "afterimage",
-      "negative",
-      "colour",
-      "stare",
-      "image"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "mirror"
-        }
-      },
-      {
-        "n": "uStare",
-        "t": "float",
-        "d": 12,
-        "l": "Stare (s)",
-        "min": 3,
-        "max": 30,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uAfter",
-        "t": "float",
-        "d": 6,
-        "l": "Black and white (s)",
-        "min": 2,
-        "max": 15,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uStrength",
-        "t": "float",
-        "d": 1.3,
-        "l": "Negative strength",
-        "min": 0.5,
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uFullNegative",
-        "t": "bool",
-        "d": false,
-        "l": "Invert brightness too",
-        "line": 6
-      },
-      {
-        "n": "uDot",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            45,
-            45
-          ]
-        },
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uDotSize",
-        "t": "float",
-        "d": 0.01,
-        "min": 0.004,
-        "max": 0.03,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uCountdown",
-        "t": "bool",
-        "d": true,
-        "l": "Countdown ring",
-        "line": 9
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Full negative",
-      "Quick",
-      "Portrait",
-      "No countdown"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "loop": 18,
-    "animated": true,
-    "duration": 18000,
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 807
-  },
-  {
-    "id": "lenticular-flip",
-    "name": "Lenticular flip",
-    "kind": "shader",
-    "category": "optical",
-    "description": "Two pictures interleaved under the ridges of a lenticular print, flipping from one to the other ridge by ridge as the pointer tilts it, with a gloss sliding along the ridges and a faint ghost of the other picture.",
-    "tags": [
-      "optical",
-      "illusion",
-      "lenticular",
-      "flip",
-      "tilt",
-      "card",
-      "interactive",
-      "hover",
-      "image"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "First image",
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "mirror"
-        }
-      },
-      {
-        "n": "uImageB",
-        "t": "sampler2D",
-        "d": {
-          "sample": "city"
-        },
-        "l": "Second image",
-        "line": 3,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "mirror"
-        }
-      },
-      {
-        "n": "uRidges",
-        "t": "float",
-        "d": 90,
-        "min": 20,
-        "max": 240,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uGhost",
-        "t": "float",
-        "d": 0.06,
-        "l": "Ghosting",
-        "max": 0.5,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uGloss",
-        "t": "float",
-        "d": 0.35,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 2,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Tilt on its own when idle",
-        "line": 8
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Fine ridges",
-      "Cheap print",
-      "Clean",
-      "Hand only"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "First image",
-          "wants": "picture"
-        },
-        {
-          "name": "uImageB",
-          "label": "Second image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "interactive",
-      "interactions": [
-        "hover",
-        "pointer"
-      ],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "interactive",
-    "loop": 6,
-    "animated": true,
-    "duration": 6000,
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 806
-  },
-  {
-    "id": "anaglyph-3d",
-    "name": "Anaglyph 3D",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A picture or video split into red and cyan views for red-cyan 3D glasses, its bright parts pushed further apart so they pop out, in full colour or the grey of an old comic.",
-    "tags": [
-      "optical",
-      "illusion",
-      "anaglyph",
-      "3d",
-      "stereo",
-      "red-cyan",
-      "retro",
-      "image"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "line": 2,
-        "x": {
-          "filter": "mipmap",
-          "wrap": "mirror"
-        }
-      },
-      {
-        "n": "uSeparation",
-        "t": "float",
-        "d": 0.008,
-        "max": 0.03,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uDepth",
-        "t": "float",
-        "d": 0.6,
-        "l": "Depth from brightness",
-        "min": -1,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uColour",
-        "t": "float",
-        "d": 0.6,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uSwap",
-        "t": "bool",
-        "d": false,
-        "l": "Cyan on the left",
-        "line": 6
-      },
-      {
-        "n": "uWobble",
-        "t": "float",
-        "d": 0,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Grey anaglyph",
-      "Pop out",
-      "Flat",
-      "Wobble"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Image",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "video": "filter",
-    "loop": 4,
-    "animated": true,
-    "duration": 4000,
-    "module": "shaders/optical",
-    "addedAt": "2026-12-12T15:02:25Z",
-    "commitHash": "23af1e9da190da090eb366356ceae2f4bfd0b54e",
-    "order": 805
   }
 ]
