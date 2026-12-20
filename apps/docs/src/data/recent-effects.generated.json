@@ -1,5 +1,154 @@
 [
   {
+    "id": "starry-sky",
+    "name": "Starry sky",
+    "kind": "shader",
+    "category": "space",
+    "description": "A calm, clear night sky with a deep gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and an optional soft Milky Way dust band.",
+    "tags": [
+      "background",
+      "night",
+      "sky",
+      "stars",
+      "milky-way",
+      "calm",
+      "hero"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            2,
+            4,
+            15
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            13,
+            27,
+            54
+          ]
+        },
+        "l": "Sky at the horizon",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uAirglow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            28,
+            59,
+            87
+          ]
+        },
+        "l": "Horizon airglow",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uAirglowAmount",
+        "t": "float",
+        "d": 0.35,
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 1,
+        "l": "Star density",
+        "min": 0.1,
+        "max": 2.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uTwinkleSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 4,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uTwinkle",
+        "t": "float",
+        "d": 0.45,
+        "l": "Twinkle intensity",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uDrift",
+        "t": "float",
+        "d": 0.012,
+        "l": "Celestial drift",
+        "min": -0.2,
+        "max": 0.2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uMilkyWay",
+        "t": "float",
+        "d": 0.55,
+        "l": "Milky Way",
+        "max": 1.5,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uMilkyWayAngle",
+        "t": "float",
+        "d": 0.52,
+        "l": "Milky Way angle",
+        "min": -1.5708,
+        "max": 1.5708,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 0.7,
+        "l": "Star glow",
+        "max": 2,
+        "b": 3,
+        "line": 14
+      }
+    ],
+    "presets": [
+      "Clear alpine night",
+      "Deep Milky Way",
+      "Indigo twilight"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/space-more",
+    "addedAt": "2026-12-20T22:56:15.572Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "desert-dunes",
     "name": "Desert dunes",
     "kind": "shader",
@@ -2803,132 +2952,5 @@
     "addedAt": "2026-12-12T16:29:43Z",
     "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
     "order": 817
-  },
-  {
-    "id": "checker-shadow",
-    "name": "Checker shadow",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A chequerboard with a green cylinder casting a soft shadow across it, where a dark square in the light and a light square in the shadow look plainly different but are the same grey, as a bar of that grey slides in to join them.",
-    "tags": [
-      "optical",
-      "illusion",
-      "checker-shadow",
-      "brightness",
-      "shadow",
-      "same-colour",
-      "checkerboard",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            167,
-            173,
-            179
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uDarkSquare",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            94,
-            94,
-            94
-          ]
-        },
-        "l": "Dark squares",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uLightSquare",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            184,
-            184,
-            184
-          ]
-        },
-        "l": "Light squares",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uCylinder",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            63,
-            143,
-            78
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uSoftness",
-        "t": "float",
-        "d": 0.5,
-        "l": "Shadow softness",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uReveal",
-        "t": "bool",
-        "d": true,
-        "l": "Prove it",
-        "line": 7
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 10,
-        "l": "Seconds a cycle",
-        "min": 6,
-        "max": 20,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 75
-      }
-    ],
-    "presets": [
-      "No proof",
-      "Hard shadow",
-      "Warm",
-      "Red cylinder"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 816
   }
 ]

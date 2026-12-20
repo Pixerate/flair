@@ -957,4 +957,150 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
-export const spaceShaders: readonly ShaderEffect[] = [planet, spiralGalaxy, solarSystem, shootingStar, meteorShower, comet, northernLights, satellitePass, starTrails];
+export const starrySky: ShaderEffect = {
+  kind: "shader",
+  id: "starry-sky",
+  name: "Starry sky",
+  description: "A calm, clear night sky with a deep gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and an optional soft Milky Way dust band.",
+  category: "space",
+  tags: ["background", "night", "sky", "stars", "milky-way", "calm", "hero"],
+  source: glsl(
+    `// Starry sky: deep zenith-to-horizon gradient with subtle airglow, an optional drifting Milky Way dust band,
+// two fast single-cell star layers for dense faint and mid-field stars, and a 3x3-neighborhood hero layer for
+// bright stars with soft bloom so halos never clip at cell edges.
+uniform vec3 uSkyTop;         // @control color default=#02040F label="Sky top"
+uniform vec3 uSkyHorizon;     // @control color default=#0D1B36 label="Sky at the horizon"
+uniform vec3 uAirglow;        // @control color default=#1C3B57 label="Horizon airglow"
+uniform float uAirglowAmount; // @control min=0 max=1.5 default=0.35 label="Airglow amount"
+uniform float uDensity;       // @control min=0.1 max=2.5 default=1 label="Star density"
+uniform float uTwinkleSpeed;  // @control min=0 max=4 default=1 label="Twinkle speed"
+uniform float uTwinkle;       // @control min=0 max=1 default=0.45 label="Twinkle intensity"
+uniform float uDrift;         // @control min=-0.2 max=0.2 default=0.012 label="Celestial drift"
+uniform float uMilkyWay;      // @control min=0 max=1.5 default=0.55 label="Milky Way"
+uniform float uMilkyWayAngle; // @control min=-1.5708 max=1.5708 default=0.52 label="Milky Way angle"
+uniform float uGlow;          // @control min=0 max=2 default=0.7 label="Star glow"`,
+    HASH,
+    NOISE,
+    FBM,
+    `// Natural blackbody-inspired star tint from a 0..1 seed (cool blue-white -> pure white -> warm gold -> soft amber).
+vec3 starTint(float seed) {
+  if (seed < 0.28) return mix(vec3(0.68, 0.82, 1.0), vec3(0.86, 0.92, 1.0), seed / 0.28);
+  if (seed < 0.68) return mix(vec3(0.92, 0.95, 1.0), vec3(1.0, 0.97, 0.90), (seed - 0.28) / 0.40);
+  return mix(vec3(1.0, 0.90, 0.72), vec3(1.0, 0.74, 0.48), (seed - 0.68) / 0.32);
+}
+
+// Gentle scintillation, stronger near the horizon where starlight crosses thicker air.
+float twinkle(vec2 seed, float yNorm) {
+  float rate = (1.1 + 2.4 * seed.x) * uTwinkleSpeed;
+  float phase = seed.y * 62.8318;
+  float wave = 0.5 + 0.25 * sin(iTime * rate + phase) + 0.25 * cos(iTime * rate * 0.73 + phase * 1.37);
+  float airmass = mix(1.0, 0.45, smoothstep(0.0, 0.85, yNorm));
+  float depth = uTwinkle * airmass;
+  return 1.0 - depth * (1.0 - wave);
+}
+
+// Fast single-cell star layer (stars stay well inside their cell so no neighbor lookup is needed).
+vec3 starLayer(vec2 p, float scale, float threshold, float radiusPx, float px, float yNorm, float seedOffset) {
+  vec2 q = p * scale;
+  vec2 cell = floor(q);
+  vec2 f = fract(q);
+  float h = hash12(cell + seedOffset);
+  if (h > threshold) return vec3(0.0);
+  vec2 j = hash22(cell + seedOffset + 13.7);
+  vec2 at = 0.2 + 0.6 * j;
+  float d = length(f - at) / (scale * px);
+  float core = exp(-(d * d) / max(radiusPx * radiusPx, 0.05));
+  float lum = 0.22 + 0.78 * pow(hash12(cell + seedOffset + 31.1), 2.2);
+  float tw = twinkle(vec2(h, j.x), yNorm);
+  return starTint(j.y) * core * lum * tw;
+}
+
+// Sparse hero star layer with 3x3 neighborhood check so soft bloom halos never clip at cell boundaries.
+vec3 heroStarLayer(vec2 p, float scale, float threshold, float px, float yNorm) {
+  vec2 q = p * scale;
+  vec2 cell = floor(q);
+  vec2 f = fract(q);
+  vec3 acc = vec3(0.0);
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 off = vec2(float(x), float(y));
+      vec2 id = cell + off;
+      float h = hash12(id + 71.3);
+      if (h > threshold) continue;
+      vec2 j = hash22(id + 97.1);
+      vec2 at = off + 0.15 + 0.7 * j;
+      float d = length(f - at) / (scale * px);
+      float lum = 0.45 + 0.75 * pow(hash12(id + 5.9), 2.0);
+      float tw = twinkle(vec2(h, j.x), yNorm);
+      float core = exp(-(d * d) / 0.95);
+      float halo = uGlow * 0.28 * exp(-d / (2.4 + 1.8 * uGlow));
+      acc += starTint(j.y) * (core + halo) * lum * tw;
+    }
+  }
+  return acc;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  float px = 1.0 / iResolution.y;
+  vec2 p = fragCoord * px;
+  vec2 uv = fragCoord / iResolution.xy;
+  float aspect = iResolution.x * px;
+
+  // Deep night-sky gradient + subtle horizon airglow.
+  float skyCurve = pow(smoothstep(0.0, 1.0, uv.y), 0.72);
+  vec3 col = mix(uSkyHorizon, uSkyTop, skyCurve);
+  float glowBand = exp(-uv.y * 5.2) * (0.85 + 0.15 * sin(uv.x * 3.14159));
+  col += uAirglow * glowBand * uAirglowAmount * 0.45;
+
+  // Slow celestial drift shared by the Milky Way and all star layers.
+  vec2 drift = vec2(0.92, 0.39) * (iTime * uDrift);
+  vec2 skyP = p + drift;
+
+  // Optional soft Milky Way dust band with dark rift lanes.
+  float bandMask = 0.0;
+  if (uMilkyWay > 0.001) {
+    vec2 axis = vec2(cos(uMilkyWayAngle), sin(uMilkyWayAngle));
+    vec2 center = vec2(aspect * 0.5, 0.52) + drift;
+    float across = dot(skyP - center, vec2(-axis.y, axis.x));
+    float env = exp(-(across * across) / 0.032);
+    if (env > 0.002) {
+      float along = dot(skyP - center, axis);
+      float cloud = 0.48 + 0.62 * fbm(vec2(along * 2.8, across * 5.5), 4);
+      float rift = smoothstep(0.42, 0.74, fbm(vec2(along * 4.6 + 2.3, across * 13.0), 3)) * exp(-(across * across) / 0.0036);
+      bandMask = env * cloud * (1.0 - 0.72 * rift);
+      vec3 mwCol = mix(uSkyHorizon * 1.55 + vec3(0.06, 0.08, 0.14), vec3(0.86, 0.84, 0.96), 0.38);
+      // Warm-gold tint toward the galactic core.
+      float core = exp(-((along + 0.15) * (along + 0.15)) / 0.35);
+      mwCol = mix(mwCol, vec3(0.96, 0.86, 0.76), core * 0.28);
+      col += mwCol * bandMask * 0.32 * uMilkyWay;
+    }
+  }
+
+  // Boost faint-star density gently inside the Milky Way band.
+  float localDensity = uDensity * (1.0 + 1.6 * bandMask * uMilkyWay);
+  float faintThresh = clamp(0.16 * localDensity, 0.0, 0.75);
+  float midThresh = clamp(0.065 * uDensity, 0.0, 0.45);
+  float heroThresh = clamp(0.032 * uDensity, 0.0, 0.25);
+
+  vec3 stars = vec3(0.0);
+  stars += starLayer(skyP, 135.0, faintThresh, 0.65, px, uv.y, 1.1) * 0.55;
+  stars += starLayer(skyP + vec2(0.37, 0.19), 64.0, midThresh, 0.95, px, uv.y, 29.3) * 0.95;
+  stars += heroStarLayer(skyP + vec2(0.11, 0.63), 23.0, heroThresh, px, uv.y) * 1.15;
+
+  // Softly attenuate stars right at the misty horizon edge.
+  float horizonFade = smoothstep(0.0, 0.08, uv.y);
+  col += stars * mix(0.35, 1.0, horizonFade);
+
+  // Gentle highlight compression to preserve star colour saturation.
+  col = col / (1.0 + 0.12 * col);
+  fragColor = vec4(col, 1.0);
+}`,
+  ),
+  presets: [
+    { name: "Clear alpine night", values: { uSkyTop: [0.008, 0.016, 0.059], uSkyHorizon: [0.051, 0.106, 0.212], uAirglowAmount: 0.35, uDensity: 1.1, uMilkyWay: 0.4, uTwinkle: 0.45 } },
+    { name: "Deep Milky Way", values: { uSkyTop: [0.006, 0.012, 0.045], uSkyHorizon: [0.045, 0.085, 0.18], uDensity: 1.65, uMilkyWay: 1.15, uGlow: 1.0, uAirglowAmount: 0.45 } },
+    { name: "Indigo twilight", values: { uSkyTop: [0.024, 0.035, 0.125], uSkyHorizon: [0.13, 0.16, 0.36], uAirglow: [0.22, 0.28, 0.52], uAirglowAmount: 0.55, uDensity: 0.75, uMilkyWay: 0.15, uTwinkle: 0.3 } },
+  ],
+};
+
+export const spaceShaders: readonly ShaderEffect[] = [planet, spiralGalaxy, solarSystem, shootingStar, meteorShower, comet, northernLights, satellitePass, starTrails, starrySky];
