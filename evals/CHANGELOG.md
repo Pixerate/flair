@@ -1,5 +1,12 @@
 # @pixerate/flair-evals
 
+## 0.0.50
+
+### Patch Changes
+
+- Updated dependencies [6a0c8c8]
+  - @pixerate/flair@0.174.0
+
 ## 0.0.49
 
 ### Patch Changes

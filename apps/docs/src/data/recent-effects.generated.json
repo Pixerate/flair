@@ -1,18 +1,17 @@
 [
   {
-    "id": "disco-floor",
-    "name": "Disco floor",
+    "id": "mirror-ball-flecks",
+    "name": "Mirror ball flecks",
     "kind": "shader",
-    "category": "light",
-    "description": "Light-up dance floor in perspective with glossy reflections and colour patterns pulsing on the beat.",
+    "category": "overlay",
+    "description": "Rows of soft squarish light flecks sweeping across the frame, curving as they would off a turning mirror ball.",
     "tags": [
       "disco",
-      "background",
-      "floor",
-      "club",
+      "overlay",
+      "light",
       "party",
-      "audio",
-      "beat",
+      "club",
+      "sparkle",
       "retro"
     ],
     "controls": [
@@ -21,13 +20,21 @@
         "t": "vec3",
         "d": {
           "c255": [
-            7,
-            5,
-            16
+            9,
+            6,
+            18
           ]
         },
         "c": 1,
         "line": 2
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 3
       },
       {
         "n": "uColorA",
@@ -41,7 +48,7 @@
         },
         "l": "Colour A",
         "c": 1,
-        "line": 3
+        "line": 4
       },
       {
         "n": "uColorB",
@@ -55,7 +62,7 @@
         },
         "l": "Colour B",
         "c": 1,
-        "line": 4
+        "line": 5
       },
       {
         "n": "uColorC",
@@ -69,25 +76,25 @@
         },
         "l": "Colour C",
         "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uPattern",
-        "t": "int",
-        "d": 0,
-        "l": "Pattern (0 chase, 1 checker, 2 ripple, 3 random)",
-        "max": 3,
-        "b": 3,
         "line": 6
       },
       {
-        "n": "uTileSize",
+        "n": "uFleckSize",
         "t": "float",
-        "d": 0.65,
-        "min": 0.25,
-        "max": 1.5,
+        "d": 0.42,
+        "min": 0.15,
+        "max": 0.85,
         "b": 3,
         "line": 7
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 11,
+        "min": 4,
+        "max": 24,
+        "b": 3,
+        "line": 8
       },
       {
         "n": "uSpeed",
@@ -95,61 +102,54 @@
         "d": 1,
         "max": 3,
         "b": 3,
-        "line": 8
+        "line": 9
       },
       {
         "n": "uBrightness",
         "t": "float",
-        "d": 1.2,
+        "d": 1.15,
         "min": 0.2,
         "max": 2.5,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uHaze",
-        "t": "float",
-        "d": 0.55,
-        "max": 1.5,
         "b": 3,
         "line": 10
       },
       {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when silent",
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
+        "n": "uHaze",
         "t": "float",
-        "d": 1,
-        "l": "Background opacity",
+        "d": 0.45,
+        "max": 1.5,
         "b": 3,
-        "line": 136
+        "line": 11
       }
     ],
     "presets": [
       "70s gold",
       "Neon club",
-      "Pastel roller rink"
+      "Pastel roller rink",
+      "With background"
     ],
     "inputs": {
-      "accepts": [
-        "audio"
-      ],
+      "accepts": [],
       "images": [],
       "texts": [],
       "interactions": [],
-      "transparent": false
+      "transparent": true
     },
     "swiftReady": true,
+    "transparent": true,
     "animated": true,
+    "paint": {
+      "map": "canvas",
+      "colors": [
+        "uColorA",
+        "uColorB"
+      ],
+      "live": true
+    },
     "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:28:59.577Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-19T17:31:43Z",
+    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
+    "order": 827
   },
   {
     "id": "laser-show",
@@ -310,23 +310,24 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:28:59.577Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-19T17:31:43Z",
+    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
+    "order": 826
   },
   {
-    "id": "mirror-ball-flecks",
-    "name": "Mirror ball flecks",
+    "id": "disco-floor",
+    "name": "Disco floor",
     "kind": "shader",
-    "category": "overlay",
-    "description": "Rows of soft squarish light flecks sweeping across the frame, curving as they would off a turning mirror ball.",
+    "category": "light",
+    "description": "Light-up dance floor in perspective with glossy reflections and colour patterns pulsing on the beat.",
     "tags": [
       "disco",
-      "overlay",
-      "light",
-      "party",
+      "background",
+      "floor",
       "club",
-      "sparkle",
+      "party",
+      "audio",
+      "beat",
       "retro"
     ],
     "controls": [
@@ -335,21 +336,13 @@
         "t": "vec3",
         "d": {
           "c255": [
-            9,
-            6,
-            18
+            7,
+            5,
+            16
           ]
         },
         "c": 1,
         "line": 2
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 0,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 3
       },
       {
         "n": "uColorA",
@@ -363,7 +356,7 @@
         },
         "l": "Colour A",
         "c": 1,
-        "line": 4
+        "line": 3
       },
       {
         "n": "uColorB",
@@ -377,7 +370,7 @@
         },
         "l": "Colour B",
         "c": 1,
-        "line": 5
+        "line": 4
       },
       {
         "n": "uColorC",
@@ -391,25 +384,25 @@
         },
         "l": "Colour C",
         "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uPattern",
+        "t": "int",
+        "d": 0,
+        "l": "Pattern (0 chase, 1 checker, 2 ripple, 3 random)",
+        "max": 3,
+        "b": 3,
         "line": 6
       },
       {
-        "n": "uFleckSize",
+        "n": "uTileSize",
         "t": "float",
-        "d": 0.42,
-        "min": 0.15,
-        "max": 0.85,
+        "d": 0.65,
+        "min": 0.25,
+        "max": 1.5,
         "b": 3,
         "line": 7
-      },
-      {
-        "n": "uDensity",
-        "t": "float",
-        "d": 11,
-        "min": 4,
-        "max": 24,
-        "b": 3,
-        "line": 8
       },
       {
         "n": "uSpeed",
@@ -417,54 +410,61 @@
         "d": 1,
         "max": 3,
         "b": 3,
-        "line": 9
+        "line": 8
       },
       {
         "n": "uBrightness",
         "t": "float",
-        "d": 1.15,
+        "d": 1.2,
         "min": 0.2,
         "max": 2.5,
         "b": 3,
-        "line": 10
+        "line": 9
       },
       {
         "n": "uHaze",
         "t": "float",
-        "d": 0.45,
+        "d": 0.55,
         "max": 1.5,
         "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
         "line": 11
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 136
       }
     ],
     "presets": [
       "70s gold",
       "Neon club",
-      "Pastel roller rink",
-      "With background"
+      "Pastel roller rink"
     ],
     "inputs": {
-      "accepts": [],
+      "accepts": [
+        "audio"
+      ],
       "images": [],
       "texts": [],
       "interactions": [],
-      "transparent": true
+      "transparent": false
     },
     "swiftReady": true,
-    "transparent": true,
     "animated": true,
-    "paint": {
-      "map": "canvas",
-      "colors": [
-        "uColorA",
-        "uColorB"
-      ],
-      "live": true
-    },
     "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:28:59.577Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-19T17:31:43Z",
+    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
+    "order": 825
   },
   {
     "id": "disco-ball",
@@ -606,9 +606,9 @@
     "swiftReady": true,
     "animated": true,
     "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:28:59.576Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-19T17:31:43Z",
+    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
+    "order": 824
   },
   {
     "id": "transition-cosmic-vortex",
