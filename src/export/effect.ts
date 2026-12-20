@@ -51,8 +51,9 @@ import {
   type PointerMode,
 } from './recorder.js';
 import { checkShutter, FrameAverager, shutterTimes, type Shutter, type ShutterOptions } from './shutter.js';
+import { extractFootageFrames, planFootageFrames } from './footage-frames.js';
 import { decodeFootage, probeFootage } from './timing.js';
-import { TimingRenderer } from '../catalog/timing.js';
+import { DEFAULT_FOOTAGE_FPS, TimingRenderer } from '../catalog/timing.js';
 import { textTreatmentRefusal } from '../catalog/treatment.js';
 import type { TimingEffect } from '../catalog/types.js';
 
@@ -773,12 +774,21 @@ export async function exportEffect(effect: string | EffectDefinition, options: E
   try {
     const videoFrames: Record<string, string[]> = {};
     for (const [name, file] of videoEntries) videoFrames[name] = await extractVideoFrames(file, fps, frames, path.join(tmp!, name));
+    // A multi-frame video shader also reads other moments of its (first) video.
+    let footageFrames: Record<string, string>[] | undefined;
+    if (def.footage && videoEntries.length) {
+      const file = videoEntries[0]![1];
+      if (!probedVideo?.duration) throw new Error(`"${def.id}" needs video footage of a known length to sample multiple frames; ffmpeg could not tell how long ${file} is.`);
+      const footageFps = (await probeFootage(file)).fps ?? DEFAULT_FOOTAGE_FPS;
+      const footagePlan = planFootageFrames(def.footage, values, { frames, fps }, { durationMs: probedVideo.duration * 1000, footageFps });
+      footageFrames = await extractFootageFrames(file, footageFps, footagePlan, path.join(tmp!, 'footage'));
+    }
     const state = (i: number): FrameState => {
       if (!videoEntries.length) return states[i]!;
       // Every sub-frame of a blurred frame shows that frame's picture (the video has no finer times).
       const at = states[i]!.frame;
       const video = Object.fromEntries(Object.entries(videoFrames).map(([name, files]) => [name, files[Math.min(at, files.length - 1)]!]));
-      return { ...states[i]!, video };
+      return { ...states[i]!, video: { ...video, ...footageFrames?.[at] } };
     };
     const rendered = await runRender({
       page: {
@@ -789,7 +799,10 @@ export async function exportEffect(effect: string | EffectDefinition, options: E
         background,
         send: plan.format === 'gif' ? 'rgba' : 'png',
         ...pageExtras(backdrop, box),
-        shader: await pageShader(def.source, values, !plan.alpha && !drawsAlpha(def, values)),
+        shader: {
+          ...(await pageShader(def.source, values, !plan.alpha && !drawsAlpha(def, values))),
+          ...(footageFrames ? { footage: true } : {}),
+        },
       },
       state,
       plan,

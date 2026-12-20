@@ -13,7 +13,8 @@ import { ffmpegPath } from './recorder.js';
 
 const NO_FFMPEG = 'A timing effect needs ffmpeg to decode its video, and it is not installed (or not on the PATH); install it (brew install ffmpeg, apt install ffmpeg), or set FFMPEG_PATH.';
 
-function ffmpeg(args: string[]): Promise<{ code: number; stderr: string }> {
+/** Runs ffmpeg, giving its exit code and what it reported. */
+export function ffmpeg(args: string[]): Promise<{ code: number; stderr: string }> {
   return new Promise((resolve, reject) => {
     const proc = spawn(ffmpegPath(), args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
