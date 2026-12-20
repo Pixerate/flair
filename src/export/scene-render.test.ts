@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DEMO_THEMES, type DemoVideo } from '../scene/demo.js';
 import { ffmpegPath, findChrome } from './recorder.js';
-import { prepareDemoVideo, renderDemoVideo, renderScene } from './scene-render.js';
+import { prepareDemoVideo, renderDemoVideo, renderScene, planSceneRender } from './scene-render.js';
 
 const hasFfmpeg = spawnSync(ffmpegPath(), ['-version']).status === 0;
 const canRender = hasFfmpeg && !!findChrome();
@@ -93,4 +93,112 @@ describe('renderDemoVideo', () => {
     await expect(renderScene({ name: 's', shots: [{ hold: 500 }] }, { outputPath: path.join(dir, 's.png'), times: [3] })).rejects.toThrow(/3 s is outside the scene, which runs 0 to 0\.50 s/);
     await expect(renderScene({ name: 's', shots: [{ hold: 500 }] }, { outputPath: path.join(dir, 's.svg') })).rejects.toThrow(/not \.svg/);
   });
+});
+
+describe('planSceneRender and renderScene parity', () => {
+  const basicScene = {
+    name: 'parity',
+    stage: { width: 320, height: 180, fps: 10 },
+    shots: [
+      {
+        title: 'Hello',
+        hold: 1000,
+        layers: [{ id: 'bg', effect: 'aurora', role: 'background' as const }],
+      },
+      {
+        hold: 1000,
+        layers: [{ id: 'logo', subject: { slot: 'brand' }, rect: { x: 80, y: 40, width: 160, height: 100 } }],
+      },
+    ],
+  };
+
+  it('validates fps, dimensions, start/duration, times, shutter, and alpha without Chrome', async () => {
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), fps: 0 })).rejects.toThrow(/fps is frames per second/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), fps: 241 })).rejects.toThrow(/fps is frames per second/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), width: 0 })).rejects.toThrow(/width must be a positive/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), height: -5 })).rejects.toThrow(/height must be a positive/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.png'), times: [0.2], start: 0.1 })).rejects.toThrow(/times cannot be combined with start or duration/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), start: 5 })).rejects.toThrow(/start must be between 0/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), duration: 0 })).rejects.toThrow(/duration must be a number/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), alpha: true })).rejects.toThrow(/MP4 \(H\.264\) cannot hold alpha/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), shutterAngle: 400 })).rejects.toThrow(/shutterAngle is 0 to 360/);
+    await expect(planSceneRender(basicScene, { outputPath: path.join(dir, 'a.mp4'), shutterAngle: 180, shutterSamples: 1 })).rejects.toThrow(/shutterSamples is a whole number/);
+  });
+
+  it('plans start/duration, shutter, subjects, and warns on alpha with full-frame opaque background', async () => {
+    const planned = await planSceneRender(basicScene, {
+      outputPath: path.join(dir, 'out.webm'),
+      fps: 10,
+      start: 0.5,
+      duration: 0.5,
+      alpha: true,
+      shutterAngle: 180,
+      shutterSamples: 4,
+      subjects: { brand: { text: 'Flair' } },
+    });
+    expect(planned.frames).toBe(5);
+    expect(planned.start).toBe(0.5);
+    expect(planned.duration).toBe(0.5);
+    expect(planned.shutter).toEqual({ angle: 180, samples: 4 });
+    expect(planned.output.format).toBe('webm');
+    expect(planned.output.alpha).toBe(true);
+    expect(planned.warnings.length).toBe(1);
+    expect(planned.warnings[0]!.message).toMatch(/full-frame opaque shader/);
+
+    const transparentScene = {
+      name: 'clean',
+      stage: { width: 320, height: 180, fps: 10 },
+      shots: [{ hold: 500, layers: [{ id: 'logo', subject: { text: 'Hi' }, rect: { x: 40, y: 40, width: 120, height: 60 } }] }],
+    };
+    const clean = await planSceneRender(transparentScene, { outputPath: path.join(dir, 'clean.webm'), alpha: true });
+    expect(clean.warnings).toEqual([]);
+  });
+
+  it.skipIf(!canRender)(
+    'renders with subjects (including local SVG), start/duration, words:false, shutterAngle, and alpha to PNG/WebM',
+    async () => {
+      const svgPath = path.join(dir, 'badge.svg');
+      fs.writeFileSync(svgPath, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#38bdf8"/></svg>');
+      const scene = {
+        name: 'alpha-svg',
+        stage: { width: 160, height: 120, fps: 10 },
+        shots: [
+          {
+            title: 'Hidden Title',
+            hold: 500,
+            layers: [{ id: 'badge', subject: { slot: 'icon' }, rect: { x: 30, y: 10, width: 100, height: 100 } }],
+          },
+        ],
+      };
+      const outPng = path.join(dir, 'frame.png');
+      const written = await renderScene(scene, {
+        outputPath: outPng,
+        base: dir,
+        subjects: { icon: { svg: 'badge.svg' } },
+        fps: 10,
+        start: 0.1,
+        duration: 0.1,
+        alpha: true,
+        words: false,
+        shutterAngle: 180,
+        shutterSamples: 2,
+        software: true,
+      });
+      expect(fs.statSync(written).size).toBeGreaterThan(200);
+
+      const outWebm = path.join(dir, 'alpha.webm');
+      const writtenWebm = await renderScene(scene, {
+        outputPath: outWebm,
+        base: dir,
+        subjects: { icon: { svg: 'badge.svg' } },
+        fps: 10,
+        duration: 0.2,
+        alpha: true,
+        words: false,
+        software: true,
+      });
+      expect(fs.statSync(writtenWebm).size).toBeGreaterThan(200);
+    },
+    180_000,
+  );
 });
