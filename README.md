@@ -317,6 +317,22 @@ Each shader with an image control has a `video` field that says how it suits vid
 
 A video from another site needs `crossOrigin = "anonymous"` and that site's CORS consent. Without it, the control shows black and `onImageError` explains why. For frame-exact output, step the video with `ShaderFrames`: pause the video, then for each frame `await seekVideo(video, t); frames.render(t)`. Both `ShaderRenderer.ready()` and `ShaderFrames.ready()` wait for each live video's first frame.
 
+#### Multi-frame video shaders
+
+Shaders with `footage` (`category: "timewarp"`, `video: "filter"`) read up to 8 additional moments of a video (`iFootage1`..`iFootage8`, 9 frames total with `uImage`) in a single deterministic draw. Unlike `timing` effects (which blend whole frames on the CPU), each frame can be tinted, offset, scaled, masked by motion, or mapped to different regions of the canvas; unlike the `stills` timewarp shaders (`time-echo`, `chrono-split`, `image-slit-scan`), they sample the footage's own motion.
+
+| Effect | What it does | Edge |
+| --- | --- | --- |
+| `video-trail` | Earlier video frames behind the current one, tinted, faded, offset and scaled by age. | `blank` |
+| `motion-trail` | Only what moved leaves a tinted trail; the still background stays clean. | `blank` |
+| `video-slit-scan` | Each row or column shows a slightly different moment, bending and stretching motion. | `clamp` |
+| `video-chrono-split` | Red, green and blue from slightly different moments, fringing movement only. | `clamp` |
+| `strobe-sequence` | Movement frozen at even intervals in one frame, like a multiple-exposure sports photo. | `blank` |
+| `time-grid` | A wall of tiles all playing the same clip, each a beat behind the last. | `loop` |
+
+- **Before start & at loops:** `blank` leaves out frames before `0` (no held ghost of frame 0); `clamp` holds the first/last frame; `loop` wraps modulo the clip's duration.
+- **Subjects:** A seekable `<video>` (finite duration) samples its frames in `mountEffect`, `recordEffect` and scene layers. A still image (`{ image }`, `{ svg }`, `{ text }`, canvas) falls back to the single picture. A live stream (non-finite or zero `duration`) is refused with a clear error because it cannot be sought. A scene's `camera` move moves the stage over the layer as usual.
+
 #### Retiming video: timing effects
 
 Timing effects (`kind: "timing"`, category `timing`) retime footage. A shader sees one picture at one time, so these are not shaders. Each is a pure function that, for every moment of the result, names the footage frames to show, with weights, and how to blend them (`average`, or `lighten` where the brightest wins). Any frame can be drawn on its own, in any order, and only the footage it needs is decoded.

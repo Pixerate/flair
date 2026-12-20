@@ -59,6 +59,11 @@ export const BUILTIN_UNIFORMS = [
     type: "vec4",
     doc: "scrolling: x = the canvas's progress through the viewport (0 as its top enters at the bottom, 1 as its bottom leaves at the top), y = page scroll (0–1), z = velocity (viewport heights per second, + down, smoothed), w = 1 while scrolling, easing to 0; all zero where nothing scrolls",
   },
+  ...Array.from({ length: 8 }, (_, i) => ({
+    name: `iFootage${i + 1}`,
+    type: "sampler2D" as const,
+    doc: `additional footage frame ${i + 1} for multi-frame video shaders (falls back to the first image control when unset)`,
+  })),
 ] as const;
 
 const PRELUDE = `#version 300 es
@@ -76,6 +81,14 @@ uniform vec4 iAudio;
 uniform vec4 iSpectrum[${SPECTRUM_BINS / 4}];
 uniform float iBeat;
 uniform vec4 iScroll;
+uniform sampler2D iFootage1;
+uniform sampler2D iFootage2;
+uniform sampler2D iFootage3;
+uniform sampler2D iFootage4;
+uniform sampler2D iFootage5;
+uniform sampler2D iFootage6;
+uniform sampler2D iFootage7;
+uniform sampler2D iFootage8;
 out vec4 flair_FragColor;
 `;
 
@@ -109,6 +122,7 @@ export interface CompiledShader {
   uniforms: Map<string, WebGLUniformLocation | null>;
   instanced?: boolean;
   instanceControl?: ControlDef;
+  footage?: boolean;
 }
 
 export type CompileResult =
@@ -440,7 +454,8 @@ export function compileShader(
   const uniforms = new Map(
     controls.map((c) => [c.name, gl.getUniformLocation(program, c.name)] as const),
   );
-  return { ok: true, shader: { program, builtins, uniforms } };
+  const footage = /\biFootage[1-8]\b/.test(source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ""));
+  return { ok: true, shader: { program, builtins, uniforms, ...(footage ? { footage: true } : {}) } };
 }
 
 const NO_CLICKS = new Float32Array(MAX_CLICKS * 4);
@@ -551,6 +566,23 @@ export function drawFrame(
         gl.uniform1i(loc, unit++);
         break;
       }
+    }
+  }
+  // Multi-frame video shaders read iFootage1..iFootage8 alongside their primary image control.
+  if (shader.footage) {
+    const firstImage = controls.find((c) => c.type === "sampler2D");
+    const fallback = firstImage
+      ? (textures?.liveTexture?.(firstImage.name) ?? textures?.texture(controlValue(firstImage, values) as string)) ?? null
+      : null;
+    for (let k = 1; k <= 8; k++) {
+      const loc = b[`iFootage${k}`];
+      if (!loc) continue;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      const live = textures?.liveTexture?.(`iFootage${k}`);
+      const texture = (live === undefined ? fallback : live) ?? null;
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      if (texture) applyTextureSettings(gl, firstImage?.texture ?? { filter: "linear", wrap: "clamp" });
+      gl.uniform1i(loc, unit++);
     }
   }
   if (shader.instanced) {

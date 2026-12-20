@@ -286,6 +286,48 @@ export interface ShaderEffect extends EffectBase {
    * as the effect's own.
    */
   before?: Record<string, ControlValue>;
+  /**
+   * Additional footage moments (in ms) this shader reads alongside `uImage`
+   * (the current frame at `ctx.time`). Up to {@link MAX_EXTRA_FOOTAGE_FRAMES}
+   * (8) extra frames are bound as `iFootage1`..`iFootage8`.
+   */
+  footage?: FootageFramesSpec;
+}
+
+/** Most additional footage frames one shader draw can read (`iFootage1`..`iFootage8`, alongside `uImage`). */
+export const MAX_EXTRA_FOOTAGE_FRAMES = 8;
+
+/** Most total footage frames one shader draw can read (`uImage` plus `iFootage1`..`iFootage8`). */
+export const MAX_FOOTAGE_FRAMES = MAX_EXTRA_FOOTAGE_FRAMES + 1;
+
+/** Where a multi-frame footage shader is in the video it draws from. */
+export interface FootageContext {
+  /** Current footage time in ms. */
+  time: number;
+  /** Footage duration in ms (`> 0`). */
+  duration: number;
+  /** Footage frame rate. */
+  fps: number;
+}
+
+/**
+ * How a multi-frame footage shader handles requested times before the footage
+ * starts (`< 0`) or past its end (`>= duration`):
+ * - `"clamp"` (default): hold the first or last frame.
+ * - `"loop"`: wrap modulo `duration`.
+ * - `"blank"`: bind a transparent black (`0,0,0,0`) texture.
+ */
+export type FootageEdge = "clamp" | "loop" | "blank";
+
+/** Which additional footage moments a multi-frame video shader needs for one frame. */
+export interface FootageFramesSpec {
+  /**
+   * Returns the footage times (in ms) for `iFootage1`, `iFootage2`, …
+   * needed to draw the frame at `ctx.time` (at most {@link MAX_EXTRA_FOOTAGE_FRAMES}).
+   */
+  sample: (ctx: FootageContext, values: Readonly<Record<string, ControlValue>>) => readonly number[];
+  /** How out-of-range times are handled (default `"clamp"`). */
+  edge?: FootageEdge;
 }
 
 /**

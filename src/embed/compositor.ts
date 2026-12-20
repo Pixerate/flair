@@ -7,6 +7,7 @@
  * (`TimingRenderer`): the footage frames the timing effect picks, blended.
  */
 
+import { getFootageSpec } from "../catalog/footage.js";
 import { getTimingEffect, TimingRenderer } from "../catalog/timing.js";
 import { textImage } from "../catalog/images.js";
 import { boardHeight, projectPoint, type View } from "../scene/camera.js";
@@ -16,6 +17,7 @@ import { keyAt, overlayAlpha, planLayerOpacity, SCENE_PLAN_VERSION, type PlanDra
 import { ShaderFrames } from "../shader/frames.js";
 import { seekVideo, type LiveSource } from "../shader/textures.js";
 import { svgDuration, svgView, type SvgView } from "../vector/svg.js";
+import { createFootageSampler, type FootageSampler } from "./footage.js";
 import { videoFootage } from "./timing.js";
 
 /** Subjects for a scene's slots: what a scene could write, or a live `<video>` or canvas. */
@@ -350,17 +352,45 @@ export class SceneCompositor {
       throw new Error(`Layer "${key}"${draw.effect ? ` ("${draw.effect}")` : ""} cannot be drawn: ${(e as Error).message}`, { cause: e });
     }
     if (live && draw.subjectControl) frames.setLiveSource(draw.subjectControl, live);
+    const footageSpec = draw.effect ? getFootageSpec(draw.effect) : undefined;
+    let footageSampler: FootageSampler | undefined;
+    if (footageSpec && video) {
+      footageSampler = createFootageSampler({
+        effectId: draw.effect!,
+        spec: footageSpec,
+        video,
+        setLiveSource: (slot, src) => frames.setLiveSource(slot, src),
+        exact: this.options.exact ?? true,
+        fps: this.plan.fps,
+      });
+      waits.push(footageSampler.ready());
+    }
     waits.push(frames.ready());
     return {
       draw: async (local, ms) => {
-        if (video) await this.follow(video, local);
         if (retimed) await retimed.at(local);
         const track = layer.tracks ? keyAt(layer.tracks, ms) : undefined;
-        if (track) frames.setValues({ ...values, ...track.values });
+        const currentValues = track ? { ...values, ...track.values } : values;
+        if (track) frames.setValues(currentValues);
+        if (footageSampler) {
+          // A clip shorter than its layer loops, as `follow` plays it.
+          const length = (video?.duration ?? 0) * 1000;
+          const at = length > 0 && Number.isFinite(length) ? local % length : local;
+          if (this.options.exact ?? true) await footageSampler.prepare(at, currentValues);
+          else {
+            if (video) await this.follow(video, local);
+            footageSampler.sync(at, currentValues);
+          }
+        } else if (video) {
+          await this.follow(video, local);
+        }
         frames.render(local / 1000, { delta: 1 / this.plan.fps });
         return frames.canvas;
       },
-      dispose: () => frames.dispose(),
+      dispose: () => {
+        footageSampler?.dispose();
+        frames.dispose();
+      },
     };
   }
 
