@@ -605,6 +605,86 @@ describe('export_scene, as a model calls it', () => {
   });
 });
 
+describe('render_scene', () => {
+  const scene: Scene = {
+    name: 'launch',
+    stage: { width: 1280, height: 720 },
+    shots: [
+      {
+        title: 'Intro',
+        hold: 1500,
+        layers: [{ id: 'bg', effect: 'aurora', role: 'background' }],
+      },
+      {
+        hold: 1500,
+        layers: [{ id: 'hero', subject: { slot: 'product' }, rect: { x: 100, y: 100, width: 400, height: 400 } }],
+      },
+    ],
+  };
+
+  it('returns a validated render plan for mp4, webm+alpha, png+times, and shutterAngle', async () => {
+    const mp4 = await applySceneTool(scene, 'render_scene', { format: 'mp4', fps: 24, start: 0.5, duration: 2, words: false });
+    expect(mp4.ok).toBe(true);
+    if (!mp4.ok) return;
+    expect(mp4.scene).toEqual(scene);
+    expect(mp4.render).toMatchObject({
+      format: 'mp4',
+      width: 1280,
+      height: 720,
+      fps: 24,
+      frames: 48,
+      start: 0.5,
+      duration: 2,
+      alpha: false,
+      words: false,
+      openSlots: ['product'],
+    });
+    expect(mp4.render?.cliCommand).toContain('flair scene render launch.scene.json -o launch.mp4');
+    expect(mp4.render?.cliCommand).toContain('--subject product=<path>');
+
+    const webm = await applySceneTool(scene, 'render_scene', { format: 'webm', alpha: true, shutterAngle: 180, shutterSamples: 4 });
+    expect(webm.ok).toBe(true);
+    if (!webm.ok) return;
+    expect(webm.render?.alpha).toBe(true);
+    expect(webm.render?.shutter).toEqual({ angle: 180, samples: 4 });
+    // Non-fatal alpha warning for full-frame opaque shader background
+    expect(webm.issues.some((i) => /full-frame opaque shader/.test(i.message))).toBe(true);
+
+    const png = await applySceneTool(scene, 'render_scene', { format: 'png', times: [0.25, 1.75] });
+    expect(png.ok).toBe(true);
+    if (!png.ok) return;
+    expect(png.render?.frames).toBe(2);
+    expect(png.render?.times).toEqual([0.25, 1.75]);
+  });
+
+  it('refuses invalid render arguments and leaves scene untouched', async () => {
+    const mp4Alpha = await applySceneTool(scene, 'render_scene', { format: 'mp4', alpha: true });
+    expect(mp4Alpha.ok).toBe(false);
+    expect(mp4Alpha.output.error).toMatch(/MP4 \(H\.264\) cannot hold alpha/);
+
+    const badFps = await applySceneTool(scene, 'render_scene', { format: 'webm', fps: 0 });
+    expect(badFps.ok).toBe(false);
+
+    const badShutter = await applySceneTool(scene, 'render_scene', { format: 'webm', shutterAngle: 450 });
+    expect(badShutter.ok).toBe(false);
+
+    const badStart = await applySceneTool(scene, 'render_scene', { format: 'webm', start: 99 });
+    expect(badStart.ok).toBe(false);
+    expect(badStart.output.error).toMatch(/start must be between 0/);
+
+    const badTimes = await applySceneTool(scene, 'render_scene', { format: 'png', times: [99] });
+    expect(badTimes.ok).toBe(false);
+    expect(badTimes.output.error).toMatch(/outside the scene/);
+
+    const both = await applySceneTool(scene, 'render_scene', { format: 'png', times: [0.5], start: 0.1 });
+    expect(both.ok).toBe(false);
+    expect(both.output.error).toMatch(/times cannot be combined/);
+
+    const extra = await applySceneTool(scene, 'render_scene', { format: 'mp4', bogus: 1 });
+    expect(extra.ok).toBe(false);
+  });
+});
+
 describe('retiming a layer\'s video through the scene tools', () => {
   const clip: Scene = {
     name: 'surf',

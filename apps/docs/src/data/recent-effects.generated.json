@@ -1,902 +1,5 @@
 [
   {
-    "id": "video-trail",
-    "name": "Video trail",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "A trail of earlier video frames behind the current one, each tinted, faded, offset and scaled by its age (for real footage; for a swaying still image, use time-echo; for plain whole-frame blending, use frame-echo).",
-    "tags": [
-      "video",
-      "footage",
-      "trail",
-      "echo",
-      "ghost",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uEchoes",
-        "t": "int",
-        "d": 5,
-        "min": 1,
-        "max": 8,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uSpacing",
-        "t": "float",
-        "d": 0.1,
-        "l": "Spacing (s)",
-        "min": 0.02,
-        "max": 0.5,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDecay",
-        "t": "float",
-        "d": 0.7,
-        "min": 0.1,
-        "max": 0.95,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uOffset",
-        "t": "vec2",
-        "d": [
-          0,
-          0
-        ],
-        "l": "Echo offset",
-        "min": -0.25,
-        "max": 0.25,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uScale",
-        "t": "float",
-        "d": 1,
-        "l": "Echo scale",
-        "min": 0.85,
-        "max": 1.15,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uTint",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            56,
-            189,
-            248
-          ]
-        },
-        "l": "Echo tint",
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uTintAmount",
-        "t": "float",
-        "d": 0.5,
-        "l": "Tint strength",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Neon trail",
-      "Zoom echo",
-      "Soft ghost"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-20T22:58:33.190Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "motion-trail",
-    "name": "Motion trail",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Only what moved in the video leaves a tinted trail; the still background stays clean (for real footage; unlike frame-echo, still parts are not smeared).",
-    "tags": [
-      "video",
-      "footage",
-      "motion",
-      "trail",
-      "difference",
-      "echo",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uEchoes",
-        "t": "int",
-        "d": 6,
-        "min": 1,
-        "max": 8,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uSpacing",
-        "t": "float",
-        "d": 0.08,
-        "l": "Spacing (s)",
-        "min": 0.02,
-        "max": 0.4,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDecay",
-        "t": "float",
-        "d": 0.75,
-        "min": 0.1,
-        "max": 0.95,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uThreshold",
-        "t": "float",
-        "d": 0.08,
-        "l": "Motion threshold",
-        "min": 0.01,
-        "max": 0.4,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uTint",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            63,
-            94
-          ]
-        },
-        "l": "Trail tint",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uTintAmount",
-        "t": "float",
-        "d": 0.6,
-        "l": "Tint strength",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Action streak",
-      "Subtle ghost",
-      "Neon motion"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-20T22:58:33.190Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "video-slit-scan",
-    "name": "Video slit-scan",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Each row or column of the frame shows a slightly different moment of the video, so movement bends and stretches across time (for real footage; for a still image, use image-slit-scan).",
-    "tags": [
-      "video",
-      "footage",
-      "slit-scan",
-      "time",
-      "warp",
-      "stretch"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uSpread",
-        "t": "float",
-        "d": 0.6,
-        "l": "Time spread (s)",
-        "min": 0.05,
-        "max": 2,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Scan angle",
-        "max": 360,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uWave",
-        "t": "float",
-        "d": 0,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 7
-      }
-    ],
-    "presets": [
-      "Horizontal",
-      "Vertical",
-      "Diagonal wave"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-20T22:58:33.190Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "video-chrono-split",
-    "name": "Video chrono split",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Red, green and blue each sampled from a slightly different moment of the video, leaving colour fringes on movement only (for real footage; for a still image, use chrono-split).",
-    "tags": [
-      "video",
-      "footage",
-      "rgb",
-      "chromatic",
-      "split",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uLag",
-        "t": "float",
-        "d": 0.1,
-        "l": "Channel lag (s)",
-        "min": 0.01,
-        "max": 0.5,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uStrength",
-        "t": "float",
-        "d": 1,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 6
-      }
-    ],
-    "presets": [
-      "Subtle fringe",
-      "Wide split"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-20T22:58:33.190Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "strobe-sequence",
-    "name": "Strobe sequence",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Movement frozen at even intervals and composited into one frame, like a multiple-exposure sports photograph (for real footage; for plain blending, use frame-echo).",
-    "tags": [
-      "video",
-      "footage",
-      "strobe",
-      "sequence",
-      "sport",
-      "multiple-exposure",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 5,
-        "l": "Exposures",
-        "min": 2,
-        "max": 8,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uInterval",
-        "t": "float",
-        "d": 0.4,
-        "l": "Interval (s)",
-        "min": 0.1,
-        "max": 2,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uThreshold",
-        "t": "float",
-        "d": 0.08,
-        "l": "Motion threshold",
-        "min": 0.01,
-        "max": 0.4,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uFade",
-        "t": "float",
-        "d": 0.35,
-        "l": "Fade older",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uShowLive",
-        "t": "bool",
-        "d": true,
-        "l": "Include live frame",
-        "line": 7
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Sports burst",
-      "Ghostly sequence"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-20T22:58:33.190Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "time-grid",
-    "name": "Time grid",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "A wall of tiles all playing the same video clip, each a beat behind the last.",
-    "tags": [
-      "video",
-      "footage",
-      "grid",
-      "tiles",
-      "wall",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCols",
-        "t": "int",
-        "d": 3,
-        "l": "Columns",
-        "min": 2,
-        "max": 3,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uRows",
-        "t": "int",
-        "d": 3,
-        "min": 2,
-        "max": 3,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDelay",
-        "t": "float",
-        "d": 0.25,
-        "l": "Beat delay (s)",
-        "min": 0.05,
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0.015,
-        "l": "Tile gap",
-        "max": 0.08,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uGapColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            10,
-            13,
-            26
-          ]
-        },
-        "l": "Gap colour",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "3×3 Beat Wall",
-      "2×2 Quartet",
-      "Tight Mosaic"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-20T22:58:33.190Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "meadow-breeze",
-    "name": "Meadow breeze",
-    "kind": "shader",
-    "category": "organic",
-    "description": "Layered sunlit hills, distant misty treeline, and swaying meadow grass with wildflowers and drifting pollen motes.",
-    "tags": [
-      "background",
-      "landscape",
-      "nature",
-      "meadow",
-      "forest",
-      "grass",
-      "wind",
-      "sky"
-    ],
-    "controls": [
-      {
-        "n": "uSkyTop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            75,
-            136,
-            200
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uSkyHorizon",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            216,
-            236,
-            250
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uFoliage",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            58,
-            125,
-            59
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uSunColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            240,
-            194
-          ]
-        },
-        "l": "Sunlight",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uWindSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uWindGust",
-        "t": "float",
-        "d": 0.45,
-        "l": "Wind gusts",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uWarmth",
-        "t": "float",
-        "d": 0.25,
-        "l": "Light warmth",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uHaze",
-        "t": "float",
-        "d": 0.45,
-        "l": "Haze depth",
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uMotes",
-        "t": "float",
-        "d": 0.5,
-        "l": "Pollen motes",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uWildflowers",
-        "t": "float",
-        "d": 0.45,
-        "b": 3,
-        "line": 11
-      }
-    ],
-    "presets": [
-      "Summer afternoon",
-      "Misty morning valley",
-      "Golden-hour meadow",
-      "Spring gale"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/organic",
-    "addedAt": "2026-12-20T22:58:33.188Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
     "id": "code-block",
     "name": "Code block",
     "kind": "vector",
@@ -1253,7 +356,7 @@
     "module": "ui",
     "addedAt": "2026-12-20T22:00:19Z",
     "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
-    "order": 830
+    "order": 837
   },
   {
     "id": "code-diff",
@@ -1683,7 +786,7 @@
     "module": "ui",
     "addedAt": "2026-12-20T22:00:19Z",
     "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
-    "order": 829
+    "order": 836
   },
   {
     "id": "desert-dunes",
@@ -1831,7 +934,145 @@
     "module": "shaders/atmosphere",
     "addedAt": "2026-12-19T17:54:33Z",
     "commitHash": "4143b5adebf948231b9621d1d024eb8372e89bf2",
-    "order": 828
+    "order": 835
+  },
+  {
+    "id": "meadow-breeze",
+    "name": "Meadow breeze",
+    "kind": "shader",
+    "category": "organic",
+    "description": "Layered sunlit hills, distant misty treeline, and swaying meadow grass with wildflowers and drifting pollen motes.",
+    "tags": [
+      "background",
+      "landscape",
+      "nature",
+      "meadow",
+      "forest",
+      "grass",
+      "wind",
+      "sky"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            75,
+            136,
+            200
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            216,
+            236,
+            250
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uFoliage",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            58,
+            125,
+            59
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSunColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            240,
+            194
+          ]
+        },
+        "l": "Sunlight",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uWindSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWindGust",
+        "t": "float",
+        "d": 0.45,
+        "l": "Wind gusts",
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uWarmth",
+        "t": "float",
+        "d": 0.25,
+        "l": "Light warmth",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uHaze",
+        "t": "float",
+        "d": 0.45,
+        "l": "Haze depth",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uMotes",
+        "t": "float",
+        "d": 0.5,
+        "l": "Pollen motes",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uWildflowers",
+        "t": "float",
+        "d": 0.45,
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Summer afternoon",
+      "Misty morning valley",
+      "Golden-hour meadow",
+      "Spring gale"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/organic",
+    "addedAt": "2026-12-19T17:45:26Z",
+    "commitHash": "d2a686594ce32f4794b2bd04c2f7f9bb45d50def",
+    "order": 834
   },
   {
     "id": "mirror-ball-flecks",
@@ -1983,7 +1224,7 @@
     "module": "shaders/disco",
     "addedAt": "2026-12-19T17:31:43Z",
     "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 827
+    "order": 833
   },
   {
     "id": "laser-show",
@@ -2146,7 +1387,7 @@
     "module": "shaders/disco",
     "addedAt": "2026-12-19T17:31:43Z",
     "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 826
+    "order": 832
   },
   {
     "id": "disco-floor",
@@ -2298,7 +1539,7 @@
     "module": "shaders/disco",
     "addedAt": "2026-12-19T17:31:43Z",
     "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 825
+    "order": 831
   },
   {
     "id": "disco-ball",
@@ -2442,6 +1683,765 @@
     "module": "shaders/disco",
     "addedAt": "2026-12-19T17:31:43Z",
     "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
+    "order": 830
+  },
+  {
+    "id": "time-grid",
+    "name": "Time grid",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "A wall of tiles all playing the same video clip, each a beat behind the last.",
+    "tags": [
+      "video",
+      "footage",
+      "grid",
+      "tiles",
+      "wall",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uCols",
+        "t": "int",
+        "d": 3,
+        "l": "Columns",
+        "min": 2,
+        "max": 3,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uRows",
+        "t": "int",
+        "d": 3,
+        "min": 2,
+        "max": 3,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDelay",
+        "t": "float",
+        "d": 0.25,
+        "l": "Beat delay (s)",
+        "min": 0.05,
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uGap",
+        "t": "float",
+        "d": 0.015,
+        "l": "Tile gap",
+        "max": 0.08,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uGapColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            10,
+            13,
+            26
+          ]
+        },
+        "l": "Gap colour",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "3×3 Beat Wall",
+      "2×2 Quartet",
+      "Tight Mosaic"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-19T17:23:33Z",
+    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
+    "order": 829
+  },
+  {
+    "id": "strobe-sequence",
+    "name": "Strobe sequence",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Movement frozen at even intervals and composited into one frame, like a multiple-exposure sports photograph (for real footage; for plain blending, use frame-echo).",
+    "tags": [
+      "video",
+      "footage",
+      "strobe",
+      "sequence",
+      "sport",
+      "multiple-exposure",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uCount",
+        "t": "int",
+        "d": 5,
+        "l": "Exposures",
+        "min": 2,
+        "max": 8,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uInterval",
+        "t": "float",
+        "d": 0.4,
+        "l": "Interval (s)",
+        "min": 0.1,
+        "max": 2,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uThreshold",
+        "t": "float",
+        "d": 0.08,
+        "l": "Motion threshold",
+        "min": 0.01,
+        "max": 0.4,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFade",
+        "t": "float",
+        "d": 0.35,
+        "l": "Fade older",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uShowLive",
+        "t": "bool",
+        "d": true,
+        "l": "Include live frame",
+        "line": 7
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 9
+      }
+    ],
+    "presets": [
+      "Sports burst",
+      "Ghostly sequence"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-19T17:23:33Z",
+    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
+    "order": 828
+  },
+  {
+    "id": "video-chrono-split",
+    "name": "Video chrono split",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Red, green and blue each sampled from a slightly different moment of the video, leaving colour fringes on movement only (for real footage; for a still image, use chrono-split).",
+    "tags": [
+      "video",
+      "footage",
+      "rgb",
+      "chromatic",
+      "split",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uLag",
+        "t": "float",
+        "d": 0.1,
+        "l": "Channel lag (s)",
+        "min": 0.01,
+        "max": 0.5,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uStrength",
+        "t": "float",
+        "d": 1,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 6
+      }
+    ],
+    "presets": [
+      "Subtle fringe",
+      "Wide split"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-19T17:23:33Z",
+    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
+    "order": 827
+  },
+  {
+    "id": "video-slit-scan",
+    "name": "Video slit-scan",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Each row or column of the frame shows a slightly different moment of the video, so movement bends and stretches across time (for real footage; for a still image, use image-slit-scan).",
+    "tags": [
+      "video",
+      "footage",
+      "slit-scan",
+      "time",
+      "warp",
+      "stretch"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uSpread",
+        "t": "float",
+        "d": 0.6,
+        "l": "Time spread (s)",
+        "min": 0.05,
+        "max": 2,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 0,
+        "l": "Scan angle",
+        "max": 360,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uWave",
+        "t": "float",
+        "d": 0,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 7
+      }
+    ],
+    "presets": [
+      "Horizontal",
+      "Vertical",
+      "Diagonal wave"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-19T17:23:33Z",
+    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
+    "order": 826
+  },
+  {
+    "id": "motion-trail",
+    "name": "Motion trail",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "Only what moved in the video leaves a tinted trail; the still background stays clean (for real footage; unlike frame-echo, still parts are not smeared).",
+    "tags": [
+      "video",
+      "footage",
+      "motion",
+      "trail",
+      "difference",
+      "echo",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uEchoes",
+        "t": "int",
+        "d": 6,
+        "min": 1,
+        "max": 8,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uSpacing",
+        "t": "float",
+        "d": 0.08,
+        "l": "Spacing (s)",
+        "min": 0.02,
+        "max": 0.4,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDecay",
+        "t": "float",
+        "d": 0.75,
+        "min": 0.1,
+        "max": 0.95,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uThreshold",
+        "t": "float",
+        "d": 0.08,
+        "l": "Motion threshold",
+        "min": 0.01,
+        "max": 0.4,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            63,
+            94
+          ]
+        },
+        "l": "Trail tint",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uTintAmount",
+        "t": "float",
+        "d": 0.6,
+        "l": "Tint strength",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Action streak",
+      "Subtle ghost",
+      "Neon motion"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-19T17:23:33Z",
+    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
+    "order": 825
+  },
+  {
+    "id": "video-trail",
+    "name": "Video trail",
+    "kind": "shader",
+    "category": "timewarp",
+    "description": "A trail of earlier video frames behind the current one, each tinted, faded, offset and scaled by its age (for real footage; for a swaying still image, use time-echo; for plain whole-frame blending, use frame-echo).",
+    "tags": [
+      "video",
+      "footage",
+      "trail",
+      "echo",
+      "ghost",
+      "time"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "portrait"
+        },
+        "l": "Video",
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uEchoes",
+        "t": "int",
+        "d": 5,
+        "min": 1,
+        "max": 8,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uSpacing",
+        "t": "float",
+        "d": 0.1,
+        "l": "Spacing (s)",
+        "min": 0.02,
+        "max": 0.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uDecay",
+        "t": "float",
+        "d": 0.7,
+        "min": 0.1,
+        "max": 0.95,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uOffset",
+        "t": "vec2",
+        "d": [
+          0,
+          0
+        ],
+        "l": "Echo offset",
+        "min": -0.25,
+        "max": 0.25,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 1,
+        "l": "Echo scale",
+        "min": 0.85,
+        "max": 1.15,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uTint",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Echo tint",
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uTintAmount",
+        "t": "float",
+        "d": 0.5,
+        "l": "Tint strength",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Neon trail",
+      "Zoom echo",
+      "Soft ghost"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Video",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "filter",
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": false,
+    "video": "filter",
+    "animated": false,
+    "module": "shaders/timewarp",
+    "addedAt": "2026-12-19T17:23:33Z",
+    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
     "order": 824
   },
   {

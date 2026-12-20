@@ -22,13 +22,21 @@ interface RenderConfig {
   send: "png" | "rgba";
   width?: number;
   height?: number;
+  alpha?: boolean;
+  words?: boolean;
   background?: string;
 }
 
 async function record(plan: ScenePlan, config: RenderConfig) {
   const report = (message: string) => fetch("/error", { method: "POST", body: message });
   try {
-    const compositor = new SceneCompositor(plan, { exact: true, ...(config.width ? { width: config.width, height: config.height } : {}), ...(config.background ? { background: config.background } : {}) });
+    const compositor = new SceneCompositor(plan, {
+      exact: true,
+      ...(config.width ? { width: config.width, height: config.height } : {}),
+      ...(config.alpha ? { alpha: true } : {}),
+      ...(config.words !== undefined ? { words: config.words } : {}),
+      ...(config.background ? { background: config.background } : {}),
+    });
     await compositor.ready();
     const ctx = compositor.canvas.getContext("2d")!;
     for (let i = 0; i < config.frames; i++) {
