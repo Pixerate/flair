@@ -2527,9 +2527,33 @@ describe("audio effects", () => {
   });
 
   it("finds them by what they take", () => {
-    expect(findEffects({ accepts: ["audio"] }).map((e) => e.id).sort()).toEqual(audio.map((e) => e.id).sort());
+    expect(findEffects({ accepts: ["audio"] }).map((e) => e.id).sort()).toEqual([...audio.map((e) => e.id), "disco-floor", "laser-show"].sort());
     expect(findEffects({ accepts: ["audio", "image"] }).map((e) => e.id)).toEqual(["circular-spectrum", "bass-pulse", "vinyl", "black-hole-silhouette", "arcane-sigil", "spell-trace"]);
     expect(findEffects({ accepts: ["audio", "mask"] }).map((e) => e.id)).toEqual(["black-hole-silhouette", "arcane-sigil", "spell-trace"]);
+  });
+});
+
+describe("disco light effects", () => {
+  const ids = ["disco-ball", "mirror-ball-flecks", "disco-floor", "laser-show"] as const;
+
+  it.each(ids)("%s shares the disco mood presets and palette/speed/brightness/haze controls", (id) => {
+    const effect = getEffect(id);
+    expect(effect).toBeDefined();
+    if (!effect || effect.kind !== "shader") throw new Error(`Expected shader effect ${id}`);
+    const controlNames = effectControls(effect).map((c) => c.name);
+    expect(controlNames).toEqual(expect.arrayContaining(["uColorA", "uColorB", "uColorC", "uSpeed", "uBrightness", "uHaze"]));
+    const presetNames = (effect.presets ?? []).map((p) => p.name);
+    expect(presetNames).toEqual(expect.arrayContaining(["70s gold", "Neon club", "Pastel roller rink"]));
+  });
+
+  it("wires audio reactivity on disco-floor and laser-show and keeps flashing gentle by default", () => {
+    const floor = getEffect("disco-floor")!;
+    const lasers = getEffect("laser-show")!;
+    expect(effectInputs(floor).accepts).toContain("audio");
+    expect(effectInputs(lasers).accepts).toContain("audio");
+    expect(effectDefaults(lasers).uStrobe).toBe(0);
+    expect(effectDefaults(lasers).uBackgroundAlpha).toBe(0);
+    expect(effectDefaults(getEffect("mirror-ball-flecks")!).uBackgroundAlpha).toBe(0);
   });
 });
 
