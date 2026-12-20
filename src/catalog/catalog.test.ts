@@ -2909,7 +2909,7 @@ describe("3d, space, weather and water effects", () => {
   it("fill the new categories and add to space", () => {
     expect(ids("3d")).toEqual(["globe", "rotating-shapes", "isometric-city", "wireframe-terrain", "metaballs-3d", "torus-knot", "cover-flow", "tile-fold", "gemstone"]);
     expect(ids("weather")).toEqual(["rain-streaks", "thunderstorm", "rainbow", "wind-gust", "hail"]);
-    expect(ids("water")).toEqual(["ocean-waves", "underwater-scene", "pond-ripples", "waterfall", "water-reflection"]);
+    expect(ids("water")).toEqual(["ocean-waves", "underwater-scene", "pond-ripples", "waterfall", "flowing-water", "water-reflection"]);
     for (const id of ["planet", "spiral-galaxy", "solar-system"]) expect(ids("space")).toContain(id);
   });
 

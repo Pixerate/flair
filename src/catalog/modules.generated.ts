@@ -234,7 +234,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/trail": "comet-trail ribbon-trail sparkle-trail pixerate-paint brush-trail ghost-trail light-painting",
   "shaders/treatments": "image-ken-burns image-ascii image-shatter image-melt image-risograph image-thermal image-edge-glow image-tilt-shift image-slit-scan image-mosaic image-chromatic-lens image-oil-paint image-chroma-key scratch-card polaroid-develop image-lut-grade",
   "shaders/ui": "border-beam gradient-border meteors background-beams grid-spotlight dot-grid glass-card liquid-glass noise-grain-bg metal-card card-spotlight",
-  "shaders/water": "ocean-waves underwater-scene pond-ripples waterfall",
+  "shaders/water": "ocean-waves underwater-scene pond-ripples waterfall flowing-water",
   "shaders/weather": "rain-streaks thunderstorm rainbow wind-gust hail",
   "shaders/web": "spider-web cobweb-corners web-shot plexus-web live-network network-bloom",
   "shadow": "lift-card exploded-layers",

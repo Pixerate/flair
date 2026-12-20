@@ -1,5 +1,191 @@
 [
   {
+    "id": "flowing-water",
+    "name": "Flowing water",
+    "kind": "shader",
+    "category": "water",
+    "description": "A calm, continuously flowing river or stream surface with layered directional ripples, subtle foam streaks, depth-tinted water, sun glints, and submerged pebbles with caustics.",
+    "tags": [
+      "background",
+      "water",
+      "river",
+      "stream",
+      "flow",
+      "nature"
+    ],
+    "controls": [
+      {
+        "n": "uShallow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            138,
+            158
+          ]
+        },
+        "l": "Shallow water",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uDeep",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            59,
+            78
+          ]
+        },
+        "l": "Deep water",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uSky",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            168,
+            213,
+            238
+          ]
+        },
+        "l": "Sky reflection",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uSun",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            244,
+            214
+          ]
+        },
+        "l": "Sun glint",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uFoam",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            235,
+            247,
+            250
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 0.8,
+        "l": "Flow speed",
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 25,
+        "unit": "degrees",
+        "l": "Flow direction",
+        "min": -180,
+        "max": 180,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 1,
+        "min": 0.3,
+        "max": 3,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uChop",
+        "t": "float",
+        "d": 0.75,
+        "l": "Turbulence",
+        "max": 2,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uGlint",
+        "t": "float",
+        "d": 0.85,
+        "l": "Sun glint",
+        "max": 2,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uFoamAmount",
+        "t": "float",
+        "d": 0.35,
+        "l": "Foam streaks",
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uPebbles",
+        "t": "float",
+        "d": 0.45,
+        "l": "Submerged bed",
+        "b": 3,
+        "line": 15
+      },
+      {
+        "n": "uCaustics",
+        "t": "float",
+        "d": 0.5,
+        "max": 1.5,
+        "b": 3,
+        "line": 16
+      }
+    ],
+    "presets": [
+      "Mountain brook",
+      "Calm twilight river",
+      "Emerald shallows"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "paint": {
+      "map": "stroke",
+      "colors": [
+        "uShallow",
+        "uDeep"
+      ],
+      "values": {
+        "uAngle": 0
+      },
+      "live": true
+    },
+    "module": "shaders/water",
+    "addedAt": "2026-12-20T23:22:08.018Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "desert-dunes",
     "name": "Desert dunes",
     "kind": "shader",
@@ -2803,132 +2989,5 @@
     "addedAt": "2026-12-12T16:29:43Z",
     "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
     "order": 817
-  },
-  {
-    "id": "checker-shadow",
-    "name": "Checker shadow",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A chequerboard with a green cylinder casting a soft shadow across it, where a dark square in the light and a light square in the shadow look plainly different but are the same grey, as a bar of that grey slides in to join them.",
-    "tags": [
-      "optical",
-      "illusion",
-      "checker-shadow",
-      "brightness",
-      "shadow",
-      "same-colour",
-      "checkerboard",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            167,
-            173,
-            179
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uDarkSquare",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            94,
-            94,
-            94
-          ]
-        },
-        "l": "Dark squares",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uLightSquare",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            184,
-            184,
-            184
-          ]
-        },
-        "l": "Light squares",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uCylinder",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            63,
-            143,
-            78
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uSoftness",
-        "t": "float",
-        "d": 0.5,
-        "l": "Shadow softness",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uReveal",
-        "t": "bool",
-        "d": true,
-        "l": "Prove it",
-        "line": 7
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 10,
-        "l": "Seconds a cycle",
-        "min": 6,
-        "max": 20,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 75
-      }
-    ],
-    "presets": [
-      "No proof",
-      "Hard shadow",
-      "Warm",
-      "Red cylinder"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 816
   }
 ]
