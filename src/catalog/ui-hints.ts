@@ -350,6 +350,23 @@ function leaderboardAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallb
   return { implements: "badge", props: { label: top ? `${top.name ?? ""}: ${top.score ?? 0}` : "Leaderboard" } };
 }
 
+/** A code diff as a baseline `badge` showing filename, line counts, and status. */
+function codeDiffAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const filename = typeof props.filename === "string" && props.filename.trim() ? props.filename.trim() : "Diff";
+  const removed = Array.isArray(props.before) ? props.before.length : 0;
+  const added = Array.isArray(props.after) ? props.after.length : 0;
+  const status = typeof props.status === "string" && props.status.trim() ? ` (${props.status.trim()})` : "";
+  return { implements: "badge", props: { label: `${filename}: -${removed} +${added}${status}` } };
+}
+
+/** A code block as a baseline `badge` showing filename, language, and line count. */
+function codeBlockAsBadge(props: Readonly<Record<string, JsonValue>>): UiFallback {
+  const filename = typeof props.filename === "string" && props.filename.trim() ? props.filename.trim() : "";
+  const lang = typeof props.language === "string" && props.language.trim() ? props.language.trim() : "Code";
+  const count = Array.isArray(props.lines) ? props.lines.length : 0;
+  return { implements: "badge", props: { label: filename ? `${filename} (${lang}, ${count} lines)` : `${lang} (${count} lines)` } };
+}
+
 /**
  * A loader's contract: a `value` prop of how far along the job is, 0–1, or
  * `null` while it cannot tell (the loader then plays its own loop), shown as
@@ -1368,6 +1385,155 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
       colors: { "surface-raised": "card", ink: "ink", accent: "accent" },
     },
     fallback: leaderboardAsBadge,
+  },
+  "code-diff": {
+    ui: {
+      implements: "code-diff",
+      group: "paradigm",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            filename: { type: "string", description: "File path shown in the editor header." },
+            status: { type: "string", description: "Patch status pill label." },
+            startLine: { type: "integer", minimum: 1, maximum: 9999, description: "First line number in the gutter." },
+            contextBefore: { type: "array", maxItems: 8, items: { type: "string" }, description: "Unchanged lines before the edit." },
+            before: { type: "array", maxItems: 8, items: { type: "string" }, description: "Removed (-) lines." },
+            after: { type: "array", maxItems: 8, items: { type: "string" }, description: "Added (+) lines." },
+            contextAfter: { type: "array", maxItems: 8, items: { type: "string" }, description: "Unchanged lines after the edit." },
+          },
+          required: ["before", "after"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "region", keyboard: {}, labelFrom: "content", reducedMotionAt: 1 },
+        colorRoles: ["surface", "surface-raised", "ink", "ink-muted", "accent", "warning", "danger", "success"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 480 / 280 },
+      },
+      platforms: WEB,
+      example: {
+        filename: "src/api/fetchUser.ts",
+        status: "Applied",
+        startLine: 14,
+        contextBefore: ["// Load user profile", "const url = `/api/users/${id}`;"],
+        before: ["const res = await fetch(url);", "return res.json();"],
+        after: ["const res = await fetch(url, { signal });", "if (!res.ok) throw new Error(res.statusText);", "return (await res.json()) as User;"],
+        contextAfter: ["// Cache result for 60s"],
+      },
+      fallback: "badge",
+      encodings: [
+        { channel: "Header filename", field: "filename", meaning: "The file being patched." },
+        { channel: "Status pill", field: "status", meaning: "The patch status shown in the header." },
+        { channel: "Line numbers", field: "startLine", meaning: "Starting line number in the gutter." },
+        { channel: "Context lines before", field: "contextBefore", meaning: "Unchanged lines preceding the edit." },
+        { channel: "Removed lines (-)", field: "before", meaning: "Deleted lines highlighted in red and struck through." },
+        { channel: "Added lines (+)", field: "after", meaning: "Replacement lines highlighted in green and revealed." },
+        { channel: "Context lines after", field: "contextAfter", meaning: "Unchanged lines following the edit." },
+        { channel: "Window chrome, syntax colours, caret and applied flash", meaning: "Traffic-light dots, token colours, scanning caret and status flash are visual styling and motion only.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: {
+        filename: "filename",
+        status: "status",
+        startLine: "startLine",
+        contextBefore: { control: "contextBefore", join: "\n" },
+        before: { control: "before", join: "\n" },
+        after: { control: "after", join: "\n" },
+        contextAfter: { control: "contextAfter", join: "\n" },
+      },
+      colors: {
+        surface: "background",
+        "surface-raised": "panel",
+        ink: "ink",
+        "ink-muted": "muted",
+        accent: "accent",
+        warning: "stringColor",
+        danger: "removed",
+        success: "added",
+      },
+    },
+    fallback: codeDiffAsBadge,
+  },
+  "code-block": {
+    ui: {
+      implements: "code-block",
+      group: "paradigm",
+      contract: {
+        props: {
+          type: "object",
+          properties: {
+            filename: { type: "string", description: "Optional file or terminal title." },
+            language: { type: "string", description: "Language badge label." },
+            lines: { type: "array", minItems: 1, maxItems: 8, items: { type: "string" }, description: "Code lines to display." },
+            startLine: { type: "integer", minimum: 1, maximum: 9999, description: "First line number in the gutter." },
+            highlightLine: { type: "integer", minimum: 0, maximum: 8, description: "1-based line to spotlight after reveal (0 = off)." },
+            copiedLabel: { type: "string", description: "Confirmation label shown on the copy pill." },
+          },
+          required: ["lines"],
+          additionalProperties: false,
+        },
+        state: [],
+        events: [],
+        a11y: { role: "region", keyboard: {}, labelFrom: "content", reducedMotionAt: 1 },
+        colorRoles: ["surface", "surface-raised", "ink", "ink-muted", "accent", "warning", "success"],
+        motion: false,
+        sizing: { mode: "intrinsic", aspectRatio: 460 / 250 },
+      },
+      platforms: WEB,
+      example: {
+        filename: "src/client.ts",
+        language: "TypeScript",
+        lines: [
+          'import { mountEffect } from "@pixerate/flair/embed";',
+          "// Mount a glowing background",
+          'const target = document.getElementById("hero");',
+          'mountEffect(target, "aurora", { preset: "Northern" });',
+        ],
+        startLine: 1,
+        highlightLine: 4,
+        copiedLabel: "Copied!",
+      },
+      fallback: "badge",
+      encodings: [
+        { channel: "Header filename", field: "filename", meaning: "Optional file or terminal title." },
+        { channel: "Language badge", field: "language", meaning: "The language shown in the header chip." },
+        { channel: "Code lines", field: "lines", meaning: "The syntax-tinted lines revealed in order." },
+        { channel: "Line numbers", field: "startLine", meaning: "Starting line number in the gutter." },
+        { channel: "Active-line spotlight", field: "highlightLine", meaning: "Optional 1-based line index highlighted after reveal (0 disables)." },
+        { channel: "Copy confirmation", field: "copiedLabel", meaning: "Confirmation label shown when the copy pill activates." },
+        { channel: "Syntax colours and reveal motion", meaning: "Token tinting and line-by-line sweep are visual styling and motion only.", decoration: true },
+      ],
+    },
+    bindings: {
+      props: {
+        filename: "filename",
+        language: "language",
+        lines: { control: "code", join: "\n" },
+        startLine: "startLine",
+        highlightLine: "highlightLine",
+        copiedLabel: "copiedLabel",
+      },
+      colors: {
+        surface: "background",
+        "surface-raised": "panel",
+        ink: "ink",
+        "ink-muted": "muted",
+        accent: "accent",
+        warning: "stringColor",
+        success: "success",
+      },
+    },
+    fallback: codeBlockAsBadge,
+    check: (input, defaults) => {
+      if (typeof input.highlightLine !== "number" || input.highlightLine <= 0) return undefined;
+      const count = Array.isArray(input.lines) ? input.lines.length : String(defaults.code ?? "").split(/\r?\n/).length;
+      return input.highlightLine > count
+        ? `"code-block"'s "highlightLine" is ${input.highlightLine}, but there are only ${count} line(s); give at most ${count} (or 0 to turn spotlight off), or more "lines".`
+        : undefined;
+    },
   },
 };
 

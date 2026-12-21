@@ -878,7 +878,8 @@ A shot arranges **catalog effects as layers** over its board, and can name a **c
 
 **Playing and recording.** `scenePlan(scene)` works a scene out into a `ScenePlan`: plain JSON with each shot's timing, the camera at every frame, every element as it changes, and each layer and transition with its shader source or vector picture and its values. It holds no code and needs no catalog, so any player can draw it (its JSON Schema is `@pixerate/flair/schemas/scene-plan.json`; a native player would compile the GLSL ES 3.00 shaders for its GPU). In the browser (`@pixerate/flair/embed`):
 - `mountScene(host, scene, { subjects })` plays it in a page.
-- `recordScene(scene, { subjects, format, fps, width, height })` records it as `recordEffect` records an effect: MP4, WebM, GIF or PNG frames, frame-exact.
+- `recordScene(scene, { subjects, format, fps, width, height })` records it in a browser as `recordEffect` records an effect: MP4, WebM, GIF or PNG frames, frame-exact.
+- `renderScene(scene, { outputPath, subjects, fps, width, height, start, duration, alpha, words, shutterAngle, shutterSamples })` (from `@pixerate/flair/node`, with `planSceneRender` for validation) renders it headlessly in Node via Chrome + ffmpeg, as `flair scene render` does.
 - `SceneCompositor` draws a plan at any time onto a canvas, for players of your own.
 
 `standaloneSceneHtml(scene, options)` (async) is a page with the plan and the compositor in it, carrying only the effects the scene uses.
@@ -1326,9 +1327,10 @@ npx flair html ./effect.frag --out page.html --open
 npx flair scene validate ./scene.json        # layout, framing and timing checks
 npx flair scene review ./scene.json          # fast headless simulation + review
 npx flair scene html ./scene.json --subject logo=./logo.svg  # a standalone player, its slots filled
+npx flair scene render ./scene.json --subject logo=./logo.svg -o out.mp4  # headless render to mp4/webm/mov/gif/png
 npx flair scene lottie ./scene.json out.json # also: fcp7, edl, motn
 npx flair scene export ./scene.json --format text-template  # any export format by name: editable Lottie title template
-npx flair template fill stat-countdown --set value=4200 --html stats.html  # a template filled into a scene (list, show)
+npx flair template fill stat-countdown --set value=4200 --html stats.html --render stats.mp4  # a template filled into a scene (list, show)
 
 # Catalog effects to files
 npx flair effects --accepts video            # pick an effect: what each takes (--interaction click, --category image, --kind, --search, --tag glass, --transparent, --swift, --json)

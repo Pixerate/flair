@@ -39,6 +39,8 @@ export interface SceneCompositorOptions {
   exact?: boolean;
   /** Draw the shots' titles and captions (default true). */
   words?: boolean;
+  /** Keep transparent pixels instead of filling `background` (default false). */
+  alpha?: boolean;
   /** The colour under everything (default black). */
   background?: string;
 }
@@ -582,8 +584,12 @@ export class SceneCompositor {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = this.options.background ?? "#000";
-    ctx.fillRect(0, 0, this.width, this.height);
+    if (this.options.alpha) {
+      ctx.clearRect(0, 0, this.width, this.height);
+    } else {
+      ctx.fillStyle = this.options.background ?? "#000";
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
     ctx.restore();
     const showing = this.plan.layers.filter((l) => ms >= l.startMs && ms < l.endMs);
     for (const layer of showing.filter((l) => l.role === "background")) await this.drawLayer(ctx, space, layer, ms);
@@ -645,6 +651,7 @@ export class SceneCompositor {
     parts.frames.render((ms - t.startMs) / 1000, { delta: 1 / this.plan.fps });
     this.ctx.save();
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (this.options.alpha) this.ctx.clearRect(0, 0, this.width, this.height);
     this.ctx.drawImage(parts.frames.canvas, 0, 0, this.width, this.height);
     this.ctx.restore();
   }
