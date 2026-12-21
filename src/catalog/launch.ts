@@ -343,6 +343,8 @@ export const tMinusCountdown: VectorEffect = {
       finalBase: r1(finalSize * 0.36),
       igAt,
       igSettle: igAt + 260,
+      // The ignition cue (declared at the defaults) moves with the count and beat.
+      "cue:ignition": igAt,
     };
     for (let i = 0; i < burstRays.length; i++) {
       out[`rayD${i}`] = igAt + burstRays[i]!.delay;
