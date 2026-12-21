@@ -1,12 +1,13 @@
-import { FBM, glsl, HASH, NOISE } from "../glsl.js";
+import { FBM, glsl, HASH, NOISE, ROTATE } from "../glsl.js";
 import { SAMPLE_IMAGES } from "../images.js";
 import type { ShaderEffect } from "../types.js";
 import { BACKDROP_CONTROLS, PICTURE } from "./image.js";
 
 /**
- * Water: an open ocean, an underwater view, ripples over a picture and a
- * waterfall. The ocean is a heightfield of sharp-crested waves met between
- * the planes of its highest and lowest points; the rest are 2D.
+ * Water: an open ocean, an underwater view, ripples over a picture, a
+ * waterfall and a calm flowing river. The ocean is a heightfield of
+ * sharp-crested waves met between the planes of its highest and lowest points;
+ * the rest are 2D.
  */
 
 export const oceanWaves: ShaderEffect = {
@@ -452,4 +453,202 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
-export const waterShaders: readonly ShaderEffect[] = [oceanWaves, underwaterScene, pondRipples, waterfall];
+export const flowingWater: ShaderEffect = {
+  kind: "shader",
+  id: "flowing-water",
+  name: "Flowing water",
+  description: "A calm, continuously flowing river or stream surface with layered directional ripples, subtle foam streaks, depth-tinted water, sun glints, and submerged pebbles with caustics.",
+  category: "water",
+  tags: ["background", "water", "river", "stream", "flow", "nature"],
+  source: glsl(
+    `// Flowing water: top-down current rotated to flow along +x, with layered directional ripples
+// (primary swells, cross-ripples, and capillary chop) giving a surface normal for Fresnel sky
+// reflection, sun specular glints, refracted riverbed pebbles, ridged-noise caustics, and foam streaks.
+uniform vec3 uShallow;     // @control color default=#2D8A9E label="Shallow water"
+uniform vec3 uDeep;        // @control color default=#0B3B4E label="Deep water"
+uniform vec3 uSky;         // @control color default=#A8D5EE label="Sky reflection"
+uniform vec3 uSun;         // @control color default=#FFF4D6 label="Sun glint"
+uniform vec3 uFoam;        // @control color default=#EBF7FA label="Foam"
+uniform float uSpeed;      // @control min=0 max=3 default=0.8 label="Flow speed"
+uniform float uAngle;      // @control min=-180 max=180 default=25 unit="degrees" label="Flow direction"
+uniform float uScale;      // @control min=0.3 max=3 default=1 label="Scale"
+uniform float uChop;       // @control min=0 max=2 default=0.75 label="Turbulence"
+uniform float uGlint;      // @control min=0 max=2 default=0.85 label="Sun glint"
+uniform float uFoamAmount; // @control min=0 max=1 default=0.35 label="Foam streaks"
+uniform float uPebbles;    // @control min=0 max=1 default=0.45 label="Submerged bed"
+uniform float uCaustics;   // @control min=0 max=1.5 default=0.5 label="Caustics"`,
+    HASH,
+    NOISE,
+    FBM,
+    ROTATE,
+    `const mat2 CROSS_A = mat2(0.88, 0.47, -0.47, 0.88);
+const mat2 CROSS_B = mat2(0.88, -0.47, 0.47, 0.88);
+
+// Surface height from layered directional ripples drifting downstream (+x).
+float waterHeight(vec2 q, float t) {
+  float chop = uChop;
+  float h = 0.0;
+  // Primary swells elongated across the current.
+  h += vnoise(vec2(q.x * 0.75 - t * 0.85, q.y * 1.7 + sin(q.x * 0.4 - t * 0.3) * 0.35)) * 0.50;
+  // Two angled cross-ripple trains creating gentle diamond interference.
+  vec2 qa = CROSS_A * q;
+  vec2 qb = CROSS_B * q;
+  h += vnoise(vec2(qa.x * 1.6 - t * 1.05, qa.y * 2.2)) * 0.28 * (0.4 + 0.6 * chop);
+  h += vnoise(vec2(qb.x * 1.9 - t * 0.72, qb.y * 2.4 + 4.1)) * 0.22 * (0.4 + 0.6 * chop);
+  // Fine capillary chop.
+  h += vnoise(vec2(q.x * 4.2 - t * 1.55, q.y * 5.0 - t * 0.15)) * 0.14 * chop;
+  h += vnoise(vec2(q.x * 8.5 - t * 2.1, q.y * 9.0 + t * 0.35)) * 0.07 * chop;
+  return h;
+}
+
+// Rounded riverbed pebbles from a jittered grid (3x3 neighborhood).
+vec3 riverbed(vec2 q) {
+  vec2 g = q * 2.2;
+  vec2 base = floor(g);
+  float minD = 8.0;
+  vec2 bestId = base;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 cell = base + vec2(float(i), float(j));
+      vec2 jitter = 0.18 + 0.64 * hash22(cell);
+      vec2 diff = cell + jitter - g;
+      // Slightly elongate stones along the stream.
+      diff.x *= 0.82;
+      float d = dot(diff, diff);
+      if (d < minD) {
+        minD = d;
+        bestId = cell;
+      }
+    }
+  }
+  float shade = 0.45 + 0.45 * hash12(bestId + 11.3);
+  float warm = hash12(bestId + 27.9);
+  vec3 stone = mix(vec3(0.32, 0.34, 0.35), vec3(0.48, 0.42, 0.34), warm) * shade;
+  float edge = smoothstep(0.32, 0.08, sqrt(minD));
+  return stone * (0.55 + 0.45 * edge);
+}
+
+// Ridged warped noise caustics drifting over the bed.
+float causticPattern(vec2 q, float t) {
+  vec2 w = vec2(vnoise(q * 0.9 - vec2(t * 0.35, 0.0)), vnoise(q * 0.9 + vec2(-t * 0.28, 5.2)));
+  vec2 p = q * 1.6 + w * 0.9;
+  float a = 1.0 - abs(vnoise(p - vec2(t * 0.45, 0.0)) * 2.0 - 1.0);
+  float b = 1.0 - abs(vnoise(p * 1.5 + vec2(-t * 0.32, 3.1)) * 2.0 - 1.0);
+  return pow(a, 5.0) * 0.65 + pow(b, 5.0) * 0.45 + pow(a * b, 3.0) * 1.1;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
+  float t = iTime * uSpeed;
+  vec2 q = rot(-radians(uAngle)) * p * (4.5 * uScale);
+
+  // Broad channel depth variation: deeper channels and shallower bars.
+  float depthNoise = fbm(vec2(q.x * 0.18 - t * 0.06, q.y * 0.35 + 2.3), 3);
+  float depth = smoothstep(0.24, 0.78, depthNoise);
+
+  // Surface height and 3-tap finite-difference normal (gentle slope for calm water).
+  float eps = 0.025;
+  float h = waterHeight(q, t);
+  float hx = waterHeight(q + vec2(eps, 0.0), t);
+  float hy = waterHeight(q + vec2(0.0, eps), t);
+  vec3 n = normalize(vec3(h - hx, h - hy, eps * (6.5 - 1.5 * min(uChop, 1.5))));
+
+  // Refracted bed coordinates.
+  vec2 bedUv = q + n.xy * 0.35;
+  vec3 waterTint = mix(uShallow, uDeep, depth);
+  vec3 col = waterTint;
+
+  // Optional submerged pebbles and caustics, attenuated in deeper water.
+  if (uPebbles > 0.001 || uCaustics > 0.001) {
+    float clarity = (1.0 - depth * 0.62);
+    vec3 bed = waterTint;
+    if (uPebbles > 0.001) {
+      vec3 stones = riverbed(bedUv);
+      bed = mix(waterTint, stones * mix(vec3(1.0), uShallow * 1.45, 0.55), uPebbles * clarity * 0.85);
+    }
+    if (uCaustics > 0.001) {
+      float c = causticPattern(bedUv, t * 0.7);
+      bed += mix(uShallow, uSun, 0.55) * c * uCaustics * clarity * 0.38;
+    }
+    col = bed;
+  }
+
+  // Subtle trough shading from the ripples.
+  col *= 0.90 + 0.18 * h;
+
+  // Fresnel sky reflection.
+  vec3 v = normalize(vec3(-p.x * 0.12, -p.y * 0.12, 1.0));
+  float fres = 0.03 + 0.38 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
+  vec3 refl = mix(uSky * 0.82, uSky * 1.05, clamp(0.5 + n.y * 1.8, 0.0, 1.0));
+  col = mix(col, refl, fres);
+
+  // Crisp sun specular glints on ripple crests.
+  vec3 sunDir = normalize(vec3(0.32, 0.42, 0.85));
+  vec3 halfVec = normalize(sunDir + v);
+  float ndh = max(dot(n, halfVec), 0.0);
+  float glint = pow(ndh, 220.0) * 1.15 + pow(ndh, 24.0) * 0.08;
+  col += uSun * glint * uGlint;
+
+  // Delicate, wispy foam streaks elongated along current shear lines.
+  if (uFoamAmount > 0.001) {
+    float meander = sin(q.x * 0.45 - t * 0.28 + vnoise(q * 0.35) * 2.0) * 0.35;
+    vec2 fq = vec2(q.x * 0.9 - t * 1.15, q.y * 5.2 + meander * 2.2);
+    float streak = fbm(fq, 3) * 0.75 + vnoise(fq * 2.4 + vec2(-t * 0.8, 1.7)) * 0.35;
+    float foamMask = smoothstep(0.78 - uFoamAmount * 0.20, 0.97 - uFoamAmount * 0.12, streak + h * 0.12);
+    col = mix(col, uFoam, clamp(foamMask * (0.35 + 0.45 * uFoamAmount), 0.0, 0.65));
+  }
+
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`,
+  ),
+  presets: [
+    {
+      name: "Mountain brook",
+      values: {
+        uShallow: [0.22, 0.62, 0.68],
+        uDeep: [0.04, 0.22, 0.30],
+        uSky: [0.76, 0.90, 0.98],
+        uSun: [1.0, 0.97, 0.88],
+        uSpeed: 1.25,
+        uChop: 1.05,
+        uGlint: 1.1,
+        uFoamAmount: 0.5,
+        uPebbles: 0.75,
+        uCaustics: 0.85,
+      },
+    },
+    {
+      name: "Calm twilight river",
+      values: {
+        uShallow: [0.12, 0.24, 0.38],
+        uDeep: [0.03, 0.08, 0.18],
+        uSky: [0.58, 0.46, 0.62],
+        uSun: [1.0, 0.68, 0.38],
+        uFoam: [0.82, 0.76, 0.84],
+        uSpeed: 0.45,
+        uChop: 0.4,
+        uGlint: 1.15,
+        uFoamAmount: 0.12,
+        uPebbles: 0.1,
+        uCaustics: 0.15,
+      },
+    },
+    {
+      name: "Emerald shallows",
+      values: {
+        uShallow: [0.12, 0.66, 0.56],
+        uDeep: [0.02, 0.25, 0.28],
+        uSky: [0.68, 0.92, 0.90],
+        uSun: [1.0, 0.96, 0.78],
+        uSpeed: 0.65,
+        uChop: 0.55,
+        uGlint: 0.9,
+        uFoamAmount: 0.22,
+        uPebbles: 0.6,
+        uCaustics: 1.0,
+      },
+    },
+  ],
+};
+
+export const waterShaders: readonly ShaderEffect[] = [oceanWaves, underwaterScene, pondRipples, waterfall, flowingWater];

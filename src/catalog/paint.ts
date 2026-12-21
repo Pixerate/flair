@@ -92,6 +92,7 @@ export const PAINT_HINTS: Readonly<Record<string, EffectPaintHint>> = {
   marble: { map: "stroke", colors: ["uVein", "uStone"] },
   smoke: { map: "stroke", colors: ["uSmoke"], values: clear, live: true },
   caustics: { map: "stroke", colors: ["uWater", "uLight"], live: true },
+  "flowing-water": { map: "stroke", colors: ["uShallow", "uDeep"], values: { uAngle: 0 }, live: true },
   flames: { map: "stroke", colors: ["uMid", "uHot"], values: clear, live: true, repeat: "repeat" },
   "pixel-fire": { map: "stroke", colors: ["uFlame", "uCore"], values: clear, live: true, repeat: "repeat" },
   "pixel-water": { map: "stroke", colors: ["uMid", "uLight"], live: true, repeat: "repeat" },
