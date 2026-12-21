@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.181.0
+
+### Minor Changes
+
+- 86ab581: Add `starry-sky` space background shader with deep night-sky gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and optional soft Milky Way dust band.
+
 ## 0.180.1
 
 ### Patch Changes

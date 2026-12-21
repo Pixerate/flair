@@ -184,6 +184,155 @@
     "module": "shaders/water",
     "addedAt": "2026-12-20T23:24:04Z",
     "commitHash": "f42eaafc7566fdd98e7badbeb220984e4c07e665",
+    "order": 839
+  },
+  {
+    "id": "starry-sky",
+    "name": "Starry sky",
+    "kind": "shader",
+    "category": "space",
+    "description": "A calm, clear night sky with a deep gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and an optional soft Milky Way dust band.",
+    "tags": [
+      "background",
+      "night",
+      "sky",
+      "stars",
+      "milky-way",
+      "calm",
+      "hero"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            2,
+            4,
+            15
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            13,
+            27,
+            54
+          ]
+        },
+        "l": "Sky at the horizon",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uAirglow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            28,
+            59,
+            87
+          ]
+        },
+        "l": "Horizon airglow",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uAirglowAmount",
+        "t": "float",
+        "d": 0.35,
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 1,
+        "l": "Star density",
+        "min": 0.1,
+        "max": 2.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uTwinkleSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 4,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uTwinkle",
+        "t": "float",
+        "d": 0.45,
+        "l": "Twinkle intensity",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uDrift",
+        "t": "float",
+        "d": 0.012,
+        "l": "Celestial drift",
+        "min": -0.2,
+        "max": 0.2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uMilkyWay",
+        "t": "float",
+        "d": 0.55,
+        "l": "Milky Way",
+        "max": 1.5,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uMilkyWayAngle",
+        "t": "float",
+        "d": 0.52,
+        "l": "Milky Way angle",
+        "min": -1.5708,
+        "max": 1.5708,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 0.7,
+        "l": "Star glow",
+        "max": 2,
+        "b": 3,
+        "line": 14
+      }
+    ],
+    "presets": [
+      "Clear alpine night",
+      "Deep Milky Way",
+      "Indigo twilight"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/space-more",
+    "addedAt": "2026-12-20T23:01:56Z",
+    "commitHash": "86ab5813ca79e1f0850b3895e7535b8e17b97823",
     "order": 838
   },
   {
@@ -3321,193 +3470,5 @@
     "addedAt": "2026-12-12T19:19:26Z",
     "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
     "order": 820
-  },
-  {
-    "id": "searchlight-beam",
-    "name": "Searchlight beam",
-    "kind": "shader",
-    "category": "overlay",
-    "description": "Volumetric lighthouse cone sweeping across the frame through haze, with a blazing lantern core, optical halo ring and drifting illuminated dust motes.",
-    "tags": [
-      "overlay",
-      "light",
-      "beam",
-      "searchlight",
-      "lighthouse",
-      "spotlight",
-      "dust",
-      "halo",
-      "glow"
-    ],
-    "controls": [
-      {
-        "n": "uColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            212,
-            112
-          ]
-        },
-        "l": "Beam colour",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uCoreColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            248,
-            220
-          ]
-        },
-        "l": "Lantern core",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            12,
-            20,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 0,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.86,
-          0.72
-        ],
-        "l": "Lantern origin",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 176,
-        "l": "Base angle (deg)",
-        "min": -180,
-        "max": 180,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSweep",
-        "t": "float",
-        "d": 16,
-        "l": "Sweep arc (deg)",
-        "max": 90,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSpread",
-        "t": "float",
-        "d": 30,
-        "l": "Cone width (deg)",
-        "min": 6,
-        "max": 55,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uReach",
-        "t": "float",
-        "d": 1.55,
-        "l": "Beam reach",
-        "min": 0.4,
-        "max": 2.5,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uIntensity",
-        "t": "float",
-        "d": 1.05,
-        "min": 0.2,
-        "max": 2,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uHaloRing",
-        "t": "float",
-        "d": 0.6,
-        "l": "Lantern halo ring",
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uDust",
-        "t": "float",
-        "d": 0.8,
-        "l": "Dust motes",
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "uDualBeam",
-        "t": "float",
-        "d": 0.22,
-        "l": "Back spill",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 15
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.35,
-        "l": "Sweep (when still)",
-        "b": 3,
-        "line": 16
-      }
-    ],
-    "presets": [
-      "With background",
-      "Stage spotlight",
-      "Harbour dusk",
-      "Clean cone"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 8,
-    "animated": true,
-    "duration": 8000,
-    "module": "shaders/overlay",
-    "addedAt": "2026-12-12T19:19:26Z",
-    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
-    "order": 819
   }
 ]
