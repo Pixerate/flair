@@ -13,6 +13,10 @@ import { cameraEffects, cameraMoveControls } from '../catalog/camera.js';
 import { describeTemplateSlots, instantiateTemplate, templateSlotSummary, type SceneTemplate } from '../scene/template.js';
 import { applySceneBatch } from './batch.js';
 import { exportScene, type SceneExport } from '../export/scene-export.js';
+import { checkShutter, type Shutter } from '../export/shutter.js';
+import { sceneStage } from '../scene/cameratrack.js';
+import { scenePlan, opaqueAlphaWarnings } from '../scene/plan.js';
+import { sceneTimeline } from '../scene/timeline.js';
 import { checkSchema } from './schema.js';
 import { didYouMean } from '../motion/params.js';
 import { demoVideoScene, type DemoVideo } from '../scene/demo.js';
@@ -307,6 +311,35 @@ export const FLAIR_AGENT_TOOLS: AgentToolDefinition[] = [
     },
   },
   {
+    name: 'render_scene',
+    description:
+      'Validates scene render parameters and returns a host-executable video/image render plan for headless rendering (MP4, WebM, ProRes MOV, GIF, or PNG frames) without modifying the scene. Reports any validation issues, open subject slots, and alpha warnings for full-frame opaque background layers.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        format: { type: 'string', enum: ['mp4', 'webm', 'mov', 'gif', 'png'], description: 'Output format to render.' },
+        width: { type: 'number', minimum: 1, description: 'Output width in pixels (default: scene stage width).' },
+        height: { type: 'number', minimum: 1, description: 'Output height in pixels (default: scene stage height).' },
+        fps: { type: 'number', minimum: 0.001, maximum: 240, description: 'Frames per second (default 30).' },
+        start: { type: 'number', minimum: 0, description: 'Start time in seconds (default 0). Cannot be combined with times.' },
+        duration: { type: 'number', minimum: 0.001, description: 'Duration in seconds (default: remainder of scene). Cannot be combined with times.' },
+        times: {
+          type: 'array',
+          items: { type: 'number', minimum: 0 },
+          minItems: 1,
+          description: 'Specific timestamps in seconds to render as stills (PNG). Cannot be combined with start or duration.',
+        },
+        alpha: { type: 'boolean', description: 'Keep transparency (webm, mov, gif, png; not supported for mp4).' },
+        background: { type: 'string', description: 'CSS background color when alpha is false (default "#000000").' },
+        words: { type: 'boolean', description: 'Draw shot titles and captions (default true).' },
+        shutterAngle: { type: 'number', minimum: 0, maximum: 360, description: 'Motion blur shutter angle in degrees, 0 to 360 (default 0, off).' },
+        shutterSamples: { type: 'number', minimum: 2, maximum: 32, description: 'Sub-frames averaged per frame when shutterAngle > 0, whole number 2 to 32 (default 8).' },
+      },
+      required: ['format'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'set_rig_widget',
     description: 'Adjusts a high-level creative rig widget (slider, popup, or toggle) and propagates parameters to shaders and elements.',
     input_schema: {
@@ -391,6 +424,26 @@ export interface SceneOutline {
   shots: SceneOutlineShot[];
 }
 
+export type SceneRenderFormat = 'mp4' | 'webm' | 'mov' | 'gif' | 'png';
+
+/** Validated render plan returned by `render_scene` for the host to execute. */
+export interface SceneRenderToolPlan {
+  format: SceneRenderFormat;
+  width: number;
+  height: number;
+  fps: number;
+  frames: number;
+  start: number;
+  duration: number;
+  times?: number[];
+  alpha: boolean;
+  background?: string;
+  words: boolean;
+  shutter?: Shutter;
+  openSlots: string[];
+  cliCommand: string;
+}
+
 export type SceneToolResult =
   | {
       ok: true;
@@ -401,6 +454,8 @@ export type SceneToolResult =
       review?: Review;
       /** For `export_scene`: the exported file, for the host to keep (only a summary goes to the model). */
       export?: SceneExport;
+      /** For `render_scene`: the validated render plan for the host to execute. */
+      render?: SceneRenderToolPlan;
       /**
        * What to send back to the model as the tool's result: only what the
        * call asked for (the outline without the full scene, a summary of an
@@ -901,6 +956,95 @@ async function runSceneTool(scene: Scene, toolName: string, input: Record<string
         ...(result.notes.length > NOTES ? { moreNotes: `Showing ${NOTES} of ${result.notes.length} notes.` } : {}),
       };
       return { ok: true, scene, issues: [], export: result, output };
+    }
+
+    case 'render_scene': {
+      const format = input.format as SceneRenderFormat;
+      const alpha = Boolean(input.alpha);
+      if (format === 'mp4' && alpha) {
+        return fail('MP4 (H.264) cannot hold alpha; use "webm", "mov", "gif", or "png", or set alpha to false.');
+      }
+      const fps = input.fps ?? 30;
+      if (typeof fps !== 'number' || !Number.isFinite(fps) || !(fps > 0 && fps <= 240)) {
+        return fail(`fps must be above 0 and up to 240; it was ${String(input.fps)}.`);
+      }
+      const stage = sceneStage(scene);
+      if (input.width !== undefined && (typeof input.width !== 'number' || !Number.isFinite(input.width) || input.width <= 0)) {
+        return fail(`width must be a positive number of pixels; it was ${String(input.width)}.`);
+      }
+      if (input.height !== undefined && (typeof input.height !== 'number' || !Number.isFinite(input.height) || input.height <= 0)) {
+        return fail(`height must be a positive number of pixels; it was ${String(input.height)}.`);
+      }
+      const width = Math.round(input.width ?? stage.width);
+      const height = Math.round(input.height ?? stage.height);
+      if (input.times !== undefined && (input.start !== undefined || input.duration !== undefined)) {
+        return fail('times cannot be combined with start or duration; pass either times for specific still moments or start/duration for a continuous range.');
+      }
+      let shutter: Shutter | undefined;
+      try {
+        shutter = checkShutter({
+          ...(input.shutterAngle !== undefined ? { shutterAngle: input.shutterAngle } : {}),
+          ...(input.shutterSamples !== undefined ? { shutterSamples: input.shutterSamples } : {}),
+        });
+      } catch (err: any) {
+        return fail(err.message || String(err));
+      }
+      const timeline = sceneTimeline(scene);
+      const sceneDuration = timeline.durationMs / 1000;
+      const times = input.times ? [...(input.times as number[])] : undefined;
+      if (times) {
+        if (!times.length) return fail('times lists the seconds to draw; it is empty.');
+        const bad = times.find((t) => !(typeof t === 'number' && Number.isFinite(t) && t >= 0 && t * 1000 < timeline.durationMs));
+        if (bad !== undefined) return fail(`${bad} s is outside the scene, which runs 0 to ${sceneDuration.toFixed(2)} s.`);
+      }
+      const start = input.start ?? 0;
+      if (input.start !== undefined && (typeof start !== 'number' || !Number.isFinite(start) || start < 0 || (sceneDuration > 0 && start >= sceneDuration))) {
+        return fail(`start must be between 0 and ${sceneDuration.toFixed(2)} s (the scene's length); it was ${String(input.start)}.`);
+      }
+      const duration = input.duration ?? Math.max(0.001, sceneDuration - start);
+      if (input.duration !== undefined && (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0)) {
+        return fail(`duration must be a number of seconds above 0; it was ${String(input.duration)}.`);
+      }
+      const frames = times ? times.length : Math.max(1, Math.round(duration * fps));
+      const words = input.words !== false;
+      const issues = await sceneIssues(scene);
+      if (alpha) {
+        const plan = await scenePlan(scene, { fps });
+        for (const w of opaqueAlphaWarnings(plan)) issues.push(w);
+      }
+      const openSlots = outlineScene(scene).slots;
+      const outName = `${scene.name || 'scene'}.${format === 'png' ? 'png' : format}`;
+      const cliParts = [
+        `flair scene render ${scene.name || 'scene'}.scene.json -o ${outName}`,
+        ...(width !== stage.width || height !== stage.height ? [`--size ${width}x${height}`] : []),
+        ...(fps !== 30 ? [`--fps ${fps}`] : []),
+        ...(input.start !== undefined ? [`--start ${start}`] : []),
+        ...(input.duration !== undefined ? [`--duration ${duration}`] : []),
+        ...(times ? [`--times ${times.join(',')}`] : []),
+        ...(alpha ? ['--alpha'] : []),
+        ...(input.background ? [`--background ${JSON.stringify(input.background)}`] : []),
+        ...(!words ? ['--no-words'] : []),
+        ...(shutter ? [`--shutter-angle ${shutter.angle} --shutter-samples ${shutter.samples}`] : []),
+        ...openSlots.map((s) => `--subject ${s}=<path>`),
+      ];
+      const renderPlan: SceneRenderToolPlan = {
+        format,
+        width,
+        height,
+        fps,
+        frames,
+        start,
+        duration,
+        ...(times ? { times } : {}),
+        alpha,
+        ...(input.background ? { background: input.background } : {}),
+        words,
+        ...(shutter ? { shutter } : {}),
+        openSlots,
+        cliCommand: cliParts.join(' '),
+      };
+      const summary = `Planned ${format.toUpperCase()} render: ${frames} frame${frames === 1 ? '' : 's'} at ${width}x${height}, ${fps} fps${shutter ? `, shutter ${shutter.angle}° (${shutter.samples} samples)` : ''}${alpha ? ', alpha' : ''}.`;
+      return { ok: true, scene, issues, render: renderPlan, output: { ok: true, summary, render: renderPlan, issues } };
     }
 
     case 'set_rig_widget': {

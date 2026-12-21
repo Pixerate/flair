@@ -577,6 +577,58 @@ function fileSubject(value: string, base: string): SceneSubject {
 }
 
 sceneCmd
+  .command('render <sceneFile>')
+  .description('Render a scene to .mp4, .webm, .mov, .gif or .png frames in headless Chrome')
+  .option('-o, --out <outputPath>', 'Output: .mp4 (default <scene name>.mp4), .webm, .mov, .gif, a .png pattern (out_%04d.png) or a folder')
+  .option('--subject <slot=value...>', 'Fill a slot: a picture, SVG or video file or URL (slot=./logo.png), or words (slot=text:Hello)')
+  .option('--size <WxH>', 'Pixels, like 1280x720 (default the scene stage)')
+  .option('--fps <fps>', 'Frames per second (default 30)', '30')
+  .option('--start <seconds>', 'Start time in seconds (default 0)')
+  .option('--duration <seconds>', 'Duration in seconds (default the rest of the scene)')
+  .option('--times <seconds>', 'Render only these comma-separated moments as PNGs (like 0.5,2,4)')
+  .option('--alpha', 'Keep transparency (webm, mov, gif, png)', false)
+  .option('--background <css>', 'Colour under transparent pixels without --alpha')
+  .option('--no-words', 'Omit shot titles and captions')
+  .option('--software', 'Draw with software GL (SwiftShader) everywhere', false)
+  .option('--shutter-angle <degrees>', "Motion blur: the shutter angle, 0 to 360 (180 is a film camera's usual; default 0, off)")
+  .option('--shutter-samples <n>', 'Sub-frames averaged into each blurred frame, 2 to 32 (default 8)')
+  .action(async (sceneFile, options) => {
+    const fullPath = path.resolve(process.cwd(), sceneFile);
+    if (!fs.existsSync(fullPath)) {
+      console.error(`Error: Scene file not found at: ${fullPath}`);
+      process.exit(1);
+    }
+    try {
+      const scene: Scene = JSON.parse(fs.readFileSync(fullPath, 'utf-8'));
+      const subjects = sceneSubjects(options.subject ?? [], path.dirname(fullPath));
+      const { renderScene } = await import('./export/scene-render.js');
+      const renderOpts = await sceneRenderFlagOptions(options);
+      const outputPath = options.out || `${scene.name || 'scene'}.mp4`;
+      const start = parseOptionalNumber('--start', options.start, (n) => n >= 0, '0 or more seconds');
+      const duration = parseOptionalNumber('--duration', options.duration, (n) => n > 0, 'seconds above 0');
+      const times = options.times !== undefined ? parseSeconds('--times', options.times) : undefined;
+      console.log(`Rendering ${scene.name || path.basename(fullPath)} to ${outputPath}...`);
+      const saved = await renderScene(scene, {
+        outputPath,
+        base: path.dirname(fullPath),
+        ...(Object.keys(subjects).length ? { subjects } : {}),
+        ...(start !== undefined ? { start } : {}),
+        ...(duration !== undefined ? { duration } : {}),
+        ...(times ? { times } : {}),
+        ...renderOpts,
+        onStep: (m) => console.log(m),
+        onProgress: (frame, total) => {
+          if (total > 1) process.stdout.write(`\rFrame ${frame}/${total} (${Math.round((frame / total) * 100)}%)${frame === total ? '\n' : ''}`);
+        },
+      });
+      console.log(`Wrote ${saved}`);
+    } catch (err: any) {
+      console.error(`Error rendering scene: ${err.message}`);
+      process.exit(1);
+    }
+  });
+
+sceneCmd
   .command('html <sceneFile>')
   .description('Generate standalone interactive web player for the scene')
   .option('-o, --out <outputPath>', 'Output HTML path')
@@ -809,6 +861,15 @@ templateCmd
   .option('--name <name>', "The scene's name (default the template's id)")
   .option('-o, --out <sceneFile>', 'Output scene JSON path (default <name>.scene.json)')
   .option('--html <htmlFile>', 'Also write a standalone HTML player for the scene')
+  .option('--render <outputPath>', 'Also render the filled scene to .mp4, .webm, .mov, .gif or .png frames')
+  .option('--size <WxH>', 'Pixels for --render, like 1280x720 (default the scene stage)')
+  .option('--fps <fps>', 'Frames per second for --render (default 30)', '30')
+  .option('--alpha', 'Keep transparency for --render (webm, mov, gif, png)', false)
+  .option('--background <css>', 'Colour under transparent pixels for --render without --alpha')
+  .option('--no-words', 'Omit shot titles and captions in --render')
+  .option('--software', 'Draw with software GL (SwiftShader) for --render', false)
+  .option('--shutter-angle <degrees>', 'Motion blur shutter angle for --render, 0 to 360')
+  .option('--shutter-samples <n>', 'Sub-frames per blurred frame for --render, 2 to 32 (default 8)')
   .option('--open', 'Open the HTML player in the browser', false)
   .action(async (ref, options) => {
     try {
@@ -836,13 +897,28 @@ templateCmd
       fs.writeFileSync(scenePath, `${JSON.stringify(result.scene, null, 2)}\n`, 'utf-8');
       console.log(`Filled "${template.id}" into ${scenePath} (${result.scene.shots.length} shots).`);
       for (const issue of result.issues) console.warn(`  • [${issue.shot ? `Shot ${issue.shot}` : 'Scene'}] ${issue.message}`);
-      if (result.openSlots.length) console.log(`Open slots for the host to fill: ${result.openSlots.join(', ')} (flair scene html --subject slot=value).`);
+      if (result.openSlots.length) console.log(`Open slots for the host to fill: ${result.openSlots.join(', ')} (flair scene html --subject slot=value or flair scene render --subject slot=value).`);
       if (options.html) {
         const htmlPath = path.resolve(process.cwd(), options.html);
         fs.mkdirSync(path.dirname(htmlPath), { recursive: true });
         fs.writeFileSync(htmlPath, await standaloneSceneHtml(result.scene), 'utf-8');
         console.log(`Generated standalone scene player at: ${htmlPath}`);
         if (options.open) exec(`open "${htmlPath}"`);
+      }
+      if (options.render) {
+        const { renderScene } = await import('./export/scene-render.js');
+        const renderOpts = await sceneRenderFlagOptions(options);
+        console.log(`Rendering ${result.scene.name} to ${options.render}...`);
+        const saved = await renderScene(result.scene, {
+          outputPath: options.render,
+          base: process.cwd(),
+          ...renderOpts,
+          onStep: (m) => console.log(m),
+          onProgress: (frame, total) => {
+            if (total > 1) process.stdout.write(`\rFrame ${frame}/${total} (${Math.round((frame / total) * 100)}%)${frame === total ? '\n' : ''}`);
+          },
+        });
+        console.log(`Rendered ${saved}`);
       }
     } catch (err: any) {
       console.error(`Error filling template: ${err.message}`);
@@ -856,6 +932,37 @@ templateCmd
 const demoCmd = program
   .command('demo')
   .description('Demo videos of an app: a short plan (DemoVideo JSON) compiled with demoVideoScene and rendered');
+
+function parseOptionalNumber(flag: string, text: string | undefined, valid: (n: number) => boolean, what: string): number | undefined {
+  if (text === undefined) return undefined;
+  const n = Number(text);
+  if (text.trim() === '' || !Number.isFinite(n) || !valid(n)) throw new Error(`${flag} takes ${what}, not "${text}".`);
+  return n;
+}
+
+async function sceneRenderFlagOptions(options: {
+  size?: string;
+  fps?: string;
+  alpha?: boolean;
+  background?: string;
+  words?: boolean;
+  software?: boolean;
+  shutterAngle?: string;
+  shutterSamples?: string;
+}) {
+  const { parseSize } = await import('./export/effect.js');
+  const size = options.size ? parseSize(options.size) : undefined;
+  const fps = parseOptionalNumber('--fps', options.fps, (n) => n > 0 && n <= 240, 'a number above 0 and up to 240');
+  return {
+    ...(size ?? {}),
+    ...(fps !== undefined ? { fps } : {}),
+    ...(options.alpha ? { alpha: true } : {}),
+    ...(options.background ? { background: options.background } : {}),
+    ...(options.words === false ? { words: false } : {}),
+    ...(options.software ? { software: true } : {}),
+    ...shutterFlags(options),
+  };
+}
 
 /** "2,8,20" as seconds, or a sentence. */
 function parseSeconds(flag: string, text: string): number[] {

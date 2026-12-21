@@ -1,138 +1,164 @@
 [
   {
-    "id": "starry-sky",
-    "name": "Starry sky",
+    "id": "flowing-water",
+    "name": "Flowing water",
     "kind": "shader",
-    "category": "space",
-    "description": "A calm, clear night sky with a deep gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and an optional soft Milky Way dust band.",
+    "category": "water",
+    "description": "A calm, continuously flowing river or stream surface with layered directional ripples, subtle foam streaks, depth-tinted water, sun glints, and submerged pebbles with caustics.",
     "tags": [
       "background",
-      "night",
-      "sky",
-      "stars",
-      "milky-way",
-      "calm",
-      "hero"
+      "water",
+      "river",
+      "stream",
+      "flow",
+      "nature"
     ],
     "controls": [
       {
-        "n": "uSkyTop",
+        "n": "uShallow",
         "t": "vec3",
         "d": {
           "c255": [
-            2,
-            4,
-            15
+            45,
+            138,
+            158
           ]
         },
+        "l": "Shallow water",
         "c": 1,
         "line": 4
       },
       {
-        "n": "uSkyHorizon",
+        "n": "uDeep",
         "t": "vec3",
         "d": {
           "c255": [
-            13,
-            27,
-            54
+            11,
+            59,
+            78
           ]
         },
-        "l": "Sky at the horizon",
+        "l": "Deep water",
         "c": 1,
         "line": 5
       },
       {
-        "n": "uAirglow",
+        "n": "uSky",
         "t": "vec3",
         "d": {
           "c255": [
-            28,
-            59,
-            87
+            168,
+            213,
+            238
           ]
         },
-        "l": "Horizon airglow",
+        "l": "Sky reflection",
         "c": 1,
         "line": 6
       },
       {
-        "n": "uAirglowAmount",
-        "t": "float",
-        "d": 0.35,
-        "max": 1.5,
-        "b": 3,
+        "n": "uSun",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            244,
+            214
+          ]
+        },
+        "l": "Sun glint",
+        "c": 1,
         "line": 7
       },
       {
-        "n": "uDensity",
-        "t": "float",
-        "d": 1,
-        "l": "Star density",
-        "min": 0.1,
-        "max": 2.5,
-        "b": 3,
+        "n": "uFoam",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            235,
+            247,
+            250
+          ]
+        },
+        "c": 1,
         "line": 8
       },
       {
-        "n": "uTwinkleSpeed",
+        "n": "uSpeed",
         "t": "float",
-        "d": 1,
-        "max": 4,
+        "d": 0.8,
+        "l": "Flow speed",
+        "max": 3,
         "b": 3,
         "line": 9
       },
       {
-        "n": "uTwinkle",
+        "n": "uAngle",
         "t": "float",
-        "d": 0.45,
-        "l": "Twinkle intensity",
+        "d": 25,
+        "unit": "degrees",
+        "l": "Flow direction",
+        "min": -180,
+        "max": 180,
         "b": 3,
         "line": 10
       },
       {
-        "n": "uDrift",
+        "n": "uScale",
         "t": "float",
-        "d": 0.012,
-        "l": "Celestial drift",
-        "min": -0.2,
-        "max": 0.2,
+        "d": 1,
+        "min": 0.3,
+        "max": 3,
         "b": 3,
         "line": 11
       },
       {
-        "n": "uMilkyWay",
+        "n": "uChop",
         "t": "float",
-        "d": 0.55,
-        "l": "Milky Way",
-        "max": 1.5,
+        "d": 0.75,
+        "l": "Turbulence",
+        "max": 2,
         "b": 3,
         "line": 12
       },
       {
-        "n": "uMilkyWayAngle",
+        "n": "uGlint",
         "t": "float",
-        "d": 0.52,
-        "l": "Milky Way angle",
-        "min": -1.5708,
-        "max": 1.5708,
+        "d": 0.85,
+        "l": "Sun glint",
+        "max": 2,
         "b": 3,
         "line": 13
       },
       {
-        "n": "uGlow",
+        "n": "uFoamAmount",
         "t": "float",
-        "d": 0.7,
-        "l": "Star glow",
-        "max": 2,
+        "d": 0.35,
+        "l": "Foam streaks",
         "b": 3,
         "line": 14
+      },
+      {
+        "n": "uPebbles",
+        "t": "float",
+        "d": 0.45,
+        "l": "Submerged bed",
+        "b": 3,
+        "line": 15
+      },
+      {
+        "n": "uCaustics",
+        "t": "float",
+        "d": 0.5,
+        "max": 1.5,
+        "b": 3,
+        "line": 16
       }
     ],
     "presets": [
-      "Clear alpine night",
-      "Deep Milky Way",
-      "Indigo twilight"
+      "Mountain brook",
+      "Calm twilight river",
+      "Emerald shallows"
     ],
     "inputs": {
       "accepts": [],
@@ -143,10 +169,810 @@
     },
     "swiftReady": true,
     "animated": true,
-    "module": "shaders/space-more",
-    "addedAt": "2026-12-20T22:56:15.572Z",
-    "commitHash": "",
-    "order": 0
+    "paint": {
+      "map": "stroke",
+      "colors": [
+        "uShallow",
+        "uDeep"
+      ],
+      "values": {
+        "uAngle": 0
+      },
+      "live": true
+    },
+    "module": "shaders/water",
+    "addedAt": "2026-12-20T23:24:04Z",
+    "commitHash": "f42eaafc7566fdd98e7badbeb220984e4c07e665",
+    "order": 838
+  },
+  {
+    "id": "code-block",
+    "name": "Code block",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A clean syntax-tinted code card with filename header, language badge, line numbers, line-by-line reveal, optional active-line spotlight, and an animated copy confirmation pill.",
+    "tags": [
+      "ui",
+      "code",
+      "snippet",
+      "syntax",
+      "editor",
+      "developer",
+      "docs",
+      "terminal",
+      "product-demo"
+    ],
+    "controls": [
+      {
+        "n": "filename",
+        "t": "text",
+        "d": "src/client.ts",
+        "line": 1
+      },
+      {
+        "n": "language",
+        "t": "text",
+        "d": "TypeScript",
+        "line": 2
+      },
+      {
+        "n": "code",
+        "t": "text",
+        "d": "// Initialize Flair client\nconst url = \"https://api.flair.dev/v1\";\nconst key = process.env.FLAIR_KEY;\nconst res = await fetch(url + \"/render\");\nconst data = await res.json();\nreturn data.url;",
+        "line": 3
+      },
+      {
+        "n": "startLine",
+        "t": "int",
+        "d": 1,
+        "min": 1,
+        "max": 9999,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "highlightLine",
+        "t": "int",
+        "d": 3,
+        "l": "Highlight line (0 = off)",
+        "max": 8,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "copiedLabel",
+        "t": "text",
+        "d": "Copied!",
+        "line": 6
+      },
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "backdrop",
+        "t": "bool",
+        "d": true,
+        "l": "Background",
+        "line": 8
+      },
+      {
+        "n": "panel",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            19,
+            26,
+            38
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            226,
+            232,
+            240
+          ]
+        },
+        "l": "Code ink",
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "muted",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            100,
+            116,
+            139
+          ]
+        },
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Keyword",
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "stringColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            251,
+            191,
+            36
+          ]
+        },
+        "l": "String",
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "success",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            52,
+            211,
+            153
+          ]
+        },
+        "c": 1,
+        "line": 14
+      }
+    ],
+    "presets": [
+      "Dark",
+      "Light",
+      "Install command",
+      "Over the page"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "filename",
+          "label": "Filename",
+          "holds": "copy",
+          "default": "src/client.ts"
+        },
+        {
+          "name": "language",
+          "label": "Language",
+          "holds": "copy",
+          "default": "TypeScript"
+        },
+        {
+          "name": "code",
+          "label": "Code",
+          "holds": "copy",
+          "default": "// Initialize Flair client\nconst url = \"https://api.flair.dev/v1\";\nconst key = process.env.FLAIR_KEY;\nconst res = await fetch(url + \"/render\");\nconst data = await res.json();\nreturn data.url;"
+        },
+        {
+          "name": "copiedLabel",
+          "label": "Copied label",
+          "holds": "copy",
+          "default": "Copied!"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 1800,
+    "animated": true,
+    "duration": 3240,
+    "ui": {
+      "implements": "code-block",
+      "group": "paradigm",
+      "contract": {
+        "props": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "description": "Optional file or terminal title."
+            },
+            "language": {
+              "type": "string",
+              "description": "Language badge label."
+            },
+            "lines": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Code lines to display."
+            },
+            "startLine": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999,
+              "description": "First line number in the gutter."
+            },
+            "highlightLine": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "1-based line to spotlight after reveal (0 = off)."
+            },
+            "copiedLabel": {
+              "type": "string",
+              "description": "Confirmation label shown on the copy pill."
+            }
+          },
+          "required": [
+            "lines"
+          ],
+          "additionalProperties": false
+        },
+        "state": [],
+        "events": [],
+        "a11y": {
+          "role": "region",
+          "keyboard": {},
+          "labelFrom": "content",
+          "reducedMotionAt": 1
+        },
+        "colorRoles": [
+          "surface",
+          "surface-raised",
+          "ink",
+          "ink-muted",
+          "accent",
+          "warning",
+          "success"
+        ],
+        "motion": false,
+        "sizing": {
+          "mode": "intrinsic",
+          "aspectRatio": 1.84
+        }
+      },
+      "platforms": [
+        "react",
+        "svelte",
+        "html-page"
+      ],
+      "example": {
+        "filename": "src/client.ts",
+        "language": "TypeScript",
+        "lines": [
+          "import { mountEffect } from \"@pixerate/flair/embed\";",
+          "// Mount a glowing background",
+          "const target = document.getElementById(\"hero\");",
+          "mountEffect(target, \"aurora\", { preset: \"Northern\" });"
+        ],
+        "startLine": 1,
+        "highlightLine": 4,
+        "copiedLabel": "Copied!"
+      },
+      "fallback": "badge",
+      "encodings": [
+        {
+          "channel": "Header filename",
+          "field": "filename",
+          "meaning": "Optional file or terminal title."
+        },
+        {
+          "channel": "Language badge",
+          "field": "language",
+          "meaning": "The language shown in the header chip."
+        },
+        {
+          "channel": "Code lines",
+          "field": "lines",
+          "meaning": "The syntax-tinted lines revealed in order."
+        },
+        {
+          "channel": "Line numbers",
+          "field": "startLine",
+          "meaning": "Starting line number in the gutter."
+        },
+        {
+          "channel": "Active-line spotlight",
+          "field": "highlightLine",
+          "meaning": "Optional 1-based line index highlighted after reveal (0 disables)."
+        },
+        {
+          "channel": "Copy confirmation",
+          "field": "copiedLabel",
+          "meaning": "Confirmation label shown when the copy pill activates."
+        },
+        {
+          "channel": "Syntax colours and reveal motion",
+          "meaning": "Token tinting and line-by-line sweep are visual styling and motion only.",
+          "decoration": true
+        }
+      ],
+      "contentHash": "95b7970726b76b02"
+    },
+    "uiBindings": {
+      "props": {
+        "filename": "filename",
+        "language": "language",
+        "lines": {
+          "control": "code",
+          "join": "\n"
+        },
+        "startLine": "startLine",
+        "highlightLine": "highlightLine",
+        "copiedLabel": "copiedLabel"
+      },
+      "colors": {
+        "surface": "background",
+        "surface-raised": "panel",
+        "ink": "ink",
+        "ink-muted": "muted",
+        "accent": "accent",
+        "warning": "stringColor",
+        "success": "success"
+      }
+    },
+    "module": "ui",
+    "addedAt": "2026-12-20T22:00:19Z",
+    "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
+    "order": 837
+  },
+  {
+    "id": "code-diff",
+    "name": "Code diff",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A modern code-editor diff card with filename header, line numbers, syntax-tinted context, red-struck deletions, green-typed additions with a scanning caret, and an applied status pill.",
+    "tags": [
+      "ui",
+      "code",
+      "diff",
+      "ai",
+      "editor",
+      "developer",
+      "git",
+      "pr",
+      "patch",
+      "product-demo"
+    ],
+    "controls": [
+      {
+        "n": "filename",
+        "t": "text",
+        "d": "src/api/fetchUser.ts",
+        "line": 1
+      },
+      {
+        "n": "status",
+        "t": "text",
+        "d": "Applied",
+        "l": "Status pill",
+        "line": 2
+      },
+      {
+        "n": "startLine",
+        "t": "int",
+        "d": 14,
+        "min": 1,
+        "max": 9999,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "contextBefore",
+        "t": "text",
+        "d": "// Load user profile\nconst url = \"/api/users/\" + id;",
+        "line": 4
+      },
+      {
+        "n": "before",
+        "t": "text",
+        "d": "const res = await fetch(url);\nreturn res.json();",
+        "l": "Removed lines",
+        "line": 5
+      },
+      {
+        "n": "after",
+        "t": "text",
+        "d": "const res = await fetch(url, opts);\nif (!res.ok) throw new Error(res.statusText);\nreturn await res.json();",
+        "l": "Added lines",
+        "line": 6
+      },
+      {
+        "n": "contextAfter",
+        "t": "text",
+        "d": "// Cache result for 60s",
+        "line": 7
+      },
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "backdrop",
+        "t": "bool",
+        "d": true,
+        "l": "Background",
+        "line": 9
+      },
+      {
+        "n": "panel",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            19,
+            26,
+            38
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            226,
+            232,
+            240
+          ]
+        },
+        "l": "Code ink",
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "muted",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            100,
+            116,
+            139
+          ]
+        },
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            96,
+            165,
+            250
+          ]
+        },
+        "l": "Keyword",
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "stringColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            251,
+            191,
+            36
+          ]
+        },
+        "l": "String",
+        "c": 1,
+        "line": 14
+      },
+      {
+        "n": "removed",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            248,
+            113,
+            113
+          ]
+        },
+        "c": 1,
+        "line": 15
+      },
+      {
+        "n": "added",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            52,
+            211,
+            153
+          ]
+        },
+        "c": 1,
+        "line": 16
+      }
+    ],
+    "presets": [
+      "TypeScript fix",
+      "Dark AI patch",
+      "Light PR",
+      "Over the page"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "filename",
+          "label": "Filename",
+          "holds": "copy",
+          "default": "src/api/fetchUser.ts"
+        },
+        {
+          "name": "status",
+          "label": "Status pill",
+          "holds": "copy",
+          "default": "Applied"
+        },
+        {
+          "name": "contextBefore",
+          "label": "Context before",
+          "holds": "copy",
+          "default": "// Load user profile\nconst url = \"/api/users/\" + id;"
+        },
+        {
+          "name": "before",
+          "label": "Removed lines",
+          "holds": "copy",
+          "default": "const res = await fetch(url);\nreturn res.json();"
+        },
+        {
+          "name": "after",
+          "label": "Added lines",
+          "holds": "copy",
+          "default": "const res = await fetch(url, opts);\nif (!res.ok) throw new Error(res.statusText);\nreturn await res.json();"
+        },
+        {
+          "name": "contextAfter",
+          "label": "Context after",
+          "holds": "copy",
+          "default": "// Cache result for 60s"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 1800,
+    "animated": true,
+    "duration": 4069,
+    "ui": {
+      "implements": "code-diff",
+      "group": "paradigm",
+      "contract": {
+        "props": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "description": "File path shown in the editor header."
+            },
+            "status": {
+              "type": "string",
+              "description": "Patch status pill label."
+            },
+            "startLine": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999,
+              "description": "First line number in the gutter."
+            },
+            "contextBefore": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Unchanged lines before the edit."
+            },
+            "before": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Removed (-) lines."
+            },
+            "after": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Added (+) lines."
+            },
+            "contextAfter": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              },
+              "description": "Unchanged lines after the edit."
+            }
+          },
+          "required": [
+            "before",
+            "after"
+          ],
+          "additionalProperties": false
+        },
+        "state": [],
+        "events": [],
+        "a11y": {
+          "role": "region",
+          "keyboard": {},
+          "labelFrom": "content",
+          "reducedMotionAt": 1
+        },
+        "colorRoles": [
+          "surface",
+          "surface-raised",
+          "ink",
+          "ink-muted",
+          "accent",
+          "warning",
+          "danger",
+          "success"
+        ],
+        "motion": false,
+        "sizing": {
+          "mode": "intrinsic",
+          "aspectRatio": 1.7142857142857142
+        }
+      },
+      "platforms": [
+        "react",
+        "svelte",
+        "html-page"
+      ],
+      "example": {
+        "filename": "src/api/fetchUser.ts",
+        "status": "Applied",
+        "startLine": 14,
+        "contextBefore": [
+          "// Load user profile",
+          "const url = `/api/users/${id}`;"
+        ],
+        "before": [
+          "const res = await fetch(url);",
+          "return res.json();"
+        ],
+        "after": [
+          "const res = await fetch(url, { signal });",
+          "if (!res.ok) throw new Error(res.statusText);",
+          "return (await res.json()) as User;"
+        ],
+        "contextAfter": [
+          "// Cache result for 60s"
+        ]
+      },
+      "fallback": "badge",
+      "encodings": [
+        {
+          "channel": "Header filename",
+          "field": "filename",
+          "meaning": "The file being patched."
+        },
+        {
+          "channel": "Status pill",
+          "field": "status",
+          "meaning": "The patch status shown in the header."
+        },
+        {
+          "channel": "Line numbers",
+          "field": "startLine",
+          "meaning": "Starting line number in the gutter."
+        },
+        {
+          "channel": "Context lines before",
+          "field": "contextBefore",
+          "meaning": "Unchanged lines preceding the edit."
+        },
+        {
+          "channel": "Removed lines (-)",
+          "field": "before",
+          "meaning": "Deleted lines highlighted in red and struck through."
+        },
+        {
+          "channel": "Added lines (+)",
+          "field": "after",
+          "meaning": "Replacement lines highlighted in green and revealed."
+        },
+        {
+          "channel": "Context lines after",
+          "field": "contextAfter",
+          "meaning": "Unchanged lines following the edit."
+        },
+        {
+          "channel": "Window chrome, syntax colours, caret and applied flash",
+          "meaning": "Traffic-light dots, token colours, scanning caret and status flash are visual styling and motion only.",
+          "decoration": true
+        }
+      ],
+      "contentHash": "db52ea5f4ba30b90"
+    },
+    "uiBindings": {
+      "props": {
+        "filename": "filename",
+        "status": "status",
+        "startLine": "startLine",
+        "contextBefore": {
+          "control": "contextBefore",
+          "join": "\n"
+        },
+        "before": {
+          "control": "before",
+          "join": "\n"
+        },
+        "after": {
+          "control": "after",
+          "join": "\n"
+        },
+        "contextAfter": {
+          "control": "contextAfter",
+          "join": "\n"
+        }
+      },
+      "colors": {
+        "surface": "background",
+        "surface-raised": "panel",
+        "ink": "ink",
+        "ink-muted": "muted",
+        "accent": "accent",
+        "warning": "stringColor",
+        "danger": "removed",
+        "success": "added"
+      }
+    },
+    "module": "ui",
+    "addedAt": "2026-12-20T22:00:19Z",
+    "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
+    "order": 836
   },
   {
     "id": "desert-dunes",
@@ -2677,280 +3503,5 @@
     "addedAt": "2026-12-12T19:19:26Z",
     "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
     "order": 819
-  },
-  {
-    "id": "troxler-fade",
-    "name": "Troxler fade",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A ring of soft, blurry blobs of colour on grey around a small cross; keep your eyes on the cross and the blobs fade away into the grey, coming back the moment you look aside.",
-    "tags": [
-      "optical",
-      "illusion",
-      "troxler",
-      "fade",
-      "soft",
-      "colour",
-      "stare",
-      "minimal",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            168,
-            168,
-            168
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColourA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            232,
-            111,
-            168
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uColourB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            127,
-            179,
-            232
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uColourC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            242,
-            193,
-            78
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uCross",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uBlobs",
-        "t": "int",
-        "d": 8,
-        "min": 3,
-        "max": 12,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.3,
-        "l": "Ring size",
-        "min": 0.12,
-        "max": 0.45,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBlobSize",
-        "t": "float",
-        "d": 0.075,
-        "min": 0.03,
-        "max": 0.15,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uStrength",
-        "t": "float",
-        "d": 0.7,
-        "l": "Blob strength",
-        "min": 0.2,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uOneColour",
-        "t": "bool",
-        "d": false,
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 45
-      }
-    ],
-    "presets": [
-      "Lilac",
-      "Faint",
-      "Many small",
-      "Big and close"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": false,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 818
-  },
-  {
-    "id": "same-grey",
-    "name": "Same grey",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A bar of one even grey across a dark-to-light gradient, which looks light at one end and dark at the other until the gradient fades away and shows the bar was the same grey all along.",
-    "tags": [
-      "optical",
-      "illusion",
-      "simultaneous-contrast",
-      "brightness",
-      "gradient",
-      "same-colour",
-      "minimal",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uFrom",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            20,
-            20,
-            20
-          ]
-        },
-        "l": "Gradient from",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uTo",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            237,
-            237,
-            237
-          ]
-        },
-        "l": "Gradient to",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uBar",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            128,
-            128,
-            128
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uBarHeight",
-        "t": "float",
-        "d": 0.14,
-        "min": 0.04,
-        "max": 0.4,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Angle (°)",
-        "min": -90,
-        "max": 90,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uReveal",
-        "t": "bool",
-        "d": true,
-        "l": "Prove it",
-        "line": 7
-      },
-      {
-        "n": "uSeconds",
-        "t": "float",
-        "d": 10,
-        "l": "Seconds a cycle",
-        "min": 6,
-        "max": 20,
-        "b": 3,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "No proof",
-      "Colour",
-      "Vertical",
-      "Thin bar"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "loop": 10,
-    "animated": true,
-    "duration": 10000,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 817
   }
 ]

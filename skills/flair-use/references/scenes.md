@@ -62,10 +62,11 @@ In code: `validateScene(scene)` returns issues (`[{ shot, message }]`; none mean
 
 - Page: `mountScene(host, scene, { subjects: { productShot: { image: "/mug.png" } } })` from `@pixerate/flair/embed`.
 - Recording in the browser: `recordScene(scene, { subjects, format: "mp4" })`.
+- Headless rendering in Node / CLI: `renderScene(scene, { outputPath: "launch.mp4", subjects, fps: 30, alpha, start, duration, words, shutterAngle, shutterSamples })` (from `@pixerate/flair/node`, with `planSceneRender` to validate and plan before launching Chrome) or `npx flair scene render launch.scene.json --subject productShot=./mug.png -o launch.mp4` (and `npx flair template fill product-reveal --set product=./mug.png --render launch.mp4`).
 - A standalone page: `npx flair scene html launch.scene.json --subject productShot=./mug.png`.
 - Editors: `npx flair scene lottie launch.scene.json out.json` (also `fcp7`, `edl`, `motn`).
 - Editable title templates for video editors: `npx flair scene export launch.scene.json --format text-template -o title.json`, or `await exportTextTemplate(scene)`: Lottie text layers for titles, captions and text effects, with fonts, boxes, slots and word timings.
 
 ## Agents directing scenes at runtime
 
-If the app itself lets a model edit scenes, give the model `FLAIR_AGENT_TOOLS` and apply each call with `applySceneTool(scene, name, input)` (from `@pixerate/flair`); its tools include `find_layer_effects`, `retime_layer`, `set_layer_items`, `find_camera_moves`, `use_template`, `write_demo_video`, `preview_scene` and `export_scene`. That is the app's agent surface, separate from this skill.
+If the app itself lets a model edit scenes, give the model `FLAIR_AGENT_TOOLS` and apply each call with `applySceneTool(scene, name, input)` (from `@pixerate/flair`); its tools include `find_layer_effects`, `retime_layer`, `set_layer_items`, `find_camera_moves`, `use_template`, `write_demo_video`, `preview_scene`, `export_scene` and `render_scene`. That is the app's agent surface, separate from this skill.

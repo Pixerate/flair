@@ -64,12 +64,12 @@ export function sceneExportNotes(scene: Scene, format: SceneExportFormat, textLa
     } else if (format === 'edl') {
       notes.push(`${named(t)} is a comment in the EDL, which has one picture track; place it in your editor from its times.`);
     } else {
-      notes.push(`${named(t)} is a placeholder in ${name}, with its place and time but not its look; record it with recordEffect (or recordScene) and swap it in.`);
+      notes.push(`${named(t)} is a placeholder in ${name}, with its place and time but not its look; record it with recordEffect (or render the scene with renderScene / recordScene) and swap it in.`);
     }
   }
   for (const t of timeline.transitions) {
     const where = `Shot ${t.shot + 1}'s transition "${t.transition.effect}"`;
-    if (t.overlay) notes.push(`${where} is drawn over the cut, which ${format === 'lottie' ? 'the Lottie file' : name} cannot carry: the shots cut there${lottie ? ' (a marker shows where it plays)' : ''}. Record the scene with recordScene, or the effect with recordEffect and lay it over the cut.`);
+    if (t.overlay) notes.push(`${where} is drawn over the cut, which ${format === 'lottie' ? 'the Lottie file' : name} cannot carry: the shots cut there${lottie ? ' (a marker shows where it plays)' : ''}. Render the scene with renderScene (or recordScene), or the effect with recordEffect and lay it over the cut.`);
     else if (lottie) notes.push(`${where} is a marker in ${format === 'lottie' ? 'the Lottie file' : name}, where the shots cut.`);
     else if (format === 'motn') notes.push(`${where} is a comment in Motion, where the shots cut; add a transition there.`);
     else notes.push(`${where} is a cross dissolve in ${name}, ${t.ms} ms long.`);
