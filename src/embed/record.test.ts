@@ -86,7 +86,7 @@ describe("recordingPlan", () => {
   it("records a shader's loop, a vector effect's picture and hold, else 4 seconds", async () => {
     stubWebCodecs(["avc1"]);
     expect(await recordingPlan("cell-division")).toMatchObject({ duration: 8, frames: 240, fps: 30, width: 1280, height: 720 });
-    expect(await recordingPlan("aurora", { fps: 25 })).toMatchObject({ duration: 4, frames: 100 });
+    expect(await recordingPlan("marble", { fps: 25 })).toMatchObject({ duration: 4, frames: 100 });
     const typewriter = getEffect("typewriter") as VectorEffect;
     const motion = renderVectorEffect(typewriter, { text: "Hello there, a longer line" });
     const plan = await recordingPlan(typewriter, { subject: { text: "Hello there, a longer line" } });

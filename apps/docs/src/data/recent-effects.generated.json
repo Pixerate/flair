@@ -178,7 +178,8 @@
       "values": {
         "uAngle": 0
       },
-      "live": true
+      "live": true,
+      "loopable": false
     },
     "module": "shaders/water",
     "addedAt": "2026-12-20T23:24:04Z",
@@ -1273,7 +1274,8 @@
       "party",
       "club",
       "sparkle",
-      "retro"
+      "retro",
+      "loop"
     ],
     "controls": [
       {
@@ -1398,14 +1400,18 @@
     },
     "swiftReady": true,
     "transparent": true,
+    "loop": 8,
     "animated": true,
+    "duration": 8000,
     "paint": {
       "map": "canvas",
       "colors": [
         "uColorA",
         "uColorB"
       ],
-      "live": true
+      "live": true,
+      "loopable": true,
+      "loopDuration": 8
     },
     "module": "shaders/disco",
     "addedAt": "2026-12-19T17:31:43Z",

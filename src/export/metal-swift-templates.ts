@@ -3961,6 +3961,50 @@ final class FlairEffectsTests: XCTestCase {
         let tileBytes = try renderer.renderBytes(anyEffect: AnyFlairEffect(TileFold()), width: 96, height: 64, time: 0.5)
         XCTAssertGreaterThan(tileBytes.stride(by: 4, offset: 3).filter { $0 > 0 }.count, 100)
     }
+
+    func testPaintHintedLiveLoopingShadersLoopSeamlessly() throws {
+        try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "No Metal device.")
+        let renderer = try FlairRenderer()
+        let loopingPaintIds: Set<String> = [
+            "plasma", "ribbon-bands", "pixel-water", "dot-wave", "neon-ripple", "op-art-waves", "cafe-wall", "border-beam",
+            "caustics", "light-ribbons", "bokeh", "plexus-web", "neon-circuit", "shape-tiles",
+            "lava-lamp", "moire", "kaleidoscope", "hex-pulse", "concentric-shapes", "sparkles", "starfield", "veins",
+            "snowfall", "embers", "neon-square-drift", "rain-streaks", "leaves-blowing", "digital-rain", "tv-static", "fizz",
+            "aurora", "smoke", "flames", "pixel-fire", "neon-fluid", "iridescent-blobs", "neon-worms", "lava-flow",
+            "lava-bubbles", "god-rays", "mirror-ball-flecks",
+        ]
+        var checked = 0
+        for effect in FlairCatalog.all {
+            let id = effect.effectId
+            guard loopingPaintIds.contains(id) else { continue }
+            guard let loop = effect.loopDuration else {
+                XCTFail("\\(id): expected non-nil loopDuration")
+                continue
+            }
+            let t0: Float = 1.0
+            let tQuarter: Float = t0 + Float(loop) * 0.17
+            let tMid: Float = t0 + Float(loop) * 0.5
+            let t1: Float = t0 + Float(loop)
+            let f0 = try renderer.renderBytes(anyEffect: effect, width: 64, height: 64, time: t0)
+            let fQuarter = try renderer.renderBytes(anyEffect: effect, width: 64, height: 64, time: tQuarter)
+            let fMid = try renderer.renderBytes(anyEffect: effect, width: 64, height: 64, time: tMid)
+            let f1 = try renderer.renderBytes(anyEffect: effect, width: 64, height: 64, time: t1)
+            var seamSum = 0.0
+            var quarterSum = 0.0
+            var midSum = 0.0
+            for i in 0..<f0.count {
+                seamSum += abs(Double(f0[i]) - Double(f1[i]))
+                quarterSum += abs(Double(f0[i]) - Double(fQuarter[i]))
+                midSum += abs(Double(f0[i]) - Double(fMid[i]))
+            }
+            let meanSeamDiff = seamSum / Double(f0.count) / 255.0
+            let meanMotionDiff = max(quarterSum, midSum) / Double(f0.count) / 255.0
+            XCTAssertLessThan(meanSeamDiff, 1.5 / 255.0, "\\(id): seam diff \\(meanSeamDiff) exceeds tolerance")
+            XCTAssertGreaterThan(meanMotionDiff, 0.5 / 255.0, "\\(id): shader appears frozen over loop")
+            checked += 1
+        }
+        XCTAssertEqual(checked, loopingPaintIds.count)
+    }
 }
 
 private extension Array {
