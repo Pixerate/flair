@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.182.1
+
+### Patch Changes
+
+- 6a846d3: Multi-frame video shaders (`video-trail`, `motion-trail`, `video-slit-scan`, `video-chrono-split`, `strobe-sequence`, `time-grid`) mounted with no video now play on Flair's preview clip, as timing effects do, so they show what they do instead of a still picture. A picture given to them keeps them still. The docs gallery cards play them the same way.
+
 ## 0.182.0
 
 ### Minor Changes
