@@ -4412,7 +4412,10 @@ describe("magic effects", () => {
     expect(melody.source).toContain("ribReach");
     expect(melody.source).toContain("pathReach");
     expect(melody.source).toContain("headReach");
-    expect(melody.source).toContain("smoothstep(ribReach");
+    expect(melody.source).toContain("smoothstep(gRibReach");
+    // Every pass near a pixel adds its glow through max(), so the glow does not jump where the nearest pass changes
+    expect(melody.source).toContain("gA = max(gA, ribGlowA(");
+    expect(melody.source).not.toContain("minDA");
     expect(melody.source).toContain("smoothstep(headReach");
     expect(melody.source).toContain("smoothstep(sz * 5.5");
     expect(melody.source).toContain("smoothstep(reach");

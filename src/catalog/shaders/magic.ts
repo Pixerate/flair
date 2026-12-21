@@ -1136,6 +1136,42 @@ float gLen;
 bool gClosed;
 float gHead;
 float gTail;
+float gWBase;
+float gPx;
+float gRibReach;
+
+// The glow of each ribbon at distance d from one of its passes, u along the ribbon (0 at the head, 1 at the tail
+// end), windowed smoothly to nothing by gRibReach. Every pass near a pixel adds its glow through max(), so the glow
+// stays continuous where the nearest pass changes (a bright stretch next to a faded one) instead of cutting off.
+vec3 ribGlowA(float d, float u) {
+  if (d >= gRibReach) return vec3(0.0);
+  float fade = smoothstep(1.0, 0.10, u);
+  float width = gWBase * (0.35 + 0.95 * (1.0 - u));
+  float core = exp(-pow(d / max(width * 0.34, gPx), 2.0)) * fade;
+  float halo = exp(-d / (width * 2.5)) * 0.58 * fade * uGlow;
+  vec3 tint = mix(uColorA, vec3(1.0, 0.97, 0.86), core * 0.65);
+  return tint * clamp(core * 0.85 + halo, 0.0, 1.0) * smoothstep(gRibReach, gRibReach * 0.45, d);
+}
+
+vec3 ribGlowB(float d, float u) {
+  if (d >= gRibReach) return vec3(0.0);
+  float fade = smoothstep(1.0, 0.16, u) * smoothstep(0.02, 0.18, u);
+  float width = gWBase * 0.88 * (0.35 + 0.75 * (1.0 - u));
+  float core = exp(-pow(d / max(width * 0.38, gPx), 2.0)) * fade;
+  float halo = exp(-d / (width * 2.8)) * 0.56 * fade * uGlow;
+  vec3 tint = mix(uColorB, vec3(0.98, 0.88, 1.0), core * 0.50);
+  return tint * clamp(core * 0.75 + halo, 0.0, 1.0) * smoothstep(gRibReach, gRibReach * 0.45, d);
+}
+
+vec3 ribGlowC(float d, float u) {
+  if (d >= gRibReach) return vec3(0.0);
+  float fade = smoothstep(0.96, 0.14, u) * smoothstep(0.04, 0.22, u);
+  float width = gWBase * 0.65 * (0.35 + 0.65 * (1.0 - u));
+  float core = exp(-pow(d / max(width * 0.40, gPx), 2.0)) * fade;
+  float halo = exp(-d / (width * 2.4)) * 0.42 * fade * uGlow;
+  vec3 tint = mix(uColorC, vec3(0.92, 0.99, 1.0), core * 0.45);
+  return tint * clamp(core * 0.65 + halo, 0.0, 1.0) * smoothstep(gRibReach, gRibReach * 0.45, d);
+}
 
 // The ribbon's point back of the way from its head (0) to its tail end (1), in frame units (as p), and 1, or 0 where
 // that is off an open path's ends.
@@ -1153,9 +1189,9 @@ vec3 melodyPoint(float back, float phase, float aspect) {
 }
 
 // Adds the passes of the ribbon along uPath near fragCoord fc, between lo and hi (pixels along the path; headAt is
-// where the head is on that stretch), to the nearest distances so far of the three ribbons and their places on the
-// ribbon (0 at the head, 1 at the tail end): every pass, so ribbons crossing themselves draw over each other.
-void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, float pathReach, inout vec2 bestA, inout vec2 bestB, inout vec2 bestC) {
+// where the head is on that stretch), to the glow so far of the three ribbons: every pass, so ribbons crossing
+// themselves draw over each other.
+void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, float pathReach, inout vec3 gA, inout vec3 gB, inout vec3 gC) {
   if (hi <= lo) return;
   // Points closer along the path than the stretch of one pass inside the reach are the same pass.
   vec4 hits[4];
@@ -1170,7 +1206,7 @@ void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, float 
     float angW = u * 7.8 - phase * 6.28318;
     float waveB = sin(angW) * 0.068 * (0.25 + 0.75 * env);
     float waveC = cos(angW * 0.82 + 1.1) * 0.052 * (0.2 + 0.8 * env);
-    if (d < bestA.x) bestA = vec2(d, u);
+    gA = max(gA, ribGlowA(d, u));
     float dB = abs(sd - waveB);
     float dC = abs(sd + waveC + 0.015);
     if (!gClosed && (hits[j].y <= endTol || hits[j].y >= gLen - endTol)) {
@@ -1183,8 +1219,8 @@ void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, float 
       dB = length(vec2(past, perp - waveB));
       dC = length(vec2(past, perp + waveC + 0.015));
     }
-    if (dB < bestB.x) bestB = vec2(dB, u);
-    if (dC < bestC.x) bestC = vec2(dC, u);
+    gB = max(gB, ribGlowB(dB, u));
+    gC = max(gC, ribGlowC(dC, u));
   }
 }
 
@@ -1204,6 +1240,14 @@ float sdSeg(vec2 p, vec2 a, vec2 b) {
   vec2 ba = b - a;
   float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
   return length(pa - ba * h);
+}
+
+// The distance to a segment and how far along it (0 to 1) the nearest point is.
+vec2 sdSegH(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+  return vec2(length(pa - ba * h), h);
 }
 
 float sdNoteHead(vec2 p, float sz) {
@@ -1277,29 +1321,20 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   if (p.x >= box.x && p.y >= box.y && p.x <= box.z && p.y <= box.w) {
     float arcLen = 0.78;
     float wBase = 0.0115 * uThickness;
-    float minDA = 1e6;
-    float bestUA = 0.0;
-    float minDB = 1e6;
-    float bestUB = 0.0;
-    float minDC = 1e6;
-    float bestUC = 0.0;
+    gWBase = wBase;
+    gPx = px;
+    gRibReach = ribReach;
+    vec3 gA = vec3(0.0);
+    vec3 gB = vec3(0.0);
+    vec3 gC = vec3(0.0);
 
     if (gLen > 0.0) {
       // The three ribbons along the path: the gold one on it, the other two waving either side as they do
       // round the figure-eight (to first order: the offset measured straight out from the path). Round a closed
       // path the ribbon can run on past its start: that part is its tail end, back at the end of the path.
-      vec2 bestA = vec2(1e6, 0.0);
-      vec2 bestB = vec2(1e6, 0.0);
-      vec2 bestC = vec2(1e6, 0.0);
       float lo = gHead - gTail;
-      ribbonPasses(fragCoord, max(lo, 0.0), min(gHead, gLen), gHead, phase, pathReach, bestA, bestB, bestC);
-      if (gClosed && lo < 0.0) ribbonPasses(fragCoord, gLen + lo, gLen, gHead + gLen, phase, pathReach, bestA, bestB, bestC);
-      minDA = bestA.x;
-      bestUA = bestA.y;
-      minDB = bestB.x;
-      bestUB = bestB.y;
-      minDC = bestC.x;
-      bestUC = bestC.y;
+      ribbonPasses(fragCoord, max(lo, 0.0), min(gHead, gLen), gHead, phase, pathReach, gA, gB, gC);
+      if (gClosed && lo < 0.0) ribbonPasses(fragCoord, gLen + lo, gLen, gHead + gLen, phase, pathReach, gA, gB, gC);
     } else if (abs(p.x) <= rx + 0.08 + pathReach && abs(p.y) <= 0.31 + pathReach) {
       const int SEGS = 12;
       float dStep = -(arcLen / float(SEGS)) * 6.2831853;
@@ -1336,13 +1371,17 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec2 bMin = min(prevA, curA) - vec2(pathReach);
         vec2 bMax = max(prevA, curA) + vec2(pathReach);
         if (p.x >= bMin.x && p.x <= bMax.x && p.y >= bMin.y && p.y <= bMax.y) {
-          float dA = sdSeg(p, prevA, curA);
-          if (dA < minDA) { minDA = dA; bestUA = u; }
+          // The place on the ribbon follows the nearest point along the segment, so width and fade
+          // change smoothly across the joints between segments rather than stepping at each one.
+          float u0 = float(i - 1) / float(SEGS);
+          vec2 hA = sdSegH(p, prevA, curA);
+          float dA = hA.x;
+          gA = max(gA, ribGlowA(dA, u0 + hA.y / float(SEGS)));
           if (dA < pathReach) {
-            float dB = sdSeg(p, prevB, curB);
-            if (dB < minDB) { minDB = dB; bestUB = u; }
-            float dC = sdSeg(p, prevC, curC);
-            if (dC < minDC) { minDC = dC; bestUC = u; }
+            vec2 hB = sdSegH(p, prevB, curB);
+            gB = max(gB, ribGlowB(hB.x, u0 + hB.y / float(SEGS)));
+            vec2 hC = sdSegH(p, prevC, curC);
+            gC = max(gC, ribGlowC(hC.x, u0 + hC.y / float(SEGS)));
           }
         }
         prevA = curA;
@@ -1351,32 +1390,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       }
     }
 
-    if (minDA < ribReach) {
-      float fadeA = smoothstep(1.0, 0.10, bestUA);
-      float widthA = wBase * (0.35 + 0.95 * (1.0 - bestUA));
-      float coreA = exp(-pow(minDA / max(widthA * 0.34, px), 2.0)) * fadeA;
-      float haloA = exp(-minDA / (widthA * 2.5)) * 0.58 * fadeA * uGlow;
-      vec3 tintA = mix(uColorA, vec3(1.0, 0.97, 0.86), coreA * 0.65);
-      glowRgb += tintA * clamp(coreA * 0.85 + haloA, 0.0, 1.0) * smoothstep(ribReach, ribReach * 0.45, minDA);
-    }
-
-    if (minDB < ribReach) {
-      float fadeB = smoothstep(1.0, 0.16, bestUB) * smoothstep(0.02, 0.18, bestUB);
-      float widthB = wBase * 0.88 * (0.35 + 0.75 * (1.0 - bestUB));
-      float coreB = exp(-pow(minDB / max(widthB * 0.38, px), 2.0)) * fadeB;
-      float haloB = exp(-minDB / (widthB * 2.8)) * 0.56 * fadeB * uGlow;
-      vec3 tintB = mix(uColorB, vec3(0.98, 0.88, 1.0), coreB * 0.50);
-      glowRgb += tintB * clamp(coreB * 0.75 + haloB, 0.0, 1.0) * smoothstep(ribReach, ribReach * 0.45, minDB);
-    }
-
-    if (minDC < ribReach) {
-      float fadeC = smoothstep(0.96, 0.14, bestUC) * smoothstep(0.04, 0.22, bestUC);
-      float widthC = wBase * 0.65 * (0.35 + 0.65 * (1.0 - bestUC));
-      float coreC = exp(-pow(minDC / max(widthC * 0.40, px), 2.0)) * fadeC;
-      float haloC = exp(-minDC / (widthC * 2.4)) * 0.42 * fadeC * uGlow;
-      vec3 tintC = mix(uColorC, vec3(0.92, 0.99, 1.0), coreC * 0.45);
-      glowRgb += tintC * clamp(coreC * 0.65 + haloC, 0.0, 1.0) * smoothstep(ribReach, ribReach * 0.45, minDC);
-    }
+    glowRgb += gA + gB + gC;
 
     vec3 head = melodyPoint(0.0, phase, aspect);
     vec2 dHead = p - head.xy;
