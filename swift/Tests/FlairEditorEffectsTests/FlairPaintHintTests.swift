@@ -141,7 +141,7 @@ final class FlairPaintHintTests: XCTestCase {
         for summary in try await provider.list() {
             guard let paint = summary.json["paint"]?.objectValue,
                   paint["live"]?.boolValue == true,
-                  summary.loop,
+                  summary.json["loop"]?.boolValue == true,
                   let duration = summary.duration else { continue }
             let d = try await provider.describe(summary.id)
             let values = paint["values"]?.objectValue ?? [:]
