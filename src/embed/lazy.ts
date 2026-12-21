@@ -44,11 +44,12 @@ export async function resolveEffect(effect: EffectDefinition | string): Promise<
  */
 export async function mountEffect(host: HTMLElement, effect: EffectDefinition | string, options: MountOptions = {}): Promise<MountedEffect> {
   const def = await resolveEffect(effect);
-  // Timing effects and text treatments bring their own players, loaded only when one is mounted.
+  // Timing effects and text treatments bring their own players, and multi-frame video shaders the preview clip
+  // they play on without a video, loaded only when one is mounted.
   let kinds: KindMounters | undefined;
-  if (def.kind === "timing" || def.kind === "text-treatment") {
-    const [{ mountTiming }, { previewTextTreatment }] = await Promise.all([import("./timing.js"), import("./treatment.js")]);
-    kinds = { mountTiming, previewTextTreatment };
+  if (def.kind === "timing" || def.kind === "text-treatment" || (def.kind === "shader" && def.footage)) {
+    const [{ mountTiming, previewFootage }, { previewTextTreatment }] = await Promise.all([import("./timing.js"), import("./treatment.js")]);
+    kinds = { mountTiming, previewTextTreatment, previewFootage };
   }
   return mountDefinition(host, def, options, kinds);
 }

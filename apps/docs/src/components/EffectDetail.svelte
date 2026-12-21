@@ -40,8 +40,10 @@
   // A text treatment plays over a paragraph: on paper, or on a dark page for a preset made for dark themes.
   $: treatment = meta.kind === "text-treatment";
   $: darkPage = treatment && !!effect && effectDefaults(effect, preset ? { preset } : {}).darkTheme === true;
-  // A timing effect retimes a video; without one it plays Flair's preview clip.
-  $: snippet = meta.kind === "text-treatment" ? `import { mountTextTreatment, rangeRects } from "@pixerate/flair/embed";\n\nconst editor = document.querySelector("#editor");\nconst overlay = mountTextTreatment(editor, "${meta.id}"${preset ? `, { preset: "${preset}" }` : ""});\noverlay.play("checking", { lines: rangeRects(sentenceRange, editor) });` : `import { mountEffect } from "@pixerate/flair/embed";\n\nmountEffect(document.querySelector("#hero"), "${meta.id}"${meta.kind === "timing" ? `, { subject: { video: document.querySelector("video") }${preset ? `, preset: "${preset}"` : ""} }` : preset ? `, { preset: "${preset}" }` : ""});`;
+  // A timing effect retimes a video, and a multi-frame video shader samples its earlier frames; without one
+  // either plays Flair's preview clip, so the code to copy gives it the page's video.
+  $: takesVideo = meta.kind === "timing" || (effect?.id === meta.id && effect.kind === "shader" && !!effect.footage);
+  $: snippet = meta.kind === "text-treatment" ? `import { mountTextTreatment, rangeRects } from "@pixerate/flair/embed";\n\nconst editor = document.querySelector("#editor");\nconst overlay = mountTextTreatment(editor, "${meta.id}"${preset ? `, { preset: "${preset}" }` : ""});\noverlay.play("checking", { lines: rangeRects(sentenceRange, editor) });` : `import { mountEffect } from "@pixerate/flair/embed";\n\nmountEffect(document.querySelector("#hero"), "${meta.id}"${takesVideo ? `, { subject: { video: document.querySelector("video") }${preset ? `, preset: "${preset}"` : ""} }` : preset ? `, { preset: "${preset}" }` : ""});`;
   $: load(meta.id);
 
   async function load(id: string) {

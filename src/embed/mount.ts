@@ -22,8 +22,8 @@ import { holdsStill, ShaderRenderer } from "../shader/renderer.js";
 import { preloadImages, type LiveSource } from "../shader/textures.js";
 import { SvgPlayer, svgDuration } from "../vector/svg.js";
 import { startMontage, type MontageItem, type MontageOptions } from "./montage.js";
-import { createFootageSampler, type FootageSampler } from "./footage.js";
-import type { mountTiming } from "./timing.js";
+import { createClipFootageSampler, createFootageSampler, type ClipFootageSampler, type FootageSampler } from "./footage.js";
+import type { mountTiming, previewFootage } from "./timing.js";
 import type { previewTextTreatment } from "./treatment.js";
 
 /**
@@ -34,6 +34,19 @@ import type { previewTextTreatment } from "./treatment.js";
 export interface KindMounters {
   mountTiming: typeof mountTiming;
   previewTextTreatment: typeof previewTextTreatment;
+  /** The clip a multi-frame video shader plays on when it is given no video. */
+  previewFootage?: typeof previewFootage;
+}
+
+/**
+ * Pixels of the preview clip a multi-frame video shader plays on without a
+ * video: as wide as `host` shows it (up to 640), 16:9, so a small card does
+ * not upload large frames for every earlier frame it shows.
+ */
+function footagePreviewSize(host: HTMLElement): [number, number] {
+  const ratio = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
+  const width = Math.round(Math.min(640, Math.max(320, (host.clientWidth || 640) * ratio)));
+  return [width, Math.round((width * 9) / 16)];
 }
 
 /**
@@ -504,6 +517,7 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
     };
     runMontage(options.subject);
     let footageSampler: FootageSampler | undefined;
+    let clipSampler: ClipFootageSampler | undefined;
     let footageRaf = 0;
     let disposed = false;
     const stopFootage = () => {
@@ -513,6 +527,19 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
       }
       footageSampler?.dispose();
       footageSampler = undefined;
+      clipSampler?.dispose();
+      clipSampler = undefined;
+    };
+    // A multi-frame video shader given no video plays on Flair's preview clip, so it shows what it does
+    // (on its still default picture every earlier frame would be the same). A picture of the page's own keeps it still.
+    const footagePicture = def.footage ? effectInputs(def).images.find((x) => x.wants === "picture")?.name : undefined;
+    const defaultPicture = footagePicture ? effectDefaults(def)[footagePicture] : undefined;
+    const syncClip = () => {
+      if (!clipSampler || disposed) return;
+      // A picture set since (setValues) takes over from the clip.
+      if (footagePicture && values[footagePicture] !== defaultPicture) return stopFootage();
+      clipSampler.sync(renderer.time * 1000, values);
+      footageRaf = requestAnimationFrame(syncClip);
     };
     const syncFootage = () => {
       if (!footageSampler || disposed) return;
@@ -540,6 +567,15 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
             },
           });
           footageRaf = requestAnimationFrame(syncFootage);
+        } else if (kinds?.previewFootage && footagePicture && !(footagePicture in live) && values[footagePicture] === defaultPicture) {
+          clipSampler = createClipFootageSampler({
+            spec: def.footage,
+            footage: kinds.previewFootage(...footagePreviewSize(host)),
+            picture: footagePicture,
+            setLiveSource: (slot, src) => renderer.setLiveSource(slot, src),
+          });
+          clipSampler.sync(renderer.time * 1000, values);
+          footageRaf = requestAnimationFrame(syncClip);
         }
       }
     };

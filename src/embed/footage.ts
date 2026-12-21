@@ -1,4 +1,4 @@
-import { DEFAULT_FOOTAGE_FPS } from "../catalog/timing.js";
+import { DEFAULT_FOOTAGE_FPS, type TimingFootage } from "../catalog/timing.js";
 import { MAX_EXTRA_FOOTAGE_FRAMES, type FootageContext, type FootageEdge, type FootageFramesSpec } from "../catalog/types.js";
 import type { ControlValue } from "../shader/controls.js";
 import { seekVideo, type LiveSource } from "../shader/textures.js";
@@ -310,6 +310,84 @@ export function createFootageSampler(options: FootageSamplerOptions): FootageSam
         video.currentTime = initialTime;
         if (!initialPaused) void video.play().catch(() => undefined);
       }
+    },
+  };
+}
+
+export interface ClipFootageSamplerOptions {
+  spec: FootageFramesSpec;
+  /** The clip: frames drawn from their time alone, such as Flair's preview clip. */
+  footage: TimingFootage;
+  /** The image control the clip's current frame goes to. */
+  picture: string;
+  setLiveSource: (name: string, source: LiveSource | null) => void;
+}
+
+export interface ClipFootageSampler {
+  /** Binds the clip's frame at `timeMs` (looped over the clip) to the picture and its earlier frames to `iFootage1..iFootage8`. */
+  sync(timeMs: number, values: Readonly<Record<string, ControlValue>>): void;
+  dispose(): void;
+}
+
+/**
+ * Plays a multi-frame shader on a clip that draws its own frames (Flair's
+ * preview clip) rather than a `<video>`, so the effect shows with no footage
+ * given: the clip loops, its current frame goes to `picture` and the frames
+ * the effect asks for to `iFootage1..iFootage8`. Frames are drawn as they are
+ * first needed and kept, so a frame costs one draw while it stays in use.
+ */
+export function createClipFootageSampler(options: ClipFootageSamplerOptions): ClipFootageSampler {
+  const { spec, footage, picture, setLiveSource } = options;
+  const fps = footage.fps ?? DEFAULT_FOOTAGE_FPS;
+  const frameMs = 1000 / Math.max(1, fps);
+  const duration = footage.duration;
+  const { width, height } = footage;
+  const cache = new Map<number, HTMLCanvasElement | OffscreenCanvas>();
+  let disposed = false;
+
+  const frameAt = (idx: number): HTMLCanvasElement | OffscreenCanvas | undefined => {
+    const hit = cache.get(idx);
+    if (hit) {
+      cache.delete(idx);
+      cache.set(idx, hit);
+      return hit;
+    }
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    // A clip that draws later (a promise) has nothing to show yet.
+    if (footage.frame(idx * frameMs, pixels) instanceof Promise) return undefined;
+    const canvas = makeFrameCanvas(width, height);
+    const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (!ctx) return undefined;
+    ctx.putImageData(new ImageData(pixels, width, height), 0, 0);
+    cache.set(idx, canvas);
+    if (cache.size > MAX_CACHE_FRAMES) {
+      const oldest = cache.keys().next().value;
+      if (oldest !== undefined) cache.delete(oldest);
+    }
+    return canvas;
+  };
+
+  return {
+    sync(timeMs, values) {
+      if (disposed || duration <= 0) return;
+      const time = ((timeMs % duration) + duration) % duration;
+      const resolved = sampleFootageTimes(spec, { time, duration, fps }, values);
+      const current = frameAt(Math.min(Math.floor(time / frameMs), Math.ceil(duration / frameMs) - 1));
+      if (current) setLiveSource(picture, current);
+      for (let k = 0; k < MAX_EXTRA_FOOTAGE_FRAMES; k++) {
+        const slot = `iFootage${k + 1}`;
+        const ms = k < resolved.length ? resolved[k]! : undefined;
+        if (ms === undefined) setLiveSource(slot, null);
+        else if (ms === null) setLiveSource(slot, transparentFootageFrame());
+        else setLiveSource(slot, frameAt(Math.round(ms / frameMs)) ?? null);
+      }
+    },
+
+    dispose() {
+      disposed = true;
+      cache.clear();
+      setLiveSource(picture, null);
+      for (let k = 1; k <= MAX_EXTRA_FOOTAGE_FRAMES; k++) setLiveSource(`iFootage${k}`, null);
     },
   };
 }

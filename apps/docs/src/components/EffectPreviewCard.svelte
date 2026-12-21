@@ -69,7 +69,20 @@
     try {
       const effect = await loadEffect(effectMeta.id);
       if (!visible) return cleanup();
-      if (effect.kind === "shader") {
+      if (effect.kind === "shader" && effect.footage) {
+        // A multi-frame video shader plays on Flair's preview clip: on a still picture every earlier frame is the same.
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const mounted = mountEffect(timingHostEl, effect, { autoplay: !reduced || hovered, className: "absolute inset-0 h-full w-full" });
+        timingHover = (on) => {
+          if (!reduced) return;
+          if (on) mounted.play();
+          else mounted.pause();
+        };
+        stopDemo = () => {
+          timingHover = null;
+          mounted.dispose();
+        };
+      } else if (effect.kind === "shader") {
         const values = effectDefaults(effect);
         // Effects that build up (a path drawing on) replay it rather than sit settled.
         shaderHandle = poolFor(effect.transparent).register(canvasEl, effect.source, { ...values, ...abPictures(effect, values) }, (ok) => (webglFailed = !ok), { build: effect.build });
@@ -281,6 +294,8 @@
     <div bind:this={timingHostEl} class="pointer-events-none absolute inset-0 flex items-center bg-white text-[13px] text-[#0d0d14]" style="font-family: Georgia, serif"></div>
   {:else if effectMeta.kind !== "vector"}
     <canvas bind:this={canvasEl} class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+    <!-- Where a multi-frame video shader plays on the preview clip (empty for the rest). -->
+    <div bind:this={timingHostEl} class="pointer-events-none absolute inset-0"></div>
     {#if webglFailed && !loadFailed}
       <span class="absolute inset-0 grid place-items-center text-xs text-white/50">Needs WebGL2</span>
     {/if}

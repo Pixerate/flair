@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getEffect, textImage } from "../catalog/index.js";
 import { mountEffect, resolveSubject, subjectValues } from "./index.js";
 import { installFakeWebGl } from "../shader/test-utils.js";
@@ -412,5 +412,67 @@ describe("UI components", () => {
     stats.setData!({ items: [{ value: "250", label: "Markets" }] });
     expect(host.textContent).toContain("Markets");
     stats.dispose();
+  });
+});
+
+describe("multi-frame video shaders without a video", () => {
+  /** A 2D canvas that draws nothing and reads back blank pixels: enough for the preview clip to run. */
+  function stubCanvases() {
+    const noop = () => undefined;
+    const ctx = (width: number, height: number) =>
+      new Proxy(
+        { createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }), getImageData: () => ({ data: new Uint8ClampedArray(width * height * 4) }) },
+        { get: (target, key) => (key in target ? target[key as keyof typeof target] : noop), set: () => true },
+      );
+    class Canvas {
+      constructor(public width: number, public height: number) {}
+      getContext() {
+        return ctx(this.width, this.height);
+      }
+    }
+    class FakeImageData {
+      constructor(public data: Uint8ClampedArray, public width: number, public height: number) {}
+    }
+    vi.stubGlobal("OffscreenCanvas", Canvas);
+    vi.stubGlobal("ImageData", FakeImageData);
+  }
+  const liveOf = (mounted: ReturnType<typeof mountEffect>) => (mounted.renderer as unknown as { live: Map<string, unknown> }).live;
+
+  it("play on Flair's preview clip, its frames bound to the picture and the earlier-frame slots", () => {
+    installFakeWebGl();
+    stubCanvases();
+    try {
+      const mounted = mountEffect(document.createElement("div"), "video-trail", { autoplay: false });
+      const live = liveOf(mounted);
+      expect(live.get("uImage")).toBeInstanceOf(OffscreenCanvas);
+      expect(live.get("iFootage1")).toBeDefined();
+      mounted.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keep a picture given to them still, and stop the clip when one is set later", () => {
+    installFakeWebGl();
+    stubCanvases();
+    try {
+      const given = mountEffect(document.createElement("div"), "video-trail", { subject: { image: "/still.png" }, autoplay: false });
+      expect(liveOf(given).has("uImage")).toBe(false);
+      given.dispose();
+
+      vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (queueMicrotask(() => f(0)), 1));
+      const later = mountEffect(document.createElement("div"), "video-trail", { autoplay: false });
+      expect(liveOf(later).has("uImage")).toBe(true);
+      later.setValues({ uImage: "/still.png" });
+      return new Promise<void>((resolve) =>
+        queueMicrotask(() => {
+          expect(liveOf(later).has("uImage")).toBe(false);
+          later.dispose();
+          resolve();
+        }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
