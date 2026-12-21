@@ -66,6 +66,7 @@ public enum FlairCatalog {
         AnyFlairEffect(NorthernLights()),
         AnyFlairEffect(SatellitePass()),
         AnyFlairEffect(StarTrails()),
+        AnyFlairEffect(StarrySky()),
         AnyFlairEffect(Synthwave()),
         AnyFlairEffect(DigitalRain()),
         AnyFlairEffect(DitherGradient()),

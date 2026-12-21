@@ -225,7 +225,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/shadow": "long-shadow drop-shadow-lift light-sweep-shadows contact-shadow window-shadows shadow-puppets",
   "shaders/shock": "scare-cut subliminal-flicker failing-light heartbeat-vignette",
   "shaders/sketch": "image-pencil-sketch image-watercolor image-crosshatch image-charcoal sketch-reveal wireframe-reveal",
-  "shaders/space-more": "planet spiral-galaxy solar-system shooting-star meteor-shower comet northern-lights satellite-pass star-trails",
+  "shaders/space-more": "planet spiral-galaxy solar-system shooting-star meteor-shower comet northern-lights satellite-pass star-trails starry-sky",
   "shaders/splatter": "paint-splatter ink-splash splash-crown goo-splat paint-roller water-splash slime-curtain-wipe gooey-frame goo-vortex",
   "shaders/sticker": "holo-foil-sticker sticker-cutout sticker-peel-reveal",
   "shaders/text": "shader-text swash-text",

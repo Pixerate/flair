@@ -4406,6 +4406,14 @@ describe("magic effects", () => {
     );
   });
 
+  it("starry-sky fades faint stars in where the drifting sky meets the Milky Way band's denser threshold", () => {
+    const sky = getEffect("starry-sky") as ShaderEffect;
+    // The band stays put while the stars drift, so a faint star's density threshold changes as it moves:
+    // stars near it fade in and out instead of popping (about 9 a second at the defaults without this).
+    expect(sky.source).toContain("smoothstep(threshold, threshold - 0.02, h)");
+    expect(sky.source).toContain("* fadeIn");
+  });
+
   it("melody-ribbon windows all glows inside thickness-scaled bounds and handles open-path endpoints (Fixes Pixerate/flair#306)", () => {
     const melody = getEffect("melody-ribbon") as ShaderEffect;
     // Glows must be smoothly windowed to 0 before their culling boundaries so no hard box/line cutoffs appear on dark backgrounds
