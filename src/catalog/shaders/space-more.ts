@@ -1006,13 +1006,16 @@ vec3 starLayer(vec2 p, float scale, float threshold, float radiusPx, float px, f
   vec2 f = fract(q);
   float h = hash12(cell + seedOffset);
   if (h > threshold) return vec3(0.0);
+  // Fade a star in over the last stretch of the threshold, so one drifting into a denser part of
+  // the sky (the Milky Way band) brightens gradually rather than popping in.
+  float fadeIn = smoothstep(threshold, threshold - 0.02, h);
   vec2 j = hash22(cell + seedOffset + 13.7);
   vec2 at = 0.2 + 0.6 * j;
   float d = length(f - at) / (scale * px);
   float core = exp(-(d * d) / max(radiusPx * radiusPx, 0.05));
   float lum = 0.22 + 0.78 * pow(hash12(cell + seedOffset + 31.1), 2.2);
   float tw = twinkle(vec2(h, j.x), yNorm);
-  return starTint(j.y) * core * lum * tw;
+  return starTint(j.y) * core * lum * tw * fadeIn;
 }
 
 // Sparse hero star layer with 3x3 neighborhood check so soft bloom halos never clip at cell boundaries.
@@ -1052,7 +1055,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float glowBand = exp(-uv.y * 5.2) * (0.85 + 0.15 * sin(uv.x * 3.14159));
   col += uAirglow * glowBand * uAirglowAmount * 0.45;
 
-  // Slow celestial drift shared by the Milky Way and all star layers.
+  // Slow celestial drift of the star layers. The Milky Way band stays put, so it never drifts off screen.
   vec2 drift = vec2(0.92, 0.39) * (iTime * uDrift);
   vec2 skyP = p + drift;
 

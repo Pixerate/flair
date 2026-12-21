@@ -1,4 +1,4 @@
-// flair-metal-hash: 4ff2536f
+// flair-metal-hash: fa759b08
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -131,6 +131,7 @@ float3 starLayer(thread const float2& p, thread const float& scale, thread const
     {
         return float3(0.0);
     }
+    float fadeIn = smoothstep(threshold, threshold - 0.0199999995529651641845703125, h);
     float2 param_1 = (cell + float2(seedOffset)) + float2(13.69999980926513671875);
     float2 j = hash22(param_1);
     float2 at = float2(0.20000000298023223876953125) + (j * 0.60000002384185791015625);
@@ -142,7 +143,7 @@ float3 starLayer(thread const float2& p, thread const float& scale, thread const
     float param_4 = yNorm;
     float tw = twinkle(param_3, param_4, _291);
     float param_5 = j.y;
-    return ((starTint(param_5) * core) * lum) * tw;
+    return (((starTint(param_5) * core) * lum) * tw) * fadeIn;
 }
 
 static inline __attribute__((always_inline))
@@ -207,12 +208,12 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             float along = dot(skyP - center, axis);
             float2 param = float2(along * 2.7999999523162841796875, across * 5.5);
             int param_1 = 4;
-            float _724 = fbm(param, param_1);
-            float cloud = 0.4799999892711639404296875 + (0.62000000476837158203125 * _724);
+            float _733 = fbm(param, param_1);
+            float cloud = 0.4799999892711639404296875 + (0.62000000476837158203125 * _733);
             float2 param_2 = float2((along * 4.599999904632568359375) + 2.2999999523162841796875, across * 13.0);
             int param_3 = 3;
-            float _741 = fbm(param_2, param_3);
-            float rift = smoothstep(0.4199999868869781494140625, 0.7400000095367431640625, _741) * exp((-(across * across)) / 0.0035999999381601810455322265625);
+            float _750 = fbm(param_2, param_3);
+            float rift = smoothstep(0.4199999868869781494140625, 0.7400000095367431640625, _750) * exp((-(across * across)) / 0.0035999999381601810455322265625);
             bandMask = (env * cloud) * (1.0 - (0.7200000286102294921875 * rift));
             float3 mwCol = mix((_291.uSkyHorizon * 1.5499999523162841796875) + float3(0.0599999986588954925537109375, 0.07999999821186065673828125, 0.14000000059604644775390625), float3(0.86000001430511474609375, 0.839999973773956298828125, 0.959999978542327880859375), float3(0.37999999523162841796875));
             float core = exp((-((along + 0.1500000059604644775390625) * (along + 0.1500000059604644775390625))) / 0.3499999940395355224609375);
@@ -257,16 +258,16 @@ fragment flair_starry_sky_frag_out flair_starry_sky_frag(constant FlairUniforms&
 {
     flair_starry_sky_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _924;
+    float _933;
     if (_291.flair_flipY > 0.5)
     {
-        _924 = _291.iResolution[1u] - gl_FragCoord.y;
+        _933 = _291.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _924 = gl_FragCoord.y;
+        _933 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _924);
+    float2 flair_coord = float2(gl_FragCoord.x, _933);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _291);
