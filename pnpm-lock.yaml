@@ -28,8 +28,8 @@ importers:
         specifier: ^2.27.12
         version: 2.31.1(@types/node@24.19.2)
       '@pixerate/editor':
-        specifier: ^0.349.2
-        version: 0.349.2(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)
+        specifier: ^0.413.1
+        version: 0.413.1(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
@@ -76,11 +76,11 @@ importers:
   apps/demo:
     dependencies:
       '@pixerate/editor':
-        specifier: ^0.349.2
-        version: 0.349.2(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)
+        specifier: ^0.413.1
+        version: 0.413.1(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)
       '@pixerate/editor-react':
-        specifier: ^0.214.0
-        version: 0.214.0(@pixerate/editor@0.349.2(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.245.0
+        version: 0.245.0(@pixerate/editor@0.413.1(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -1348,17 +1348,17 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@pixerate/editor-react@0.214.0':
-    resolution: {integrity: sha512-noduIH6lOzrpYq8QbC9QKOSTE5mMY7qiMsBIKSsNZ+7W7TvGJKrN/UCnO/08C2HneyVnBHpGW0jjybU922swDA==}
+  '@pixerate/editor-react@0.245.0':
+    resolution: {integrity: sha512-FQQ0Qmza/i71Etf+VzthJaxjb0BE2ZeFRCqAtRR30jLOfFEG7aBCKnUhyXtZl0sO/7pv0vd7HX2LXT/uqkSndA==}
     peerDependencies:
       '@dagrejs/dagre': ^1.1.8
-      '@pixerate/editor': '>=0.345.0 <1.0.0-0'
+      '@pixerate/editor': '>=0.413.0 <1.0.0-0'
       '@tiptap/core': ^3.35.0
       '@tiptap/extension-bubble-menu': ^3.35.0
       '@tiptap/pm': ^3.35.0
       '@tiptap/react': ^3.35.0
       '@tiptap/starter-kit': ^3.35.0
-      '@xyflow/react': ^12.0.0
+      '@xyflow/react': ^12.0.0 || ^13.0.0
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
     peerDependenciesMeta:
@@ -1377,8 +1377,8 @@ packages:
       '@xyflow/react':
         optional: true
 
-  '@pixerate/editor@0.349.2':
-    resolution: {integrity: sha512-x6Rwm3NygZQKQCCjQ27qwSCOam6H5jcIgfMJgJ07OFd9PlRDBBUggB/u2eeFpu9hmZEVmCMzF2j5Hpb22oNOWg==}
+  '@pixerate/editor@0.413.1':
+    resolution: {integrity: sha512-WNHSrKaX10/8gvXP/TpupNsl7xEj2px8ghvp+TJvLiYbqLi2RDprO3GYBWz7H4n0+Qe+6m1g5AJUESqmglPRzQ==}
     hasBin: true
     peerDependencies:
       '@dagrejs/dagre': ^1.1.8 || ^3.1.4
@@ -1400,7 +1400,7 @@ packages:
       '@tiptap/suggestion': ^3.35.0
       markdown-it: ^15.0.3
       markdown-it-task-lists: ^2.1.1
-      prosemirror-markdown: ^1.13.9
+      prosemirror-markdown: ^1.14.0
       three: '>=0.184.0'
     peerDependenciesMeta:
       '@dagrejs/dagre':
@@ -3060,11 +3060,11 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
-  linkify-it@5.0.2:
-    resolution: {integrity: sha512-ONTm2jCMAVZjgQa/Fy1kScXsuOoF5NPTsoFBdE1KVIZ2vAh/r9+Bqo+0jINCBYnavTPQZz38QzFTme79ENoN3Q==}
+  linkify-it@5.0.3:
+    resolution: {integrity: sha512-SqbqjP5jI0SBtGjubuimbFrBKMGhYLBRz38M3DnLHmfj+QMveMxqpEOt2KiynK0SK6XBa/ywnr4nEP9HBuAa9g==}
 
-  linkify-it@6.1.0:
-    resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
+  linkify-it@6.1.1:
+    resolution: {integrity: sha512-4B7ffcyxUpKrsCI6Ddj7Mi2t/qFEJ19jlm6NGczifhnKjEaxYdQuasT3XVUrzuL9vwP4GBP+Vjuz5iPew/ftsg==}
 
   load-tsconfig@0.2.5:
     resolution: {integrity: sha512-IXO6OCs9yg8tMKzfPZ1YmheJbZCiEsnBdcB03l0OcfK9prKnJb96siuHCr5Fl37/yo9DnKU+TLpxzTUspw9shg==}
@@ -5408,13 +5408,13 @@ snapshots:
   '@pagefind/windows-x64@1.6.0':
     optional: true
 
-  '@pixerate/editor-react@0.214.0(@pixerate/editor@0.349.2(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@pixerate/editor-react@0.245.0(@pixerate/editor@0.413.1(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@pixerate/editor': 0.349.2(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)
+      '@pixerate/editor': 0.413.1(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@pixerate/editor@0.349.2(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)':
+  '@pixerate/editor@0.413.1(markdown-it-task-lists@2.1.1)(markdown-it@15.0.3)(prosemirror-markdown@1.14.0)':
     optionalDependencies:
       markdown-it: 15.0.3
       markdown-it-task-lists: 2.1.1
@@ -7009,12 +7009,12 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
-  linkify-it@5.0.2:
+  linkify-it@5.0.3:
     dependencies:
       uc.micro: 2.1.0
     optional: true
 
-  linkify-it@6.1.0:
+  linkify-it@6.1.1:
     dependencies:
       uc.micro: 3.0.0
     optional: true
@@ -7070,7 +7070,7 @@ snapshots:
     dependencies:
       argparse: 2.0.1
       entities: 4.5.0
-      linkify-it: 5.0.2
+      linkify-it: 5.0.3
       mdurl: 2.1.0
       punycode.js: 2.3.1
       uc.micro: 2.1.0
@@ -7080,7 +7080,7 @@ snapshots:
     dependencies:
       argparse: 3.0.4
       entities: 8.1.0
-      linkify-it: 6.1.0
+      linkify-it: 6.1.1
       mdurl: 2.1.0
       punycode.js: 2.3.1
       uc.micro: 3.0.0
