@@ -181,9 +181,9 @@
       "live": true
     },
     "module": "shaders/water",
-    "addedAt": "2026-12-21T07:42:05.226Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-20T23:24:04Z",
+    "commitHash": "f42eaafc7566fdd98e7badbeb220984e4c07e665",
+    "order": 838
   },
   {
     "id": "code-block",
