@@ -1,5 +1,35 @@
 # @pixerate/flair
 
+## 0.180.1
+
+### Patch Changes
+
+- 0c49f12: Fix `melody-ribbon` glow cutoffs on dark backgrounds by expanding thickness-scaled element bounds, windowing each glow smoothly to zero inside its bounds, and computing true 2D distances past open-path endpoints.
+
+## 0.180.0
+
+### Minor Changes
+
+- f42eaaf: Add the `flowing-water` background shader (`category: "water"`), featuring layered directional ripples, depth-tinted shallow/deep water colours, Fresnel sky reflection, sun specular glints, subtle foam streaks, refracted riverbed pebbles with caustics, three presets (`Mountain brook`, `Calm twilight river`, `Emerald shallows`), and a `stroke` paint hint.
+
+## 0.179.0
+
+### Minor Changes
+
+- 2c103ab: Add `code-diff` and `code-block` animated vector effects to the `ui` category, with syntax token tinting, `UI_HINTS` prop/colour contracts, semantic badge fallbacks, and Swift vector bundle parity.
+
+## 0.178.0
+
+### Minor Changes
+
+- 59c8f64: Add headless Node and CLI video rendering parity for scenes (`renderScene` options, `planSceneRender`, `flair scene render`, `flair template fill --render`, and `render_scene` agent tool) with alpha compositing, subject resolution, time ranges, and shutter-angle motion blur.
+
+## 0.177.0
+
+### Minor Changes
+
+- d2a6865: Add the `meadow-breeze` background shader: layered sunlit hills, distant misty treeline, swaying meadow grass with wildflowers, dappled light, and drifting pollen motes under a soft sky.
+
 ## 0.176.0
 
 ### Minor Changes

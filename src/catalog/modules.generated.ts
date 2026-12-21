@@ -234,7 +234,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/trail": "comet-trail ribbon-trail sparkle-trail pixerate-paint brush-trail ghost-trail light-painting",
   "shaders/treatments": "image-ken-burns image-ascii image-shatter image-melt image-risograph image-thermal image-edge-glow image-tilt-shift image-slit-scan image-mosaic image-chromatic-lens image-oil-paint image-chroma-key scratch-card polaroid-develop image-lut-grade",
   "shaders/ui": "border-beam gradient-border meteors background-beams grid-spotlight dot-grid glass-card liquid-glass noise-grain-bg metal-card card-spotlight",
-  "shaders/water": "ocean-waves underwater-scene pond-ripples waterfall",
+  "shaders/water": "ocean-waves underwater-scene pond-ripples waterfall flowing-water",
   "shaders/weather": "rain-streaks thunderstorm rainbow wind-gust hail",
   "shaders/web": "spider-web cobweb-corners web-shot plexus-web live-network network-bloom",
   "shadow": "lift-card exploded-layers",
@@ -245,7 +245,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "timing": "retime-speed retime-ramp retime-clips retime-reverse retime-boomerang retime-freeze retime-stutter retime-step frame-echo long-exposure",
   "trail": "motion-streak dotted-trail",
   "treatment": "soft-sweep marker-swipe glow-underline shimmer scan-line presence design-frame ribbon-curl scribble-fix hand-loop beam-outline thinking-dots scramble-type karaoke-wipe focus-dim caret-glow comet-sweep brush-wash",
-  "ui": "marquee number-ticker animated-badge swipe-stack pack-opening ai-prompt-bar insight-cards detail-panel logo-cloud bubble-menu",
+  "ui": "marquee number-ticker animated-badge swipe-stack pack-opening ai-prompt-bar insight-cards detail-panel logo-cloud bubble-menu code-diff code-block",
   "vector": "blob-morph viewfinder drip-text route signature spinner bouncing-dots pulse-ping equalizer progress-ring upload-card bar-chart line-chart stat-counter timeline-track flow-network success-check error-cross heartbeat confetti",
   "web": "spider-web-loader",
 };

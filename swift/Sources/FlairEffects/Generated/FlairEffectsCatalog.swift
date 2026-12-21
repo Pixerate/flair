@@ -478,6 +478,7 @@ public enum FlairCatalog {
         AnyFlairEffect(UnderwaterScene()),
         AnyFlairEffect(PondRipples()),
         AnyFlairEffect(Waterfall()),
+        AnyFlairEffect(FlowingWater()),
         AnyFlairEffect(GlassText()),
         AnyFlairEffect(GlassOrb()),
         AnyFlairEffect(GlassBlocks()),

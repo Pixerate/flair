@@ -80,7 +80,7 @@ export async function sceneRecordingPlan(scene: Scene | ScenePlan, options: Scen
  */
 export async function recordScene(scene: Scene | ScenePlan, options: SceneRecordOptions = {}): Promise<Blob> {
   const rec = await sceneRecordingPlan(scene, options);
-  const compositor = new SceneCompositor(rec.plan, { width: rec.width, height: rec.height, exact: true, ...(options.subjects ? { subjects: options.subjects } : {}), ...(options.words !== undefined ? { words: options.words } : {}), ...(options.background ? { background: options.background } : {}) });
+  const compositor = new SceneCompositor(rec.plan, { width: rec.width, height: rec.height, exact: true, ...(rec.alpha ? { alpha: true } : {}), ...(options.subjects ? { subjects: options.subjects } : {}), ...(options.words !== undefined ? { words: options.words } : {}), ...(options.background ? { background: options.background } : {}) });
   const source: FrameSource = {
     async frame(time, _i, out) {
       await compositor.draw(time * 1000);
