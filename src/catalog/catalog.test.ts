@@ -4405,6 +4405,23 @@ describe("magic effects", () => {
       expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uTwist", "uPixels", "uFlash"]),
     );
   });
+
+  it("melody-ribbon windows all glows inside thickness-scaled bounds and handles open-path endpoints (Fixes Pixerate/flair#306)", () => {
+    const melody = getEffect("melody-ribbon") as ShaderEffect;
+    // Glows must be smoothly windowed to 0 before their culling boundaries so no hard box/line cutoffs appear on dark backgrounds
+    expect(melody.source).toContain("ribReach");
+    expect(melody.source).toContain("pathReach");
+    expect(melody.source).toContain("headReach");
+    expect(melody.source).toContain("smoothstep(ribReach");
+    expect(melody.source).toContain("smoothstep(headReach");
+    expect(melody.source).toContain("smoothstep(sz * 5.5");
+    expect(melody.source).toContain("smoothstep(reach");
+    // Open-path endpoint handling must project onto endpoint tangent/normal rather than using discontinuous sd
+    expect(melody.source).toContain("endTol");
+    // Old tight fixed cutoffs must not remain
+    expect(melody.source).not.toContain("abs(dHead.x) < 0.15");
+    expect(melody.source).not.toContain("sz * 2.1");
+  });
 });
 
 describe("paint and painting effects", () => {

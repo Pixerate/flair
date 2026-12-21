@@ -1155,11 +1155,12 @@ vec3 melodyPoint(float back, float phase, float aspect) {
 // Adds the passes of the ribbon along uPath near fragCoord fc, between lo and hi (pixels along the path; headAt is
 // where the head is on that stretch), to the nearest distances so far of the three ribbons and their places on the
 // ribbon (0 at the head, 1 at the tail end): every pass, so ribbons crossing themselves draw over each other.
-void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, inout vec2 bestA, inout vec2 bestB, inout vec2 bestC) {
+void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, float pathReach, inout vec2 bestA, inout vec2 bestB, inout vec2 bestC) {
   if (hi <= lo) return;
   // Points closer along the path than the stretch of one pass inside the reach are the same pass.
   vec4 hits[4];
-  int count = pathHits(uPath, fc, 0.12 * iResolution.y, 0.3 * iResolution.y, lo, hi, hits);
+  int count = pathHits(uPath, fc, pathReach * iResolution.y, 0.3 * iResolution.y, lo, hi, hits);
+  float endTol = max(1e-3, gLen * 1e-5);
   for (int j = 0; j < 4; j++) {
     if (j >= count) break;
     float u = (headAt - hits[j].y) / gTail;
@@ -1171,8 +1172,18 @@ void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, inout 
     float waveC = cos(angW * 0.82 + 1.1) * 0.052 * (0.2 + 0.8 * env);
     if (d < bestA.x) bestA = vec2(d, u);
     float dB = abs(sd - waveB);
-    if (dB < bestB.x) bestB = vec2(dB, u);
     float dC = abs(sd + waveC + 0.015);
+    if (!gClosed && (hits[j].y <= endTol || hits[j].y >= gLen - endTol)) {
+      vec4 ep = pathAt(uPath, hits[j].y <= endTol ? 0.0 : gLen);
+      vec2 rel = (fc - ep.xy) / iResolution.y;
+      vec2 t = ep.zw;
+      vec2 n = vec2(t.y, -t.x);
+      float past = max(0.0, hits[j].y <= endTol ? -dot(rel, t) : dot(rel, t));
+      float perp = dot(rel, n);
+      dB = length(vec2(past, perp - waveB));
+      dC = length(vec2(past, perp + waveC + 0.015));
+    }
+    if (dB < bestB.x) bestB = vec2(dB, u);
     if (dC < bestC.x) bestC = vec2(dC, u);
   }
 }
@@ -1240,16 +1251,25 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float rx = min(aspect * 0.37, 0.60);
   float phase = uAnimate ? fract(iTime * uSpeed / 8.0) : uProgress;
 
+  float ribReach = 0.10 + 0.08 * uThickness;
+  float pathReach = ribReach + 0.07;
+  float headSz = 0.052 * uThickness;
+  float headReach = max(0.28, headSz * 4.5);
+  float maxNoteSz = 0.0185 * (0.7 + 0.3 * uThickness);
+  float padX = max(max(pathReach, headReach), uNotes > 0.01 ? 0.09 + 9.2 * maxNoteSz : 0.21);
+  float padYUp = max(max(pathReach, headReach), uNotes > 0.01 ? 0.16 + 10.3 * maxNoteSz : 0.23);
+  float padYDown = max(max(pathReach, headReach), uNotes > 0.01 ? 0.11 + 8.1 * maxNoteSz : 0.19);
+
   gLen = pathLength(uPath);
   gClosed = false;
   gHead = 0.0;
   gTail = 0.0;
-  vec4 box = vec4(-rx - 0.18, -0.42, rx + 0.18, 0.42);
+  vec4 box = vec4(-rx - 0.08 - padX, -0.31 - padYDown, rx + 0.08 + padX, 0.31 + padYUp);
   if (gLen > 0.0) {
     gClosed = length(pathAt(uPath, 0.0).xy - pathAt(uPath, gLen).xy) < 2.0;
     gTail = clamp(uLength, 0.1, 1.0) * gLen;
     gHead = gClosed ? phase * gLen : phase * (gLen + gTail);
-    box = pathBox() + vec4(-0.2, -0.2, 0.2, 0.2);
+    box = pathBox() + vec4(-padX, -padYDown, padX, padYUp);
   }
 
   vec3 glowRgb = vec3(0.0);
@@ -1272,15 +1292,15 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       vec2 bestB = vec2(1e6, 0.0);
       vec2 bestC = vec2(1e6, 0.0);
       float lo = gHead - gTail;
-      ribbonPasses(fragCoord, max(lo, 0.0), min(gHead, gLen), gHead, phase, bestA, bestB, bestC);
-      if (gClosed && lo < 0.0) ribbonPasses(fragCoord, gLen + lo, gLen, gHead + gLen, phase, bestA, bestB, bestC);
+      ribbonPasses(fragCoord, max(lo, 0.0), min(gHead, gLen), gHead, phase, pathReach, bestA, bestB, bestC);
+      if (gClosed && lo < 0.0) ribbonPasses(fragCoord, gLen + lo, gLen, gHead + gLen, phase, pathReach, bestA, bestB, bestC);
       minDA = bestA.x;
       bestUA = bestA.y;
       minDB = bestB.x;
       bestUB = bestB.y;
       minDC = bestC.x;
       bestUC = bestC.y;
-    } else if (abs(p.x) <= rx + 0.14 && abs(p.y) <= 0.37) {
+    } else if (abs(p.x) <= rx + 0.08 + pathReach && abs(p.y) <= 0.31 + pathReach) {
       const int SEGS = 12;
       float dStep = -(arcLen / float(SEGS)) * 6.2831853;
       float cSt = cos(dStep);
@@ -1313,12 +1333,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec2 curB = curA + norm * waveB;
         vec2 curC = curA - norm * (waveC + 0.015);
 
-        vec2 bMin = min(prevA, curA) - vec2(0.13);
-        vec2 bMax = max(prevA, curA) + vec2(0.13);
+        vec2 bMin = min(prevA, curA) - vec2(pathReach);
+        vec2 bMax = max(prevA, curA) + vec2(pathReach);
         if (p.x >= bMin.x && p.x <= bMax.x && p.y >= bMin.y && p.y <= bMax.y) {
           float dA = sdSeg(p, prevA, curA);
           if (dA < minDA) { minDA = dA; bestUA = u; }
-          if (dA < 0.12) {
+          if (dA < pathReach) {
             float dB = sdSeg(p, prevB, curB);
             if (dB < minDB) { minDB = dB; bestUB = u; }
             float dC = sdSeg(p, prevC, curC);
@@ -1331,39 +1351,43 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       }
     }
 
-    if (minDA < 0.12) {
+    if (minDA < ribReach) {
       float fadeA = smoothstep(1.0, 0.10, bestUA);
       float widthA = wBase * (0.35 + 0.95 * (1.0 - bestUA));
       float coreA = exp(-pow(minDA / max(widthA * 0.34, px), 2.0)) * fadeA;
       float haloA = exp(-minDA / (widthA * 2.5)) * 0.58 * fadeA * uGlow;
       vec3 tintA = mix(uColorA, vec3(1.0, 0.97, 0.86), coreA * 0.65);
-      glowRgb += tintA * clamp(coreA * 0.85 + haloA, 0.0, 1.0);
+      glowRgb += tintA * clamp(coreA * 0.85 + haloA, 0.0, 1.0) * smoothstep(ribReach, ribReach * 0.45, minDA);
     }
 
-    if (minDB < 0.12) {
+    if (minDB < ribReach) {
       float fadeB = smoothstep(1.0, 0.16, bestUB) * smoothstep(0.02, 0.18, bestUB);
       float widthB = wBase * 0.88 * (0.35 + 0.75 * (1.0 - bestUB));
       float coreB = exp(-pow(minDB / max(widthB * 0.38, px), 2.0)) * fadeB;
       float haloB = exp(-minDB / (widthB * 2.8)) * 0.56 * fadeB * uGlow;
       vec3 tintB = mix(uColorB, vec3(0.98, 0.88, 1.0), coreB * 0.50);
-      glowRgb += tintB * clamp(coreB * 0.75 + haloB, 0.0, 1.0);
+      glowRgb += tintB * clamp(coreB * 0.75 + haloB, 0.0, 1.0) * smoothstep(ribReach, ribReach * 0.45, minDB);
     }
 
-    if (minDC < 0.12) {
+    if (minDC < ribReach) {
       float fadeC = smoothstep(0.96, 0.14, bestUC) * smoothstep(0.04, 0.22, bestUC);
       float widthC = wBase * 0.65 * (0.35 + 0.65 * (1.0 - bestUC));
       float coreC = exp(-pow(minDC / max(widthC * 0.40, px), 2.0)) * fadeC;
       float haloC = exp(-minDC / (widthC * 2.4)) * 0.42 * fadeC * uGlow;
       vec3 tintC = mix(uColorC, vec3(0.92, 0.99, 1.0), coreC * 0.45);
-      glowRgb += tintC * clamp(coreC * 0.65 + haloC, 0.0, 1.0);
+      glowRgb += tintC * clamp(coreC * 0.65 + haloC, 0.0, 1.0) * smoothstep(ribReach, ribReach * 0.45, minDC);
     }
 
     vec3 head = melodyPoint(0.0, phase, aspect);
     vec2 dHead = p - head.xy;
-    if (head.z > 0.5 && abs(dHead.x) < 0.15 && abs(dHead.y) < 0.15) {
-      float headStar = sparkleStar(dHead, 0.052 * uThickness);
-      float headHalo = exp(-length(dHead) * 16.0) * 0.65 * uGlow;
-      glowRgb += mix(uColorA, vec3(1.0, 0.98, 0.9), headStar * 0.6) * clamp(headStar * 0.85 + headHalo, 0.0, 1.0);
+    if (head.z > 0.5 && abs(dHead.x) < headReach && abs(dHead.y) < headReach) {
+      float rHead = length(dHead);
+      if (rHead < headReach) {
+        float headStar = sparkleStar(dHead, headSz);
+        float headHalo = exp(-rHead * 16.0) * 0.65 * uGlow;
+        float headWin = smoothstep(headReach, headReach * 0.55, rHead);
+        glowRgb += mix(uColorA, vec3(1.0, 0.98, 0.9), headStar * 0.6) * clamp(headStar * 0.85 + headHalo, 0.0, 1.0) * headWin;
+      }
     }
 
     if (uNotes > 0.01) {
@@ -1382,14 +1406,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec2 pos = origin + vec2(driftX, driftY);
         vec2 rel = p - pos;
         float sz = (0.013 + 0.0055 * h.y) * (0.7 + 0.3 * uThickness);
-        float reach = sz * 4.5;
-        if (abs(rel.x) > reach || abs(rel.y) > reach) continue;
+        float reach = sz * 9.2;
+        vec2 cRel = rel - vec2(0.0, sz * 1.1);
+        if (abs(cRel.x) > reach || abs(cRel.y) > reach || dot(cRel, cRel) > reach * reach) continue;
 
         float tilt = (h.x - 0.5) * 0.28 + 0.08 * sin(life * 7.0 + fi);
         vec2 q = rot(tilt) * rel;
         float dNote = (i % 2 == 0) ? sdBeamedNotes(q, sz) : sdEighthNote(q, sz);
         float fill = 1.0 - smoothstep(-px * 1.2, px * 1.4, dNote);
-        float aura = exp(-max(dNote, 0.0) / (sz * 1.4)) * 0.45 * uGlow;
+        float noteWin = smoothstep(sz * 5.5, sz * 2.75, max(dNote, 0.0));
+        float aura = exp(-max(dNote, 0.0) / (sz * 1.4)) * 0.45 * uGlow * noteWin;
         vec3 nCol = mix(uColorA, uColorB, smoothstep(0.25, 0.9, h.x) * 0.45);
         vec3 litNote = mix(nCol, vec3(1.0, 0.97, 0.85), fill * 0.5);
         glowRgb += litNote * clamp((fill * 0.95 + aura * 0.55) * noteAlpha, 0.0, 1.0);
@@ -1412,9 +1438,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         vec2 pos = origin + spread + vec2(0.0, 0.04 * life);
         vec2 rel = p - pos;
         float sz = 0.0095 + 0.012 * hash12(vec2(fi, 4.7));
-        if (abs(rel.x) > sz * 2.1 || abs(rel.y) > sz * 2.1) continue;
+        float reach = sz * 4.5;
+        if (abs(rel.x) > reach || abs(rel.y) > reach) continue;
+        float r2 = dot(rel, rel);
+        if (r2 > reach * reach) continue;
 
-        float st = sparkleStar(rel, sz);
+        float st = sparkleStar(rel, sz) * smoothstep(reach, reach * 0.5, sqrt(r2));
         vec3 sCol = mix(uColorA, mix(uColorB, uColorC, h.y), step(0.55, h.x));
         glowRgb += mix(sCol, vec3(1.0, 0.98, 0.92), st * 0.45) * clamp(st * fade * 0.85, 0.0, 1.0);
       }

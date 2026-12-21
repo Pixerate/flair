@@ -1,4 +1,4 @@
-// flair-metal-hash: c8f2c3df
+// flair-metal-hash: 2d869474
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -98,7 +98,7 @@ struct flair_melody_ribbon_frag_out
 };
 
 static inline __attribute__((always_inline))
-float3 pathFrame(texture2d<float> path, sampler pathSmplr, constant FlairUniforms& _231)
+float3 pathFrame(texture2d<float> path, sampler pathSmplr, constant FlairUniforms& _232)
 {
     float4 meta = path.read(uint2(int2(0, 1)), 0);
     if (meta.w < 0.5)
@@ -106,48 +106,48 @@ float3 pathFrame(texture2d<float> path, sampler pathSmplr, constant FlairUniform
         return float3(0.0, 0.0, 1.0);
     }
     float4 b = path.read(uint2(int2(1)), 0);
-    float margin = path.read(uint2(int2(2, 1)), 0).x * fast::min(_231.iResolution[0u], _231.iResolution[1u]);
+    float margin = path.read(uint2(int2(2, 1)), 0).x * fast::min(_232.iResolution[0u], _232.iResolution[1u]);
     float2 size = b.zw - b.xy;
-    float2 s = (float2(_231.iResolution[0], _231.iResolution[1]) - float2(2.0 * margin)) / fast::max(size, float2(9.9999999747524270787835121154785e-07));
-    float _264;
+    float2 s = (float2(_232.iResolution[0], _232.iResolution[1]) - float2(2.0 * margin)) / fast::max(size, float2(9.9999999747524270787835121154785e-07));
+    float _265;
     if (size.x < 9.9999999747524270787835121154785e-07)
     {
-        _264 = s.y;
+        _265 = s.y;
     }
     else
     {
-        float _273;
+        float _274;
         if (size.y < 9.9999999747524270787835121154785e-07)
         {
-            _273 = s.x;
+            _274 = s.x;
         }
         else
         {
-            float _283;
+            float _284;
             if (meta.w < 1.5)
             {
-                _283 = fast::min(s.x, s.y);
+                _284 = fast::min(s.x, s.y);
             }
             else
             {
-                _283 = fast::max(s.x, s.y);
+                _284 = fast::max(s.x, s.y);
             }
-            _273 = _283;
+            _274 = _284;
         }
-        _264 = _273;
+        _265 = _274;
     }
-    float k = _264;
-    return float3((float2(_231.iResolution[0], _231.iResolution[1]) * 0.5) - ((b.xy + (size * 0.5)) * k), k);
+    float k = _265;
+    return float3((float2(_232.iResolution[0], _232.iResolution[1]) * 0.5) - ((b.xy + (size * 0.5)) * k), k);
 }
 
 static inline __attribute__((always_inline))
-float pathLength(texture2d<float> path, sampler pathSmplr, constant FlairUniforms& _231)
+float pathLength(texture2d<float> path, sampler pathSmplr, constant FlairUniforms& _232)
 {
-    return path.read(uint2(int2(0, 1)), 0).y * pathFrame(path, pathSmplr, _231).z;
+    return path.read(uint2(int2(0, 1)), 0).y * pathFrame(path, pathSmplr, _232).z;
 }
 
 static inline __attribute__((always_inline))
-float4 pathAt(texture2d<float> path, sampler pathSmplr, thread const float& along, constant FlairUniforms& _231)
+float4 pathAt(texture2d<float> path, sampler pathSmplr, thread const float& along, constant FlairUniforms& _232)
 {
     float4 meta = path.read(uint2(int2(0, 1)), 0);
     int n = int(meta.x);
@@ -155,7 +155,7 @@ float4 pathAt(texture2d<float> path, sampler pathSmplr, thread const float& alon
     {
         return float4(0.0, 0.0, 1.0, 0.0);
     }
-    float3 f = pathFrame(path, pathSmplr, _231);
+    float3 f = pathFrame(path, pathSmplr, _232);
     float s = fast::clamp(along / f.z, 0.0, meta.y);
     int lo = 0;
     int hi = n - 1;
@@ -177,61 +177,61 @@ float4 pathAt(texture2d<float> path, sampler pathSmplr, thread const float& alon
     }
     float4 a = path.read(uint2(int2(lo, 0)), 0);
     float4 b = path.read(uint2(int2(hi, 0)), 0);
-    float2 _767;
+    float2 _768;
     if (b.w < 0.5)
     {
-        _767 = a.xy;
+        _768 = a.xy;
     }
     else
     {
-        _767 = mix(a.xy, b.xy, float2(fast::clamp((s - a.z) / fast::max(b.z - a.z, 9.999999717180685365747194737196e-10), 0.0, 1.0)));
+        _768 = mix(a.xy, b.xy, float2(fast::clamp((s - a.z) / fast::max(b.z - a.z, 9.999999717180685365747194737196e-10), 0.0, 1.0)));
     }
-    float2 q = _767;
+    float2 q = _768;
     float2 t = b.xy - a.xy;
-    float2 _802;
+    float2 _803;
     if (dot(t, t) > 0.0)
     {
-        _802 = fast::normalize(t);
+        _803 = fast::normalize(t);
     }
     else
     {
-        _802 = float2(1.0, 0.0);
+        _803 = float2(1.0, 0.0);
     }
-    t = _802;
+    t = _803;
     float2 at = (q * f.z) + f.xy;
-    return float4(at.x, _231.iResolution[1u] - at.y, t.x, -t.y);
+    return float4(at.x, _232.iResolution[1u] - at.y, t.x, -t.y);
 }
 
 static inline __attribute__((always_inline))
-float4 pathBox(constant FlairUniforms& _231, texture2d<float> uPath, sampler uPathSmplr)
+float4 pathBox(constant FlairUniforms& _232, texture2d<float> uPath, sampler uPathSmplr)
 {
-    float3 f = pathFrame(uPath, uPathSmplr, _231);
+    float3 f = pathFrame(uPath, uPathSmplr, _232);
     float4 b = uPath.read(uint2(int2(1)), 0);
     float2 lo = (b.xy * f.z) + f.xy;
     float2 hi = (b.zw * f.z) + f.xy;
-    float2 a = (float2(lo.x, _231.iResolution[1u] - hi.y) - (float2(_231.iResolution[0], _231.iResolution[1]) * 0.5)) / float2(_231.iResolution[1u]);
-    float2 c = (float2(hi.x, _231.iResolution[1u] - lo.y) - (float2(_231.iResolution[0], _231.iResolution[1]) * 0.5)) / float2(_231.iResolution[1u]);
+    float2 a = (float2(lo.x, _232.iResolution[1u] - hi.y) - (float2(_232.iResolution[0], _232.iResolution[1]) * 0.5)) / float2(_232.iResolution[1u]);
+    float2 c = (float2(hi.x, _232.iResolution[1u] - lo.y) - (float2(_232.iResolution[0], _232.iResolution[1]) * 0.5)) / float2(_232.iResolution[1u]);
     return float4(a, c);
 }
 
 static inline __attribute__((always_inline))
-float2 pathUnits(thread const float3& f, thread const float2& p, constant FlairUniforms& _231)
+float2 pathUnits(thread const float3& f, thread const float2& p, constant FlairUniforms& _232)
 {
-    return (float2(p.x, _231.iResolution[1u] - p.y) - f.xy) / float2(f.z);
+    return (float2(p.x, _232.iResolution[1u] - p.y) - f.xy) / float2(f.z);
 }
 
 static inline __attribute__((always_inline))
-int pathHits(texture2d<float> path, sampler pathSmplr, thread const float2& p, thread const float& radius, thread const float& gap, thread const float& from, thread const float& to, thread spvUnsafeArray<float4, 4>& hits, constant FlairUniforms& _231)
+int pathHits(texture2d<float> path, sampler pathSmplr, thread const float2& p, thread const float& radius, thread const float& gap, thread const float& from, thread const float& to, thread spvUnsafeArray<float4, 4>& hits, constant FlairUniforms& _232)
 {
     for (int j = 0; j < 4; j++)
     {
         hits[j] = float4(100000002004087734272.0, 0.0, 1.0, 0.0);
     }
     float4 meta = path.read(uint2(int2(0, 1)), 0);
-    float3 f = pathFrame(path, pathSmplr, _231);
+    float3 f = pathFrame(path, pathSmplr, _232);
     float3 param = f;
     float2 param_1 = p;
-    float2 q = pathUnits(param, param_1, _231);
+    float2 q = pathUnits(param, param_1, _232);
     float r = radius / f.z;
     float lo = from / f.z;
     float hi = to / f.z;
@@ -251,31 +251,31 @@ int pathHits(texture2d<float> path, sampler pathSmplr, thread const float2& p, t
             continue;
         }
         int last = min(((c * 16) + 16), (n - 1));
-        int _451 = c * 16;
-        for (int i = _451; i < last; i++)
+        int _452 = c * 16;
+        for (int i = _452; i < last; i++)
         {
             float4 a = path.read(uint2(int2(i, 0)), 0);
             float4 b = path.read(uint2(int2(i + 1, 0)), 0);
-            bool _475 = b.w < 0.5;
-            bool _483;
-            if (!_475)
+            bool _476 = b.w < 0.5;
+            bool _484;
+            if (!_476)
             {
-                _483 = b.z < lo;
+                _484 = b.z < lo;
             }
             else
             {
-                _483 = _475;
+                _484 = _476;
             }
-            bool _491;
-            if (!_483)
+            bool _492;
+            if (!_484)
             {
-                _491 = a.z > hi;
+                _492 = a.z > hi;
             }
             else
             {
-                _491 = _483;
+                _492 = _484;
             }
-            if (_491)
+            if (_492)
             {
                 continue;
             }
@@ -298,17 +298,17 @@ int pathHits(texture2d<float> path, sampler pathSmplr, thread const float2& p, t
             int worst = 0;
             for (int j_1 = 0; j_1 < 4; j_1++)
             {
-                bool _615 = j_1 < count;
-                bool _627;
-                if (_615)
+                bool _616 = j_1 < count;
+                bool _628;
+                if (_616)
                 {
-                    _627 = abs(hits[j_1].y - hit.y) < gap;
+                    _628 = abs(hits[j_1].y - hit.y) < gap;
                 }
                 else
                 {
-                    _627 = _615;
+                    _628 = _616;
                 }
-                if (_627)
+                if (_628)
                 {
                     slot = j_1;
                 }
@@ -345,21 +345,23 @@ int pathHits(texture2d<float> path, sampler pathSmplr, thread const float2& p, t
 }
 
 static inline __attribute__((always_inline))
-void ribbonPasses(thread const float2& fc, thread const float& lo, thread const float& hi, thread const float& headAt, thread const float& phase, thread float2& bestA, thread float2& bestB, thread float2& bestC, constant FlairUniforms& _231, thread float& gTail, texture2d<float> uPath, sampler uPathSmplr)
+void ribbonPasses(thread const float2& fc, thread const float& lo, thread const float& hi, thread const float& headAt, thread const float& phase, thread const float& pathReach, thread float2& bestA, thread float2& bestB, thread float2& bestC, constant FlairUniforms& _232, thread float& gLen, thread float& gTail, thread bool& gClosed, texture2d<float> uPath, sampler uPathSmplr)
 {
     if (hi <= lo)
     {
         return;
     }
     float2 param = fc;
-    float param_1 = 0.119999997317790985107421875 * _231.iResolution[1u];
-    float param_2 = 0.300000011920928955078125 * _231.iResolution[1u];
+    float param_1 = pathReach * _232.iResolution[1u];
+    float param_2 = 0.300000011920928955078125 * _232.iResolution[1u];
     float param_3 = lo;
     float param_4 = hi;
     spvUnsafeArray<float4, 4> param_5;
-    int _969 = pathHits(uPath, uPathSmplr, param, param_1, param_2, param_3, param_4, param_5, _231);
+    int _970 = pathHits(uPath, uPathSmplr, param, param_1, param_2, param_3, param_4, param_5, _232);
     spvUnsafeArray<float4, 4> hits = param_5;
-    int count = _969;
+    int count = _970;
+    float endTol = fast::max(0.001000000047497451305389404296875, gLen * 9.9999997473787516355514526367188e-06);
+    float _1133;
     for (int j = 0; j < 4; j++)
     {
         if (j >= count)
@@ -367,7 +369,7 @@ void ribbonPasses(thread const float2& fc, thread const float& lo, thread const 
             break;
         }
         float u = (headAt - hits[j].y) / gTail;
-        float d = hits[j].x / _231.iResolution[1u];
+        float d = hits[j].x / _232.iResolution[1u];
         float sd = d * hits[j].z;
         float env = (4.0 * u) * (1.0 - u);
         float angW = (u * 7.80000019073486328125) - (phase * 6.28318023681640625);
@@ -378,11 +380,51 @@ void ribbonPasses(thread const float2& fc, thread const float& lo, thread const 
             bestA = float2(d, u);
         }
         float dB = abs(sd - waveB);
+        float dC = abs((sd + waveC) + 0.014999999664723873138427734375);
+        bool _1076 = !gClosed;
+        bool _1095;
+        if (_1076)
+        {
+            bool _1083 = hits[j].y <= endTol;
+            bool _1094;
+            if (!_1083)
+            {
+                _1094 = hits[j].y >= (gLen - endTol);
+            }
+            else
+            {
+                _1094 = _1083;
+            }
+            _1095 = _1094;
+        }
+        else
+        {
+            _1095 = _1076;
+        }
+        if (_1095)
+        {
+            float param_6 = (hits[j].y <= endTol) ? 0.0 : gLen;
+            float4 ep = pathAt(uPath, uPathSmplr, param_6, _232);
+            float2 rel = (fc - ep.xy) / float2(_232.iResolution[1u]);
+            float2 t = ep.zw;
+            float2 n = float2(t.y, -t.x);
+            if (hits[j].y <= endTol)
+            {
+                _1133 = -dot(rel, t);
+            }
+            else
+            {
+                _1133 = dot(rel, t);
+            }
+            float past = fast::max(0.0, _1133);
+            float perp = dot(rel, n);
+            dB = length(float2(past, perp - waveB));
+            dC = length(float2(past, (perp + waveC) + 0.014999999664723873138427734375));
+        }
         if (dB < bestB.x)
         {
             bestB = float2(dB, u);
         }
-        float dC = abs((sd + waveC) + 0.014999999664723873138427734375);
         if (dC < bestC.x)
         {
             bestC = float2(dC, u);
@@ -410,7 +452,7 @@ float2 ribbonPoint(thread const float& s, thread const float& phase, thread cons
 }
 
 static inline __attribute__((always_inline))
-float3 melodyPoint(thread const float& back, thread const float& phase, thread const float& aspect, constant FlairUniforms& _231, thread float& gLen, thread float& gHead, thread float& gTail, thread bool& gClosed, texture2d<float> uPath, sampler uPathSmplr)
+float3 melodyPoint(thread const float& back, thread const float& phase, thread const float& aspect, constant FlairUniforms& _232, thread float& gLen, thread float& gHead, thread float& gTail, thread bool& gClosed, texture2d<float> uPath, sampler uPathSmplr)
 {
     if (gLen <= 0.0)
     {
@@ -431,7 +473,7 @@ float3 melodyPoint(thread const float& back, thread const float& phase, thread c
         a = fast::clamp(a, 0.0, gLen);
     }
     float param_3 = a;
-    return float3((pathAt(uPath, uPathSmplr, param_3, _231).xy - (float2(_231.iResolution[0], _231.iResolution[1]) * 0.5)) / float2(_231.iResolution[1u]), on);
+    return float3((pathAt(uPath, uPathSmplr, param_3, _232).xy - (float2(_232.iResolution[0], _232.iResolution[1]) * 0.5)) / float2(_232.iResolution[1u]), on);
 }
 
 static inline __attribute__((always_inline))
@@ -530,78 +572,113 @@ float hash12(thread const float2& p)
 }
 
 static inline __attribute__((always_inline))
-void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _231, thread float& gLen, thread float& gHead, thread float& gTail, thread bool& gClosed, texture2d<float> uPath, sampler uPathSmplr)
+void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _232, thread float& gLen, thread float& gHead, thread float& gTail, thread bool& gClosed, texture2d<float> uPath, sampler uPathSmplr)
 {
-    float2 p = (fragCoord - (float2(_231.iResolution[0], _231.iResolution[1]) * 0.5)) / float2(_231.iResolution[1u]);
-    float aspect = _231.iResolution[0u] / _231.iResolution[1u];
-    float px = 1.0 / _231.iResolution[1u];
+    float2 p = (fragCoord - (float2(_232.iResolution[0], _232.iResolution[1]) * 0.5)) / float2(_232.iResolution[1u]);
+    float aspect = _232.iResolution[0u] / _232.iResolution[1u];
+    float px = 1.0 / _232.iResolution[1u];
     float rx = fast::min(aspect * 0.37000000476837158203125, 0.60000002384185791015625);
-    float _1480;
-    if (_231.uAnimate != 0u)
+    float _1576;
+    if (_232.uAnimate != 0u)
     {
-        _1480 = fract((_231.iTime * _231.uSpeed) / 8.0);
+        _1576 = fract((_232.iTime * _232.uSpeed) / 8.0);
     }
     else
     {
-        _1480 = _231.uProgress;
+        _1576 = _232.uProgress;
     }
-    float phase = _1480;
-    gLen = pathLength(uPath, uPathSmplr, _231);
+    float phase = _1576;
+    float ribReach = 0.100000001490116119384765625 + (0.07999999821186065673828125 * _232.uThickness);
+    float pathReach = ribReach + 0.070000000298023223876953125;
+    float headSz = 0.05200000107288360595703125 * _232.uThickness;
+    float headReach = fast::max(0.2800000011920928955078125, headSz * 4.5);
+    float maxNoteSz = 0.0185000002384185791015625 * (0.699999988079071044921875 + (0.300000011920928955078125 * _232.uThickness));
+    float _1630;
+    if (_232.uNotes > 0.00999999977648258209228515625)
+    {
+        _1630 = 0.0900000035762786865234375 + (9.19999980926513671875 * maxNoteSz);
+    }
+    else
+    {
+        _1630 = 0.20999999344348907470703125;
+    }
+    float padX = fast::max(fast::max(pathReach, headReach), _1630);
+    float _1648;
+    if (_232.uNotes > 0.00999999977648258209228515625)
+    {
+        _1648 = 0.1599999964237213134765625 + (10.30000019073486328125 * maxNoteSz);
+    }
+    else
+    {
+        _1648 = 0.23000000417232513427734375;
+    }
+    float padYUp = fast::max(fast::max(pathReach, headReach), _1648);
+    float _1667;
+    if (_232.uNotes > 0.00999999977648258209228515625)
+    {
+        _1667 = 0.10999999940395355224609375 + (8.1000003814697265625 * maxNoteSz);
+    }
+    else
+    {
+        _1667 = 0.189999997615814208984375;
+    }
+    float padYDown = fast::max(fast::max(pathReach, headReach), _1667);
+    gLen = pathLength(uPath, uPathSmplr, _232);
     gClosed = false;
     gHead = 0.0;
     gTail = 0.0;
-    float4 box = float4((-rx) - 0.180000007152557373046875, -0.4199999868869781494140625, rx + 0.180000007152557373046875, 0.4199999868869781494140625);
+    float4 box = float4(((-rx) - 0.07999999821186065673828125) - padX, (-0.310000002384185791015625) - padYDown, (rx + 0.07999999821186065673828125) + padX, 0.310000002384185791015625 + padYUp);
     if (gLen > 0.0)
     {
         float param = 0.0;
         float param_1 = gLen;
-        gClosed = length(pathAt(uPath, uPathSmplr, param, _231).xy - pathAt(uPath, uPathSmplr, param_1, _231).xy) < 2.0;
-        gTail = fast::clamp(_231.uLength, 0.100000001490116119384765625, 1.0) * gLen;
-        float _1528;
+        gClosed = length(pathAt(uPath, uPathSmplr, param, _232).xy - pathAt(uPath, uPathSmplr, param_1, _232).xy) < 2.0;
+        gTail = fast::clamp(_232.uLength, 0.100000001490116119384765625, 1.0) * gLen;
+        float _1717;
         if (gClosed)
         {
-            _1528 = phase * gLen;
+            _1717 = phase * gLen;
         }
         else
         {
-            _1528 = phase * (gLen + gTail);
+            _1717 = phase * (gLen + gTail);
         }
-        gHead = _1528;
-        box = pathBox(_231, uPath, uPathSmplr) + float4(-0.20000000298023223876953125, -0.20000000298023223876953125, 0.20000000298023223876953125, 0.20000000298023223876953125);
+        gHead = _1717;
+        box = pathBox(_232, uPath, uPathSmplr) + float4(-padX, -padYDown, padX, padYUp);
     }
     float3 glowRgb = float3(0.0);
-    bool _1551 = p.x >= box.x;
-    bool _1559;
-    if (_1551)
+    bool _1745 = p.x >= box.x;
+    bool _1753;
+    if (_1745)
     {
-        _1559 = p.y >= box.y;
+        _1753 = p.y >= box.y;
     }
     else
     {
-        _1559 = _1551;
+        _1753 = _1745;
     }
-    bool _1567;
-    if (_1559)
+    bool _1761;
+    if (_1753)
     {
-        _1567 = p.x <= box.z;
+        _1761 = p.x <= box.z;
     }
     else
     {
-        _1567 = _1559;
+        _1761 = _1753;
     }
-    bool _1575;
-    if (_1567)
+    bool _1769;
+    if (_1761)
     {
-        _1575 = p.y <= box.w;
+        _1769 = p.y <= box.w;
     }
     else
     {
-        _1575 = _1567;
+        _1769 = _1761;
     }
-    if (_1575)
+    if (_1769)
     {
         float arcLen = 0.7799999713897705078125;
-        float wBase = 0.011500000022351741790771484375 * _231.uThickness;
+        float wBase = 0.011500000022351741790771484375 * _232.uThickness;
         float minDA = 1000000.0;
         float bestUA = 0.0;
         float minDB = 1000000.0;
@@ -619,27 +696,29 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             float param_4 = fast::min(gHead, gLen);
             float param_5 = gHead;
             float param_6 = phase;
-            float2 param_7 = bestA;
-            float2 param_8 = bestB;
-            float2 param_9 = bestC;
-            ribbonPasses(param_2, param_3, param_4, param_5, param_6, param_7, param_8, param_9, _231, gTail, uPath, uPathSmplr);
-            bestA = param_7;
-            bestB = param_8;
-            bestC = param_9;
+            float param_7 = pathReach;
+            float2 param_8 = bestA;
+            float2 param_9 = bestB;
+            float2 param_10 = bestC;
+            ribbonPasses(param_2, param_3, param_4, param_5, param_6, param_7, param_8, param_9, param_10, _232, gLen, gTail, gClosed, uPath, uPathSmplr);
+            bestA = param_8;
+            bestB = param_9;
+            bestC = param_10;
             if (gClosed && (lo < 0.0))
             {
-                float2 param_10 = fragCoord;
-                float param_11 = gLen + lo;
-                float param_12 = gLen;
-                float param_13 = gHead + gLen;
-                float param_14 = phase;
-                float2 param_15 = bestA;
-                float2 param_16 = bestB;
-                float2 param_17 = bestC;
-                ribbonPasses(param_10, param_11, param_12, param_13, param_14, param_15, param_16, param_17, _231, gTail, uPath, uPathSmplr);
-                bestA = param_15;
-                bestB = param_16;
-                bestC = param_17;
+                float2 param_11 = fragCoord;
+                float param_12 = gLen + lo;
+                float param_13 = gLen;
+                float param_14 = gHead + gLen;
+                float param_15 = phase;
+                float param_16 = pathReach;
+                float2 param_17 = bestA;
+                float2 param_18 = bestB;
+                float2 param_19 = bestC;
+                ribbonPasses(param_11, param_12, param_13, param_14, param_15, param_16, param_17, param_18, param_19, _232, gLen, gTail, gClosed, uPath, uPathSmplr);
+                bestA = param_17;
+                bestB = param_18;
+                bestC = param_19;
             }
             minDA = bestA.x;
             bestUA = bestA.y;
@@ -650,17 +729,17 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         }
         else
         {
-            bool _1676 = abs(p.x) <= (rx + 0.14000000059604644775390625);
-            bool _1683;
-            if (_1676)
+            bool _1874 = abs(p.x) <= ((rx + 0.07999999821186065673828125) + pathReach);
+            bool _1883;
+            if (_1874)
             {
-                _1683 = abs(p.y) <= 0.37000000476837158203125;
+                _1883 = abs(p.y) <= (0.310000002384185791015625 + pathReach);
             }
             else
             {
-                _1683 = _1676;
+                _1883 = _1874;
             }
-            if (_1683)
+            if (_1883)
             {
                 float dStep = (-(arcLen / 12.0)) * 6.283185482025146484375;
                 float cSt = cos(dStep);
@@ -688,62 +767,62 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                     float2 norm = float2(-tang.y, tang.x);
                     float2 curB = curA + (norm * waveB);
                     float2 curC = curA - (norm * (waveC + 0.014999999664723873138427734375));
-                    float2 bMin = fast::min(prevA, curA) - float2(0.12999999523162841796875);
-                    float2 bMax = fast::max(prevA, curA) + float2(0.12999999523162841796875);
-                    bool _1905 = p.x >= bMin.x;
-                    bool _1913;
-                    if (_1905)
+                    float2 bMin = fast::min(prevA, curA) - float2(pathReach);
+                    float2 bMax = fast::max(prevA, curA) + float2(pathReach);
+                    bool _2106 = p.x >= bMin.x;
+                    bool _2114;
+                    if (_2106)
                     {
-                        _1913 = p.x <= bMax.x;
+                        _2114 = p.x <= bMax.x;
                     }
                     else
                     {
-                        _1913 = _1905;
+                        _2114 = _2106;
                     }
-                    bool _1921;
-                    if (_1913)
+                    bool _2122;
+                    if (_2114)
                     {
-                        _1921 = p.y >= bMin.y;
-                    }
-                    else
-                    {
-                        _1921 = _1913;
-                    }
-                    bool _1929;
-                    if (_1921)
-                    {
-                        _1929 = p.y <= bMax.y;
+                        _2122 = p.y >= bMin.y;
                     }
                     else
                     {
-                        _1929 = _1921;
+                        _2122 = _2114;
                     }
-                    if (_1929)
+                    bool _2130;
+                    if (_2122)
                     {
-                        float2 param_18 = p;
-                        float2 param_19 = prevA;
-                        float2 param_20 = curA;
-                        float dA = sdSeg(param_18, param_19, param_20);
+                        _2130 = p.y <= bMax.y;
+                    }
+                    else
+                    {
+                        _2130 = _2122;
+                    }
+                    if (_2130)
+                    {
+                        float2 param_20 = p;
+                        float2 param_21 = prevA;
+                        float2 param_22 = curA;
+                        float dA = sdSeg(param_20, param_21, param_22);
                         if (dA < minDA)
                         {
                             minDA = dA;
                             bestUA = u;
                         }
-                        if (dA < 0.119999997317790985107421875)
+                        if (dA < pathReach)
                         {
-                            float2 param_21 = p;
-                            float2 param_22 = prevB;
-                            float2 param_23 = curB;
-                            float dB = sdSeg(param_21, param_22, param_23);
+                            float2 param_23 = p;
+                            float2 param_24 = prevB;
+                            float2 param_25 = curB;
+                            float dB = sdSeg(param_23, param_24, param_25);
                             if (dB < minDB)
                             {
                                 minDB = dB;
                                 bestUB = u;
                             }
-                            float2 param_24 = p;
-                            float2 param_25 = prevC;
-                            float2 param_26 = curC;
-                            float dC = sdSeg(param_24, param_25, param_26);
+                            float2 param_26 = p;
+                            float2 param_27 = prevC;
+                            float2 param_28 = curC;
+                            float dC = sdSeg(param_26, param_27, param_28);
                             if (dC < minDC)
                             {
                                 minDC = dC;
@@ -757,208 +836,230 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                 }
             }
         }
-        if (minDA < 0.119999997317790985107421875)
+        if (minDA < ribReach)
         {
             float fadeA = smoothstep(1.0, 0.100000001490116119384765625, bestUA);
             float widthA = wBase * (0.3499999940395355224609375 + (0.949999988079071044921875 * (1.0 - bestUA)));
             float coreA = exp(-powr(minDA / fast::max(widthA * 0.3400000035762786865234375, px), 2.0)) * fadeA;
-            float haloA = ((exp((-minDA) / (widthA * 2.5)) * 0.579999983310699462890625) * fadeA) * _231.uGlow;
-            float3 tintA = mix(_231.uColorA, float3(1.0, 0.9700000286102294921875, 0.86000001430511474609375), float3(coreA * 0.64999997615814208984375));
-            glowRgb += (tintA * fast::clamp((coreA * 0.85000002384185791015625) + haloA, 0.0, 1.0));
+            float haloA = ((exp((-minDA) / (widthA * 2.5)) * 0.579999983310699462890625) * fadeA) * _232.uGlow;
+            float3 tintA = mix(_232.uColorA, float3(1.0, 0.9700000286102294921875, 0.86000001430511474609375), float3(coreA * 0.64999997615814208984375));
+            glowRgb += ((tintA * fast::clamp((coreA * 0.85000002384185791015625) + haloA, 0.0, 1.0)) * smoothstep(ribReach, ribReach * 0.449999988079071044921875, minDA));
         }
-        if (minDB < 0.119999997317790985107421875)
+        if (minDB < ribReach)
         {
             float fadeB = smoothstep(1.0, 0.1599999964237213134765625, bestUB) * smoothstep(0.0199999995529651641845703125, 0.180000007152557373046875, bestUB);
             float widthB = (wBase * 0.87999999523162841796875) * (0.3499999940395355224609375 + (0.75 * (1.0 - bestUB)));
             float coreB = exp(-powr(minDB / fast::max(widthB * 0.37999999523162841796875, px), 2.0)) * fadeB;
-            float haloB = ((exp((-minDB) / (widthB * 2.7999999523162841796875)) * 0.560000002384185791015625) * fadeB) * _231.uGlow;
-            float3 tintB = mix(_231.uColorB, float3(0.980000019073486328125, 0.87999999523162841796875, 1.0), float3(coreB * 0.5));
-            glowRgb += (tintB * fast::clamp((coreB * 0.75) + haloB, 0.0, 1.0));
+            float haloB = ((exp((-minDB) / (widthB * 2.7999999523162841796875)) * 0.560000002384185791015625) * fadeB) * _232.uGlow;
+            float3 tintB = mix(_232.uColorB, float3(0.980000019073486328125, 0.87999999523162841796875, 1.0), float3(coreB * 0.5));
+            glowRgb += ((tintB * fast::clamp((coreB * 0.75) + haloB, 0.0, 1.0)) * smoothstep(ribReach, ribReach * 0.449999988079071044921875, minDB));
         }
-        if (minDC < 0.119999997317790985107421875)
+        if (minDC < ribReach)
         {
             float fadeC = smoothstep(0.959999978542327880859375, 0.14000000059604644775390625, bestUC) * smoothstep(0.039999999105930328369140625, 0.2199999988079071044921875, bestUC);
             float widthC = (wBase * 0.64999997615814208984375) * (0.3499999940395355224609375 + (0.64999997615814208984375 * (1.0 - bestUC)));
             float coreC = exp(-powr(minDC / fast::max(widthC * 0.4000000059604644775390625, px), 2.0)) * fadeC;
-            float haloC = ((exp((-minDC) / (widthC * 2.400000095367431640625)) * 0.4199999868869781494140625) * fadeC) * _231.uGlow;
-            float3 tintC = mix(_231.uColorC, float3(0.920000016689300537109375, 0.9900000095367431640625, 1.0), float3(coreC * 0.449999988079071044921875));
-            glowRgb += (tintC * fast::clamp((coreC * 0.64999997615814208984375) + haloC, 0.0, 1.0));
+            float haloC = ((exp((-minDC) / (widthC * 2.400000095367431640625)) * 0.4199999868869781494140625) * fadeC) * _232.uGlow;
+            float3 tintC = mix(_232.uColorC, float3(0.920000016689300537109375, 0.9900000095367431640625, 1.0), float3(coreC * 0.449999988079071044921875));
+            glowRgb += ((tintC * fast::clamp((coreC * 0.64999997615814208984375) + haloC, 0.0, 1.0)) * smoothstep(ribReach, ribReach * 0.449999988079071044921875, minDC));
         }
-        float param_27 = 0.0;
-        float param_28 = phase;
-        float param_29 = aspect;
-        float3 head = melodyPoint(param_27, param_28, param_29, _231, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
+        float param_29 = 0.0;
+        float param_30 = phase;
+        float param_31 = aspect;
+        float3 head = melodyPoint(param_29, param_30, param_31, _232, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
         float2 dHead = p - head.xy;
-        bool _2198 = head.z > 0.5;
-        bool _2206;
-        if (_2198)
+        bool _2422 = head.z > 0.5;
+        bool _2430;
+        if (_2422)
         {
-            _2206 = abs(dHead.x) < 0.1500000059604644775390625;
+            _2430 = abs(dHead.x) < headReach;
         }
         else
         {
-            _2206 = _2198;
+            _2430 = _2422;
         }
-        bool _2213;
-        if (_2206)
+        bool _2438;
+        if (_2430)
         {
-            _2213 = abs(dHead.y) < 0.1500000059604644775390625;
+            _2438 = abs(dHead.y) < headReach;
         }
         else
         {
-            _2213 = _2206;
+            _2438 = _2430;
         }
-        if (_2213)
+        if (_2438)
         {
-            float2 param_30 = dHead;
-            float param_31 = 0.05200000107288360595703125 * _231.uThickness;
-            float headStar = sparkleStar(param_30, param_31);
-            float headHalo = (exp((-length(dHead)) * 16.0) * 0.64999997615814208984375) * _231.uGlow;
-            glowRgb += (mix(_231.uColorA, float3(1.0, 0.980000019073486328125, 0.89999997615814208984375), float3(headStar * 0.60000002384185791015625)) * fast::clamp((headStar * 0.85000002384185791015625) + headHalo, 0.0, 1.0));
+            float rHead = length(dHead);
+            if (rHead < headReach)
+            {
+                float2 param_32 = dHead;
+                float param_33 = headSz;
+                float headStar = sparkleStar(param_32, param_33);
+                float headHalo = (exp((-rHead) * 16.0) * 0.64999997615814208984375) * _232.uGlow;
+                float headWin = smoothstep(headReach, headReach * 0.550000011920928955078125, rHead);
+                glowRgb += ((mix(_232.uColorA, float3(1.0, 0.980000019073486328125, 0.89999997615814208984375), float3(headStar * 0.60000002384185791015625)) * fast::clamp((headStar * 0.85000002384185791015625) + headHalo, 0.0, 1.0)) * headWin);
+            }
         }
-        if (_231.uNotes > 0.00999999977648258209228515625)
+        if (_232.uNotes > 0.00999999977648258209228515625)
         {
-            float _2420;
+            float _2671;
             for (int i_1 = 0; i_1 < 6; i_1++)
             {
                 float fi = float(i_1);
                 float life = fract((phase * 2.0) + (fi / 6.0));
-                float noteAlpha = (smoothstep(0.0, 0.119999997317790985107421875, life) * (1.0 - smoothstep(0.680000007152557373046875, 1.0, life))) * _231.uNotes;
+                float noteAlpha = (smoothstep(0.0, 0.119999997317790985107421875, life) * (1.0 - smoothstep(0.680000007152557373046875, 1.0, life))) * _232.uNotes;
                 if (noteAlpha <= 0.00999999977648258209228515625)
                 {
                     continue;
                 }
-                float param_32 = life * 0.949999988079071044921875;
-                float param_33 = phase;
-                float param_34 = aspect;
-                float3 from = melodyPoint(param_32, param_33, param_34, _231, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
+                float param_34 = life * 0.949999988079071044921875;
+                float param_35 = phase;
+                float param_36 = aspect;
+                float3 from = melodyPoint(param_34, param_35, param_36, _232, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
                 if (from.z < 0.5)
                 {
                     continue;
                 }
-                float2 param_35 = float2((fi * 3.1700000762939453125) + 1.2999999523162841796875, 7.909999847412109375);
-                float2 h = hash22(param_35);
+                float2 param_37 = float2((fi * 3.1700000762939453125) + 1.2999999523162841796875, 7.909999847412109375);
+                float2 h = hash22(param_37);
                 float2 origin = from.xy;
                 float driftX = (((h.x - 0.5) * 0.14000000059604644775390625) * life) + (0.017999999225139617919921875 * sin((life * 9.0) + (fi * 2.099999904632568359375)));
                 float driftY = ((0.039999999105930328369140625 + (0.119999997317790985107421875 * h.y)) * life) * ((h.x > 0.25) ? 1.0 : (-0.64999997615814208984375));
                 float2 pos = origin + float2(driftX, driftY);
                 float2 rel = p - pos;
-                float sz = (0.0130000002682209014892578125 + (0.0054999999701976776123046875 * h.y)) * (0.699999988079071044921875 + (0.300000011920928955078125 * _231.uThickness));
-                float reach = sz * 4.5;
-                bool _2383 = abs(rel.x) > reach;
-                bool _2392;
-                if (!_2383)
+                float sz = (0.0130000002682209014892578125 + (0.0054999999701976776123046875 * h.y)) * (0.699999988079071044921875 + (0.300000011920928955078125 * _232.uThickness));
+                float reach = sz * 9.19999980926513671875;
+                float2 cRel = rel - float2(0.0, sz * 1.10000002384185791015625);
+                bool _2624 = abs(cRel.x) > reach;
+                bool _2633;
+                if (!_2624)
                 {
-                    _2392 = abs(rel.y) > reach;
+                    _2633 = abs(cRel.y) > reach;
                 }
                 else
                 {
-                    _2392 = _2383;
+                    _2633 = _2624;
                 }
-                if (_2392)
+                bool _2644;
+                if (!_2633)
+                {
+                    _2644 = dot(cRel, cRel) > (reach * reach);
+                }
+                else
+                {
+                    _2644 = _2633;
+                }
+                if (_2644)
                 {
                     continue;
                 }
                 float tilt = ((h.x - 0.5) * 0.2800000011920928955078125) + (0.07999999821186065673828125 * sin((life * 7.0) + fi));
-                float param_36 = tilt;
-                float2 q = rot(param_36) * rel;
+                float param_38 = tilt;
+                float2 q = rot(param_38) * rel;
                 if (spvSMod(i_1, 2) == 0)
-                {
-                    float2 param_37 = q;
-                    float param_38 = sz;
-                    _2420 = sdBeamedNotes(param_37, param_38);
-                }
-                else
                 {
                     float2 param_39 = q;
                     float param_40 = sz;
-                    _2420 = sdEighthNote(param_39, param_40);
+                    _2671 = sdBeamedNotes(param_39, param_40);
                 }
-                float dNote = _2420;
+                else
+                {
+                    float2 param_41 = q;
+                    float param_42 = sz;
+                    _2671 = sdEighthNote(param_41, param_42);
+                }
+                float dNote = _2671;
                 float fill = 1.0 - smoothstep((-px) * 1.2000000476837158203125, px * 1.39999997615814208984375, dNote);
-                float aura = (exp((-fast::max(dNote, 0.0)) / (sz * 1.39999997615814208984375)) * 0.449999988079071044921875) * _231.uGlow;
-                float3 nCol = mix(_231.uColorA, _231.uColorB, float3(smoothstep(0.25, 0.89999997615814208984375, h.x) * 0.449999988079071044921875));
+                float noteWin = smoothstep(sz * 5.5, sz * 2.75, fast::max(dNote, 0.0));
+                float aura = ((exp((-fast::max(dNote, 0.0)) / (sz * 1.39999997615814208984375)) * 0.449999988079071044921875) * _232.uGlow) * noteWin;
+                float3 nCol = mix(_232.uColorA, _232.uColorB, float3(smoothstep(0.25, 0.89999997615814208984375, h.x) * 0.449999988079071044921875));
                 float3 litNote = mix(nCol, float3(1.0, 0.9700000286102294921875, 0.85000002384185791015625), float3(fill * 0.5));
                 glowRgb += (litNote * fast::clamp(((fill * 0.949999988079071044921875) + (aura * 0.550000011920928955078125)) * noteAlpha, 0.0, 1.0));
             }
         }
-        if (_231.uSparkles > 0.00999999977648258209228515625)
+        if (_232.uSparkles > 0.00999999977648258209228515625)
         {
             for (int i_2 = 0; i_2 < 8; i_2++)
             {
                 float fi_1 = float(i_2);
                 float life_1 = fract((phase * 3.0) + (fi_1 / 8.0));
                 float twinkle = 0.449999988079071044921875 + (0.550000011920928955078125 * sin((phase * 25.1326999664306640625) + (fi_1 * 4.30000019073486328125)));
-                float fade = ((smoothstep(0.0, 0.100000001490116119384765625, life_1) * (1.0 - smoothstep(0.550000011920928955078125, 1.0, life_1))) * twinkle) * _231.uSparkles;
+                float fade = ((smoothstep(0.0, 0.100000001490116119384765625, life_1) * (1.0 - smoothstep(0.550000011920928955078125, 1.0, life_1))) * twinkle) * _232.uSparkles;
                 if (fade <= 0.0199999995529651641845703125)
                 {
                     continue;
                 }
-                float param_41 = life_1;
-                float param_42 = phase;
-                float param_43 = aspect;
-                float3 from_1 = melodyPoint(param_41, param_42, param_43, _231, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
+                float param_43 = life_1;
+                float param_44 = phase;
+                float param_45 = aspect;
+                float3 from_1 = melodyPoint(param_43, param_44, param_45, _232, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
                 if (from_1.z < 0.5)
                 {
                     continue;
                 }
-                float2 param_44 = float2((fi_1 * 5.71000003814697265625) + 2.099999904632568359375, 13.3999996185302734375);
-                float2 h_1 = hash22(param_44);
+                float2 param_46 = float2((fi_1 * 5.71000003814697265625) + 2.099999904632568359375, 13.3999996185302734375);
+                float2 h_1 = hash22(param_46);
                 float2 origin_1 = from_1.xy;
                 float2 spread = ((h_1 - float2(0.5)) * float2(0.180000007152557373046875, 0.1500000059604644775390625)) * (0.3499999940395355224609375 + (0.85000002384185791015625 * life_1));
                 float2 pos_1 = (origin_1 + spread) + float2(0.0, 0.039999999105930328369140625 * life_1);
                 float2 rel_1 = p - pos_1;
-                float2 param_45 = float2(fi_1, 4.69999980926513671875);
-                float sz_1 = 0.009499999694526195526123046875 + (0.01200000010430812835693359375 * hash12(param_45));
-                bool _2607 = abs(rel_1.x) > (sz_1 * 2.099999904632568359375);
-                bool _2617;
-                if (!_2607)
+                float2 param_47 = float2(fi_1, 4.69999980926513671875);
+                float sz_1 = 0.009499999694526195526123046875 + (0.01200000010430812835693359375 * hash12(param_47));
+                float reach_1 = sz_1 * 4.5;
+                bool _2872 = abs(rel_1.x) > reach_1;
+                bool _2881;
+                if (!_2872)
                 {
-                    _2617 = abs(rel_1.y) > (sz_1 * 2.099999904632568359375);
+                    _2881 = abs(rel_1.y) > reach_1;
                 }
                 else
                 {
-                    _2617 = _2607;
+                    _2881 = _2872;
                 }
-                if (_2617)
+                if (_2881)
                 {
                     continue;
                 }
-                float2 param_46 = rel_1;
-                float param_47 = sz_1;
-                float st = sparkleStar(param_46, param_47);
-                float3 sCol = mix(_231.uColorA, mix(_231.uColorB, _231.uColorC, float3(h_1.y)), float3(step(0.550000011920928955078125, h_1.x)));
+                float r2 = dot(rel_1, rel_1);
+                if (r2 > (reach_1 * reach_1))
+                {
+                    continue;
+                }
+                float2 param_48 = rel_1;
+                float param_49 = sz_1;
+                float st = sparkleStar(param_48, param_49) * smoothstep(reach_1, reach_1 * 0.5, sqrt(r2));
+                float3 sCol = mix(_232.uColorA, mix(_232.uColorB, _232.uColorC, float3(h_1.y)), float3(step(0.550000011920928955078125, h_1.x)));
                 glowRgb += (mix(sCol, float3(1.0, 0.980000019073486328125, 0.920000016689300537109375), float3(st * 0.449999988079071044921875)) * fast::clamp((st * fade) * 0.85000002384185791015625, 0.0, 1.0));
             }
         }
     }
     float fxAlpha = fast::clamp(fast::max(glowRgb.x, fast::max(glowRgb.y, glowRgb.z)), 0.0, 1.0);
-    float3 _2673;
+    float3 _2956;
     if (fxAlpha > 9.9999997473787516355514526367188e-05)
     {
-        _2673 = fast::clamp(glowRgb / float3(fxAlpha), float3(0.0), float3(1.0));
+        _2956 = fast::clamp(glowRgb / float3(fxAlpha), float3(0.0), float3(1.0));
     }
     else
     {
-        _2673 = float3(0.0);
+        _2956 = float3(0.0);
     }
-    float3 fxRgb = _2673;
-    float bgA = fast::clamp(_231.uBackgroundAlpha, 0.0, 1.0);
-    float4 outPremul = float4((fxRgb * fxAlpha) + ((float3(_231.uBackground) * bgA) * (1.0 - fxAlpha)), fxAlpha + (bgA * (1.0 - fxAlpha)));
-    float3 _2716;
+    float3 fxRgb = _2956;
+    float bgA = fast::clamp(_232.uBackgroundAlpha, 0.0, 1.0);
+    float4 outPremul = float4((fxRgb * fxAlpha) + ((float3(_232.uBackground) * bgA) * (1.0 - fxAlpha)), fxAlpha + (bgA * (1.0 - fxAlpha)));
+    float3 _2999;
     if (outPremul.w > 9.9999997473787516355514526367188e-05)
     {
-        _2716 = outPremul.xyz / float3(outPremul.w);
+        _2999 = outPremul.xyz / float3(outPremul.w);
     }
     else
     {
-        _2716 = float3(_231.uBackground);
+        _2999 = float3(_232.uBackground);
     }
-    float3 outRgb = _2716;
+    float3 outRgb = _2999;
     fragColor = float4(fast::clamp(outRgb, float3(0.0), float3(1.0)), fast::clamp(outPremul.w, 0.0, 1.0));
 }
 
-fragment flair_melody_ribbon_frag_out flair_melody_ribbon_frag(constant FlairUniforms& _231 [[buffer(0)]], texture2d<float> uPath [[texture(1)]], sampler uPathSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
+fragment flair_melody_ribbon_frag_out flair_melody_ribbon_frag(constant FlairUniforms& _232 [[buffer(0)]], texture2d<float> uPath [[texture(1)]], sampler uPathSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
 {
     flair_melody_ribbon_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
@@ -966,19 +1067,19 @@ fragment flair_melody_ribbon_frag_out flair_melody_ribbon_frag(constant FlairUni
     float gHead;
     float gTail;
     bool gClosed;
-    float _2752;
-    if (_231.flair_flipY > 0.5)
+    float _3035;
+    if (_232.flair_flipY > 0.5)
     {
-        _2752 = _231.iResolution[1u] - gl_FragCoord.y;
+        _3035 = _232.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _2752 = gl_FragCoord.y;
+        _3035 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _2752);
+    float2 flair_coord = float2(gl_FragCoord.x, _3035);
     float2 param_1 = flair_coord;
     float4 param;
-    mainImage(param, param_1, _231, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
+    mainImage(param, param_1, _232, gLen, gHead, gTail, gClosed, uPath, uPathSmplr);
     flair_color = param;
     out.flair_FragColor = flair_color;
     return out;
