@@ -1,5 +1,191 @@
 [
   {
+    "id": "flowing-water",
+    "name": "Flowing water",
+    "kind": "shader",
+    "category": "water",
+    "description": "A calm, continuously flowing river or stream surface with layered directional ripples, subtle foam streaks, depth-tinted water, sun glints, and submerged pebbles with caustics.",
+    "tags": [
+      "background",
+      "water",
+      "river",
+      "stream",
+      "flow",
+      "nature"
+    ],
+    "controls": [
+      {
+        "n": "uShallow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            138,
+            158
+          ]
+        },
+        "l": "Shallow water",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uDeep",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            59,
+            78
+          ]
+        },
+        "l": "Deep water",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uSky",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            168,
+            213,
+            238
+          ]
+        },
+        "l": "Sky reflection",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uSun",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            244,
+            214
+          ]
+        },
+        "l": "Sun glint",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uFoam",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            235,
+            247,
+            250
+          ]
+        },
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 0.8,
+        "l": "Flow speed",
+        "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 25,
+        "unit": "degrees",
+        "l": "Flow direction",
+        "min": -180,
+        "max": 180,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 1,
+        "min": 0.3,
+        "max": 3,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uChop",
+        "t": "float",
+        "d": 0.75,
+        "l": "Turbulence",
+        "max": 2,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uGlint",
+        "t": "float",
+        "d": 0.85,
+        "l": "Sun glint",
+        "max": 2,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uFoamAmount",
+        "t": "float",
+        "d": 0.35,
+        "l": "Foam streaks",
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uPebbles",
+        "t": "float",
+        "d": 0.45,
+        "l": "Submerged bed",
+        "b": 3,
+        "line": 15
+      },
+      {
+        "n": "uCaustics",
+        "t": "float",
+        "d": 0.5,
+        "max": 1.5,
+        "b": 3,
+        "line": 16
+      }
+    ],
+    "presets": [
+      "Mountain brook",
+      "Calm twilight river",
+      "Emerald shallows"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "paint": {
+      "map": "stroke",
+      "colors": [
+        "uShallow",
+        "uDeep"
+      ],
+      "values": {
+        "uAngle": 0
+      },
+      "live": true
+    },
+    "module": "shaders/water",
+    "addedAt": "2026-12-21T07:42:05.226Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "code-block",
     "name": "Code block",
     "kind": "vector",
@@ -3317,163 +3503,5 @@
     "addedAt": "2026-12-12T19:19:26Z",
     "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
     "order": 819
-  },
-  {
-    "id": "troxler-fade",
-    "name": "Troxler fade",
-    "kind": "shader",
-    "category": "optical",
-    "description": "A ring of soft, blurry blobs of colour on grey around a small cross; keep your eyes on the cross and the blobs fade away into the grey, coming back the moment you look aside.",
-    "tags": [
-      "optical",
-      "illusion",
-      "troxler",
-      "fade",
-      "soft",
-      "colour",
-      "stare",
-      "minimal",
-      "background"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            168,
-            168,
-            168
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColourA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            232,
-            111,
-            168
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uColourB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            127,
-            179,
-            232
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uColourC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            242,
-            193,
-            78
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uCross",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            17,
-            17,
-            17
-          ]
-        },
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uBlobs",
-        "t": "int",
-        "d": 8,
-        "min": 3,
-        "max": 12,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uRadius",
-        "t": "float",
-        "d": 0.3,
-        "l": "Ring size",
-        "min": 0.12,
-        "max": 0.45,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBlobSize",
-        "t": "float",
-        "d": 0.075,
-        "min": 0.03,
-        "max": 0.15,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uStrength",
-        "t": "float",
-        "d": 0.7,
-        "l": "Blob strength",
-        "min": 0.2,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uOneColour",
-        "t": "bool",
-        "d": false,
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 45
-      }
-    ],
-    "presets": [
-      "Lilac",
-      "Faint",
-      "Many small",
-      "Big and close"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": false,
-    "module": "shaders/optical-more",
-    "addedAt": "2026-12-12T16:29:43Z",
-    "commitHash": "ad28e8fcb4410592e8f3b9471f3c5c9b8d38a819",
-    "order": 818
   }
 ]
