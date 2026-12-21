@@ -20,7 +20,7 @@
 
 import { getEffect, type EffectDefinition } from "../catalog/index.js";
 import { mountDefinition, type KindMounters, type MountedEffect, type MountOptions } from "./mount.js";
-import { mountTiming } from "./timing.js";
+import { mountTiming, previewFootage } from "./timing.js";
 import { previewTextTreatment } from "./treatment.js";
 import { playMomentWith, type MomentAnchor, type MomentOptions } from "./moment.js";
 import { playRouteTransitionWith, type RouteTransitionOptions, type RouteTransitionResult } from "./route-transition.js";
@@ -63,7 +63,7 @@ export {
 } from "../catalog/treatment.js";
 export { checkShutter, FrameAverager, shutterTimes, DEFAULT_SHUTTER_SAMPLES, type Shutter, type ShutterOptions } from "../export/shutter.js";
 
-const KINDS: KindMounters = { mountTiming, previewTextTreatment };
+const KINDS: KindMounters = { mountTiming, previewTextTreatment, previewFootage };
 
 function lookUp(effect: EffectDefinition | string): EffectDefinition {
   const def = typeof effect === "string" ? getEffect(effect) : effect;

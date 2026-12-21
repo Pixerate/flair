@@ -5,7 +5,7 @@ import { asGl, FakeGl } from "../testing/fake-gl.js";
 import { compileShader, drawFrame } from "../shader/program.js";
 import { parseControls } from "../shader/controls.js";
 import type { LiveSource } from "../shader/textures.js";
-import { createFootageSampler, resolveFootageTime, sampleFootageTimes, transparentFootageFrame } from "./footage.js";
+import { createClipFootageSampler, createFootageSampler, resolveFootageTime, sampleFootageTimes, transparentFootageFrame } from "./footage.js";
 
 function mockVideo(opts: { duration: number; readyState?: number; currentTime?: number; paused?: boolean }) {
   const listeners = new Map<string, Set<() => void>>();
@@ -169,6 +169,67 @@ describe("exact sampling under a full cache", () => {
           });
         }
         sampler.dispose();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("createClipFootageSampler", () => {
+  it("plays a multi-frame shader on a self-drawn clip: the current frame to its picture, earlier frames to its slots", () => {
+    // A canvas that keeps the first pixel written into it: the clip writes its frame's index there.
+    class PixelCanvas {
+      first = -1;
+      constructor(public width: number, public height: number) {}
+      getContext() {
+        return { putImageData: (data: ImageData) => (this.first = data.data[0]!) };
+      }
+    }
+    class FakeImageData {
+      constructor(public data: Uint8ClampedArray, public width: number, public height: number) {}
+    }
+    vi.stubGlobal("document", undefined);
+    vi.stubGlobal("OffscreenCanvas", PixelCanvas);
+    vi.stubGlobal("ImageData", FakeImageData);
+    try {
+      const fps = 30;
+      const frameMs = 1000 / fps;
+      let drawn = 0;
+      // 6 s of footage whose frame n has n (mod 256) in its first pixel.
+      const footage = {
+        width: 4,
+        height: 2,
+        duration: 6000,
+        fps,
+        frame(ms: number, out: Uint8ClampedArray) {
+          drawn += 1;
+          out[0] = Math.round(ms / frameMs) % 256;
+        },
+      };
+      for (const id of ["video-trail", "time-grid", "strobe-sequence"]) {
+        const effect = getEffect(id) as ShaderEffect;
+        const values = Object.fromEntries(parseControls(effect.source).map((c) => [c.name, c.default])) as Record<string, number>;
+        const bound = new Map<string, unknown>();
+        const sampler = createClipFootageSampler({ spec: effect.footage!, footage, picture: "uImage", setLiveSource: (name, source) => void bound.set(name, source) });
+        // Past the clip's end it loops.
+        for (const time of [0, 1500, 4000, 6000 + 2500]) {
+          sampler.sync(time, values);
+          const at = time % 6000;
+          expect((bound.get("uImage") as PixelCanvas).first, `${id} picture at ${time}`).toBe(Math.floor(at / frameMs) % 256);
+          sampleFootageTimes(effect.footage!, { time: at, duration: 6000, fps }, values).forEach((ms, k) => {
+            const slot = bound.get(`iFootage${k + 1}`);
+            if (ms === null) expect(slot).toBe(transparentFootageFrame());
+            else expect((slot as PixelCanvas).first, `${id} slot ${k + 1} at ${time}`).toBe(Math.round(ms / frameMs) % 256);
+          });
+        }
+        // Frames are kept: the same moment again draws nothing new.
+        const before = drawn;
+        sampler.sync(1500, values);
+        expect(drawn).toBe(before);
+        sampler.dispose();
+        expect(bound.get("uImage")).toBeNull();
+        for (let k = 1; k <= MAX_EXTRA_FOOTAGE_FRAMES; k++) expect(bound.get(`iFootage${k}`)).toBeNull();
       }
     } finally {
       vi.unstubAllGlobals();
