@@ -52,6 +52,10 @@ export interface EffectPaintHint {
   values?: Readonly<Record<string, ControlValue>>;
   /** Whether a stroke keeps playing the effect. */
   live?: boolean;
+  /** Whether a `live` paint effect loops seamlessly without a hard cut (derived from `effect.loop` in catalog metadata). */
+  loopable?: boolean;
+  /** Seconds of one seamless loop when `loopable` is true (derived from `effect.loop` in catalog metadata). */
+  loopDuration?: number;
   /** For `stroke`: past the end of the strip (default `mirror`). */
   repeat?: PaintRepeat;
   /** A suggested brush width (px). */

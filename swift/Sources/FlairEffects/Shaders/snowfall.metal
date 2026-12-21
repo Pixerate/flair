@@ -1,4 +1,4 @@
-// flair-metal-hash: 72ace565
+// flair-metal-hash: 4b621652
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -7,6 +7,13 @@
 #include <simd/simd.h>
 
 using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
 
 struct FlairUniforms
 {
@@ -58,6 +65,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float2 p = fragCoord / float2(_97.iResolution[1u]);
     float px = 1.0 / _97.iResolution[1u];
     float a = 0.0;
+    float _203;
+    float _218;
     for (int i = 0; i < 6; i++)
     {
         if (i >= _97.uLayers)
@@ -67,9 +76,29 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float fi = float(i);
         float depth = (fi + 1.0) / float(_97.uLayers);
         float scale = mix(22.0, 6.0, depth);
-        float2 vel = float2((_97.uWind * 0.119999997317790985107421875) * (0.4000000059604644775390625 + depth), (-_97.uSpeed) * mix(0.0599999986588954925537109375, 0.25, depth));
-        float2 q = ((p - (vel * _97.iTime)) * scale) + float2(fi * 11.30000019073486328125);
-        float2 id = floor(q);
+        float phaseT = _97.iTime / 8.0;
+        float w = phaseT * 6.283185482025146484375;
+        float cellsX = floor(((_97.uWind / 0.300000011920928955078125) * mix(24.0, 12.0, depth)) + 0.5);
+        float cellsY = -floor((_97.uSpeed * mix(16.0, 12.0, depth)) + 0.5);
+        float2 q = ((p * scale) - (float2(cellsX, cellsY) * phaseT)) + float2(fi * 11.30000019073486328125);
+        float2 rawId = floor(q);
+        if (abs(cellsX) >= 1.0)
+        {
+            _203 = mod(rawId.x, abs(cellsX));
+        }
+        else
+        {
+            _203 = rawId.x;
+        }
+        if (abs(cellsY) >= 1.0)
+        {
+            _218 = mod(rawId.y, abs(cellsY));
+        }
+        else
+        {
+            _218 = rawId.y;
+        }
+        float2 id = float2(_203, _218);
         float2 param = id;
         float2 h = hash22(param);
         float2 param_1 = id + float2(3.7000000476837158203125);
@@ -77,8 +106,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         {
             continue;
         }
-        float phase = (_97.iTime * (0.4000000059604644775390625 + (0.60000002384185791015625 * h.x))) + (h.y * 6.28318023681640625);
-        float2 centre = ((h - float2(0.5)) * 0.300000011920928955078125) + float2(sin(phase) * 0.119999997317790985107421875, cos(phase * 0.699999988079071044921875) * 0.0500000007450580596923828125);
+        float phase = (w * (1.0 + floor(h.x * 2.0))) + (h.y * 6.28318023681640625);
+        float2 centre = ((h - float2(0.5)) * 0.300000011920928955078125) + float2(sin(phase) * 0.119999997317790985107421875, cos(phase) * 0.0500000007450580596923828125);
         float2 dp = (fract(q) - float2(0.5)) - centre;
         float d = length(dp);
         float2 param_2 = id + float2(9.1000003814697265625);
@@ -97,16 +126,16 @@ fragment flair_snowfall_frag_out flair_snowfall_frag(constant FlairUniforms& _97
 {
     flair_snowfall_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _351;
+    float _397;
     if (_97.flair_flipY > 0.5)
     {
-        _351 = _97.iResolution[1u] - gl_FragCoord.y;
+        _397 = _97.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _351 = gl_FragCoord.y;
+        _397 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _351);
+    float2 flair_coord = float2(gl_FragCoord.x, _397);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _97);

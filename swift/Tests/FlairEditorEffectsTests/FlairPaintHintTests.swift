@@ -131,4 +131,45 @@ final class FlairPaintHintTests: XCTestCase {
         }
         XCTAssertGreaterThan(maxRed, 240, "Clear-backdrop bokeh discs keep their full straight-alpha colour rather than premultiplied dark RGB")
     }
+
+    /// Every `live: true` paint-hinted shader with `loop == true` loops seamlessly on the GPU at its
+    /// `paint.values` over `duration` ms (and actually moves between `t0` and `t0 + duration / 2`).
+    func testLiveLoopablePaintShadersLoopSeamlessly() async throws {
+        try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "No Metal device.")
+        let provider = FlairEffectProvider()
+        var checked = 0
+        for summary in try await provider.list() {
+            guard let paint = summary.json["paint"]?.objectValue,
+                  paint["live"]?.boolValue == true,
+                  summary.json["loop"]?.boolValue == true,
+                  let duration = summary.duration else { continue }
+            let d = try await provider.describe(summary.id)
+            let values = paint["values"]?.objectValue ?? [:]
+            let r = try provider.createRenderer(d.id, width: paintSize, height: paintSize)
+            defer { r.dispose() }
+            let t0 = 1000.0
+            let tQuarter = t0 + Double(duration) * 0.17
+            let tMid = t0 + Double(duration) * 0.5
+            let t1 = t0 + Double(duration)
+            let f0 = try await r.render(EffectRenderRequest(time: t0, values: values))
+            let fQuarter = try await r.render(EffectRenderRequest(time: tQuarter, values: values))
+            let fMid = try await r.render(EffectRenderRequest(time: tMid, values: values))
+            let f1 = try await r.render(EffectRenderRequest(time: t1, values: values))
+
+            var seamSum = 0.0
+            var quarterSum = 0.0
+            var midSum = 0.0
+            for i in 0..<f0.data.count {
+                seamSum += abs(Double(f0.data[i]) - Double(f1.data[i]))
+                quarterSum += abs(Double(f0.data[i]) - Double(fQuarter.data[i]))
+                midSum += abs(Double(f0.data[i]) - Double(fMid.data[i]))
+            }
+            let meanSeamDiff = seamSum / Double(f0.data.count) / 255.0
+            let meanMotionDiff = max(quarterSum, midSum) / Double(f0.data.count) / 255.0
+            XCTAssertLessThan(meanSeamDiff, 1.5 / 255.0, "\(d.id): seam diff \(meanSeamDiff) exceeds tolerance")
+            XCTAssertGreaterThan(meanMotionDiff, 0.5 / 255.0, "\(d.id): shader appears frozen over loop")
+            checked += 1
+        }
+        XCTAssertGreaterThanOrEqual(checked, 35)
+    }
 }

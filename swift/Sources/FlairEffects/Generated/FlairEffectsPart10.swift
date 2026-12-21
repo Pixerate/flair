@@ -1586,12 +1586,12 @@ public struct RainStreaks: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Rain streaks"
     public static let category = "weather"
     public static let effectDescription = "Rain falling in slanted streaks at several depths, splashing where it meets a ground line, to lay over any scene."
-    public static let tags: [String] = ["weather", "rain", "storm", "overlay", "particles", "moody"]
+    public static let tags: [String] = ["weather", "rain", "storm", "overlay", "particles", "moody", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_rain_streaks_frag"
     public static let uniformByteLength: Int = 1040
     public static let isTransparent: Bool = true
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 4.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uColor", property: "color", type: .vec3, label: "Colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uDensity", property: "density", type: .float, label: "Density", min: 0.0, max: 1.0, step: 0.005),
@@ -4767,12 +4767,12 @@ public struct NeonFluid: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Neon fluid"
     public static let category = "organic"
     public static let effectDescription = "Glowing strands of violet, cyan and gold swirling like dye in water, broken into fine grains with a haze of drifting sparks."
-    public static let tags: [String] = ["background", "neon", "fluid", "swirl", "ink", "particles", "glow", "hero"]
+    public static let tags: [String] = ["background", "neon", "fluid", "swirl", "ink", "particles", "glow", "hero", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_neon_fluid_frag"
     public static let uniformByteLength: Int = 1088
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Colour 1", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Colour 2", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -4885,7 +4885,7 @@ public struct NeonWorms: FlairEffect, Codable, Sendable, Equatable {
     public static let functionName = "flair_neon_worms_frag"
     public static let uniformByteLength: Int = 1072
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Colour 1", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Colour 2", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -5247,12 +5247,12 @@ public struct IridescentBlobs: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Iridescent blobs"
     public static let category = "organic"
     public static let effectDescription = "Glossy blobs of liquid chrome with an oil-slick sheen, slowly merging and pulling apart on a dark ground."
-    public static let tags: [String] = ["background", "iridescent", "holographic", "chrome", "liquid", "blob", "glossy", "y2k"]
+    public static let tags: [String] = ["background", "iridescent", "holographic", "chrome", "liquid", "blob", "glossy", "y2k", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_iridescent_blobs_frag"
     public static let uniformByteLength: Int = 1040
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uScale", property: "scale", type: .float, label: "Scale", min: 0.5, max: 8.0, step: 0.0375),

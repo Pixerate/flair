@@ -1,4 +1,4 @@
-// flair-metal-hash: bddf6297
+// flair-metal-hash: 2b4bd2c8
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -7,6 +7,13 @@
 #include <simd/simd.h>
 
 using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
 
 struct FlairUniforms
 {
@@ -56,9 +63,10 @@ float2 hash22(thread const float2& p)
 static inline __attribute__((always_inline))
 float4 tileState(thread const float2& cell, thread const float& beat)
 {
-    float2 param = cell + (float2(7.309999942779541015625, 3.1700000762939453125) * beat);
+    float bIdx = mod(beat, 4.0);
+    float2 param = cell + (float2(7.309999942779541015625, 3.1700000762939453125) * bIdx);
     float2 a = hash22(param);
-    float2 param_1 = ((cell * 1.7000000476837158203125) + float2(11.0)) + (float2(5.110000133514404296875, 9.729999542236328125) * beat);
+    float2 param_1 = ((cell * 1.7000000476837158203125) + float2(11.0)) + (float2(5.110000133514404296875, 9.729999542236328125) * bIdx);
     float2 b = hash22(param_1);
     return float4(fast::min(floor(a.x * 6.0), 5.0), fast::min(floor(a.y * 4.0), 3.0), fast::min(floor(b.x * 4.0), 3.0), 1.0 + fast::min(floor(b.y * 3.0), 2.0));
 }
@@ -163,7 +171,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     float2 cell = floor(g);
     float2 q = fract(g) - float2(0.5);
     float2 param = cell + float2(0.5);
-    float T = ((_129.iTime * _129.uRate) + 0.449999988079071044921875) + ((0.5 * _129.uStagger) * hash12(param));
+    float T = (((_129.iTime * (_129.uRate / 0.449999988079071044921875)) * 0.5) + 0.449999988079071044921875) + ((0.5 * _129.uStagger) * hash12(param));
     float beat = floor(T);
     float e = smoothstep(0.0, 0.4000000059604644775390625, fract(T));
     float2 param_1 = cell;
@@ -195,16 +203,16 @@ fragment flair_shape_tiles_frag_out flair_shape_tiles_frag(constant FlairUniform
 {
     flair_shape_tiles_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _485;
+    float _490;
     if (_129.flair_flipY > 0.5)
     {
-        _485 = _129.iResolution[1u] - gl_FragCoord.y;
+        _490 = _129.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _485 = gl_FragCoord.y;
+        _490 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _485);
+    float2 flair_coord = float2(gl_FragCoord.x, _490);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _129);

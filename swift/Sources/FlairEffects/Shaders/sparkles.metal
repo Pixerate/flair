@@ -1,4 +1,4 @@
-// flair-metal-hash: 21fa4a9b
+// flair-metal-hash: 374c154f
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -70,7 +70,7 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float2 d = f - (o * 0.60000002384185791015625);
         float2 param_2 = id + float2(4.0);
         float phase = hash12(param_2) * 6.28318023681640625;
-        float tw = powr(fast::max(0.0, sin(((_97.iTime * _97.uSpeed) * 2.0) + phase)), 4.0);
+        float tw = powr(fast::max(0.0, sin(((_97.iTime * _97.uSpeed) * 1.57079637050628662109375) + phase)), 4.0);
         float r = length(d);
         float rays = fast::max(0.0, 1.0 - (abs(d.x * d.y) * 3000.0));
         float core = 0.00999999977648258209228515625 / (r + 0.00999999977648258209228515625);

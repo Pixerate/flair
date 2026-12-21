@@ -6,11 +6,11 @@ Categories: light, lighting, glow, shadow, electric, fire, hologram. Each line: 
 
 ## light
 
-- `bokeh` (shader) Out-of-focus city lights drifting softly. Overlay. Presets: With background. Tags: background, festive, dreamy, night, overlay.
-- `god-rays` (shader) Shafts of light fanning down through haze. Tags: background, hero, heavenly, spotlight.
-- `sparkles` (shader) Four-pointed glints twinkling on and off across the frame. Overlay. Presets: With background. Tags: overlay, magic, celebration, premium.
+- `bokeh` (shader) Out-of-focus city lights drifting softly. Overlay. Presets: With background. Tags: background, festive, dreamy, night, overlay, loop.
+- `god-rays` (shader) Shafts of light fanning down through haze. Tags: background, hero, heavenly, spotlight, loop.
+- `sparkles` (shader) Four-pointed glints twinkling on and off across the frame. Overlay. Presets: With background. Tags: overlay, magic, celebration, premium, loop.
 - `neon-ripple` (shader) Glowing neon rings radiating out from the pointer or the centre. Answers press, pointer. Tags: interactive, glow, music, pulse.
-- `light-ribbons` (shader) A bundle of thin iridescent light strands weaving across a dark frame. Presets: Gold, Aurora. Tags: background, hero, tech, iridescent, flow.
+- `light-ribbons` (shader) A bundle of thin iridescent light strands weaving across a dark frame. Presets: Gold, Aurora. Tags: background, hero, tech, iridescent, flow, loop.
 - `light-waves` (shader) A glossy sheet of fine parallel ridges folding in slow, deep waves, each ridge catching the light so the lines shimmer and bunch where the sheet turns, with an iridescent sheen sliding across the folds. Presets: Ultraviolet, Chrome, Sunset, Bold, Still. Tags: background, hero, wave, line, ribbed, iridescent, gloss, fold, flow, wallpaper.
 - `tarot-reveal` (shader) A face-down tarot card hovering in a golden glow, its back inlaid with a gilt sun, moon and stars, turning over to reveal a picture in a gold frame as dust motes drift up through the light. Takes image, video, svg. Video: filter. Presets: Silver moon, Crimson. Tags: card, tarot, reveal, mystic, gold, flip, glow, fortune.
 - `disco-ball` (shader) Faceted mirror ball turning on its cable, its tiles glinting in coloured spots while throwing drifting flecks of light round the room. Presets: 70s gold, Neon club, Pastel roller rink. Tags: disco, background, hero, club, party, retro, 3d, light.

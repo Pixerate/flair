@@ -1,4 +1,4 @@
-// flair-metal-hash: c226b2cc
+// flair-metal-hash: 49269446
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -7,6 +7,13 @@
 #include <simd/simd.h>
 
 using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
 
 struct FlairUniforms
 {
@@ -74,9 +81,10 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float fi = float(i);
         float2 param = float2(fi, 1.2999999523162841796875);
         float2 h = hash22(param);
-        float clock = (((_132.iTime * _132.uSpeed) * 0.2199999988079071044921875) * (0.60000002384185791015625 + (0.800000011920928955078125 * h.y))) + h.x;
+        float livesPerLoop = 1.0 + floor(h.y * 2.0);
+        float clock = ((_132.iTime * _132.uSpeed) * (livesPerLoop / 8.0)) + h.x;
         float life = fract(clock);
-        float2 seed = float2(fi, floor(clock));
+        float2 seed = float2(fi, mod(floor(clock), livesPerLoop));
         float2 param_1 = seed + float2(2.0);
         float drift = (hash12(param_1) - 0.5) * 0.2199999988079071044921875;
         float sway = 0.04500000178813934326171875 * sin((life * 9.0) + (fi * 1.7000000476837158203125));
@@ -98,7 +106,8 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             continue;
         }
         float fade = smoothstep(0.0, 0.070000000298023223876953125, life) * (1.0 - smoothstep(0.5, 1.0, life));
-        float flicker = 0.449999988079071044921875 + (0.550000011920928955078125 * powr(0.5 + ((0.5 * sin((_132.iTime * 19.0) + (fi * 3.7000000476837158203125))) * sin((_132.iTime * 8.30000019073486328125) + fi)), 1.5));
+        float w = _132.iTime * 0.785398185253143310546875;
+        float flicker = 0.449999988079071044921875 + (0.550000011920928955078125 * powr(0.5 + ((0.5 * sin((w * 24.0) + (fi * 3.7000000476837158203125))) * sin((w * 11.0) + fi)), 1.5));
         float3 heat = mix(float3(1.0, 0.9700000286102294921875, 0.819999992847442626953125), float3(_132.uHeat), float3(smoothstep(0.0, 0.449999988079071044921875, life)));
         heat = mix(heat, float3(_132.uHeat) * float3(0.85000002384185791015625, 0.2199999988079071044921875, 0.07999999821186065673828125), float3(smoothstep(0.449999988079071044921875, 1.0, life)));
         float core = 1.0 - smoothstep(r * 0.3499999940395355224609375, r, dist);
@@ -106,24 +115,24 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         col += (((heat * ((core * 2.099999904632568359375) + halo)) * fade) * flicker);
     }
     float3 param_5 = col;
-    float4 _419 = glow(param_5);
-    fragColor = _419;
+    float4 _427 = glow(param_5);
+    fragColor = _427;
 }
 
 fragment flair_embers_frag_out flair_embers_frag(constant FlairUniforms& _132 [[buffer(0)]], float4 gl_FragCoord [[position]])
 {
     flair_embers_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _432;
+    float _440;
     if (_132.flair_flipY > 0.5)
     {
-        _432 = _132.iResolution[1u] - gl_FragCoord.y;
+        _440 = _132.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _432 = gl_FragCoord.y;
+        _440 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _432);
+    float2 flair_coord = float2(gl_FragCoord.x, _440);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _132);

@@ -505,7 +505,7 @@ public struct PixelFire: FlairEffect, Codable, Sendable, Equatable {
     public static let functionName = "flair_pixel_fire_frag"
     public static let uniformByteLength: Int = 1088
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 4.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uPixel", property: "pixel", type: .float, label: "Pixel size", min: 2.0, max: 16.0, step: 1.0),
         FlairControlDescriptor(name: "uHeight", property: "height", type: .float, label: "Flame height", min: 0.2, max: 1.2, step: 0.005),
@@ -3600,12 +3600,12 @@ public struct Fizz: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Fizz"
     public static let category = "bubble"
     public static let effectDescription = "Carbonation: tiny bubbles streaming up in columns from nucleation points, growing and speeding up as they rise through the drink."
-    public static let tags: [String] = ["bubble", "fizz", "drink", "champagne", "soda", "carbonation", "background"]
+    public static let tags: [String] = ["bubble", "fizz", "drink", "champagne", "soda", "carbonation", "background", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_fizz_frag"
     public static let uniformByteLength: Int = 1056
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 6.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uDrink", property: "drink", type: .vec3, label: "Drink", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uBubble", property: "bubble", type: .vec3, label: "Bubbles", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -3846,12 +3846,12 @@ public struct LavaBubbles: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Lava bubbles"
     public static let category = "bubble"
     public static let effectDescription = "Molten bubbles swelling out of a glowing, cracked lava crust and bursting into bright craters with spatter."
-    public static let tags: [String] = ["bubble", "lava", "magma", "fire", "volcano", "background"]
+    public static let tags: [String] = ["bubble", "lava", "magma", "fire", "volcano", "background", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_lava_bubbles_frag"
     public static let uniformByteLength: Int = 1072
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uHot", property: "hot", type: .vec3, label: "Hot", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uMolten", property: "molten", type: .vec3, label: "Molten", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -4208,12 +4208,12 @@ public struct Veins: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Veins"
     public static let category = "organic"
     public static let effectDescription = "Branching veins or roots with pulses of light travelling out along them."
-    public static let tags: [String] = ["organic", "background", "branching", "leaf", "roots", "blood", "fractal"]
+    public static let tags: [String] = ["organic", "background", "branching", "leaf", "roots", "blood", "fractal", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_veins_frag"
     public static let uniformByteLength: Int = 1072
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 4.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uVein", property: "vein", type: .vec3, label: "Vein", isColor: true, min: 0.0, max: 1.0, step: 0.005),

@@ -1,4 +1,4 @@
-// flair-metal-hash: a1cd9dd7
+// flair-metal-hash: a7223fa0
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -98,49 +98,51 @@ static inline __attribute__((always_inline))
 void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _192)
 {
     float2 p = ((fragCoord - (float2(_192.iResolution[0], _192.iResolution[1]) * 0.5)) / float2(_192.iResolution[1u])) * _192.uScale;
-    float t = _192.iTime * _192.uSpeed;
-    float2 param = p + float2(0.0, t);
+    float w = (_192.iTime * (_192.uSpeed / 0.100000001490116119384765625)) * 0.785398185253143310546875;
+    float2 o1 = float2(cos(w), sin(w)) * 0.3499999940395355224609375;
+    float2 o2 = float2(cos(w + 1.57000005245208740234375), sin(w + 1.57000005245208740234375)) * 0.25;
+    float2 param = p + o1;
     int param_1 = 3;
-    float _223 = fbm(param, param_1);
-    float2 param_2 = (p + float2(5.19999980926513671875, 1.2999999523162841796875)) - float2(t);
+    float _245 = fbm(param, param_1);
+    float2 param_2 = (p + float2(5.19999980926513671875, 1.2999999523162841796875)) - o1;
     int param_3 = 3;
-    float _234 = fbm(param_2, param_3);
-    float2 q = float2(_223, _234);
-    float2 param_4 = ((p + (q * _192.uSwirl)) + float2(1.7000000476837158203125, 9.19999980926513671875)) + float2(0.5 * t);
+    float _255 = fbm(param_2, param_3);
+    float2 q = float2(_245, _255);
+    float2 param_4 = ((p + (q * _192.uSwirl)) + float2(1.7000000476837158203125, 9.19999980926513671875)) + o2;
     int param_5 = 3;
-    float _254 = fbm(param_4, param_5);
-    float2 param_6 = ((p + (q * _192.uSwirl)) + float2(8.30000019073486328125, 2.7999999523162841796875)) - float2(0.300000011920928955078125 * t);
+    float _273 = fbm(param_4, param_5);
+    float2 param_6 = ((p + (q * _192.uSwirl)) + float2(8.30000019073486328125, 2.7999999523162841796875)) - o2;
     int param_7 = 3;
-    float _272 = fbm(param_6, param_7);
-    float2 r = float2(_254, _272);
+    float _288 = fbm(param_6, param_7);
+    float2 r = float2(_273, _288);
     float2 param_8 = p + (r * _192.uSwirl);
     int param_9 = 2;
-    float _284 = fbm(param_8, param_9);
-    float f = _284 * _192.uStrands;
+    float _300 = fbm(param_8, param_9);
+    float f = _300 * _192.uStrands;
     float band = floor(f);
     float d = abs(fract(f) - 0.5) / fast::max(fwidth(f), 9.9999997473787516355514526367188e-05);
     float2 param_10 = float2(band, 7.0);
     float on = step(0.3499999940395355224609375, hash12(param_10));
     float k = mod(band, 3.0);
-    float3 _316;
+    float3 _331;
     if (k < 1.0)
     {
-        _316 = _192.uColorA;
+        _331 = _192.uColorA;
     }
     else
     {
-        float3 _325;
+        float3 _340;
         if (k < 2.0)
         {
-            _325 = _192.uColorB;
+            _340 = _192.uColorB;
         }
         else
         {
-            _325 = _192.uColorC;
+            _340 = _192.uColorC;
         }
-        _316 = _325;
+        _331 = _340;
     }
-    float3 tint = _316;
+    float3 tint = _331;
     float core = exp(((-d) * d) / 5.0);
     float glow = exp((-d) / 16.0);
     float2 param_11 = (fragCoord * 0.449999988079071044921875) + (r * 40.0);
@@ -164,27 +166,27 @@ float4 flair_backgroundOpacity(thread const float4& c, thread const float3& bg, 
     float3 room = mix(bg, float3(1.0) - bg, step(float3(0.0), d));
     float3 k = abs(d) / fast::max(room, float3(9.9999997473787516355514526367188e-05));
     float a = fast::clamp(fast::max(k.x, fast::max(k.y, k.z)), 0.0, 1.0);
-    float3 _487;
+    float3 _503;
     if (a > 0.0)
     {
-        _487 = bg + (d / float3(a));
+        _503 = bg + (d / float3(a));
     }
     else
     {
-        _487 = bg;
+        _503 = bg;
     }
-    float3 fg = _487;
+    float3 fg = _503;
     float alpha = a + (opacity * (1.0 - a));
-    float3 _509;
+    float3 _525;
     if (alpha > 0.0)
     {
-        _509 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
+        _525 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
     }
     else
     {
-        _509 = bg;
+        _525 = bg;
     }
-    float3 col = _509;
+    float3 col = _525;
     return float4(col, alpha * c.w);
 }
 
@@ -205,16 +207,16 @@ fragment flair_neon_fluid_frag_out flair_neon_fluid_frag(constant FlairUniforms&
 {
     flair_neon_fluid_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _567;
+    float _583;
     if (_192.flair_flipY > 0.5)
     {
-        _567 = _192.iResolution[1u] - gl_FragCoord.y;
+        _583 = _192.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _567 = gl_FragCoord.y;
+        _583 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _567);
+    float2 flair_coord = float2(gl_FragCoord.x, _583);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _192);

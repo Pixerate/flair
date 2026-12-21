@@ -1310,12 +1310,12 @@ public struct DigitalRain: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Digital rain"
     public static let category = "retro"
     public static let effectDescription = "Columns of glyph-like characters raining down a terminal."
-    public static let tags: [String] = ["hacker", "code", "tech", "cyber"]
+    public static let tags: [String] = ["hacker", "code", "tech", "cyber", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_digital_rain_frag"
     public static let uniformByteLength: Int = 1040
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uGlyph", property: "glyph", type: .vec3, label: "Glyph", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -1437,12 +1437,12 @@ public struct TvStatic: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "TV static"
     public static let category = "crt"
     public static let effectDescription = "Analogue snow with rolling bars and scanlines."
-    public static let tags: [String] = ["crt", "tv", "static", "glitch", "analogue", "transition", "noise"]
+    public static let tags: [String] = ["crt", "tv", "static", "glitch", "analogue", "transition", "noise", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_tv_static_frag"
     public static let uniformByteLength: Int = 1024
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 5.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uAmount", property: "amount", type: .float, label: "Snow", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uScanlines", property: "scanlines", type: .float, label: "Scanlines", min: 0.0, max: 1.0, step: 0.005),

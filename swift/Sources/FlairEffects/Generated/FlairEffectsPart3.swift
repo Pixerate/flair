@@ -3594,12 +3594,12 @@ public struct Snowfall: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Snowfall"
     public static let category = "overlay"
     public static let effectDescription = "Layers of snowflakes drifting down on the wind, the far ones smaller and softer."
-    public static let tags: [String] = ["overlay", "snow", "winter", "festive", "particles"]
+    public static let tags: [String] = ["overlay", "snow", "winter", "festive", "particles", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_snowfall_frag"
     public static let uniformByteLength: Int = 1024
     public static let isTransparent: Bool = true
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uColor", property: "color", type: .vec3, label: "Colour", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uDensity", property: "density", type: .float, label: "Density", min: 0.0, max: 1.0, step: 0.005),
@@ -3945,12 +3945,12 @@ public struct Embers: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Embers"
     public static let category = "overlay"
     public static let effectDescription = "Glowing sparks rising from below, swaying and flickering out as they cool."
-    public static let tags: [String] = ["overlay", "fire", "sparks", "particles", "warm"]
+    public static let tags: [String] = ["overlay", "fire", "sparks", "particles", "warm", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_embers_frag"
     public static let uniformByteLength: Int = 1040
     public static let isTransparent: Bool = true
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uCount", property: "count", type: .int, label: "Sparks", min: 5.0, max: 80.0, step: 1.0),
         FlairControlDescriptor(name: "uHeat", property: "heat", type: .vec3, label: "Heat", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -4371,12 +4371,12 @@ public struct NeonSquareDrift: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Neon square drift"
     public static let category = "overlay"
     public static let effectDescription = "Glowing 3D-tilted rounded-square outlines and soft bokeh chips drifting upward across depth planes, in ice blue, violet and orchid pink."
-    public static let tags: [String] = ["overlay", "neon", "squares", "particles", "bokeh", "glow", "3d", "ambient", "hero"]
+    public static let tags: [String] = ["overlay", "neon", "squares", "particles", "bokeh", "glow", "3d", "ambient", "hero", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_neon_square_drift_frag"
     public static let uniformByteLength: Int = 1088
     public static let isTransparent: Bool = true
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uCount", property: "count", type: .int, label: "Squares", min: 1.0, max: 32.0, step: 1.0),
         FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Drift speed", min: 0.0, max: 3.0, step: 0.015),
@@ -5224,12 +5224,12 @@ public struct ConcentricShapes: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Concentric shapes"
     public static let category = "pattern"
     public static let effectDescription = "Flat-coloured shapes nested inside one another, growing out of the centre (or sinking into it) as they turn and morph between circle, squircle, flower and star."
-    public static let tags: [String] = ["background", "concentric", "ring", "tunnel", "shape", "flat", "bold", "recap", "story", "title"]
+    public static let tags: [String] = ["background", "concentric", "ring", "tunnel", "shape", "flat", "bold", "recap", "story", "title", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_concentric_shapes_frag"
     public static let uniformByteLength: Int = 1088
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Colour A", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Colour B", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -5338,12 +5338,12 @@ public struct ShapeTiles: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Shape tiles"
     public static let category = "pattern"
     public static let effectDescription = "A grid of flat-coloured tiles, each holding a disc, quarter circle, half circle, diamond, ring or square that morphs into another and swaps colours on its own beat."
-    public static let tags: [String] = ["background", "tiles", "grid", "geometric", "shape", "flat", "bold", "bauhaus", "recap", "story"]
+    public static let tags: [String] = ["background", "tiles", "grid", "geometric", "shape", "flat", "bold", "bauhaus", "recap", "story", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_shape_tiles_frag"
     public static let uniformByteLength: Int = 1072
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Colour A", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Colour B", isColor: true, min: 0.0, max: 1.0, step: 0.005),

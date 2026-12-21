@@ -22,7 +22,7 @@ describe("documents", () => {
 
   it("uses each effect's loop as its timeline", () => {
     expect(createEffectDocument("stripes").duration).toBe(1000);
-    expect(createEffectDocument("aurora").duration).toBe(5000);
+    expect(createEffectDocument("marble").duration).toBe(5000);
   });
 
   it("gives a vector effect its motion and rest as its timeline", () => {

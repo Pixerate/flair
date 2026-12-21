@@ -1,4 +1,4 @@
-// flair-metal-hash: b21c90fb
+// flair-metal-hash: f48a7c03
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -195,7 +195,7 @@ void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord,
     float3 col = (_228.uBackground * (0.87999999523162841796875 + (0.119999997317790985107421875 * _537))) * (1.10000002384185791015625 - (0.3499999940395355224609375 * length(c)));
     col = mix(col, _228.uVein, float3((glow * 0.180000007152557373046875) * _228.uGlow));
     col = mix(col, _228.uVein * (0.800000011920928955078125 + (0.3499999940395355224609375 * sqrt(tube))), float3(mask));
-    float f = fract(((along * 2.2000000476837158203125) - ((_228.iTime * _228.uPulses) * 0.5)) + (seed * 0.37000000476837158203125));
+    float f = fract(((along * 2.2000000476837158203125) - ((_228.iTime * (_228.uPulses / 0.800000011920928955078125)) * 0.5)) + (seed * 0.37000000476837158203125));
     float pulse = smoothstep(0.64999997615814208984375, 0.9700000286102294921875, f) * (1.0 - smoothstep(0.9700000286102294921875, 1.0, f));
     col += ((float3(_228.uPulse) * pulse) * ((mask * 0.89999997615814208984375) + ((exp((-fast::max(d, 0.0)) / 0.008000000379979610443115234375) * 0.5) * _228.uGlow)));
     fragColor = float4(fast::clamp(col, float3(0.0), float3(1.0)), 1.0);
@@ -212,27 +212,27 @@ float4 flair_backgroundOpacity(thread const float4& c, thread const float3& bg, 
     float3 room = mix(bg, float3(1.0) - bg, step(float3(0.0), d));
     float3 k = abs(d) / fast::max(room, float3(9.9999997473787516355514526367188e-05));
     float a = fast::clamp(fast::max(k.x, fast::max(k.y, k.z)), 0.0, 1.0);
-    float3 _672;
+    float3 _673;
     if (a > 0.0)
     {
-        _672 = bg + (d / float3(a));
+        _673 = bg + (d / float3(a));
     }
     else
     {
-        _672 = bg;
+        _673 = bg;
     }
-    float3 fg = _672;
+    float3 fg = _673;
     float alpha = a + (opacity * (1.0 - a));
-    float3 _694;
+    float3 _695;
     if (alpha > 0.0)
     {
-        _694 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
+        _695 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
     }
     else
     {
-        _694 = bg;
+        _695 = bg;
     }
-    float3 col = _694;
+    float3 col = _695;
     return float4(col, alpha * c.w);
 }
 
@@ -253,16 +253,16 @@ fragment flair_veins_frag_out flair_veins_frag(constant FlairUniforms& _228 [[bu
 {
     flair_veins_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _752;
+    float _753;
     if (_228.flair_flipY > 0.5)
     {
-        _752 = _228.iResolution[1u] - gl_FragCoord.y;
+        _753 = _228.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _752 = gl_FragCoord.y;
+        _753 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _752);
+    float2 flair_coord = float2(gl_FragCoord.x, _753);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _228);

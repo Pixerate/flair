@@ -1,4 +1,4 @@
-import { FBM, glsl, HASH, NOISE, OKLAB_MIX, ROTATE } from "../glsl.js";
+import { FBM, FBM_PERIODIC, glsl, HASH, NOISE, NOISE_PERIODIC, OKLAB_MIX, ROTATE } from "../glsl.js";
 import type { ShaderEffect } from "../types.js";
 
 export const aurora: ShaderEffect = {
@@ -7,7 +7,8 @@ export const aurora: ShaderEffect = {
   name: "Aurora",
   description: "Soft curtains of light drifting over a night sky.",
   category: "gradient",
-  tags: ["background", "hero", "calm", "night"],
+  tags: ["background", "hero", "calm", "night", "loop"],
+  loop: 8,
   source: glsl(
     `// Aurora: curtains of light drifting over a night sky.
 uniform vec3 uSky;        // @control color default=#050816 label="Sky"
@@ -17,25 +18,26 @@ uniform float uSpeed;     // @control min=0 max=2 default=0.35 label="Speed"
 uniform float uIntensity; // @control min=0 max=2 default=1 label="Intensity"
 uniform float uHeight;    // @control min=0 max=1 default=0.55 label="Height"`,
     HASH,
-    NOISE,
-    FBM,
+    NOISE_PERIODIC,
+    FBM_PERIODIC,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 uv = fragCoord / iResolution.xy;
-  float t = iTime * uSpeed;
+  float phase = iTime * (uSpeed / 0.35) / 8.0;
+  float a = phase * 6.2831853;
   vec3 col = uSky * (0.6 + 0.4 * uv.y);
   for (int i = 0; i < 3; i++) {
     float fi = float(i);
     float x = uv.x * (1.4 + 0.3 * fi) + fi * 3.7;
-    float wave = fbm(vec2(x * 1.5 + t * 0.4, t * 0.25 + fi), 4);
+    float wave = fbmP(vec2(x * 1.5 + 0.3 * cos(a + fi), phase * 2.0 + fi), vec2(16.0, 2.0), 4);
     float centre = uHeight + 0.18 * (wave - 0.5) + 0.06 * fi;
     float band = exp(-pow((uv.y - centre) * (7.0 + 2.0 * fi), 2.0));
-    float rays = 0.55 + 0.45 * fbm(vec2(x * 12.0, t * 0.6 + fi * 9.0), 3);
+    float rays = 0.55 + 0.45 * fbmP(vec2(x * 12.0, phase * 2.0 + fi * 9.0), vec2(64.0, 2.0), 3);
     float above = smoothstep(centre - 0.05, centre + 0.35, uv.y) * 0.35;
     vec3 glow = mix(uGlowA, uGlowB, clamp(uv.y * 1.4 - 0.2 + 0.25 * fi, 0.0, 1.0));
     col += glow * (band * rays + above * band) * 0.6 * uIntensity;
   }
   float stars = step(0.997, hash12(floor(fragCoord * 0.5))) * smoothstep(0.3, 1.0, uv.y);
-  col += stars * 0.6 * (0.5 + 0.5 * sin(iTime * 3.0 + hash12(floor(fragCoord)) * 40.0));
+  col += stars * 0.6 * (0.5 + 0.5 * sin(a * 4.0 + hash12(floor(fragCoord)) * 40.0));
   fragColor = vec4(col, 1.0);
 }`,
   ),

@@ -2040,12 +2040,12 @@ public struct LeavesBlowing: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Leaves blowing"
     public static let category = "debris"
     public static let effectDescription = "Autumn leaves of several shapes blown across in gusts, tumbling and flipping over as they go."
-    public static let tags: [String] = ["debris", "leaves", "autumn", "wind", "nature", "overlay"]
+    public static let tags: [String] = ["debris", "leaves", "autumn", "wind", "nature", "overlay", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_leaves_blowing_frag"
     public static let uniformByteLength: Int = 1072
     public static let isTransparent: Bool = true
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uColor1", property: "color1", type: .vec3, label: "Red", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColor2", property: "color2", type: .vec3, label: "Orange", isColor: true, min: 0.0, max: 1.0, step: 0.005),

@@ -219,12 +219,12 @@ public struct PlexusWeb: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Plexus web"
     public static let category = "particles"
     public static let effectDescription = "A web of glowing points drifting in the dark, each strung to its neighbours by fine lines that brighten as they close in and fade as they part."
-    public static let tags: [String] = ["background", "particles", "web", "plexus", "network", "constellation", "tech", "data", "hero"]
+    public static let tags: [String] = ["background", "particles", "web", "plexus", "network", "constellation", "tech", "data", "hero", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_plexus_web_frag"
     public static let uniformByteLength: Int = 1072
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Background", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Colour 1", isColor: true, min: 0.0, max: 1.0, step: 0.005),

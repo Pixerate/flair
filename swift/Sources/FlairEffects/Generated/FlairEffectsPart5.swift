@@ -747,12 +747,12 @@ public struct LavaFlow: FlairEffect, Codable, Sendable, Equatable {
     public static let effectName = "Lava flow"
     public static let category = "melt"
     public static let effectDescription = "Glowing molten rock oozing downhill, dark cooling crust plates cracking apart over bright flowing lava."
-    public static let tags: [String] = ["melt", "lava", "fire", "volcano", "glow", "background"]
+    public static let tags: [String] = ["melt", "lava", "fire", "volcano", "glow", "background", "loop"]
     public static let phase: Int = 1
     public static let functionName = "flair_lava_flow_frag"
     public static let uniformByteLength: Int = 1056
     public static let isTransparent: Bool = false
-    public static let loopDuration: Double? = nil
+    public static let loopDuration: Double? = 8.0
     public static let controls: [FlairControlDescriptor] = [
         FlairControlDescriptor(name: "uSpeed", property: "speed", type: .float, label: "Flow speed", min: 0.0, max: 2.0, step: 0.01),
         FlairControlDescriptor(name: "uCrust", property: "crust", type: .float, label: "Crust", min: 0.0, max: 1.0, step: 0.005),

@@ -289,7 +289,8 @@ export const veins: ShaderEffect = {
   name: "Veins",
   description: "Branching veins or roots with pulses of light travelling out along them.",
   category: "organic",
-  tags: ["organic", "background", "branching", "leaf", "roots", "blood", "fractal"],
+  tags: ["organic", "background", "branching", "leaf", "roots", "blood", "fractal", "loop"],
+  loop: 4,
   source: glsl(
     `// Veins: a bounded-depth branching tree by folding space, wiggled with noise, with pulses along its length.
 uniform vec3 uBackground; // @control color default=#2F6A1D label="Background"
@@ -372,7 +373,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   col = mix(col, uVein, glow * 0.18 * uGlow);
   col = mix(col, uVein * (0.8 + 0.35 * sqrt(tube)), mask);
   // Pulses: bright heads travelling root to tip.
-  float f = fract(along * 2.2 - iTime * uPulses * 0.5 + seed * 0.37);
+  float f = fract(along * 2.2 - iTime * (uPulses / 0.8) * 0.5 + seed * 0.37);
   float pulse = smoothstep(0.65, 0.97, f) * (1.0 - smoothstep(0.97, 1.0, f));
   col += uPulse * pulse * (mask * 0.9 + exp(-max(d, 0.0) / 0.008) * 0.5 * uGlow);
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);

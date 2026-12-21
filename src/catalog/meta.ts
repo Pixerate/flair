@@ -68,6 +68,13 @@ export interface EffectMeta {
 
 /** An effect's metadata, from its definition (given its controls and inputs, which the catalog works out). */
 export function metaOf(effect: EffectDefinition, controls: readonly ControlDef[], inputs: EffectInputs, duration?: number): EffectMeta {
+  const hint = paintOf(effect, controls) ? paintHint(effect.id) : undefined;
+  const loopSeconds = effect.kind === "shader" ? effect.loop : undefined;
+  const paint: EffectPaintHint | undefined = hint
+    ? hint.live
+      ? { ...hint, loopable: loopSeconds !== undefined, ...(loopSeconds !== undefined && { loopDuration: loopSeconds }) }
+      : hint
+    : undefined;
   return {
     id: effect.id,
     name: effect.name,
@@ -88,7 +95,7 @@ export function metaOf(effect: EffectDefinition, controls: readonly ControlDef[]
     animated: effect.kind !== "shader" || /\biTime\b/.test(effect.source),
     ...(duration !== undefined && { duration }),
     ...(effect.cues && { cues: effect.cues }),
-    ...(paintOf(effect, controls) && { paint: paintHint(effect.id)! }),
+    ...(paint && { paint }),
     ...uiOf(effect, controls),
   };
 }
