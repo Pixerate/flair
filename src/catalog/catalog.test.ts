@@ -2999,7 +2999,7 @@ describe("3d, space, weather and water effects", () => {
   it("fill the new categories and add to space", () => {
     expect(ids("3d")).toEqual(["globe", "rotating-shapes", "isometric-city", "wireframe-terrain", "metaballs-3d", "torus-knot", "cover-flow", "tile-fold", "gemstone"]);
     expect(ids("weather")).toEqual(["rain-streaks", "thunderstorm", "rainbow", "wind-gust", "hail"]);
-    expect(ids("water")).toEqual(["ocean-waves", "underwater-scene", "pond-ripples", "waterfall", "water-reflection"]);
+    expect(ids("water")).toEqual(["ocean-waves", "underwater-scene", "pond-ripples", "waterfall", "flowing-water", "water-reflection"]);
     for (const id of ["planet", "spiral-galaxy", "solar-system"]) expect(ids("space")).toContain(id);
   });
 
@@ -4404,6 +4404,34 @@ describe("magic effects", () => {
     expect(effectControls(vortex).map((c) => c.name)).toEqual(
       expect.arrayContaining(["uFrom", "uTo", "uAnimate", "uProgress", "uTwist", "uPixels", "uFlash"]),
     );
+  });
+
+  it("starry-sky fades faint stars in where the drifting sky meets the Milky Way band's denser threshold", () => {
+    const sky = getEffect("starry-sky") as ShaderEffect;
+    // The band stays put while the stars drift, so a faint star's density threshold changes as it moves:
+    // stars near it fade in and out instead of popping (about 9 a second at the defaults without this).
+    expect(sky.source).toContain("smoothstep(threshold, threshold - 0.02, h)");
+    expect(sky.source).toContain("* fadeIn");
+  });
+
+  it("melody-ribbon windows all glows inside thickness-scaled bounds and handles open-path endpoints (Fixes Pixerate/flair#306)", () => {
+    const melody = getEffect("melody-ribbon") as ShaderEffect;
+    // Glows must be smoothly windowed to 0 before their culling boundaries so no hard box/line cutoffs appear on dark backgrounds
+    expect(melody.source).toContain("ribReach");
+    expect(melody.source).toContain("pathReach");
+    expect(melody.source).toContain("headReach");
+    expect(melody.source).toContain("smoothstep(gRibReach");
+    // Every pass near a pixel adds its glow through max(), so the glow does not jump where the nearest pass changes
+    expect(melody.source).toContain("gA = max(gA, ribGlowA(");
+    expect(melody.source).not.toContain("minDA");
+    expect(melody.source).toContain("smoothstep(headReach");
+    expect(melody.source).toContain("smoothstep(sz * 5.5");
+    expect(melody.source).toContain("smoothstep(reach");
+    // Open-path endpoint handling must project onto endpoint tangent/normal rather than using discontinuous sd
+    expect(melody.source).toContain("endTol");
+    // Old tight fixed cutoffs must not remain
+    expect(melody.source).not.toContain("abs(dHead.x) < 0.15");
+    expect(melody.source).not.toContain("sz * 2.1");
   });
 });
 

@@ -47,6 +47,34 @@ float fbm(vec2 p, int octaves) {
   return sum;
 }`.trim();
 
+/** Smooth periodic value noise, 0–1, wrapping every `period` lattice cells (needs {@link HASH}). */
+export const NOISE_PERIODIC = `
+float vnoiseP(vec2 p, vec2 period) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash12(mod(i, period));
+  float b = hash12(mod(i + vec2(1.0, 0.0), period));
+  float c = hash12(mod(i + vec2(0.0, 1.0), period));
+  float d = hash12(mod(i + vec2(1.0, 1.0), period));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}`.trim();
+
+/** Periodic fractal noise: `fbmP(p, period, octaves)`, about 0–1 (needs {@link NOISE_PERIODIC}). */
+export const FBM_PERIODIC = `
+float fbmP(vec2 p, vec2 period, int octaves) {
+  float sum = 0.0;
+  float amp = 0.5;
+  for (int i = 0; i < 8; i++) {
+    if (i >= octaves) break;
+    sum += amp * vnoiseP(p, period);
+    p = p * 2.0 + vec2(13.7, 29.3);
+    period *= 2.0;
+    amp *= 0.5;
+  }
+  return sum;
+}`.trim();
+
 /** Inigo Quilez's cosine palette: `palette(t, a, b, c, d)`. */
 export const PALETTE = `
 vec3 palette(float t, vec3 a, vec3 b, vec3 c, vec3 d) {

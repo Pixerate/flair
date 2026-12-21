@@ -52,7 +52,8 @@ export const tvStatic: ShaderEffect = {
   name: "TV static",
   description: "Analogue snow with rolling bars and scanlines.",
   category: "crt",
-  tags: ["crt", "tv", "static", "glitch", "analogue", "transition", "noise"],
+  tags: ["crt", "tv", "static", "glitch", "analogue", "transition", "noise", "loop"],
+  loop: 5,
   source: glsl(
     `// TV static: analogue snow with a rolling bar and scanlines.
 uniform float uAmount;    // @control min=0 max=1 default=0.9 label="Snow"
@@ -62,7 +63,7 @@ uniform vec3 uTint;       // @control color default=#E6E6E6 label="Tint"`,
     HASH,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 uv = fragCoord / iResolution.xy;
-  float n = hash12(floor(fragCoord * 0.5) + floor(iTime * 30.0) * 17.31);
+  float n = hash12(floor(fragCoord * 0.5) + mod(floor(iTime * 30.0), 150.0) * 17.31);
   float scan = 1.0 - uScanlines * 0.5 * (1.0 + sin(fragCoord.y * 3.14159));
   float bar = 1.0 + uRoll * 0.6 * smoothstep(0.15, 0.0, abs(fract(uv.y - iTime * 0.2) - 0.5) - 0.3);
   vec3 col = uTint * mix(0.5, n, uAmount) * scan * bar;
@@ -78,7 +79,8 @@ export const digitalRain: ShaderEffect = {
   name: "Digital rain",
   description: "Columns of glyph-like characters raining down a terminal.",
   category: "retro",
-  tags: ["hacker", "code", "tech", "cyber"],
+  tags: ["hacker", "code", "tech", "cyber", "loop"],
+  loop: 8,
   source: glsl(
     `// Digital rain: glyph-like cells raining down in columns.
 uniform vec3 uBackground; // @control color default=#000000 label="Background"
@@ -88,7 +90,9 @@ uniform float uSpeed;     // @control min=0 max=4 default=1 label="Speed"`,
     HASH,
     `float glyph(vec2 cell, vec2 f) {
   vec2 g = floor(f * vec2(3.0, 5.0));
-  float on = step(0.45, hash12(g + cell * 13.7 + floor(iTime * 4.0 * hash12(cell))));
+  float ticksPerLoop = 8.0 * (1.0 + floor(hash12(cell) * 4.0));
+  float tick = mod(floor(iTime * uSpeed * (ticksPerLoop / 8.0)), ticksPerLoop);
+  float on = step(0.45, hash12(g + cell * 13.7 + tick));
   vec2 inset = abs(fract(f * vec2(3.0, 5.0)) - 0.5);
   return on * step(max(inset.x, inset.y), 0.38);
 }
@@ -98,9 +102,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 cell = floor(q);
   vec2 f = fract(q);
   float col = cell.x;
-  float speed = (0.5 + hash12(vec2(col, 1.0))) * uSpeed * 8.0;
-  float offset = hash12(vec2(col, 2.0)) * 100.0;
-  float head = fract((iTime * speed + offset) / 40.0) * (iResolution.y / uCell + 30.0);
+  float dropsPerLoop = 1.0 + floor(hash12(vec2(col, 1.0)) * 2.0);
+  float offset = hash12(vec2(col, 2.0));
+  float head = fract(iTime * uSpeed * (dropsPerLoop / 8.0) + offset) * (iResolution.y / uCell + 30.0);
   float y = iResolution.y / uCell - cell.y;
   float trail = head - y;
   float lit = trail >= 0.0 ? exp(-trail * 0.15) : 0.0;

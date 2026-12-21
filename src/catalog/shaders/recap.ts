@@ -107,7 +107,8 @@ export const concentricShapes: ShaderEffect = {
   name: "Concentric shapes",
   description: "Flat-coloured shapes nested inside one another, growing out of the centre (or sinking into it) as they turn and morph between circle, squircle, flower and star.",
   category: "pattern",
-  tags: ["background", "concentric", "ring", "tunnel", "shape", "flat", "bold", "recap", "story", "title"],
+  tags: ["background", "concentric", "ring", "tunnel", "shape", "flat", "bold", "recap", "story", "title", "loop"],
+  loop: 8,
   source: glsl(
     `// Concentric shapes: nested flat shapes streaming out of a centre point, each ring turned a little more than the last.
 ${FOUR_COLOURS}
@@ -148,15 +149,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float first = max(floor(rr / spacing - shift), 0.0);
   vec3 col = vec3(0.0);
   float acc = 0.0;
+  float spin = (uSpin / 0.15) * (6.2831853 / 8.0) * iTime;
   for (int k = 0; k < 28; k++) {
     float j = first + float(k);
     float rho = (j + shift) * spacing;
-    float a = th - uTwist * rho * 2.0 - uSpin * iTime;
+    float a = th - uTwist * rho * 2.0 - spin;
     float R;
     if (uShape < 4) {
       R = shapeRadius(a, uShape, n);
     } else {
-      float m = iTime * uSpeed * 0.5 - rho * 0.45;
+      float m = iTime * uSpeed - rho * 0.45;
       int k0 = int(mod(floor(m), 4.0));
       int k1 = k0 == 3 ? 0 : k0 + 1;
       R = mix(shapeRadius(a, k0, n), shapeRadius(a, k1, n), smoothstep(0.3, 0.7, fract(m)));
@@ -184,7 +186,8 @@ export const shapeTiles: ShaderEffect = {
   name: "Shape tiles",
   description: "A grid of flat-coloured tiles, each holding a disc, quarter circle, half circle, diamond, ring or square that morphs into another and swaps colours on its own beat.",
   category: "pattern",
-  tags: ["background", "tiles", "grid", "geometric", "shape", "flat", "bold", "bauhaus", "recap", "story"],
+  tags: ["background", "tiles", "grid", "geometric", "shape", "flat", "bold", "bauhaus", "recap", "story", "loop"],
+  loop: 8,
   source: glsl(
     `// Shape tiles: every tile morphs from one simple shape to the next, each on its own beat.
 ${FOUR_COLOURS}
@@ -209,8 +212,9 @@ vec2 quarterTurns(vec2 q, int n) {
 
 // What a tile holds on a beat: x its shape, y its turn, z its colour, w how far on its ground's colour is.
 vec4 tileState(vec2 cell, float beat) {
-  vec2 a = hash22(cell + beat * vec2(7.31, 3.17));
-  vec2 b = hash22(cell * 1.7 + 11.0 + beat * vec2(5.11, 9.73));
+  float bIdx = mod(beat, 4.0);
+  vec2 a = hash22(cell + bIdx * vec2(7.31, 3.17));
+  vec2 b = hash22(cell * 1.7 + 11.0 + bIdx * vec2(5.11, 9.73));
   return vec4(min(floor(a.x * 6.0), 5.0), min(floor(a.y * 4.0), 3.0), min(floor(b.x * 4.0), 3.0), 1.0 + min(floor(b.y * 3.0), 2.0));
 }
 
@@ -219,7 +223,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 cell = floor(g);
   vec2 q = fract(g) - 0.5;
   // Each tile rests on its shape, then morphs over the first part of its beat.
-  float T = iTime * uRate + 0.45 + 0.5 * uStagger * hash12(cell + 0.5);
+  float T = iTime * (uRate / 0.45) * 0.5 + 0.45 + 0.5 * uStagger * hash12(cell + 0.5);
   float beat = floor(T);
   float e = smoothstep(0.0, 0.4, fract(T));
   vec4 was = tileState(cell, beat - 1.0);

@@ -1,4 +1,4 @@
-// flair-metal-hash: b34dc2b5
+// flair-metal-hash: af336e8a
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -7,6 +7,13 @@
 #include <simd/simd.h>
 
 using namespace metal;
+
+// Implementation of the GLSL mod() function, which is slightly different than Metal fmod()
+template<typename Tx, typename Ty>
+inline Tx mod(Tx x, Ty y)
+{
+    return x - y * floor(x / y);
+}
 
 struct FlairUniforms
 {
@@ -45,28 +52,27 @@ float hash12(thread const float2& p)
 }
 
 static inline __attribute__((always_inline))
-float vnoise(thread const float2& p)
+float vnoiseP(thread const float2& p, thread const float2& period)
 {
     float2 i = floor(p);
     float2 f = fract(p);
     float2 u = (f * f) * (float2(3.0) - (f * 2.0));
-    float2 param = i;
+    float2 param = mod(i, period);
     float a = hash12(param);
-    float2 param_1 = i + float2(1.0, 0.0);
+    float2 param_1 = mod(i + float2(1.0, 0.0), period);
     float b = hash12(param_1);
-    float2 param_2 = i + float2(0.0, 1.0);
+    float2 param_2 = mod(i + float2(0.0, 1.0), period);
     float c = hash12(param_2);
-    float2 param_3 = i + float2(1.0);
+    float2 param_3 = mod(i + float2(1.0), period);
     float d = hash12(param_3);
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
 static inline __attribute__((always_inline))
-float fbm(thread float2& p, thread const int& octaves)
+float fbmP(thread float2& p, thread float2& period, thread const int& octaves)
 {
     float sum = 0.0;
     float amp = 0.5;
-    float2x2 turn = float2x2(float2(0.800000011920928955078125, 0.60000002384185791015625), float2(-0.60000002384185791015625, 0.800000011920928955078125));
     for (int i = 0; i < 8; i++)
     {
         if (i >= octaves)
@@ -74,29 +80,36 @@ float fbm(thread float2& p, thread const int& octaves)
             break;
         }
         float2 param = p;
-        sum += (amp * vnoise(param));
-        p = ((turn * p) * 2.019999980926513671875) + float2(17.0);
+        float2 param_1 = period;
+        sum += (amp * vnoiseP(param, param_1));
+        p = (p * 2.0) + float2(13.69999980926513671875, 29.299999237060546875);
+        period *= 2.0;
         amp *= 0.5;
     }
     return sum;
 }
 
 static inline __attribute__((always_inline))
-void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _192)
+void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _196)
 {
-    float2 p = (fragCoord / float2(_192.iResolution[1u])) * 3.0;
-    float t = _192.iTime * _192.uSpeed;
-    p.y -= t;
-    float2 param = p + float2(t * 0.300000011920928955078125, 0.0);
-    int param_1 = _192.uDetail;
-    float _225 = fbm(param, param_1);
-    float2 param_2 = p + float2(_225);
-    int param_3 = _192.uDetail;
-    float _232 = fbm(param_2, param_3);
-    float n = _232;
-    float body = smoothstep(0.3499999940395355224609375, 0.85000002384185791015625, n) * _192.uDensity;
-    float fade = smoothstep(0.0, 0.699999988079071044921875, (fragCoord.y / _192.iResolution[1u]) + 0.20000000298023223876953125);
-    float3 col = mix(_192.uBackground, float3(_192.uSmoke), float3(fast::clamp(body * fade, 0.0, 1.0)));
+    float2 p = (fragCoord / float2(_196.iResolution[1u])) * 3.0;
+    float phase = (_196.iTime * (_196.uSpeed / 0.300000011920928955078125)) / 8.0;
+    float a = phase * 6.283185482025146484375;
+    float2 period = float2(12.0, 3.0);
+    p.y -= (phase * period.y);
+    float2 wobble = float2(cos(a), sin(a)) * 0.3499999940395355224609375;
+    float2 param = p + wobble;
+    float2 param_1 = period;
+    int param_2 = _196.uDetail;
+    float _250 = fbmP(param, param_1, param_2);
+    float2 param_3 = p + float2(_250);
+    float2 param_4 = period;
+    int param_5 = _196.uDetail;
+    float _259 = fbmP(param_3, param_4, param_5);
+    float n = _259;
+    float body = smoothstep(0.3499999940395355224609375, 0.85000002384185791015625, n) * _196.uDensity;
+    float fade = smoothstep(0.0, 0.699999988079071044921875, (fragCoord.y / _196.iResolution[1u]) + 0.20000000298023223876953125);
+    float3 col = mix(_196.uBackground, float3(_196.uSmoke), float3(fast::clamp(body * fade, 0.0, 1.0)));
     fragColor = float4(col, 1.0);
 }
 
@@ -111,60 +124,60 @@ float4 flair_backgroundOpacity(thread const float4& c, thread const float3& bg, 
     float3 room = mix(bg, float3(1.0) - bg, step(float3(0.0), d));
     float3 k = abs(d) / fast::max(room, float3(9.9999997473787516355514526367188e-05));
     float a = fast::clamp(fast::max(k.x, fast::max(k.y, k.z)), 0.0, 1.0);
-    float3 _315;
+    float3 _341;
     if (a > 0.0)
     {
-        _315 = bg + (d / float3(a));
+        _341 = bg + (d / float3(a));
     }
     else
     {
-        _315 = bg;
+        _341 = bg;
     }
-    float3 fg = _315;
+    float3 fg = _341;
     float alpha = a + (opacity * (1.0 - a));
-    float3 _337;
+    float3 _363;
     if (alpha > 0.0)
     {
-        _337 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
+        _363 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
     }
     else
     {
-        _337 = bg;
+        _363 = bg;
     }
-    float3 col = _337;
+    float3 col = _363;
     return float4(col, alpha * c.w);
 }
 
 static inline __attribute__((always_inline))
-void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _192)
+void mainImage(thread float4& fragColor, thread const float2& fragCoord, constant FlairUniforms& _196)
 {
     float2 param_1 = fragCoord;
     float4 param;
-    flair_opaqueImage(param, param_1, _192);
+    flair_opaqueImage(param, param_1, _196);
     fragColor = param;
     float4 param_2 = fragColor;
-    float3 param_3 = _192.uBackground;
-    float param_4 = _192.uBackgroundAlpha;
+    float3 param_3 = _196.uBackground;
+    float param_4 = _196.uBackgroundAlpha;
     fragColor = flair_backgroundOpacity(param_2, param_3, param_4);
 }
 
-fragment flair_smoke_frag_out flair_smoke_frag(constant FlairUniforms& _192 [[buffer(0)]], float4 gl_FragCoord [[position]])
+fragment flair_smoke_frag_out flair_smoke_frag(constant FlairUniforms& _196 [[buffer(0)]], float4 gl_FragCoord [[position]])
 {
     flair_smoke_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _395;
-    if (_192.flair_flipY > 0.5)
+    float _421;
+    if (_196.flair_flipY > 0.5)
     {
-        _395 = _192.iResolution[1u] - gl_FragCoord.y;
+        _421 = _196.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _395 = gl_FragCoord.y;
+        _421 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _395);
+    float2 flair_coord = float2(gl_FragCoord.x, _421);
     float2 param_1 = flair_coord;
     float4 param;
-    mainImage(param, param_1, _192);
+    mainImage(param, param_1, _196);
     flair_color = param;
     out.flair_FragColor = flair_color;
     return out;

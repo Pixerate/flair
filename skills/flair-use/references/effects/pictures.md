@@ -110,7 +110,7 @@ Categories: image, grade, cinematic, film, beauty, distortion, retro, crt, comic
 ## retro
 
 - `synthwave` (shader) A neon perspective grid racing towards a striped retro sun. Tags: background, 80s, neon, music, loop.
-- `digital-rain` (shader) Columns of glyph-like characters raining down a terminal. Tags: hacker, code, tech, cyber.
+- `digital-rain` (shader) Columns of glyph-like characters raining down a terminal. Tags: hacker, code, tech, cyber, loop.
 - `dither-gradient` (shader) A 1-bit Bayer-dithered gradient wave, like an old Mac or Game Boy screen. Presets: Mac, Amber. Tags: pixel, 1-bit, lo-fi, background.
 - `image-8bit` (shader) An image on a chunky pixel grid, reduced to a classic console or computer palette with ordered Bayer dithering. Takes image, video, svg. Video: filter. Presets: Game Boy, PICO-8, NES, CGA, C64, 1-bit. Tags: pixel, retro, image, 8-bit, dither, palette, game-boy, pico-8.
 - `gameboy-screen` (shader) An image on a handheld's green dot-matrix LCD: four shades, a visible pixel grid and smeary ghosting, inset in an olive bezel. Takes image, video, svg. Video: filter. Presets: Chunky, Pocket. Tags: pixel, retro, image, game-boy, lcd, handheld, screen.
@@ -136,7 +136,7 @@ Categories: image, grade, cinematic, film, beauty, distortion, retro, crt, comic
 
 ## crt
 
-- `tv-static` (shader) Analogue snow with rolling bars and scanlines. Tags: crt, tv, static, glitch, analogue, transition, noise.
+- `tv-static` (shader) Analogue snow with rolling bars and scanlines. Tags: crt, tv, static, glitch, analogue, transition, noise, loop.
 - `crt` (shader) An image on a curved CRT: scanlines, shadow mask, bloom and flicker. Takes image, video, svg. Video: filter. Tags: crt, tv, image, retro, screen, arcade.
 - `crt-power` (shader) A picture on an old tube television switching on and off: a bright line stretching across the dark screen and opening out into the picture, overbright for a moment, then later squashing back down to a glowing line, shrinking to a dot and fading away. Loops; or turn Animate off and set Power. Takes image, video, svg. Video: filter. Presets: Switch on, Green phosphor, Flat screen. Tags: crt, tv, retro, power, switch-on, switch-off, transition, image.
 - `vertical-roll` (shader) A picture on a tube set that has lost its vertical hold: the picture rolling up the screen with the black blanking bar between frames, the lines tearing sideways near it, then (if you like) slowing and catching again as if someone fixed the knob. Takes image, video, svg. Video: filter. Presets: Rolling, Fast tear, Clean. Tags: crt, tv, retro, roll, vertical-hold, glitch, analogue, image.
@@ -272,7 +272,7 @@ Categories: image, grade, cinematic, film, beauty, distortion, retro, crt, comic
 - `melting-text` (shader) Letters sagging and stretching downwards as long glossy drips run from their bottoms and droplets break off and fall. Takes image, svg, text, mask. Overlay. Presets: Slime, Chocolate, Gold. Tags: melt, text, title, drip, liquid, glossy, loop.
 - `liquify` (shader) An image pushed and smeared like wet paint by a moving brush (or the pointer), the smears slowly relaxing back. Takes image, video, svg. Answers hover, pointer. Video: filter. Presets: Finger paint, Quick flick, Landscape. Tags: melt, image, liquify, smear, paint, interactive, hover.
 - `dali-clock` (shader) A pocket-watch face draped over a ledge like Dalí's soft clocks, its lower half hanging and stretching as the hands keep turning. Presets: Dusk, Very soft. Tags: melt, clock, surreal, dali, time, desert.
-- `lava-flow` (shader) Glowing molten rock oozing downhill, dark cooling crust plates cracking apart over bright flowing lava. Presets: Fresh flow, Cooling field, Blue lava. Tags: melt, lava, fire, volcano, glow, background.
+- `lava-flow` (shader) Glowing molten rock oozing downhill, dark cooling crust plates cracking apart over bright flowing lava. Presets: Fresh flow, Cooling field, Blue lava. Tags: melt, lava, fire, volcano, glow, background, loop.
 - `ice-cube-melt` (vector) An ice cube softening, slumping and spreading into a glossy puddle with a couple of drips, then freezing back into a cube. Presets: Night, Popsicle. Tags: melt, ice, water, puddle, morph, loop.
 - `candle` (vector) A candle burning down with a flickering flame and halo while wax drips run down its sides, then it is lit anew. Presets: Red taper, Spirit flame. Tags: melt, candle, flames, wax, cosy, loop.
 

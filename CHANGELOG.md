@@ -1,5 +1,29 @@
 # @pixerate/flair
 
+## 0.182.0
+
+### Minor Changes
+
+- 330e7e8: Make 33 stroke- and canvas-mapped `live: true` paint shaders seamlessly periodic over canonical 4, 5, 6, or 8 s cycles (plus fix `plasma`'s `loop` duration to `12.56637` s), add periodic GLSL noise helpers (`vnoiseP` / `fbmP`), and expose `loopable` / `loopDuration` metadata on catalog `paint` hints and top-level `FlairEffectSummary` / `FlairEffectDescription`.
+
+## 0.181.0
+
+### Minor Changes
+
+- 86ab581: Add `starry-sky` space background shader with deep night-sky gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and optional soft Milky Way dust band.
+
+## 0.180.1
+
+### Patch Changes
+
+- 0c49f12: Fix `melody-ribbon` glow cutoffs on dark backgrounds by expanding thickness-scaled element bounds, windowing each glow smoothly to zero inside its bounds, and computing true 2D distances past open-path endpoints.
+
+## 0.180.0
+
+### Minor Changes
+
+- f42eaaf: Add the `flowing-water` background shader (`category: "water"`), featuring layered directional ripples, depth-tinted shallow/deep water colours, Fresnel sky reflection, sun specular glints, subtle foam streaks, refracted riverbed pebbles with caustics, three presets (`Mountain brook`, `Calm twilight river`, `Emerald shallows`), and a `stroke` paint hint.
+
 ## 0.179.0
 
 ### Minor Changes

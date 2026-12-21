@@ -52,6 +52,10 @@ export interface EffectPaintHint {
   values?: Readonly<Record<string, ControlValue>>;
   /** Whether a stroke keeps playing the effect. */
   live?: boolean;
+  /** Whether a `live` paint effect loops seamlessly without a hard cut (derived from `effect.loop` in catalog metadata). */
+  loopable?: boolean;
+  /** Seconds of one seamless loop when `loopable` is true (derived from `effect.loop` in catalog metadata). */
+  loopDuration?: number;
   /** For `stroke`: past the end of the strip (default `mirror`). */
   repeat?: PaintRepeat;
   /** A suggested brush width (px). */
@@ -92,6 +96,7 @@ export const PAINT_HINTS: Readonly<Record<string, EffectPaintHint>> = {
   marble: { map: "stroke", colors: ["uVein", "uStone"] },
   smoke: { map: "stroke", colors: ["uSmoke"], values: clear, live: true },
   caustics: { map: "stroke", colors: ["uWater", "uLight"], live: true },
+  "flowing-water": { map: "stroke", colors: ["uShallow", "uDeep"], values: { uAngle: 0 }, live: true },
   flames: { map: "stroke", colors: ["uMid", "uHot"], values: clear, live: true, repeat: "repeat" },
   "pixel-fire": { map: "stroke", colors: ["uFlame", "uCore"], values: clear, live: true, repeat: "repeat" },
   "pixel-water": { map: "stroke", colors: ["uMid", "uLight"], live: true, repeat: "repeat" },

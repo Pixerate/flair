@@ -340,7 +340,8 @@ export const plexusWeb: ShaderEffect = {
   description:
     "A web of glowing points drifting in the dark, each strung to its neighbours by fine lines that brighten as they close in and fade as they part.",
   category: "particles",
-  tags: ["background", "particles", "web", "plexus", "network", "constellation", "tech", "data", "hero"],
+  tags: ["background", "particles", "web", "plexus", "network", "constellation", "tech", "data", "hero", "loop"],
+  loop: 8,
   source: glsl(
     `// Plexus web: one drifting point per grid cell, lines to the eight round it (and across its corners), bright when short.
 uniform vec3 uBackground; // @control color default=#04060D label="Background"
@@ -353,9 +354,11 @@ uniform float uWidth;     // @control min=0.5 max=3 default=1 label="Line width 
 uniform float uPoints;    // @control min=0 max=2 default=1 label="Point size"
 uniform float uGlow;      // @control min=0 max=1 default=0.5 label="Glow"`,
     HASH,
-    `vec2 node(vec2 id, float t) {
+    `vec2 node(vec2 id, float w) {
   vec2 h = hash22(id);
-  return id + 0.5 + 0.38 * vec2(sin(t * (0.6 + h.x) + 6.28318 * h.y), cos(t * (0.5 + h.y) + 6.28318 * h.x));
+  float fx = 1.0 + floor(h.x * 2.0);
+  float fy = 1.0 + floor(h.y * 2.0);
+  return id + 0.5 + 0.38 * vec2(sin(w * fx + 6.28318 * h.y), cos(w * fy + 6.28318 * h.x));
 }
 
 // Light of the line from a to b at g (cell units), fading with its length.
@@ -371,10 +374,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float cell = iResolution.y / uDensity;
   vec2 g = fragCoord / cell;
   vec2 id = floor(g);
-  float t = iTime * uSpeed;
+  float w = iTime * (uSpeed / 0.5) * (6.2831853 / 8.0);
   vec2 pts[9];
   for (int y = -1; y <= 1; y++)
-    for (int x = -1; x <= 1; x++) pts[(y + 1) * 3 + x + 1] = node(id + vec2(x, y), t);
+    for (int x = -1; x <= 1; x++) pts[(y + 1) * 3 + x + 1] = node(id + vec2(x, y), w);
   float light = 0.0;
   for (int i = 0; i < 9; i++) {
     if (i != 4) light += link(g, pts[4], pts[i], cell);
@@ -384,11 +387,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float dots = 0.0;
   for (int i = 0; i < 9; i++) {
     float d = length(g - pts[i]) * cell;
-    float twinkle = 0.7 + 0.3 * sin(iTime * 2.0 + 30.0 * hash12(id + vec2(i)));
+    float twinkle = 0.7 + 0.3 * sin(w * 2.0 + 30.0 * hash12(id + vec2(i)));
     dots += twinkle * (clamp(2.0 * uPoints + 0.5 - d, 0.0, 1.0) + uGlow * 0.6 * exp(-d / (4.0 * uPoints + 1.0)));
   }
   vec2 p = fragCoord / iResolution.xy;
-  vec3 tint = mix(uColorA, uColorB, smoothstep(0.0, 1.0, p.x + 0.25 * sin(t * 0.4 + p.y * 3.0)));
+  vec3 tint = mix(uColorA, uColorB, smoothstep(0.0, 1.0, p.x + 0.25 * sin(w + p.y * 3.0)));
   vec3 lit = tint * (0.55 * min(light, 1.5) + min(dots, 2.0));
   // Light over the ground: on dark it adds, on a light ground the lines keep their own colour.
   vec3 col = uBackground * (1.0 - clamp(max(lit.r, max(lit.g, lit.b)), 0.0, 1.0)) + lit;

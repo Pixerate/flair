@@ -88,7 +88,8 @@ export const neonFluid: ShaderEffect = {
   description:
     "Glowing strands of violet, cyan and gold swirling like dye in water, broken into fine grains with a haze of drifting sparks.",
   category: "organic",
-  tags: ["background", "neon", "fluid", "swirl", "ink", "particles", "glow", "hero"],
+  tags: ["background", "neon", "fluid", "swirl", "ink", "particles", "glow", "hero", "loop"],
+  loop: 8,
   source: glsl(
     `// Neon fluid: thin bands of a doubly domain-warped field, three colours in turn, grained and dusted with sparks.
 uniform vec3 uColorA;     // @control color default=#B04CFF label="Colour 1"
@@ -107,9 +108,11 @@ uniform float uDust;      // @control min=0 max=1 default=0.5 label="Sparks"`,
     FBM,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y * uScale;
-  float t = iTime * uSpeed;
-  vec2 q = vec2(fbm(p + vec2(0.0, t), 3), fbm(p + vec2(5.2, 1.3) - t, 3));
-  vec2 r = vec2(fbm(p + uSwirl * q + vec2(1.7, 9.2) + 0.5 * t, 3), fbm(p + uSwirl * q + vec2(8.3, 2.8) - 0.3 * t, 3));
+  float w = iTime * (uSpeed / 0.1) * (6.2831853 / 8.0);
+  vec2 o1 = vec2(cos(w), sin(w)) * 0.35;
+  vec2 o2 = vec2(cos(w + 1.57), sin(w + 1.57)) * 0.25;
+  vec2 q = vec2(fbm(p + o1, 3), fbm(p + vec2(5.2, 1.3) - o1, 3));
+  vec2 r = vec2(fbm(p + uSwirl * q + vec2(1.7, 9.2) + o2, 3), fbm(p + uSwirl * q + vec2(8.3, 2.8) - o2, 3));
   float f = fbm(p + uSwirl * r, 2) * uStrands;
   float band = floor(f);
   float d = abs(fract(f) - 0.5) / max(fwidth(f), 1e-4);
@@ -145,6 +148,7 @@ export const neonWorms: ShaderEffect = {
   description: "Glowing neon tubes looping and wriggling across a dark frame, their colour shifting slowly from one end of the screen to the other.",
   category: "pattern",
   tags: ["background", "neon", "glow", "line", "squiggle", "organic", "loop"],
+  loop: 8,
   source: glsl(
     `// Neon worms: contour lines of drifting, warped noise, drawn as glowing tubes a fixed number of pixels wide.
 uniform vec3 uColorA;     // @control color default=#C04BFF label="Colour 1"
@@ -159,13 +163,14 @@ uniform float uGlow;      // @control min=0 max=2 default=1 label="Glow"`,
     NOISE,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = fragCoord / iResolution.y * uScale;
-  float t = iTime * uSpeed;
-  vec2 w = vec2(vnoise(p * 1.3 + vec2(t, 0.0)), vnoise(p * 1.3 + vec2(4.0, -t)));
-  float n = 0.65 * vnoise(p + 0.9 * w + 0.3 * t) + 0.35 * vnoise(p * 2.1 - w + vec2(0.0, 0.4 * t));
+  float wAng = iTime * (uSpeed / 0.15) * (6.2831853 / 8.0);
+  vec2 o = vec2(cos(wAng), sin(wAng)) * 0.45;
+  vec2 w = vec2(vnoise(p * 1.3 + o), vnoise(p * 1.3 + vec2(4.0, 0.0) - o));
+  float n = 0.65 * vnoise(p + 0.9 * w + o * 0.4) + 0.35 * vnoise(p * 2.1 - w + vec2(-o.y, o.x) * 0.5);
   float f = n * uCount * 2.0;
   float d = abs(fract(f) - 0.5) / max(fwidth(f), 1e-4);
   float x = fragCoord.x / iResolution.x;
-  vec3 tint = mix(uColorA, uColorB, 0.5 + 0.5 * sin(6.28318 * (x * 0.6 + n) + t * 2.0));
+  vec3 tint = mix(uColorA, uColorB, 0.5 + 0.5 * sin(6.28318 * (x * 0.6 + n) + wAng));
   float tube = smoothstep(uWidth, uWidth * 0.3, d);
   float glow = uGlow * exp(-d / (uWidth * 3.5));
   vec3 light = tint * (0.55 * glow + tube) + vec3(1.0) * 0.6 * smoothstep(uWidth * 0.45, 0.0, d);
@@ -329,7 +334,8 @@ export const iridescentBlobs: ShaderEffect = {
   name: "Iridescent blobs",
   description: "Glossy blobs of liquid chrome with an oil-slick sheen, slowly merging and pulling apart on a dark ground.",
   category: "organic",
-  tags: ["background", "iridescent", "holographic", "chrome", "liquid", "blob", "glossy", "y2k"],
+  tags: ["background", "iridescent", "holographic", "chrome", "liquid", "blob", "glossy", "y2k", "loop"],
+  loop: 8,
   source: glsl(
     `// Iridescent blobs: the high ground of drifting noise, lit as a glossy surface whose thin-film colour follows its tilt.
 uniform vec3 uBackground; // @control color default=#060608 label="Background"
@@ -341,23 +347,25 @@ uniform float uSaturation; // @control min=0 max=1 default=0.8 label="Saturation
 uniform float uGloss;     // @control min=0 max=1 default=0.8 label="Gloss"`,
     HASH,
     NOISE,
-    `float field(vec2 p, float t) {
-  return 0.6 * vnoise(p + vec2(t, 0.3 * t)) + 0.4 * vnoise(p * 1.9 + vec2(-0.5 * t, t) + 5.0);
+    `float field(vec2 p, float w) {
+  vec2 o = vec2(cos(w), sin(w)) * 0.4;
+  return 0.6 * vnoise(p + o) + 0.4 * vnoise(p * 1.9 + vec2(-o.y, o.x) + 5.0);
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = fragCoord / iResolution.y * uScale;
-  float t = iTime * uSpeed;
+  float phase = iTime * (uSpeed / 0.12) / 8.0;
+  float w = phase * 6.2831853;
   float level = mix(0.68, 0.4, uAmount);
-  float f = field(p, t);
+  float f = field(p, w);
   float e = 0.01;
-  vec2 grad = vec2(field(p + vec2(e, 0.0), t) - f, field(p + vec2(0.0, e), t) - f) / e;
+  vec2 grad = vec2(field(p + vec2(e, 0.0), w) - f, field(p + vec2(0.0, e), w) - f) / e;
   float inside = f - level;
   float aa = fwidth(f);
   float mask = smoothstep(-aa, aa, inside);
   // A rounded surface, the height going as the square root of how far inside: steep at the edge, easing over the top.
   vec3 n = normalize(vec3(-grad * 0.3 / sqrt(max(inside, 2e-3)), 1.0));
-  vec3 c = 0.5 + 0.5 * cos(6.28318 * (uFilm * (1.6 * (1.0 - n.z) + 0.6 * dot(n.xy, vec2(0.7, 0.4)) + 0.4 * f) + t + vec3(0.0, 0.33, 0.67)));
+  vec3 c = 0.5 + 0.5 * cos(6.28318 * (uFilm * (1.6 * (1.0 - n.z) + 0.6 * dot(n.xy, vec2(0.7, 0.4)) + 0.4 * f) + phase + vec3(0.0, 0.33, 0.67)));
   c = mix(vec3(dot(c, vec3(0.333))), c, uSaturation);
   vec3 light = normalize(vec3(-0.5, 0.6, 0.65));
   float facing = max(dot(reflect(-light, n), vec3(0.0, 0.0, 1.0)), 0.0);

@@ -1,4 +1,4 @@
-// flair-metal-hash: 271a138a
+// flair-metal-hash: fefe6919
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -114,13 +114,15 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         {
             continue;
         }
-        float rate = _132.uRate * (0.5 + hs);
+        float bubblesPerLoop = floor(((_132.uRate * (0.5 + hs)) * 6.0) + 0.5);
+        float rate = fast::max(bubblesPerLoop, 1.0) / 6.0;
         float ageHere = ((-0.02999999932944774627685546875) + sqrt(0.000899999984540045261383056640625 + ((2.0 * acc) * fast::max(dy, 0.0)))) / acc;
         float nf = floor(((_132.iTime - ageHere) * rate) - (hs * 7.0));
         for (int k = -1; k <= 1; k++)
         {
             float n = nf + float(k);
-            float2 param_2 = float2(n, float(s) + 0.5);
+            float wn = mod(n, fast::max(bubblesPerLoop, 1.0));
+            float2 param_2 = float2(wn, float(s) + 0.5);
             if (hash12(param_2) < 0.1500000059604644775390625)
             {
                 continue;
@@ -132,13 +134,13 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             }
             float y = (site.y + (0.02999999932944774627685546875 * age)) + (((0.5 * acc) * age) * age);
             float R = _132.uSize * (0.00150000001303851604461669921875 + (0.0035000001080334186553955078125 * sqrt(fast::max(y - site.y, 0.0) * 3.0)));
-            float x = site.x + (((_132.uWiggle * 0.0040000001899898052215576171875) * sin((age * 14.0) + (n * 1.2999999523162841796875))) * fast::min(age, 1.0));
+            float x = site.x + (((_132.uWiggle * 0.0040000001899898052215576171875) * sin((age * 14.0) + (wn * 1.2999999523162841796875))) * fast::min(age, 1.0));
             float3 param_3 = col;
             float2 param_4 = p - float2(x, y);
             float param_5 = R;
             float param_6 = px;
-            float3 _463 = bubble(param_3, param_4, param_5, param_6, _132);
-            col = _463;
+            float3 _476 = bubble(param_3, param_4, param_5, param_6, _132);
+            col = _476;
         }
     }
     for (int i = 0; i < 30; i++)
@@ -152,14 +154,14 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
         float2 param_8 = h_1 * 13.0;
         float hs_1 = hash12(param_8);
         float R_1 = _132.uSize * mix(0.00200000009499490261077880859375, 0.006000000052154064178466796875, hs_1);
-        float y_1 = mod((h_1.y * 1.2000000476837158203125) + ((_132.iTime * (0.0500000007450580596923828125 + (0.100000001490116119384765625 * hs_1))) * _132.uAccel), 1.2000000476837158203125) - 0.100000001490116119384765625;
-        float x_1 = (h_1.x * aspect) + ((0.00999999977648258209228515625 * _132.uWiggle) * sin((_132.iTime * (1.0 + hs_1)) + (h_1.y * 20.0)));
+        float y_1 = mod((h_1.y * 1.2000000476837158203125) + ((_132.iTime * 0.20000000298023223876953125) * _132.uAccel), 1.2000000476837158203125) - 0.100000001490116119384765625;
+        float x_1 = (h_1.x * aspect) + ((0.00999999977648258209228515625 * _132.uWiggle) * sin(((_132.iTime * 1.0471975803375244140625) * (1.0 + floor(hs_1 * 2.0))) + (h_1.y * 20.0)));
         float3 param_9 = col;
         float2 param_10 = p - float2(x_1, y_1);
         float param_11 = R_1;
         float param_12 = px;
-        float3 _562 = bubble(param_9, param_10, param_11, param_12, _132);
-        col = _562;
+        float3 _575 = bubble(param_9, param_10, param_11, param_12, _132);
+        col = _575;
     }
     fragColor = float4(col, 1.0);
 }
@@ -168,16 +170,16 @@ fragment flair_fizz_frag_out flair_fizz_frag(constant FlairUniforms& _132 [[buff
 {
     flair_fizz_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _582;
+    float _595;
     if (_132.flair_flipY > 0.5)
     {
-        _582 = _132.iResolution[1u] - gl_FragCoord.y;
+        _595 = _132.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _582 = gl_FragCoord.y;
+        _595 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _582);
+    float2 flair_coord = float2(gl_FragCoord.x, _595);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _132);

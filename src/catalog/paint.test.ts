@@ -64,8 +64,15 @@ describe("paint hints", () => {
   });
 
   it("reach the catalog's metadata (the lazy catalog's and effectMeta's)", () => {
-    for (const meta of EFFECT_META) expect(meta.paint, meta.id).toEqual(paintHint(meta.id));
-    expect(effectMeta(getEffect("lava-flow")!).paint).toEqual(PAINT_HINTS["lava-flow"]);
+    for (const meta of EFFECT_META) {
+      const hint = paintHint(meta.id);
+      if (hint?.live) {
+        expect(meta.paint, meta.id).toEqual({ ...hint, loopable: meta.loop !== undefined, ...(meta.loop !== undefined && { loopDuration: meta.loop }) });
+      } else {
+        expect(meta.paint, meta.id).toEqual(hint);
+      }
+    }
+    expect(effectMeta(getEffect("lava-flow")!).paint).toEqual({ ...PAINT_HINTS["lava-flow"], loopable: true, loopDuration: 8 });
     expect(paintHint("planet")).toBeUndefined();
     expect(paintHint("toString")).toBeUndefined();
   });
@@ -105,5 +112,23 @@ describe("paint hints", () => {
     expect(paintHint("acrylic-pour")).toBeUndefined();
     expect(paintHint("watercolor-bloom")).toBeUndefined();
     expect(paintHint("craquelure")).toBeUndefined();
+  });
+
+  it("exposes loopable and loopDuration metadata on live paint hints matching effect.loop", () => {
+    for (const [id, hint] of hinted) {
+      if (!hint.live) continue;
+      const meta = getEffectMeta(id)!;
+      if (meta.loop !== undefined) {
+        expect(meta.paint?.loopable, `${id} loopable`).toBe(true);
+        expect(meta.paint?.loopDuration, `${id} loopDuration`).toBe(meta.loop);
+        expect(meta.paint!.loopDuration!).toBeGreaterThan(0);
+      } else {
+        expect(meta.paint?.loopable, `${id} loopable`).toBe(false);
+        expect(meta.paint?.loopDuration, `${id} loopDuration`).toBeUndefined();
+      }
+    }
+    // Live stroke/canvas shaders refactored to loop seamlessly should declare loopable: true.
+    expect(getEffectMeta("aurora")?.paint?.loopable).toBe(true);
+    expect(getEffectMeta("starfield")?.paint?.loopable).toBe(true);
   });
 });

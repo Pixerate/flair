@@ -1,4 +1,4 @@
-import { glsl, HASH, NOISE, ROTATE } from "../glsl.js";
+import { glsl, HASH, NOISE, NOISE_PERIODIC, ROTATE } from "../glsl.js";
 import type { ShaderEffect } from "../types.js";
 
 const DISCO_MOOD_PRESETS = [
@@ -190,7 +190,8 @@ export const mirrorBallFlecks: ShaderEffect = {
     "Rows of soft squarish light flecks sweeping across the frame, curving as they would off a turning mirror ball.",
   category: "overlay",
   transparent: true,
-  tags: ["disco", "overlay", "light", "party", "club", "sparkle", "retro"],
+  tags: ["disco", "overlay", "light", "party", "club", "sparkle", "retro", "loop"],
+  loop: 8,
   source: glsl(
     `// Mirror ball flecks: thrown light flecks sweeping in curved rows across the frame.
 uniform vec3 uBackground;       // @control color default=#090612 label="Background"
@@ -204,11 +205,12 @@ uniform float uSpeed;           // @control min=0 max=3 default=1 label="Speed"
 uniform float uBrightness;      // @control min=0.2 max=2.5 default=1.15 label="Brightness"
 uniform float uHaze;            // @control min=0 max=1.5 default=0.45 label="Haze"`,
     HASH,
-    NOISE,
+    NOISE_PERIODIC,
     PICK_PALETTE,
     `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
-  float t = iTime * uSpeed;
+  float phase = iTime * uSpeed / 8.0;
+  float wAng = phase * 6.2831853;
 
   vec3 col = uBackground * uBackgroundAlpha;
   vec3 flecks = vec3(0.0);
@@ -218,17 +220,19 @@ uniform float uHaze;            // @control min=0 max=1.5 default=0.45 label="Ha
   for (int layer = 0; layer < 3; layer++) {
     float fl = float(layer);
     float scale = uDensity * (0.72 + fl * 0.28);
-    float dir = (layer == 1) ? -0.85 : 1.0;
+    float dirSign = (layer == 1) ? -1.0 : 1.0;
+    float cellsPerLoop = floor(8.0 * 0.34 * (0.8 + fl * 0.25) * scale + 0.5);
 
     // Spherical/wall projection so rows curve naturally as from a turning ball above.
     vec2 sp = vec2(
-      atan(p.x, 0.85 - p.y * 0.42) * 1.45 + t * 0.34 * dir * (0.8 + fl * 0.25),
-      (p.y - 0.12 + fl * 0.07) / (0.62 + 0.32 * dot(p, p))
-    ) * scale;
+      atan(p.x, 0.85 - p.y * 0.42) * 1.45 * scale + phase * dirSign * cellsPerLoop,
+      (p.y - 0.12 + fl * 0.07) / (0.62 + 0.32 * dot(p, p)) * scale
+    );
 
     vec2 cell = floor(sp);
+    vec2 wCell = vec2(mod(cell.x, max(cellsPerLoop, 1.0)), cell.y);
     vec2 f = fract(sp) - 0.5;
-    vec2 h = hash22(cell + fl * 23.7);
+    vec2 h = hash22(wCell + fl * 23.7);
 
     float keep = step(0.32, h.x);
     vec2 q = f - (h - 0.5) * 0.28;
@@ -239,9 +243,9 @@ uniform float uHaze;            // @control min=0 max=1.5 default=0.45 label="Ha
     float core = exp(-boxD * boxD * 95.0);
     float halo = exp(-boxD * boxD * 14.0) * 0.35 * uHaze;
 
-    float shimmer = 0.6 + 0.4 * sin(t * 2.8 + h.y * 19.0 + cell.x * 0.8);
+    float shimmer = 0.6 + 0.4 * sin(wAng * 4.0 + h.y * 19.0 + wCell.x * 0.8);
     float layerWeight = (1.0 - fl * 0.18) * keep * shimmer;
-    vec3 fc = discoColor(floor(h.y * 3.0) + cell.y + fl);
+    vec3 fc = discoColor(floor(h.y * 3.0) + wCell.y + fl);
 
     float w = (core + halo) * layerWeight;
     flecks += fc * w;
@@ -249,7 +253,7 @@ uniform float uHaze;            // @control min=0 max=1.5 default=0.45 label="Ha
   }
 
   // Subtle atmospheric haze between flecks.
-  float fog = vnoise(p * 2.8 + vec2(t * 0.15, -t * 0.08));
+  float fog = vnoiseP(p * 2.8 + vec2(phase * 3.0, -phase * 3.0), vec2(3.0, 3.0));
   vec3 hazeCol = mix(uColorA, uColorB, 0.5 + 0.5 * p.x) * fog * 0.08 * uHaze;
 
   vec3 added = (flecks * 0.72 + hazeCol) * uBrightness;

@@ -1,817 +1,339 @@
 [
   {
-    "id": "launchpad-fueling",
-    "name": "Launchpad fueling",
-    "kind": "vector",
-    "category": "loader",
-    "description": "A geometric rocket tank on its launchpad filling with glowing propellant to how far a job has got, venting cryogenic vapour puffs and blinking readiness lights along the gantry.",
-    "tags": [
-      "loader",
-      "progress",
-      "rocket",
-      "launch",
-      "fuel",
-      "launchpad",
-      "space",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "level",
-        "t": "float",
-        "d": 0.65,
-        "l": "Fuel level (when still)",
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "animate",
-        "t": "bool",
-        "d": true,
-        "line": 2
-      },
-      {
-        "n": "fuel",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            99,
-            102,
-            241
-          ]
-        },
-        "l": "Propellant",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "hull",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            34,
-            211,
-            238
-          ]
-        },
-        "l": "Readiness glow",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "steam",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            203,
-            213,
-            225
-          ]
-        },
-        "l": "Vapour",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            30,
-            41,
-            59
-          ]
-        },
-        "l": "Outline",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "strokeWidth",
-        "t": "float",
-        "d": 2.2,
-        "min": 1,
-        "max": 5,
-        "s": 0.2,
-        "b": 3,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "Aerospace",
-      "Dark UI",
-      "Half fueled",
-      "Ready",
-      "Neubrutal"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 300,
-    "animated": true,
-    "duration": 3820,
-    "ui": {
-      "implements": "loader",
-      "group": "paradigm",
-      "contract": {
-        "props": {
-          "type": "object",
-          "properties": {
-            "value": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "minimum": 0,
-              "maximum": 1,
-              "description": "How far along the job is, 0–1; null (or left out) while it cannot tell, so the loader plays its own loop."
-            }
-          },
-          "additionalProperties": false
-        },
-        "state": [],
-        "events": [],
-        "a11y": {
-          "role": "progressbar",
-          "keyboard": {},
-          "labelFrom": "aria-label",
-          "reducedMotionAt": 1
-        },
-        "colorRoles": [
-          "accent",
-          "surface",
-          "ink"
-        ],
-        "motion": true,
-        "sizing": {
-          "mode": "fill"
-        }
-      },
-      "platforms": [
-        "react",
-        "svelte",
-        "html-page",
-        "swiftui"
-      ],
-      "swiftReady": true,
-      "example": {
-        "value": 0.65
-      },
-      "fallback": "progress",
-      "encodings": [
-        {
-          "channel": "Propellant level",
-          "field": "value",
-          "meaning": "How far along the job is: an empty rocket tank at the start, full at the end."
-        },
-        {
-          "channel": "Its own loop",
-          "field": "value",
-          "meaning": "While the value is null the loader plays its own loop, which means the job is running but cannot tell how far along it is; it shows no amount."
-        },
-        {
-          "channel": "Vapour, bubbles and gantry lights",
-          "meaning": "The venting cryogenic vapour, rising bubbles and blinking gantry lights are motion only; read the propellant level inside the tank.",
-          "decoration": true
-        }
-      ],
-      "contentHash": "9f2a21d2b61604e7"
-    },
-    "uiBindings": {
-      "props": {},
-      "colors": {
-        "accent": "fuel",
-        "surface": "hull",
-        "ink": "ink"
-      },
-      "progress": {
-        "control": "level",
-        "animate": "animate"
-      }
-    },
-    "module": "launch",
-    "addedAt": "2026-12-21T13:13:36.037Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "rocket-liftoff",
-    "name": "Rocket liftoff",
-    "kind": "vector",
-    "category": "icon",
-    "description": "A sleek rocket rumbling on the launchpad as exhaust clouds puff out, then igniting and blasting upward with a trailing plume and stars.",
-    "tags": [
-      "rocket",
-      "launch",
-      "liftoff",
-      "space",
-      "celebration",
-      "ship",
-      "ui",
-      "moment"
-    ],
-    "controls": [
-      {
-        "n": "hull",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            250,
-            252
-          ]
-        },
-        "c": 1,
-        "line": 1
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            99,
-            102,
-            241
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "flame",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            158,
-            11
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "window",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            56,
-            189,
-            248
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "smoke",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            203,
-            213,
-            225
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            30,
-            41,
-            59
-          ]
-        },
-        "l": "Outline",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "strokeWidth",
-        "t": "float",
-        "d": 2.5,
-        "min": 1,
-        "max": 5,
-        "s": 0.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "showStars",
-        "t": "bool",
-        "d": true,
-        "line": 8
-      }
-    ],
-    "presets": [
-      "Aerospace",
-      "Dark UI",
-      "Monochrome",
-      "Neubrutal"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 500,
-    "animated": true,
-    "duration": 2700,
-    "cues": {
-      "ignition": 450,
-      "liftoff": 1100,
-      "orbit": 2050
-    },
-    "module": "launch",
-    "addedAt": "2026-12-21T13:13:36.037Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "liftoff-shockwave",
-    "name": "Liftoff shockwave",
+    "id": "flowing-water",
+    "name": "Flowing water",
     "kind": "shader",
-    "category": "pyrotechnics",
-    "description": "A one-shot launch shockwave and ember burst: an expanding sonic ring, a secondary plasma halo and crisp upward-biased sparks for milestone and launch moments.",
+    "category": "water",
+    "description": "A calm, continuously flowing river or stream surface with layered directional ripples, subtle foam streaks, depth-tinted water, sun glints, and submerged pebbles with caustics.",
     "tags": [
-      "pyro",
-      "rocket",
-      "launch",
-      "liftoff",
-      "shockwave",
-      "burst",
-      "celebration",
-      "success",
-      "overlay",
-      "one-shot",
-      "ui"
+      "background",
+      "water",
+      "river",
+      "stream",
+      "flow",
+      "nature"
     ],
     "controls": [
       {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.5,
-          0.5
-        ],
-        "l": "Origin (0-1)",
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uPrimary",
+        "n": "uShallow",
         "t": "vec3",
         "d": {
           "c255": [
-            99,
-            102,
-            241
+            45,
+            138,
+            158
           ]
         },
-        "l": "Primary wave",
+        "l": "Shallow water",
         "c": 1,
-        "line": 3
+        "line": 4
       },
       {
-        "n": "uSecondary",
+        "n": "uDeep",
         "t": "vec3",
         "d": {
           "c255": [
-            34,
-            211,
+            11,
+            59,
+            78
+          ]
+        },
+        "l": "Deep water",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uSky",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            168,
+            213,
             238
           ]
         },
-        "l": "Secondary halo",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uFlame",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            158,
-            11
-          ]
-        },
-        "l": "Ignition embers",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uSize",
-        "t": "float",
-        "d": 0.68,
-        "min": 0.25,
-        "max": 1.8,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uLift",
-        "t": "float",
-        "d": 0.45,
-        "l": "Upward lift",
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSparks",
-        "t": "int",
-        "d": 20,
-        "min": 6,
-        "max": 28,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 9
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.35,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Aerospace",
-      "Emerald launch",
-      "Bottom launch",
-      "Compact card"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 1.8,
-    "animated": true,
-    "duration": 1800,
-    "module": "shaders/launch",
-    "addedAt": "2026-12-21T13:13:36.036Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "t-minus-countdown",
-    "name": "T-minus countdown",
-    "kind": "vector",
-    "category": "ui",
-    "description": "A mission-control T-minus countdown ring ticking down from three (or any start up to ten) with sweeping telemetry arcs and a final ignition burst.",
-    "tags": [
-      "ui",
-      "countdown",
-      "rocket",
-      "launch",
-      "mission",
-      "ignition",
-      "timer",
-      "moment"
-    ],
-    "controls": [
-      {
-        "n": "from",
-        "t": "int",
-        "d": 3,
-        "l": "Count from",
-        "min": 1,
-        "b": 3,
-        "line": 1
-      },
-      {
-        "n": "step",
-        "t": "float",
-        "d": 0.75,
-        "l": "Seconds per beat",
-        "min": 0.35,
-        "max": 2,
-        "s": 0.05,
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "prefix",
-        "t": "text",
-        "d": "T-MINUS",
-        "l": "Top label",
-        "line": 3
-      },
-      {
-        "n": "finalLabel",
-        "t": "text",
-        "d": "LIFTOFF",
-        "l": "Ignition word",
-        "line": 4
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            99,
-            102,
-            241
-          ]
-        },
-        "l": "Countdown ring",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "ignition",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            217,
-            119,
-            6
-          ]
-        },
-        "l": "Ignition flare",
+        "l": "Sky reflection",
         "c": 1,
         "line": 6
       },
       {
-        "n": "track",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            226,
-            232,
-            240
-          ]
-        },
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            23,
-            42
-          ]
-        },
-        "l": "Text",
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": false,
-        "l": "Card backdrop",
-        "line": 9
-      },
-      {
-        "n": "background",
+        "n": "uSun",
         "t": "vec3",
         "d": {
           "c255": [
             255,
-            255,
-            255
+            244,
+            214
           ]
         },
-        "l": "Backdrop colour",
+        "l": "Sun glint",
         "c": 1,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Dark UI",
-      "Mission Control",
-      "Card light",
-      "Quick 3-2-1"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "prefix",
-          "label": "Top label",
-          "holds": "copy",
-          "default": "T-MINUS"
-        },
-        {
-          "name": "finalLabel",
-          "label": "Ignition word",
-          "holds": "copy",
-          "default": "LIFTOFF"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 900,
-    "animated": true,
-    "duration": 4036,
-    "cues": {
-      "ignition": 2450
-    },
-    "module": "launch",
-    "addedAt": "2026-12-21T13:13:36.036Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "ignition-plume",
-    "name": "Ignition plume",
-    "kind": "shader",
-    "category": "pyrotechnics",
-    "description": "A glowing rocket thruster plume with Mach shock diamonds, flying embers and billowing launchpad steam on a clear background, ramping up on ignition.",
-    "tags": [
-      "pyro",
-      "rocket",
-      "launch",
-      "ignition",
-      "plume",
-      "thruster",
-      "smoke",
-      "flames",
-      "overlay",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.5,
-          0.68
-        ],
-        "l": "Nozzle origin (0-1)",
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uCore",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            224,
-            242,
-            254
-          ]
-        },
-        "l": "Plume core",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uFlame",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            158,
-            11
-          ]
-        },
-        "l": "Flame glow",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uAccent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            99,
-            102,
-            241
-          ]
-        },
-        "l": "Ion rim",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uSmoke",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            203,
-            213,
-            225
-          ]
-        },
-        "l": "Pad steam",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uThrust",
-        "t": "float",
-        "d": 1,
-        "min": 0.2,
-        "max": 2,
-        "b": 3,
         "line": 7
       },
       {
-        "n": "uSmokeAmount",
-        "t": "float",
-        "d": 0.75,
-        "l": "Steam amount",
-        "b": 3,
+        "n": "uFoam",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            235,
+            247,
+            250
+          ]
+        },
+        "c": 1,
         "line": 8
-      },
-      {
-        "n": "uSparks",
-        "t": "int",
-        "d": 16,
-        "l": "Embers",
-        "max": 24,
-        "b": 3,
-        "line": 9
       },
       {
         "n": "uSpeed",
         "t": "float",
-        "d": 1,
-        "min": 0.2,
+        "d": 0.8,
+        "l": "Flow speed",
         "max": 3,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uAngle",
+        "t": "float",
+        "d": 25,
+        "unit": "degrees",
+        "l": "Flow direction",
+        "min": -180,
+        "max": 180,
         "b": 3,
         "line": 10
       },
       {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
+        "n": "uScale",
+        "t": "float",
+        "d": 1,
+        "min": 0.3,
+        "max": 3,
+        "b": 3,
         "line": 11
       },
       {
-        "n": "uProgress",
+        "n": "uChop",
         "t": "float",
         "d": 0.75,
-        "l": "Thrust ramp (when still)",
+        "l": "Turbulence",
+        "max": 2,
         "b": 3,
         "line": 12
+      },
+      {
+        "n": "uGlint",
+        "t": "float",
+        "d": 0.85,
+        "l": "Sun glint",
+        "max": 2,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uFoamAmount",
+        "t": "float",
+        "d": 0.35,
+        "l": "Foam streaks",
+        "b": 3,
+        "line": 14
+      },
+      {
+        "n": "uPebbles",
+        "t": "float",
+        "d": 0.45,
+        "l": "Submerged bed",
+        "b": 3,
+        "line": 15
+      },
+      {
+        "n": "uCaustics",
+        "t": "float",
+        "d": 0.5,
+        "max": 1.5,
+        "b": 3,
+        "line": 16
       }
     ],
     "presets": [
-      "Aerospace",
-      "Ion cyan",
-      "Full burn",
-      "Subtle glow"
+      "Mountain brook",
+      "Calm twilight river",
+      "Emerald shallows"
     ],
     "inputs": {
       "accepts": [],
       "images": [],
       "texts": [],
       "interactions": [],
-      "transparent": true
+      "transparent": false
     },
     "swiftReady": true,
-    "transparent": true,
-    "loop": 3.2,
     "animated": true,
-    "duration": 3200,
-    "module": "shaders/launch",
-    "addedAt": "2026-12-21T13:13:36.034Z",
-    "commitHash": "",
-    "order": 0
+    "paint": {
+      "map": "stroke",
+      "colors": [
+        "uShallow",
+        "uDeep"
+      ],
+      "values": {
+        "uAngle": 0
+      },
+      "live": true,
+      "loopable": false
+    },
+    "module": "shaders/water",
+    "addedAt": "2026-12-20T23:24:04Z",
+    "commitHash": "f42eaafc7566fdd98e7badbeb220984e4c07e665",
+    "order": 839
+  },
+  {
+    "id": "starry-sky",
+    "name": "Starry sky",
+    "kind": "shader",
+    "category": "space",
+    "description": "A calm, clear night sky with a deep gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and an optional soft Milky Way dust band.",
+    "tags": [
+      "background",
+      "night",
+      "sky",
+      "stars",
+      "milky-way",
+      "calm",
+      "hero"
+    ],
+    "controls": [
+      {
+        "n": "uSkyTop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            2,
+            4,
+            15
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uSkyHorizon",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            13,
+            27,
+            54
+          ]
+        },
+        "l": "Sky at the horizon",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uAirglow",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            28,
+            59,
+            87
+          ]
+        },
+        "l": "Horizon airglow",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uAirglowAmount",
+        "t": "float",
+        "d": 0.35,
+        "max": 1.5,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 1,
+        "l": "Star density",
+        "min": 0.1,
+        "max": 2.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uTwinkleSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 4,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uTwinkle",
+        "t": "float",
+        "d": 0.45,
+        "l": "Twinkle intensity",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uDrift",
+        "t": "float",
+        "d": 0.012,
+        "l": "Celestial drift",
+        "min": -0.2,
+        "max": 0.2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uMilkyWay",
+        "t": "float",
+        "d": 0.55,
+        "l": "Milky Way",
+        "max": 1.5,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uMilkyWayAngle",
+        "t": "float",
+        "d": 0.52,
+        "l": "Milky Way angle",
+        "min": -1.5708,
+        "max": 1.5708,
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 0.7,
+        "l": "Star glow",
+        "max": 2,
+        "b": 3,
+        "line": 14
+      }
+    ],
+    "presets": [
+      "Clear alpine night",
+      "Deep Milky Way",
+      "Indigo twilight"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "swiftReady": true,
+    "animated": true,
+    "module": "shaders/space-more",
+    "addedAt": "2026-12-20T23:01:56Z",
+    "commitHash": "86ab5813ca79e1f0850b3895e7535b8e17b97823",
+    "order": 838
   },
   {
     "id": "code-block",
@@ -1901,7 +1423,8 @@
       "party",
       "club",
       "sparkle",
-      "retro"
+      "retro",
+      "loop"
     ],
     "controls": [
       {
@@ -2026,14 +1549,18 @@
     },
     "swiftReady": true,
     "transparent": true,
+    "loop": 8,
     "animated": true,
+    "duration": 8000,
     "paint": {
       "map": "canvas",
       "colors": [
         "uColorA",
         "uColorB"
       ],
-      "live": true
+      "live": true,
+      "loopable": true,
+      "loopDuration": 8
     },
     "module": "shaders/disco",
     "addedAt": "2026-12-19T17:31:43Z",
@@ -3446,5 +2973,502 @@
     "addedAt": "2026-12-12T19:19:26Z",
     "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
     "order": 823
+  },
+  {
+    "id": "melody-ribbon",
+    "name": "Melody ribbon",
+    "kind": "shader",
+    "category": "path",
+    "description": "Luminous gold, violet and cyan light ribbons winding along a sweeping figure-eight, or along any path (round a closed one, drawn on and off along an open one), with a star head, floating musical notes and fairy-dust sparkles.",
+    "tags": [
+      "magic",
+      "music",
+      "note",
+      "melody",
+      "ribbon",
+      "sparkle",
+      "fairy",
+      "overlay",
+      "trail",
+      "path"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            210,
+            74
+          ]
+        },
+        "l": "Ribbon gold",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            184,
+            107,
+            255
+          ]
+        },
+        "l": "Harmonic violet",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            92,
+            225,
+            255
+          ]
+        },
+        "l": "Counterpoint cyan",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            14,
+            20,
+            38
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uThickness",
+        "t": "float",
+        "d": 1,
+        "l": "Ribbon width",
+        "min": 0.4,
+        "max": 2,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uNotes",
+        "t": "float",
+        "d": 1,
+        "l": "Musical notes",
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSparkles",
+        "t": "float",
+        "d": 0.85,
+        "l": "Fairy dust",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 1.05,
+        "l": "Bloom",
+        "min": 0.3,
+        "max": 2,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "l": "Flow speed",
+        "min": 0.2,
+        "max": 2,
+        "b": 3,
+        "line": 11
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 12
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.5,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 13
+      },
+      {
+        "n": "uPath",
+        "t": "path",
+        "d": "",
+        "path": {
+          "fit": "contain",
+          "margin": 0.12
+        },
+        "l": "Path (instead of the figure-eight)",
+        "line": 14
+      },
+      {
+        "n": "uLength",
+        "t": "float",
+        "d": 0.78,
+        "l": "Ribbon length (share of a path)",
+        "min": 0.1,
+        "b": 3,
+        "line": 15
+      }
+    ],
+    "presets": [
+      "With background",
+      "Moonlight soprano",
+      "Warm ember song",
+      "Pure ribbons"
+    ],
+    "inputs": {
+      "accepts": [
+        "path"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "uPath",
+          "label": "Path (instead of the figure-eight)",
+          "holds": "path",
+          "default": ""
+        }
+      ],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "module": "shaders/magic",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 822
+  },
+  {
+    "id": "crystal-cluster",
+    "name": "Crystal cluster",
+    "kind": "shader",
+    "category": "overlay",
+    "description": "Radiating faceted ice-quartz and amethyst crystal spires emerging out of a frosted halo with crisp bevel ridges, specular shimmer and diamond tip glints.",
+    "tags": [
+      "overlay",
+      "crystal",
+      "amethyst",
+      "gem",
+      "quartz",
+      "frost",
+      "ice",
+      "facet",
+      "shimmer",
+      "glow"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            125,
+            211,
+            252
+          ]
+        },
+        "l": "Ice crystal base",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            147,
+            51,
+            234
+          ]
+        },
+        "l": "Amethyst tip",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uHighlight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            245,
+            250,
+            255
+          ]
+        },
+        "l": "Facet specular",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            14,
+            19,
+            36
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uScale",
+        "t": "float",
+        "d": 1,
+        "l": "Cluster scale",
+        "min": 0.5,
+        "max": 1.6,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uShimmer",
+        "t": "float",
+        "d": 0.85,
+        "l": "Facet shimmer",
+        "max": 1.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uFrost",
+        "t": "float",
+        "d": 0.55,
+        "l": "Frost aura",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 10
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.85,
+        "l": "Growth (when still)",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "With background",
+      "Emerald quartz",
+      "Solar citrine",
+      "Still cluster"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "module": "shaders/overlay",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 821
+  },
+  {
+    "id": "vine-growth",
+    "name": "Vine growth",
+    "kind": "shader",
+    "category": "overlay",
+    "description": "Branching botanical vines unfurling curved painterly fronds along arching stems with luminous leaf veins, dark outlines, glowing tips and gentle breeze sway.",
+    "tags": [
+      "overlay",
+      "organic",
+      "vine",
+      "leaf",
+      "botanical",
+      "foliage",
+      "growth",
+      "glow",
+      "nature"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            89,
+            82
+          ]
+        },
+        "l": "Deep foliage",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            78,
+            216,
+            168
+          ]
+        },
+        "l": "Leaf highlight",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uAccent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            217,
+            255,
+            158
+          ]
+        },
+        "l": "Vein & bud glow",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            22,
+            26
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Background opacity",
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uDensity",
+        "t": "float",
+        "d": 1.2,
+        "l": "Leaf density",
+        "min": 0.5,
+        "max": 1.8,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uLeafSize",
+        "t": "float",
+        "d": 1.05,
+        "min": 0.6,
+        "max": 1.8,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 0.5,
+        "l": "Bioluminescent rim",
+        "max": 1.5,
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uSway",
+        "t": "float",
+        "d": 0.45,
+        "l": "Breeze sway",
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 11
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.85,
+        "l": "Growth (when still)",
+        "b": 3,
+        "line": 12
+      }
+    ],
+    "presets": [
+      "With background",
+      "Autumn ivy",
+      "Moonlit fern",
+      "Still canopy"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 8,
+    "animated": true,
+    "duration": 8000,
+    "module": "shaders/overlay",
+    "addedAt": "2026-12-12T19:19:26Z",
+    "commitHash": "8cfbf57099d555506c2fc27e965bdf55df558704",
+    "order": 820
   }
 ]

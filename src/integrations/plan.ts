@@ -55,11 +55,19 @@ export interface EffectUiFields {
   uiBindings?: UiBindings;
 }
 
-/** A Flair summary: the contract's, with its paint hint and UI descriptor when it has them. */
-export type FlairEffectSummary = EffectSummary & { paint?: EffectPaint } & EffectUiFields;
+/** Loopability metadata exposed at the top level of Flair summaries and descriptions (in seconds). */
+export interface EffectLoopFields {
+  /** Whether the effect loops seamlessly at its default/paint values without needing a temporal crossfade. */
+  loopable: boolean;
+  /** Seconds of one seamless loop when `loopable` is true. */
+  loopDuration?: number;
+}
 
-/** A Flair description: the contract's, with its paint hint and UI descriptor when it has them. */
-export type FlairEffectDescription = EffectDescription & { paint?: EffectPaint } & EffectUiFields;
+/** A Flair summary: the contract's, with its paint hint, loopability metadata, and UI descriptor when it has them. */
+export type FlairEffectSummary = EffectSummary & { paint?: EffectPaint } & EffectLoopFields & EffectUiFields;
+
+/** A Flair description: the contract's, with its paint hint, loopability metadata, and UI descriptor when it has them. */
+export type FlairEffectDescription = EffectDescription & { paint?: EffectPaint } & EffectLoopFields & EffectUiFields;
 
 /**
  * Flair's capabilities: the contract's, `paintHints` (effects that make good paint say how
@@ -198,6 +206,8 @@ export function summaryOf(plan: Plan): FlairEffectSummary {
   const duration = playOf(meta);
   const move = meta.kind === "camera" ? getCameraMove(meta.id) : undefined;
   const background = plan.controls.find((c) => c.name === BACKGROUND_OPACITY_CONTROL && c.type === "float");
+  const loop = meta.kind === "vector" ? !meta.trigger : meta.kind !== "timing" && meta.loop !== undefined;
+  const loopDuration = meta.kind === "shader" ? meta.loop : loop && duration !== undefined ? duration / 1000 : undefined;
   return {
     id: meta.id,
     name: meta.name,
@@ -207,7 +217,9 @@ export function summaryOf(plan: Plan): FlairEffectSummary {
     description: meta.description,
     tags: meta.tags,
     transparent: meta.kind === "vector" || Boolean(meta.transparent),
-    loop: meta.kind === "vector" ? !meta.trigger : meta.kind !== "timing" && meta.loop !== undefined,
+    loop,
+    loopable: loop,
+    ...(loop && loopDuration !== undefined && { loopDuration }),
     ...(duration !== undefined && { duration }),
     ...(background && { backgroundOpacity: background.name }),
     // Effects that draw along a path given at run time say so, for search.

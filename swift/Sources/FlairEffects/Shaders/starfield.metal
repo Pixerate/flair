@@ -1,4 +1,4 @@
-// flair-metal-hash: 00a749dd
+// flair-metal-hash: 74685075
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -72,7 +72,7 @@ void flair_opaqueImage(thread float4& fragColor, thread const float2& fragCoord,
         {
             break;
         }
-        float depth = fract((float(i) / n) + ((_131.iTime * _131.uSpeed) * 0.100000001490116119384765625));
+        float depth = fract((float(i) / n) + ((_131.iTime * (_131.uSpeed / 0.60000002384185791015625)) / 8.0));
         float scale = mix(20.0, 0.5, depth);
         float fade = depth * smoothstep(1.0, 0.85000002384185791015625, depth);
         float param = float(i) * 1.7000000476837158203125;
@@ -105,27 +105,27 @@ float4 flair_backgroundOpacity(thread const float4& c, thread const float3& bg, 
     float3 room = mix(bg, float3(1.0) - bg, step(float3(0.0), d));
     float3 k = abs(d) / fast::max(room, float3(9.9999997473787516355514526367188e-05));
     float a = fast::clamp(fast::max(k.x, fast::max(k.y, k.z)), 0.0, 1.0);
-    float3 _342;
+    float3 _343;
     if (a > 0.0)
     {
-        _342 = bg + (d / float3(a));
+        _343 = bg + (d / float3(a));
     }
     else
     {
-        _342 = bg;
+        _343 = bg;
     }
-    float3 fg = _342;
+    float3 fg = _343;
     float alpha = a + (opacity * (1.0 - a));
-    float3 _364;
+    float3 _365;
     if (alpha > 0.0)
     {
-        _364 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
+        _365 = ((fg * a) + ((bg * opacity) * (1.0 - a))) / float3(alpha);
     }
     else
     {
-        _364 = bg;
+        _365 = bg;
     }
-    float3 col = _364;
+    float3 col = _365;
     return float4(col, alpha * c.w);
 }
 
@@ -146,16 +146,16 @@ fragment flair_starfield_frag_out flair_starfield_frag(constant FlairUniforms& _
 {
     flair_starfield_frag_out out = {};
     float4 flair_color = float4(0.0, 0.0, 0.0, 1.0);
-    float _422;
+    float _423;
     if (_131.flair_flipY > 0.5)
     {
-        _422 = _131.iResolution[1u] - gl_FragCoord.y;
+        _423 = _131.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _422 = gl_FragCoord.y;
+        _423 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _422);
+    float2 flair_coord = float2(gl_FragCoord.x, _423);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _131);
