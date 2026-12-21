@@ -240,6 +240,8 @@ public enum FlairCatalog {
         AnyFlairEffect(CardCompleteBurst()),
         AnyFlairEffect(DragoverAttract()),
         AnyFlairEffect(ArcaneBlockTransform()),
+        AnyFlairEffect(IgnitionPlume()),
+        AnyFlairEffect(LiftoffShockwave()),
         AnyFlairEffect(LevelUpAura()),
         AnyFlairEffect(CoinShower()),
         AnyFlairEffect(LootBeam()),

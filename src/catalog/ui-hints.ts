@@ -977,6 +977,21 @@ export const UI_HINTS: Readonly<Record<string, EffectUiHint>> = {
     bindings: { props: {}, colors: { accent: "slop", surface: "vat", ink: "inkColor" }, progress: { control: "level", animate: "animate" } },
     fallback: loaderAsProgress,
   },
+  "launchpad-fueling": {
+    ui: loaderUi(
+      ["accent", "surface", "ink"],
+      0.65,
+      {
+        channel: "Propellant level",
+        meaning: "How far along the job is: an empty rocket tank at the start, full at the end.",
+        decorationChannel: "Vapour, bubbles and gantry lights",
+        decoration: "The venting cryogenic vapour, rising bubbles and blinking gantry lights are motion only; read the propellant level inside the tank.",
+      },
+      WEB_SWIFT,
+    ),
+    bindings: { props: {}, colors: { accent: "fuel", surface: "hull", ink: "ink" }, progress: { control: "level", animate: "animate" } },
+    fallback: loaderAsProgress,
+  },
 
   // ── UI ───────────────────────────────────────────────────────────────────
   "number-ticker": {
