@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.183.0
+
+### Minor Changes
+
+- e41bc8b: Add rocket launch effect set: `rocket-liftoff`, `launchpad-fueling`, `t-minus-countdown`, `ignition-plume`, and `liftoff-shockwave`.
+
 ## 0.182.1
 
 ### Patch Changes
