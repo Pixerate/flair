@@ -266,6 +266,15 @@ describe("the skills", () => {
     }
   });
 
+  it("name only GLSL helpers the catalog exports", async () => {
+    const catalog: Record<string, unknown> = await import("./catalog/index.js");
+    const shader = readFileSync(join(SKILLS, "flair-author/references/shader.md"), "utf8");
+    const line = shader.split("\n").find((l) => l.includes("exports the catalog's GLSL helpers as strings"))!;
+    const names = [...line.matchAll(/`([A-Z][A-Z_]+)`/g)].map((m) => m[1]!);
+    expect(names).toEqual(expect.arrayContaining(["HASH", "NOISE_PERIODIC", "FBM_PERIODIC"]));
+    for (const name of names) expect(typeof catalog[name], name).toBe("string");
+  });
+
   it.each(DOCS.map((d) => [d.file, d.text]))("%s calls only functions Flair exports", async (file, text) => {
     const exported = new Set<string>();
     for (const entry of Object.values(ENTRIES)) for (const name of Object.keys(await import(/* @vite-ignore */ `./${entry.replace(/\.tsx?$/, ".js")}`))) exported.add(name);

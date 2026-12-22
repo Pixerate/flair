@@ -40,7 +40,7 @@ Start from the recordings and their marks: a capture tool (such as `@pixerate/ci
 
 ## 2. Pacing & timing
 
-Lead with the payoff rather than a full product tour: open on the active workspace or result within the first ~2 s (skip login, setup clicks, and dead air), focus on 1–3 core features, alternate wide orientation framings with brief close-ups that return to full-window context, and write outcome-focused captions rather than narrating clicks.
+Lead with the payoff rather than a full product tour: show the active workspace or result within the first ~2 s, or straight after a short splash card (skip login, setup clicks, and dead air), focus on 1–3 core features, alternate wide orientation framings with brief close-ups that return to full-window context, and write outcome-focused captions rather than narrating clicks.
 
 The compiler enforces the rules a demo video needs; know them so the plan asks for what it gets:
 

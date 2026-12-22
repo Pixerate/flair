@@ -100,13 +100,14 @@ vec2 radial = (texUv - 0.5) * vec2(iResolution.x / iResolution.y, 1.0);
 float distSq = dot(radial, radial);
 ```
 
-- **Metric-safe SDF rounding & anti-aliasing:** Subtracting a corner radius shifts the surface outward. Shrink box half-extents first so silhouette dimensions stay constant, and derive edge anti-aliasing from screen derivatives so lines stay crisp at any canvas size:
+- **Metric-safe SDF rounding & anti-aliasing:** Subtracting a corner radius shifts the surface outward. Shrink the box's half-extents first so silhouette dimensions stay constant, and derive edge anti-aliasing from screen derivatives so lines stay crisp at any canvas size:
 
 ```glsl
-vec2 halfSize = max(uSize - uRadius, 0.0);
-float d = sdBox(p, halfSize) - uRadius;
+// uSize: the box's half-extents; q: how far p is past the shrunk box on each axis
+vec2 q = abs(p) - max(uSize - uRadius, 0.0);
+float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
 float aa = max(fwidth(d), 1.5 / min(iResolution.x, iResolution.y));
-float coverage = smoothstep(aa, -aa, d);
+float coverage = 1.0 - smoothstep(-aa, aa, d); // keep the edges in order: reversed ones are undefined in GLSL
 ```
 
 - **Glow falloff & highlight roll-off:** Keep additive glow numerators small (`0.01` to `0.02` over distance) so bright seams do not clip to flat white. For lit or saturated gradients, blend hues smoothly with `OKLAB_MIX`, compress intense peaks toward luminance rather than clamping raw channels, and add tiny `HASH` dithering in deep dark corners to prevent 8-bit banding:
@@ -120,12 +121,13 @@ mapped = mix(mapped, vec3(luma), smoothstep(0.55, 1.0, peak) * uHighlightDesat);
 ```
 
 - **Optical restraint:** Gate radial chromatic aberration with a center-zero smoothstep so focal text stays sharp, keep resting strength subtle (`0.002` to `0.008`), and invert radial vignette math (`1.0 - distSq * strength`) so the center stays bright and corners fall off naturally.
-- **Seamless loops & sharp grids:** When an effect declares a `loop` period, wrap time on a circular phase so `iTime` at `0` and at `loop` match identically, pairing circular phase offsets with `NOISE_PERIODIC` or `FBM_PERIODIC` (keep default `loop` cycles concise, such as `4–6` s, unless asked for longer):
+- **Seamless loops & sharp grids:** When an effect declares a `loop` period, wrap time on a circular phase so `iTime` at `0` and at `loop` match identically: offsets that go round a circle loop with any noise. To scroll noise in a straight line instead, use `vnoiseP` or `fbmP` (from `NOISE_PERIODIC` and `FBM_PERIODIC`) with a whole-number `period`, and move `p` by exactly that period (or a multiple) each loop (keep default `loop` cycles concise, such as `4–6` s, unless asked for longer):
 
 ```glsl
 const float LOOP_SEC = 6.0;
 float phase = 6.2831853 * fract(iTime / LOOP_SEC);
-vec2 drift = 0.35 * vec2(cos(phase), sin(phase));
+vec2 drift = 0.35 * vec2(cos(phase), sin(phase));                        // round a circle: any noise
+float n = fbmP(p * 4.0 + vec2(8.0 * fract(iTime / LOOP_SEC), 0.0), vec2(8.0), 4); // straight: 8 cells a loop
 ```
 
   On cellular or caustic distance fields, lightly domain-warp coordinates before the cell lookup and compress bright intersections so caustic ridges curve organically without rigid polygonal kinks or hot spots. On halftone or repeating dot grids, compute anti-aliasing from cell derivatives so dots stay crisp as scale changes.

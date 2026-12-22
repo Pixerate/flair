@@ -316,7 +316,7 @@ export {
   type UiSizing,
   type UiStateField,
 } from "./ui-hints.js";
-export { COLOUR_SPACE, FBM, glsl, HASH, NOISE, OKLAB_MIX, PALETTE, PATH, ROTATE, SPECTRUM } from "./glsl.js";
+export { COLOUR_SPACE, FBM, FBM_PERIODIC, glsl, HASH, NOISE, NOISE_PERIODIC, OKLAB_MIX, PALETTE, PATH, ROTATE, SPECTRUM } from "./glsl.js";
 
 /** The catalog's shader effects. */
 export const SHADER_EFFECTS: readonly ShaderEffect[] = [
