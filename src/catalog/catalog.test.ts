@@ -1427,7 +1427,7 @@ describe("particle effects", () => {
 
 describe("trail effects", () => {
   const trails = findEffects({ tags: ["trail"] });
-  const shaders = ["comet-trail", "ribbon-trail", "sparkle-trail", "pixerate-paint", "brush-trail", "ghost-trail", "light-painting"];
+  const shaders = ["comet-trail", "ribbon-trail", "sparkle-trail", "pixerate-paint", "brush-trail", "ghost-trail", "light-painting", "rocket-trail"];
 
   it("has the comet, ribbon, sparkle, Pixerate paint, brush, ghost, light painting, streak and dotted trails, the ones taking a path under paths", () => {
     const ids = trails.map((e) => e.id);

@@ -123,4 +123,39 @@ describe("rocket launch effects", () => {
       }
     }
   });
+
+  it("rocket-trail is a transparent path/pointer shader with valid controls and presets", () => {
+    const effect = getEffect("rocket-trail")!;
+    expect(effect).toMatchObject({ kind: "shader", category: "path", transparent: true });
+    if (effect.kind !== "shader") throw new Error("shader expected");
+    expect(effect.tags).toEqual(expect.arrayContaining(["trail", "rocket", "path"]));
+    expect(effect.source).toMatch(/\biTrail\[/);
+    // Sparkles are seeded by their point's time only: its index changes every step, which would move them.
+    expect(effect.source).toContain("hash22(vec2(b.z * 57.1, 0.5))");
+    expect(controlNames("rocket-trail")).toEqual(
+      expect.arrayContaining([
+        "uPath",
+        "uUnit",
+        "uDemo",
+        "uHull",
+        "uAccent",
+        "uFlame",
+        "uTrail",
+        "uSize",
+        "uWidth",
+        "uGlow",
+        "uSparkles",
+        "uLife",
+      ]),
+    );
+
+    const controls = effectControls(effect);
+    for (const preset of effect.presets ?? []) {
+      for (const [name, value] of Object.entries(preset.values)) {
+        const control = controls.find((c) => c.name === name);
+        expect(control, `rocket-trail/${preset.name}: ${name}`).toBeDefined();
+        expect(checkControlValue(control!, value).ok, `rocket-trail/${preset.name}: ${name}`).toBe(true);
+      }
+    }
+  });
 });

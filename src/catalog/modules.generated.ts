@@ -235,7 +235,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/text": "shader-text swash-text",
   "shaders/three-d": "globe rotating-shapes isometric-city wireframe-terrain metaballs-3d torus-knot cover-flow tile-fold transition-cube-spin",
   "shaders/timewarp": "time-echo chrono-split time-slice rewind bullet-time time-tunnel speed-ramp stutter-freeze video-trail motion-trail video-slit-scan video-chrono-split strobe-sequence time-grid",
-  "shaders/trail": "comet-trail ribbon-trail sparkle-trail pixerate-paint brush-trail ghost-trail light-painting",
+  "shaders/trail": "comet-trail ribbon-trail sparkle-trail pixerate-paint brush-trail ghost-trail light-painting rocket-trail",
   "shaders/treatments": "image-ken-burns image-ascii image-shatter image-melt image-risograph image-thermal image-edge-glow image-tilt-shift image-slit-scan image-mosaic image-chromatic-lens image-oil-paint image-chroma-key scratch-card polaroid-develop image-lut-grade",
   "shaders/ui": "border-beam gradient-border meteors background-beams grid-spotlight dot-grid glass-card liquid-glass noise-grain-bg metal-card card-spotlight",
   "shaders/water": "ocean-waves underwater-scene pond-ripples waterfall flowing-water",

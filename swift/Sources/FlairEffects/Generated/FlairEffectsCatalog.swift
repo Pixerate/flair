@@ -313,6 +313,7 @@ public enum FlairCatalog {
         AnyFlairEffect(BrushTrail()),
         AnyFlairEffect(GhostTrail()),
         AnyFlairEffect(LightPainting()),
+        AnyFlairEffect(RocketTrail()),
         AnyFlairEffect(FlowParticles()),
         AnyFlairEffect(MagneticSwarm()),
         AnyFlairEffect(DustInLight()),
