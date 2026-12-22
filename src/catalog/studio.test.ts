@@ -57,6 +57,26 @@ describe("studio effects", () => {
     }
   });
 
+  it("palette-board's label fits its card, and the light presets keep their ink readable", () => {
+    const effect = vector("palette-board");
+    const size = (label: string) =>
+      Number(/id="paletteBoardTitle"[^>]*font-size="([\d.]+)"/.exec(renderVectorEffect(effect, { ...effectDefaults(effect), label }).svg)![1]);
+    expect(size("Moodboard")).toBe(14);
+    expect(size("A much longer specimen label")).toBeLessThan(6);
+    const luma = (v: unknown) => (v as number[]).reduce((a, b) => a + b, 0) / 3;
+    const palette = effectDefaults(effect, { preset: "Light" });
+    expect(luma(palette.card) - luma(palette.ink)).toBeGreaterThan(0.5);
+    const grade = effectDefaults(vector("color-grade-curves"), { preset: "Light" });
+    expect(luma(grade.frame) - luma(grade.line)).toBeGreaterThan(0.5);
+  });
+
+  it("alignment-snap-burst starts and ends clear", () => {
+    const motion = renderVectorEffect(vector("alignment-snap-burst"), {});
+    for (const at of [0, svgDuration(motion)]) {
+      for (const [id, frame] of svgFrame(motion.animate!, [], at)) expect(Number(frame.attrs.opacity), `${id} at ${at}`).toBe(0);
+    }
+  });
+
   it.each(SHADERS)("%s declares transparent one-shot controls and valid presets", (id) => {
     const effect = shader(id);
     expect(drawsAlpha(effect)).toBe(true);

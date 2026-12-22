@@ -199,6 +199,7 @@ export class ShaderRenderer {
       window.addEventListener("pointermove", this.onWindowPointerMove, { passive: true });
       document.addEventListener("pointerleave", this.onWindowPointerLeave);
       document.addEventListener("mouseleave", this.onWindowPointerLeave);
+      window.addEventListener("pointercancel", this.onWindowPointerCancel);
     } else {
       canvas.addEventListener("pointerdown", this.onPointerDown);
       canvas.addEventListener("pointermove", this.onPointerMove);
@@ -419,6 +420,7 @@ export class ShaderRenderer {
       window.removeEventListener("pointermove", this.onWindowPointerMove);
       document.removeEventListener("pointerleave", this.onWindowPointerLeave);
       document.removeEventListener("mouseleave", this.onWindowPointerLeave);
+      window.removeEventListener("pointercancel", this.onWindowPointerCancel);
     } else {
       this.canvas.removeEventListener("pointerdown", this.onPointerDown);
       this.canvas.removeEventListener("pointermove", this.onPointerMove);
@@ -580,7 +582,13 @@ export class ShaderRenderer {
   }
 
   private onWindowPointerDown = (e: PointerEvent) => {
-    if (this.isInsideCanvas(e)) this.onPointerDown(e);
+    if (!this.isInsideCanvas(e)) return;
+    // A finger's first event is its press: no move comes before it.
+    if (!this.windowHovered) {
+      this.windowHovered = true;
+      this.onPointerEnter(e);
+    }
+    this.onPointerDown(e);
   };
 
   private onWindowPointerMove = (e: PointerEvent) => {
@@ -588,7 +596,7 @@ export class ShaderRenderer {
     if (inside) {
       if (!this.windowHovered) {
         this.windowHovered = true;
-        this.pointer.hover(true, this.time);
+        this.onPointerEnter(e);
       }
       this.onPointerMove(e);
     } else if (this.windowHovered) {
@@ -601,6 +609,12 @@ export class ShaderRenderer {
     if (!this.windowHovered) return;
     this.windowHovered = false;
     this.pointer.hover(false, this.time);
+  };
+
+  /** The browser took the pointer over (a touch became a scroll): the press and the hover end. */
+  private onWindowPointerCancel = () => {
+    this.onPointerUp();
+    this.onWindowPointerLeave();
   };
 
   private onPointerDown = (e: PointerEvent) => {
@@ -630,7 +644,9 @@ export class ShaderRenderer {
     this.pointer.hover(false, this.time);
   };
 
-  private onPointerUp = () => {
+  private onPointerUp = (e?: PointerEvent) => {
+    // A lifted finger is gone; the canvas gets its own pointerleave for that, the window does not.
+    if (e?.pointerType === "touch") this.onWindowPointerLeave();
     this.pointer.up(this.time);
     if (this.mouse[2] > 0)
       this.mouse = [this.mouse[0], this.mouse[1], -this.mouse[2], -Math.abs(this.mouse[3])];

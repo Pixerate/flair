@@ -1,5 +1,449 @@
 [
   {
+    "id": "alignment-snap-burst",
+    "name": "Alignment snap burst",
+    "kind": "vector",
+    "category": "icon",
+    "description": "Precision smart-guide hairlines sweep across a clear canvas, snap corner ticks into alignment, and pulse a geometric focus ring before fading out.",
+    "tags": [
+      "alignment",
+      "guides",
+      "vector",
+      "snap",
+      "burst",
+      "overlay",
+      "one-shot",
+      "ui"
+    ],
+    "controls": [
+      {
+        "n": "primary",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 1
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "guide",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "width",
+        "t": "float",
+        "d": 2,
+        "l": "Stroke width",
+        "min": 1,
+        "max": 4,
+        "b": 3,
+        "line": 4
+      }
+    ],
+    "presets": [
+      "Brand",
+      "Cyan",
+      "Gold",
+      "Neubrutal"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 250,
+    "animated": true,
+    "duration": 1050,
+    "module": "studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 851
+  },
+  {
+    "id": "aperture-flash",
+    "name": "Aperture flash",
+    "kind": "shader",
+    "category": "transition",
+    "description": "A translucent polygonal camera aperture opens outward with crisp blade highlights and a brief anamorphic flare before clearing.",
+    "tags": [
+      "aperture",
+      "photo",
+      "iris",
+      "flare",
+      "transition",
+      "overlay",
+      "one-shot"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Primary tint",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Accent flare",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uBlades",
+        "t": "int",
+        "d": 6,
+        "min": 5,
+        "max": 12,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 1,
+        "l": "Flare glow",
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 6
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.45,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 7
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Golden",
+      "Crisp"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 2,
+    "animated": true,
+    "duration": 2000,
+    "module": "shaders/studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 850
+  },
+  {
+    "id": "palette-board",
+    "name": "Palette board",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A spatial moodboard with staggered swatch chips and a typography specimen card connected by animated color-harmony threads.",
+    "tags": [
+      "moodboard",
+      "palette",
+      "swatch",
+      "layout",
+      "ui",
+      "studio",
+      "onboarding",
+      "loop"
+    ],
+    "controls": [
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 1
+      },
+      {
+        "n": "c1",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Swatch A",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "c2",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Swatch B",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "c3",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Swatch C",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            244,
+            245
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "card",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            28,
+            28,
+            40
+          ]
+        },
+        "l": "Cards",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "label",
+        "t": "text",
+        "d": "Moodboard",
+        "l": "Specimen label",
+        "line": 7
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Warm",
+      "Light"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "label",
+          "label": "Specimen label",
+          "holds": "copy",
+          "default": "Moodboard"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 800,
+    "animated": true,
+    "duration": 1840,
+    "module": "studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 849
+  },
+  {
+    "id": "color-grade-curves",
+    "name": "Color grade curves",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A composition frame with a sweeping mask wipe revealing a color-graded pass beside RGB tone-curve splines drawing into place.",
+    "tags": [
+      "photo",
+      "grade",
+      "curve",
+      "mask",
+      "color",
+      "ui",
+      "studio",
+      "onboarding",
+      "loop"
+    ],
+    "controls": [
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 1
+      },
+      {
+        "n": "frame",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            27,
+            27,
+            41
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "accentA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Grade A",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "accentB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Grade B",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "curve",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Curve C",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "line",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Lines",
+        "c": 1,
+        "line": 6
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Editorial",
+      "Light"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 700,
+    "animated": true,
+    "duration": 2620,
+    "module": "studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 848
+  },
+  {
     "id": "bezier-pen",
     "name": "Bezier pen",
     "kind": "vector",
@@ -111,425 +555,9 @@
     "animated": true,
     "duration": 2300,
     "module": "studio",
-    "addedAt": "2026-12-22T17:26:20.973Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "color-grade-curves",
-    "name": "Color grade curves",
-    "kind": "vector",
-    "category": "ui",
-    "description": "A composition frame with a sweeping mask wipe revealing a color-graded pass beside RGB tone-curve splines drawing into place.",
-    "tags": [
-      "photo",
-      "grade",
-      "curve",
-      "mask",
-      "color",
-      "ui",
-      "studio",
-      "onboarding",
-      "loop"
-    ],
-    "controls": [
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            15,
-            23
-          ]
-        },
-        "c": 1,
-        "line": 1
-      },
-      {
-        "n": "frame",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            27,
-            27,
-            41
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "accentA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            142,
-            81,
-            255
-          ]
-        },
-        "l": "Grade A",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "accentB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            42,
-            251
-          ]
-        },
-        "l": "Grade B",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "curve",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            56,
-            189,
-            248
-          ]
-        },
-        "l": "Curve C",
-        "c": 1,
-        "line": 5
-      }
-    ],
-    "presets": [
-      "Violet",
-      "Editorial",
-      "Light"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 700,
-    "animated": true,
-    "duration": 2620,
-    "module": "studio",
-    "addedAt": "2026-12-22T17:26:20.973Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "palette-board",
-    "name": "Palette board",
-    "kind": "vector",
-    "category": "ui",
-    "description": "A spatial moodboard with staggered swatch chips and a typography specimen card connected by animated color-harmony threads.",
-    "tags": [
-      "moodboard",
-      "palette",
-      "swatch",
-      "layout",
-      "ui",
-      "studio",
-      "onboarding",
-      "loop"
-    ],
-    "controls": [
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            15,
-            15,
-            23
-          ]
-        },
-        "c": 1,
-        "line": 1
-      },
-      {
-        "n": "c1",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            142,
-            81,
-            255
-          ]
-        },
-        "l": "Swatch A",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "c2",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            42,
-            251
-          ]
-        },
-        "l": "Swatch B",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "c3",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            56,
-            189,
-            248
-          ]
-        },
-        "l": "Swatch C",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            244,
-            245
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "label",
-        "t": "text",
-        "d": "Moodboard",
-        "l": "Specimen label",
-        "line": 6
-      }
-    ],
-    "presets": [
-      "Violet",
-      "Warm",
-      "Light"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "label",
-          "label": "Specimen label",
-          "holds": "copy",
-          "default": "Moodboard"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 800,
-    "animated": true,
-    "duration": 1840,
-    "module": "studio",
-    "addedAt": "2026-12-22T17:26:20.973Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "aperture-flash",
-    "name": "Aperture flash",
-    "kind": "shader",
-    "category": "transition",
-    "description": "A translucent polygonal camera aperture opens outward with crisp blade highlights and a brief anamorphic flare before clearing.",
-    "tags": [
-      "aperture",
-      "photo",
-      "iris",
-      "flare",
-      "transition",
-      "overlay",
-      "one-shot"
-    ],
-    "controls": [
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            142,
-            81,
-            255
-          ]
-        },
-        "l": "Primary tint",
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            42,
-            251
-          ]
-        },
-        "l": "Accent flare",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uBlades",
-        "t": "int",
-        "d": 6,
-        "min": 5,
-        "max": 12,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uGlow",
-        "t": "float",
-        "d": 1,
-        "l": "Flare glow",
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 6
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.45,
-        "l": "Progress (when still)",
-        "b": 3,
-        "line": 7
-      }
-    ],
-    "presets": [
-      "Violet",
-      "Golden",
-      "Crisp"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 2,
-    "animated": true,
-    "duration": 2000,
-    "module": "shaders/studio",
-    "addedAt": "2026-12-22T17:26:20.973Z",
-    "commitHash": "",
-    "order": 0
-  },
-  {
-    "id": "alignment-snap-burst",
-    "name": "Alignment snap burst",
-    "kind": "vector",
-    "category": "icon",
-    "description": "Precision smart-guide hairlines sweep across a clear canvas, snap corner ticks into alignment, and pulse a geometric focus ring before fading out.",
-    "tags": [
-      "alignment",
-      "guides",
-      "vector",
-      "snap",
-      "burst",
-      "overlay",
-      "one-shot",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "primary",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            142,
-            81,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 1
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            225,
-            42,
-            251
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "guide",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            56,
-            189,
-            248
-          ]
-        },
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "width",
-        "t": "float",
-        "d": 2,
-        "l": "Stroke width",
-        "min": 1,
-        "max": 4,
-        "b": 3,
-        "line": 4
-      }
-    ],
-    "presets": [
-      "Brand",
-      "Cyan",
-      "Gold",
-      "Neubrutal"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 250,
-    "animated": true,
-    "duration": 1050,
-    "module": "studio",
-    "addedAt": "2026-12-22T17:26:20.973Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 847
   },
   {
     "id": "radial-grid-wake",
@@ -628,9 +656,9 @@
     "animated": true,
     "duration": 2200,
     "module": "shaders/studio",
-    "addedAt": "2026-12-22T17:26:20.972Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 846
   },
   {
     "id": "rocket-trail",

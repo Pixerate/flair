@@ -22,6 +22,7 @@ description: Complete public API reference for @pixerate/flair.
 
 - `mountEffect(element, effect, options)`: High-level DOM mount function returning an active `EffectInstance`.
 - `options.reducedMotion` (`"user"` by default): under `prefers-reduced-motion` a shader holds one rest frame, a vector effect its last frame.
+- `options.pointerScope` (`"canvas"` by default): `"window"` lets a shader backdrop follow the pointer over the elements that cover it. Also on `ShaderRenderer`, `<FlairEffect>` and `use:flairEffect`.
 - `playMoment(anchor, effect, options)`: plays a shader or vector effect once over an element (or `"viewport"`) on a pointer-transparent overlay, then removes it; settles `false` without playing under reduced motion or without WebGL2.
 - Montages (`category: "montage"`, `effectInputs(effect).items`): `options.subject` is a list of `{ image | video | svg, device?, label?, duration? }`, rotated through the effect's slots as it plays; `options.itemDuration`, `overlap`, `loop`, `shuffle`, `onItem(index)`.
 - `@pixerate/flair/embed/lazy` (and `/react/lazy`, `/svelte/lazy`): the same API, loading effects by id one by one instead of the whole catalog; there `mountEffect` returns a promise.
