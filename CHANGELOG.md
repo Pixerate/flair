@@ -1,5 +1,17 @@
 # @pixerate/flair
 
+## 0.186.0
+
+### Minor Changes
+
+- c25201a: Add four Uchiage-inspired effects: `hanabi-bloom` (vector pyrotechnics), `hanko-stamp` (vector UI approval seal), `sakura-drift` (transparent petal overlay shader), and `critical-path-pulse` (transparent DAG path shader).
+
+## 0.185.0
+
+### Minor Changes
+
+- 30e9c8d: Add `pointerScope: "window"` for shader backdrops and six studio effects (`bezier-pen`, `color-grade-curves`, `palette-board`, `alignment-snap-burst`, `radial-grid-wake`, `aperture-flash`).
+
 ## 0.184.0
 
 ### Minor Changes

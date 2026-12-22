@@ -260,6 +260,8 @@ export interface FlairEffectProps extends Omit<HTMLAttributes<HTMLDivElement>, "
   autoplay?: boolean;
   /** Pause while scrolled out of view (default `true`). */
   pauseWhenHidden?: boolean;
+  /** Where pointer events are observed for shaders (`"canvas"` default, or `"window"` for interactive backdrops behind UI elements). */
+  pointerScope?: "canvas" | "window";
   /**
    * For an effect offered as a UI component (one with `ui`): its typed data,
    * by its contract's props (`{ value: 72, max: 100, unit: "%" }` for `gauge`).
@@ -301,7 +303,7 @@ export interface FlairEffectProps extends Omit<HTMLAttributes<HTMLDivElement>, "
 /** `FlairEffect` over a way to mount effects: `@pixerate/flair/embed`'s `mountEffect`, or the lazy one. */
 export function createFlairEffect(mount: (host: HTMLElement, effect: string | EffectDefinition, options: MountOptions) => MountedEffect | Promise<MountedEffect>) {
   return function FlairEffect(props: FlairEffectProps) {
-    const { effect, subject, preset, values, autoplay, pauseWhenHidden, data, state, onEvent, label, reducedMotion, onError, itemDuration, overlap, shuffle, onItem, style, ...rest } = props;
+    const { effect, subject, preset, values, autoplay, pauseWhenHidden, pointerScope, data, state, onEvent, label, reducedMotion, onError, itemDuration, overlap, shuffle, onItem, style, ...rest } = props;
     const host = useRef<HTMLDivElement>(null);
     const mounted = useRef<MountedEffect | undefined>(undefined);
     const valuesKey = JSON.stringify(values ?? {});
@@ -370,6 +372,7 @@ export function createFlairEffect(mount: (host: HTMLElement, effect: string | Ef
           ...(shuffle !== undefined ? { shuffle } : {}),
           autoplay: autoplay ?? true,
           pauseWhenHidden: pauseWhenHidden ?? true,
+          ...(pointerScope ? { pointerScope } : {}),
         });
         if (m instanceof Promise) m.then(take, fail);
         else take(m);
@@ -383,7 +386,7 @@ export function createFlairEffect(mount: (host: HTMLElement, effect: string | Ef
         running?.dispose();
         mounted.current = undefined;
       };
-    }, [effect, preset, autoplay, pauseWhenHidden, controlled, label, reducedMotion, itemDuration, overlap, shuffle]);
+    }, [effect, preset, autoplay, pauseWhenHidden, pointerScope, controlled, label, reducedMotion, itemDuration, overlap, shuffle]);
     useEffect(sync, [dataKey, stateKey, controlled, subject, valuesKey]);
     return <div ref={host} style={{ position: "relative", ...style }} {...rest} />;
   };
