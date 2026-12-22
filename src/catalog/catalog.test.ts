@@ -1427,7 +1427,7 @@ describe("particle effects", () => {
 
 describe("trail effects", () => {
   const trails = findEffects({ tags: ["trail"] });
-  const shaders = ["comet-trail", "ribbon-trail", "sparkle-trail", "pixerate-paint", "brush-trail", "ghost-trail", "light-painting"];
+  const shaders = ["comet-trail", "ribbon-trail", "sparkle-trail", "pixerate-paint", "brush-trail", "ghost-trail", "light-painting", "rocket-trail"];
 
   it("has the comet, ribbon, sparkle, Pixerate paint, brush, ghost, light painting, streak and dotted trails, the ones taking a path under paths", () => {
     const ids = trails.map((e) => e.id);
@@ -2696,8 +2696,8 @@ describe("scroll effects", () => {
 
 describe("ui effects", () => {
   const ui = findEffects({ category: "ui" });
-  const shaders = ["border-beam", "gradient-border", "meteors", "background-beams", "grid-spotlight", "dot-grid", "glass-card", "liquid-glass", "noise-grain-bg", "dichroic-glass", "metal-card", "card-spotlight", "agent-working-border", "change-pulse", "arcane-block-transform"];
-  const vectors = ["marquee", "number-ticker", "animated-badge", "app-window", "swipe-stack", "pack-opening", "ai-prompt-bar", "insight-cards", "detail-panel", "logo-cloud", "bubble-menu", "code-diff", "code-block", "t-minus-countdown", "hanko-stamp"];
+  const shaders = ["border-beam", "gradient-border", "meteors", "background-beams", "grid-spotlight", "dot-grid", "glass-card", "liquid-glass", "noise-grain-bg", "dichroic-glass", "metal-card", "card-spotlight", "agent-working-border", "change-pulse", "arcane-block-transform", "radial-grid-wake"];
+  const vectors = ["marquee", "number-ticker", "animated-badge", "app-window", "swipe-stack", "pack-opening", "ai-prompt-bar", "insight-cards", "detail-panel", "logo-cloud", "bubble-menu", "code-diff", "code-block", "t-minus-countdown", "bezier-pen", "color-grade-curves", "palette-board", "hanko-stamp"];
   const render = (id: string, values: Record<string, unknown> = {}) => {
     const effect = getEffect(id)!;
     if (effect.kind !== "vector") throw new Error("vector expected");

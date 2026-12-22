@@ -251,6 +251,8 @@ export interface MountOptions extends MontageOptions {
   autoplay?: boolean;
   /** Class for the canvas (shaders) or the player's element (vector effects). */
   className?: string;
+  /** Where pointer events are observed for shaders (`"canvas"` default, or `"window"` for interactive backdrops behind UI elements). */
+  pointerScope?: "canvas" | "window";
   /** Pause while scrolled out of view (default true). */
   pauseWhenHidden?: boolean;
   /** Start again at the end (default true). For shaders with `uProgress`, false plays 0 → 1 once. */
@@ -469,6 +471,7 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
       reducedMotion: still ? "always" : "never",
       restTime: shaderRestTime(def) ?? 0,
       ...(options.playOnEnter !== undefined ? { playOnEnter: options.playOnEnter } : {}),
+      ...(options.pointerScope ? { pointerScope: options.pointerScope } : {}),
       ...(options.className ? { className: options.className } : {}),
     });
     renderer.setSource(def.source);

@@ -1,5 +1,849 @@
 [
   {
+    "id": "alignment-snap-burst",
+    "name": "Alignment snap burst",
+    "kind": "vector",
+    "category": "icon",
+    "description": "Precision smart-guide hairlines sweep across a clear canvas, snap corner ticks into alignment, and pulse a geometric focus ring before fading out.",
+    "tags": [
+      "alignment",
+      "guides",
+      "vector",
+      "snap",
+      "burst",
+      "overlay",
+      "one-shot",
+      "ui"
+    ],
+    "controls": [
+      {
+        "n": "primary",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 1
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "guide",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "width",
+        "t": "float",
+        "d": 2,
+        "l": "Stroke width",
+        "min": 1,
+        "max": 4,
+        "b": 3,
+        "line": 4
+      }
+    ],
+    "presets": [
+      "Brand",
+      "Cyan",
+      "Gold",
+      "Neubrutal"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 250,
+    "animated": true,
+    "duration": 1050,
+    "module": "studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 851
+  },
+  {
+    "id": "aperture-flash",
+    "name": "Aperture flash",
+    "kind": "shader",
+    "category": "transition",
+    "description": "A translucent polygonal camera aperture opens outward with crisp blade highlights and a brief anamorphic flare before clearing.",
+    "tags": [
+      "aperture",
+      "photo",
+      "iris",
+      "flare",
+      "transition",
+      "overlay",
+      "one-shot"
+    ],
+    "controls": [
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Primary tint",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Accent flare",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uBlades",
+        "t": "int",
+        "d": 6,
+        "min": 5,
+        "max": 12,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 1,
+        "l": "Flare glow",
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 6
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.45,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 7
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Golden",
+      "Crisp"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 2,
+    "animated": true,
+    "duration": 2000,
+    "module": "shaders/studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 850
+  },
+  {
+    "id": "palette-board",
+    "name": "Palette board",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A spatial moodboard with staggered swatch chips and a typography specimen card connected by animated color-harmony threads.",
+    "tags": [
+      "moodboard",
+      "palette",
+      "swatch",
+      "layout",
+      "ui",
+      "studio",
+      "onboarding",
+      "loop"
+    ],
+    "controls": [
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 1
+      },
+      {
+        "n": "c1",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Swatch A",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "c2",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Swatch B",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "c3",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Swatch C",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "ink",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            244,
+            245
+          ]
+        },
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "card",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            28,
+            28,
+            40
+          ]
+        },
+        "l": "Cards",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "label",
+        "t": "text",
+        "d": "Moodboard",
+        "l": "Specimen label",
+        "line": 7
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Warm",
+      "Light"
+    ],
+    "inputs": {
+      "accepts": [
+        "text"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "label",
+          "label": "Specimen label",
+          "holds": "copy",
+          "default": "Moodboard"
+        }
+      ],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 800,
+    "animated": true,
+    "duration": 1840,
+    "module": "studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 849
+  },
+  {
+    "id": "color-grade-curves",
+    "name": "Color grade curves",
+    "kind": "vector",
+    "category": "ui",
+    "description": "A composition frame with a sweeping mask wipe revealing a color-graded pass beside RGB tone-curve splines drawing into place.",
+    "tags": [
+      "photo",
+      "grade",
+      "curve",
+      "mask",
+      "color",
+      "ui",
+      "studio",
+      "onboarding",
+      "loop"
+    ],
+    "controls": [
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 1
+      },
+      {
+        "n": "frame",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            27,
+            27,
+            41
+          ]
+        },
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "accentA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Grade A",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "accentB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Grade B",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "curve",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Curve C",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "line",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "l": "Lines",
+        "c": 1,
+        "line": 6
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Editorial",
+      "Light"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 700,
+    "animated": true,
+    "duration": 2620,
+    "module": "studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 848
+  },
+  {
+    "id": "bezier-pen",
+    "name": "Bezier pen",
+    "kind": "vector",
+    "category": "ui",
+    "description": "Vector anchor points drop onto a studio frame, symmetric tangent handles swing out to bend a curve, and an overlapping shape flashes a union outline.",
+    "tags": [
+      "vector",
+      "bezier",
+      "pen",
+      "design",
+      "ui",
+      "studio",
+      "onboarding",
+      "loop"
+    ],
+    "controls": [
+      {
+        "n": "background",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            15,
+            23
+          ]
+        },
+        "c": 1,
+        "line": 1
+      },
+      {
+        "n": "stroke",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Curve",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "handle",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Handles",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "accent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "fill",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            40,
+            24,
+            69
+          ]
+        },
+        "l": "Union fill",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "width",
+        "t": "float",
+        "d": 2.6,
+        "l": "Stroke width",
+        "min": 1,
+        "max": 5,
+        "b": 3,
+        "line": 6
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Light",
+      "Blueprint"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": false
+    },
+    "hold": 700,
+    "animated": true,
+    "duration": 2300,
+    "module": "studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 847
+  },
+  {
+    "id": "radial-grid-wake",
+    "name": "Radial grid wake",
+    "kind": "shader",
+    "category": "ui",
+    "description": "An expanding circular wave from the centre illuminates fine coordinate grid lines and intersection crosshairs before fading cleanly to clear.",
+    "tags": [
+      "grid",
+      "canvas",
+      "wake",
+      "ui",
+      "overlay",
+      "one-shot",
+      "ripple"
+    ],
+    "controls": [
+      {
+        "n": "uColor",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            142,
+            81,
+            255
+          ]
+        },
+        "l": "Grid colour",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uAccent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            42,
+            251
+          ]
+        },
+        "l": "Leading ring",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uGridSize",
+        "t": "float",
+        "d": 40,
+        "l": "Grid size (px)",
+        "min": 16,
+        "max": 96,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uWidth",
+        "t": "float",
+        "d": 0.18,
+        "l": "Wave width",
+        "min": 0.05,
+        "max": 0.5,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 6
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 0.45,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 7
+      }
+    ],
+    "presets": [
+      "Violet",
+      "Cyan",
+      "Subtle"
+    ],
+    "inputs": {
+      "accepts": [],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "loop": 2.2,
+    "animated": true,
+    "duration": 2200,
+    "module": "shaders/studio",
+    "addedAt": "2026-12-22T16:48:05Z",
+    "commitHash": "30e9c8d4513e1e5ea3b7261062f5659039e5f69b",
+    "order": 846
+  },
+  {
+    "id": "rocket-trail",
+    "name": "Rocket trail",
+    "kind": "shader",
+    "category": "path",
+    "description": "A sleek rocket flying along the pointer or a path, trailing a fiery thruster jet, a luminous cyan-rimmed contrail ribbon with fine vapor wisps, and twinkling stardust sparkles.",
+    "tags": [
+      "trail",
+      "rocket",
+      "launch",
+      "space",
+      "interactive",
+      "hover",
+      "cursor",
+      "overlay",
+      "glow",
+      "path"
+    ],
+    "controls": [
+      {
+        "n": "uHull",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            244,
+            246,
+            250
+          ]
+        },
+        "l": "Rocket hull",
+        "c": 1,
+        "line": 2
+      },
+      {
+        "n": "uAccent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            99,
+            102,
+            241
+          ]
+        },
+        "l": "Fins & trim",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uFlame",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            155,
+            38
+          ]
+        },
+        "l": "Thruster flame",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uTrail",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            56,
+            189,
+            248
+          ]
+        },
+        "l": "Contrail glow",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uSize",
+        "t": "float",
+        "d": 0.085,
+        "l": "Rocket size",
+        "min": 0.03,
+        "max": 0.18,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uWidth",
+        "t": "float",
+        "d": 0.012,
+        "l": "Contrail width",
+        "min": 0.003,
+        "max": 0.04,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uGlow",
+        "t": "float",
+        "d": 1.15,
+        "l": "Trail glow",
+        "max": 2.5,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uSparkles",
+        "t": "float",
+        "d": 0.8,
+        "l": "Stardust sparkles",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uLife",
+        "t": "float",
+        "d": 1.15,
+        "l": "Trail fade time",
+        "min": 0.2,
+        "max": 3,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when idle",
+        "line": 11
+      },
+      {
+        "n": "uPath",
+        "t": "path",
+        "d": "",
+        "path": {
+          "fit": "contain",
+          "margin": 0.1
+        },
+        "l": "Path when idle",
+        "line": 24
+      },
+      {
+        "n": "uUnit",
+        "t": "float",
+        "d": 0,
+        "l": "Size unit (px, 0 = frame height)",
+        "max": 16384,
+        "b": 3,
+        "line": 25
+      }
+    ],
+    "presets": [
+      "Aerospace",
+      "Indigo ion",
+      "Stardust comet",
+      "Minimalist"
+    ],
+    "inputs": {
+      "accepts": [
+        "path"
+      ],
+      "images": [],
+      "texts": [
+        {
+          "name": "uPath",
+          "label": "Path when idle",
+          "holds": "path",
+          "default": ""
+        }
+      ],
+      "interactions": [
+        "hover",
+        "trail"
+      ],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/trail",
+    "addedAt": "2026-12-22T10:48:38Z",
+    "commitHash": "c3d2aa3d20203e403ecaf0dd2e08d0df4eca3c62",
+    "order": 845
+  },
+  {
     "id": "rocket-liftoff",
     "name": "Rocket liftoff",
     "kind": "vector",
@@ -2543,906 +3387,5 @@
     "addedAt": "2026-12-19T17:31:43Z",
     "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
     "order": 832
-  },
-  {
-    "id": "disco-floor",
-    "name": "Disco floor",
-    "kind": "shader",
-    "category": "light",
-    "description": "Light-up dance floor in perspective with glossy reflections and colour patterns pulsing on the beat.",
-    "tags": [
-      "disco",
-      "background",
-      "floor",
-      "club",
-      "party",
-      "audio",
-      "beat",
-      "retro"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            7,
-            5,
-            16
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            45,
-            149
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            45,
-            212,
-            255
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uColorC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            209,
-            102
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uPattern",
-        "t": "int",
-        "d": 0,
-        "l": "Pattern (0 chase, 1 checker, 2 ripple, 3 random)",
-        "max": 3,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uTileSize",
-        "t": "float",
-        "d": 0.65,
-        "min": 0.25,
-        "max": 1.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 3,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBrightness",
-        "t": "float",
-        "d": 1.2,
-        "min": 0.2,
-        "max": 2.5,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uHaze",
-        "t": "float",
-        "d": 0.55,
-        "max": 1.5,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uDemo",
-        "t": "bool",
-        "d": true,
-        "l": "Demo when silent",
-        "line": 11
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 136
-      }
-    ],
-    "presets": [
-      "70s gold",
-      "Neon club",
-      "Pastel roller rink"
-    ],
-    "inputs": {
-      "accepts": [
-        "audio"
-      ],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:31:43Z",
-    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 831
-  },
-  {
-    "id": "disco-ball",
-    "name": "Disco ball",
-    "kind": "shader",
-    "category": "light",
-    "description": "Faceted mirror ball turning on its cable, its tiles glinting in coloured spots while throwing drifting flecks of light round the room.",
-    "tags": [
-      "disco",
-      "background",
-      "hero",
-      "club",
-      "party",
-      "retro",
-      "3d",
-      "light"
-    ],
-    "controls": [
-      {
-        "n": "uBackground",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            9,
-            6,
-            18
-          ]
-        },
-        "c": 1,
-        "line": 2
-      },
-      {
-        "n": "uColorA",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            45,
-            149
-          ]
-        },
-        "l": "Colour A",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uColorB",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            45,
-            212,
-            255
-          ]
-        },
-        "l": "Colour B",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uColorC",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            209,
-            102
-          ]
-        },
-        "l": "Colour C",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uBallSize",
-        "t": "float",
-        "d": 0.24,
-        "min": 0.12,
-        "max": 0.42,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uTiles",
-        "t": "int",
-        "d": 20,
-        "l": "Tile rows",
-        "min": 8,
-        "max": 36,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 3,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBrightness",
-        "t": "float",
-        "d": 1.2,
-        "min": 0.2,
-        "max": 2.5,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uHaze",
-        "t": "float",
-        "d": 0.55,
-        "max": 1.5,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uBackgroundAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Background opacity",
-        "b": 3,
-        "line": 186
-      }
-    ],
-    "presets": [
-      "70s gold",
-      "Neon club",
-      "Pastel roller rink"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/disco",
-    "addedAt": "2026-12-19T17:31:43Z",
-    "commitHash": "6a0c8c81521181d441f106763c732030d39ce103",
-    "order": 830
-  },
-  {
-    "id": "time-grid",
-    "name": "Time grid",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "A wall of tiles all playing the same video clip, each a beat behind the last.",
-    "tags": [
-      "video",
-      "footage",
-      "grid",
-      "tiles",
-      "wall",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCols",
-        "t": "int",
-        "d": 3,
-        "l": "Columns",
-        "min": 2,
-        "max": 3,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uRows",
-        "t": "int",
-        "d": 3,
-        "min": 2,
-        "max": 3,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDelay",
-        "t": "float",
-        "d": 0.25,
-        "l": "Beat delay (s)",
-        "min": 0.05,
-        "max": 2,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uGap",
-        "t": "float",
-        "d": 0.015,
-        "l": "Tile gap",
-        "max": 0.08,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uGapColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            10,
-            13,
-            26
-          ]
-        },
-        "l": "Gap colour",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "3×3 Beat Wall",
-      "2×2 Quartet",
-      "Tight Mosaic"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-19T17:23:33Z",
-    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
-    "order": 829
-  },
-  {
-    "id": "strobe-sequence",
-    "name": "Strobe sequence",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Movement frozen at even intervals and composited into one frame, like a multiple-exposure sports photograph (for real footage; for plain blending, use frame-echo).",
-    "tags": [
-      "video",
-      "footage",
-      "strobe",
-      "sequence",
-      "sport",
-      "multiple-exposure",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uCount",
-        "t": "int",
-        "d": 5,
-        "l": "Exposures",
-        "min": 2,
-        "max": 8,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uInterval",
-        "t": "float",
-        "d": 0.4,
-        "l": "Interval (s)",
-        "min": 0.1,
-        "max": 2,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uThreshold",
-        "t": "float",
-        "d": 0.08,
-        "l": "Motion threshold",
-        "min": 0.01,
-        "max": 0.4,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uFade",
-        "t": "float",
-        "d": 0.35,
-        "l": "Fade older",
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uShowLive",
-        "t": "bool",
-        "d": true,
-        "l": "Include live frame",
-        "line": 7
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 9
-      }
-    ],
-    "presets": [
-      "Sports burst",
-      "Ghostly sequence"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-19T17:23:33Z",
-    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
-    "order": 828
-  },
-  {
-    "id": "video-chrono-split",
-    "name": "Video chrono split",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Red, green and blue each sampled from a slightly different moment of the video, leaving colour fringes on movement only (for real footage; for a still image, use chrono-split).",
-    "tags": [
-      "video",
-      "footage",
-      "rgb",
-      "chromatic",
-      "split",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uLag",
-        "t": "float",
-        "d": 0.1,
-        "l": "Channel lag (s)",
-        "min": 0.01,
-        "max": 0.5,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uStrength",
-        "t": "float",
-        "d": 1,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 6
-      }
-    ],
-    "presets": [
-      "Subtle fringe",
-      "Wide split"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-19T17:23:33Z",
-    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
-    "order": 827
-  },
-  {
-    "id": "video-slit-scan",
-    "name": "Video slit-scan",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Each row or column of the frame shows a slightly different moment of the video, so movement bends and stretches across time (for real footage; for a still image, use image-slit-scan).",
-    "tags": [
-      "video",
-      "footage",
-      "slit-scan",
-      "time",
-      "warp",
-      "stretch"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "landscape"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uSpread",
-        "t": "float",
-        "d": 0.6,
-        "l": "Time spread (s)",
-        "min": 0.05,
-        "max": 2,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 0,
-        "l": "Scan angle",
-        "max": 360,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uWave",
-        "t": "float",
-        "d": 0,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 7
-      }
-    ],
-    "presets": [
-      "Horizontal",
-      "Vertical",
-      "Diagonal wave"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-19T17:23:33Z",
-    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
-    "order": 826
-  },
-  {
-    "id": "motion-trail",
-    "name": "Motion trail",
-    "kind": "shader",
-    "category": "timewarp",
-    "description": "Only what moved in the video leaves a tinted trail; the still background stays clean (for real footage; unlike frame-echo, still parts are not smeared).",
-    "tags": [
-      "video",
-      "footage",
-      "motion",
-      "trail",
-      "difference",
-      "echo",
-      "time"
-    ],
-    "controls": [
-      {
-        "n": "uImage",
-        "t": "sampler2D",
-        "d": {
-          "sample": "portrait"
-        },
-        "l": "Video",
-        "line": 2,
-        "x": {
-          "filter": "linear",
-          "wrap": "clamp"
-        }
-      },
-      {
-        "n": "uEchoes",
-        "t": "int",
-        "d": 6,
-        "min": 1,
-        "max": 8,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "uSpacing",
-        "t": "float",
-        "d": 0.08,
-        "l": "Spacing (s)",
-        "min": 0.02,
-        "max": 0.4,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "uDecay",
-        "t": "float",
-        "d": 0.75,
-        "min": 0.1,
-        "max": 0.95,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "uThreshold",
-        "t": "float",
-        "d": 0.08,
-        "l": "Motion threshold",
-        "min": 0.01,
-        "max": 0.4,
-        "b": 3,
-        "line": 6
-      },
-      {
-        "n": "uTint",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            244,
-            63,
-            94
-          ]
-        },
-        "l": "Trail tint",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uTintAmount",
-        "t": "float",
-        "d": 0.6,
-        "l": "Tint strength",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uBackdrop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            255,
-            255
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "uBackdropAlpha",
-        "t": "float",
-        "d": 1,
-        "l": "Backdrop opacity",
-        "b": 3,
-        "line": 10
-      }
-    ],
-    "presets": [
-      "Action streak",
-      "Subtle ghost",
-      "Neon motion"
-    ],
-    "inputs": {
-      "accepts": [
-        "image",
-        "video",
-        "svg"
-      ],
-      "images": [
-        {
-          "name": "uImage",
-          "label": "Video",
-          "wants": "picture"
-        }
-      ],
-      "texts": [],
-      "video": "filter",
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": false,
-    "video": "filter",
-    "animated": false,
-    "module": "shaders/timewarp",
-    "addedAt": "2026-12-19T17:23:33Z",
-    "commitHash": "6d2effcc6e702c9e7582b40111b1d037750b0e6e",
-    "order": 825
   }
 ]

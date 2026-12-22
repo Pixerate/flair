@@ -36,7 +36,8 @@ export function Hero() {
 }
 ```
 
-- `<FlairEffect>` takes `effect` (an id or a definition), `subject`, `preset`, `values`, `autoplay`, `pauseWhenHidden`, `reducedMotion`, `onError` and any `<div>` attribute. It fills its element and renders nothing on the server, so give it a size with CSS.
+- `<FlairEffect>` takes `effect` (an id or a definition), `subject`, `preset`, `values`, `autoplay`, `pauseWhenHidden`, `pointerScope`, `reducedMotion`, `onError` and any `<div>` attribute. It fills its element and renders nothing on the server, so give it a size with CSS.
+- A shader that answers the pointer, used as a backdrop behind other elements: pass `pointerScope: "window"` (also on `mountEffect`, `use:flairEffect` and `ShaderRenderer`) so it follows the pointer over whatever covers it. The default, `"canvas"`, only sees events that reach its canvas.
 - Words for a text effect: `subject={{ text: "…" }}` on `<FlairEffect>` puts them in the right control; with `values`, use the control the index line names ("Words go in `word`").
 - `<VectorEffect>` (vector effects only) takes `id`, `values`, `preset`, player options (`loop`, `autoplay`, `speed`, `hold`, `trigger`), `poster`, `reducedMotion`, `inline`, `contain` and any `<span>` attribute. It renders a still on the server and plays after hydration; it respects `prefers-reduced-motion`. With `inline` it sits in a line of text.
 - In Next.js and other SSR frameworks both are safe to render on the server; mark the file `"use client"` where the framework needs it.

@@ -136,24 +136,26 @@ uniform sampler2D uPath;    // @control path default="" label="Custom path"`,
   return vec2(x, y);
 }
 
-vec2 cpmDefaultNearest(vec2 p, float aspect) {
-  float bestD = 1e6;
-  float bestT = 0.0;
-  vec2 prev = cpmDefaultPt(0.0, aspect);
-  const int STEPS = 64;
+// Nearest point on the default curve between t = a and b: distance and t.
+vec2 cpmNearestIn(vec2 p, float aspect, float a, float b) {
+  vec2 best = vec2(1e6, a);
+  vec2 prev = cpmDefaultPt(a, aspect);
+  const int STEPS = 14;
   for (int i = 1; i <= STEPS; i++) {
-    float t1 = float(i) / float(STEPS);
-    vec2 cur = cpmDefaultPt(t1, aspect);
+    vec2 cur = cpmDefaultPt(mix(a, b, float(i) / float(STEPS)), aspect);
     vec2 ab = cur - prev;
     float h = clamp(dot(p - prev, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
     float d = length(p - (prev + ab * h));
-    if (d < bestD) {
-      bestD = d;
-      bestT = mix(float(i - 1) / float(STEPS), t1, h);
-    }
+    if (d < best.x) best = vec2(d, mix(a, b, (float(i - 1) + h) / float(STEPS)));
     prev = cur;
   }
-  return vec2(bestD, bestT);
+  return best;
+}
+
+// A coarse pass over the curve, then a fine one round the best point.
+vec2 cpmDefaultNearest(vec2 p, float aspect) {
+  float t = cpmNearestIn(p, aspect, 0.0, 1.0).y;
+  return cpmNearestIn(p, aspect, max(t - 0.08, 0.0), min(t + 0.08, 1.0));
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
