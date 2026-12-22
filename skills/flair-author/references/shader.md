@@ -83,7 +83,53 @@ An effect that draws over other content writes coverage to `fragColor.a` (0 wher
 
 ## Helpers
 
-`@pixerate/flair/catalog` exports the catalog's GLSL helpers as strings (`HASH`, `NOISE`, `FBM`, `PALETTE`, `ROTATE`, `PATH`, …). Paste them into the source (a template literal: `` `${HASH}\n${NOISE}\nvoid mainImage(...)` ``), so the source stays self-contained, in the order their comments give (`NOISE` needs `HASH`).
+`@pixerate/flair/catalog` exports the catalog's GLSL helpers as strings (`HASH`, `NOISE`, `FBM`, `NOISE_PERIODIC`, `FBM_PERIODIC`, `PALETTE`, `OKLAB_MIX`, `COLOUR_SPACE`, `SPECTRUM`, `ROTATE`, `PATH`, …). Paste them into the source (a template literal: `` `${HASH}\n${NOISE}\nvoid mainImage(...)` ``), so the source stays self-contained, in the order their comments give (`NOISE` and `NOISE_PERIODIC` need `HASH`; `FBM_PERIODIC` needs `NOISE_PERIODIC`).
+
+## Visual craft
+
+- **Aspect-corrected coordinates:** Dividing `fragCoord` by `iResolution.xy` stretches circles on non-square canvases. For procedural SDFs, caustics, and radial patterns, center and scale by height inside `mainImage`; for screen-space optical filters, sample normalized UVs while keeping a separate aspect-scaled radial vector:
+
+```glsl
+// Procedural SDFs & radial patterns: circular unit space, cached global uv0
+vec2 uv = (fragCoord * 2.0 - iResolution.xy) / iResolution.y;
+vec2 uv0 = uv;
+
+// Screen-space optics (vignette, chromatic aberration): circular falloff over [0, 1] UVs
+vec2 texUv = fragCoord / iResolution.xy;
+vec2 radial = (texUv - 0.5) * vec2(iResolution.x / iResolution.y, 1.0);
+float distSq = dot(radial, radial);
+```
+
+- **Metric-safe SDF rounding & anti-aliasing:** Subtracting a corner radius shifts the surface outward. Shrink box half-extents first so silhouette dimensions stay constant, and derive edge anti-aliasing from screen derivatives so lines stay crisp at any canvas size:
+
+```glsl
+vec2 halfSize = max(uSize - uRadius, 0.0);
+float d = sdBox(p, halfSize) - uRadius;
+float aa = max(fwidth(d), 1.5 / min(iResolution.x, iResolution.y));
+float coverage = smoothstep(aa, -aa, d);
+```
+
+- **Glow falloff & highlight roll-off:** Keep additive glow numerators small (`0.01` to `0.02` over distance) so bright seams do not clip to flat white. For lit or saturated gradients, blend hues smoothly with `OKLAB_MIX`, compress intense peaks toward luminance rather than clamping raw channels, and add tiny `HASH` dithering in deep dark corners to prevent 8-bit banding:
+
+```glsl
+// Filmic peak compression with hue-preserving desaturation
+vec3 mapped = hdr / (1.0 + hdr);
+float peak = max(mapped.r, max(mapped.g, mapped.b));
+float luma = dot(mapped, vec3(0.2126, 0.7152, 0.0722));
+mapped = mix(mapped, vec3(luma), smoothstep(0.55, 1.0, peak) * uHighlightDesat);
+```
+
+- **Optical restraint:** Gate radial chromatic aberration with a center-zero smoothstep so focal text stays sharp, keep resting strength subtle (`0.002` to `0.008`), and invert radial vignette math (`1.0 - distSq * strength`) so the center stays bright and corners fall off naturally.
+- **Seamless loops & sharp grids:** When an effect declares a `loop` period, wrap time on a circular phase so `iTime` at `0` and at `loop` match identically, pairing circular phase offsets with `NOISE_PERIODIC` or `FBM_PERIODIC` (keep default `loop` cycles concise, such as `4–6` s, unless asked for longer):
+
+```glsl
+const float LOOP_SEC = 6.0;
+float phase = 6.2831853 * fract(iTime / LOOP_SEC);
+vec2 drift = 0.35 * vec2(cos(phase), sin(phase));
+```
+
+  On cellular or caustic distance fields, lightly domain-warp coordinates before the cell lookup and compress bright intersections so caustic ridges curve organically without rigid polygonal kinks or hot spots. On halftone or repeating dot grids, compute anti-aliasing from cell derivatives so dots stay crisp as scale changes.
+- **Transitions & overlays:** Drive transitions strictly from `uProgress` with eased curves (exact `uFrom` at `0.0`, exact `uTo` at `1.0`). On transparent overlays, write true coverage to `fragColor.a` (`0.0` where nothing draws).
 
 ## Using it
 
