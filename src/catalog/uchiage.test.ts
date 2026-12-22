@@ -4,6 +4,7 @@ import { svgAnimatedMarkup } from "../vector/animated.js";
 import { svgFrame, svgMotionIssues } from "../vector/motion.js";
 import { svgFrameMarkup } from "../vector/static.js";
 import { svgDuration } from "../vector/svg.js";
+import { textWidthEm } from "./images.js";
 import {
   effectControls,
   effectDefaults,
@@ -77,6 +78,24 @@ describe("uchiage effects", () => {
     const abstract = renderVectorEffect(effect, { ...effectDefaults(effect), showLabel: false });
     const end = svgFrameMarkup(abstract, { at: svgDuration(abstract) })!;
     expect(end).toContain('opacity="1"><rect x="-18" y="-18"');
+  });
+
+  it("the burst and ink rings stay hidden until they start", () => {
+    for (const [id, ring, start] of [["hanabi-bloom", "hanabiBloomRing", 360], ["hanko-stamp", "hankoStampRing", 220]] as const) {
+      const motion = renderVectorEffect(vector(id), effectDefaults(vector(id)));
+      const opacity = (at: number) => Number(svgFrame(motion.animate!, [], at).get(ring)!.attrs.opacity);
+      expect([opacity(0), opacity(start - 1), opacity(svgDuration(motion))], id).toEqual([0, 0, 0]);
+      expect(opacity(start + 60), id).toBeGreaterThan(0.3);
+    }
+  });
+
+  it("hanko-stamp's label fits inside the inner border with its letter spacing", () => {
+    const effect = vector("hanko-stamp");
+    for (const label of ["READY", "VALIDATED", "MISSION READY & VERIFIED"]) {
+      const { svg } = renderVectorEffect(effect, { ...effectDefaults(effect), label });
+      const size = Number(/font-size="([\d.]+)"/.exec(svg)![1]);
+      expect((textWidthEm(label) + 0.08 * label.length) * size, label).toBeLessThan(58);
+    }
   });
 
   it.each(SHADERS)("%s is a transparent shader with valid controls and presets", (id) => {

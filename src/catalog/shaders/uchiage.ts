@@ -41,7 +41,7 @@ uniform int uLayers;     // @control min=1 max=5 default=3 label="Layers"`,
   vec2 q = vec2(abs(p.x), p.y);
   float w = r * (0.62 - 0.16 * clamp(-q.y / max(r, 1e-4), -1.0, 1.0));
   vec2 s = q / vec2(max(w, 1e-4), max(r, 1e-4));
-  float body = length(s * vec2(1.0, 0.92 + 0.12 * s.y)) - 1.0;
+  float body = length(s * vec2(1.0, 0.92 + 0.12 * clamp(s.y, -1.0, 1.0))) - 1.0;
   float notch = length(vec2(q.x, q.y - r * 0.98)) - r * 0.28;
   return max(body * r * 0.72, -notch);
 }
@@ -61,11 +61,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float cellsX = floor((uWind / 0.55) * mix(10.0, 6.0, depth) + 0.5);
     float cellsY = -floor(uSpeed * mix(9.0, 6.0, depth) + 0.5);
     vec2 q = p * scale - vec2(cellsX, cellsY) * phaseT + fi * 13.7;
-    vec2 rawId = floor(q);
-    vec2 id = vec2(
-      abs(cellsX) >= 1.0 ? mod(rawId.x, abs(cellsX)) : rawId.x,
-      abs(cellsY) >= 1.0 ? mod(rawId.y, abs(cellsY)) : rawId.y
-    );
+    // One loop moves the grid by (cellsX, cellsY): only cells that far apart share a petal.
+    vec2 id = floor(q);
+    if (abs(cellsY) >= 1.0) id -= floor((id.y + 0.5) / cellsY) * vec2(cellsX, cellsY);
+    else if (abs(cellsX) >= 1.0) id.x -= floor((id.x + 0.5) / cellsX) * cellsX;
     vec2 h = hash22(id + fi * 7.3);
     if (hash12(id + 4.1 + fi * 2.9) > uDensity) continue;
 
@@ -141,7 +140,7 @@ vec2 cpmDefaultNearest(vec2 p, float aspect) {
   float bestD = 1e6;
   float bestT = 0.0;
   vec2 prev = cpmDefaultPt(0.0, aspect);
-  const int STEPS = 32;
+  const int STEPS = 64;
   for (int i = 1; i <= STEPS; i++) {
     float t1 = float(i) / float(STEPS);
     vec2 cur = cpmDefaultPt(t1, aspect);
@@ -183,7 +182,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float head = fract(iTime * 0.25 * uSpeed + float(i) / float(nPulses));
     float dist = fract(head - s);
     float tail = dist < tailLen ? pow(1.0 - dist / tailLen, 1.5) * smoothstep(0.0, 0.018, dist) : 0.0;
-    float tip = exp(-dist * dist / 0.0008);
+    // Falls off ahead of the head as well, so the glow has no hard edge.
+    float ahead = min(dist, 1.0 - dist);
+    float tip = exp(-ahead * ahead / 0.0008);
     pulseStrength = max(pulseStrength, tail);
     pulseHead = max(pulseHead, tip);
   }

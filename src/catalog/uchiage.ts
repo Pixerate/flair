@@ -15,9 +15,13 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const SANS = `'Inter', 'Helvetica Neue', system-ui, -apple-system, sans-serif`;
 const STAMP_POP: SvgEase = { spring: { stiffness: 320, damping: 16 } };
 
-/** Text fitted to `width` units, at most `max` high: its font size. */
+/** Letter spacing of the stamp's label, in ems. */
+const LABEL_SPACING = 0.08;
+
+/** Text (with its letter spacing) fitted to `width` units, at most `max` high: its font size. */
 function fitSize(text: ControlValue | undefined, width: number, max: number): number {
-  const em = Math.max(0.6, textWidthEm(String(text ?? "")));
+  const label = String(text ?? "");
+  const em = Math.max(0.6, textWidthEm(label) + LABEL_SPACING * Array.from(label).length);
   return r1(Math.min(max, width / em));
 }
 
@@ -80,7 +84,10 @@ const hanabiBloomMotion: SvgMotion = {
     { id: "hanabiBloomShell", attrs: { opacity: [1, 0], r: [3.4, 0.8] }, delay: 350, ms: 90, ease: "out" },
     // Ignition flash and ring
     { id: "hanabiBloomFlash", attrs: { r: [0, 26], opacity: [0.85, 0] }, delay: 360, ms: 380, ease: "out" },
-    { id: "hanabiBloomRing", attrs: { r: [6, 54], opacity: [0.75, 0] }, delay: 360, ms: 560, ease: "out" },
+    { id: "hanabiBloomRing", attrs: { r: [6, 54] }, delay: 360, ms: 560, ease: "out" },
+    // Faded in as it starts: a change's first value shows before its delay too.
+    { id: "hanabiBloomRing", attrs: { opacity: [0, 0.75] }, delay: 360, ms: 40 },
+    { id: "hanabiBloomRing", attrs: { opacity: [0.75, 0] }, delay: 400, ms: 520, ease: "out" },
     // Outer chrysanthemum rays
     ...hanabiOuter.flatMap(({ id, c, s, radius, delay }): SvgAnimation[] => {
       const [x0, y0] = hanabiPt(c, s, 8);
@@ -148,7 +155,7 @@ const hankoStampMotion: SvgMotion = {
     + `<rect x="-38" y="-38" width="76" height="76" rx="9" fill="none" stroke="{{paper}}" stroke-width="3.5"/>`
     + `<rect x="-31" y="-31" width="62" height="62" rx="5" fill="none" stroke="{{paper}}" stroke-width="1.2" opacity="0.55"/>`
     + `<g opacity="{{labelOpacity}}">`
-    + `<text x="0" y="{{labelY}}" text-anchor="middle" font-family="${SANS}" font-size="{{labelSize}}" font-weight="800" letter-spacing="1.4" fill="{{paper}}">{{labelText}}</text>`
+    + `<text x="0" y="{{labelY}}" text-anchor="middle" font-family="${SANS}" font-size="{{labelSize}}" font-weight="800" letter-spacing="{{labelSpacing}}" fill="{{paper}}">{{labelText}}</text>`
     + `</g>`
     + `<g opacity="{{markOpacity}}">`
     + `<rect x="-18" y="-18" width="36" height="36" rx="4" fill="none" stroke="{{paper}}" stroke-width="3.2"/>`
@@ -159,7 +166,9 @@ const hankoStampMotion: SvgMotion = {
   animate: [
     { id: "hankoStampBody", attrs: { opacity: [0, 1] }, delay: 0, ms: 90, ease: "out" },
     { id: "hankoStampBody", attrs: { transform: ["rotate({{tilt}}) scale(1.65 1.65)", "rotate({{tilt}}) scale(1 1)"] }, delay: 0, ms: 380, ease: STAMP_POP },
-    { id: "hankoStampRing", attrs: { opacity: [0.55, 0], transform: ["rotate({{tilt}}) scale(0.95 0.95)", "rotate({{tilt}}) scale(1.36 1.36)"] }, delay: 220, ms: 460, ease: "out" },
+    { id: "hankoStampRing", attrs: { opacity: [0, 0.55] }, delay: 220, ms: 40 },
+    { id: "hankoStampRing", attrs: { opacity: [0.55, 0] }, delay: 260, ms: 420, ease: "out" },
+    { id: "hankoStampRing", attrs: { transform: ["rotate({{tilt}}) scale(0.95 0.95)", "rotate({{tilt}}) scale(1.36 1.36)"] }, delay: 220, ms: 460, ease: "out" },
   ],
 };
 
@@ -184,6 +193,7 @@ export const hankoStamp: VectorEffect = {
       cornerDotOpacity: showLabel ? 0.85 : 0,
       labelText: text,
       labelSize: size,
+      labelSpacing: r1(size * LABEL_SPACING),
       labelY: r1(size * 0.36),
     };
   },
