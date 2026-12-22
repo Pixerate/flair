@@ -38,7 +38,9 @@ Start from the recordings and their marks: a capture tool (such as `@pixerate/ci
 - **Framings** are `[x, y, width, height]` in window points, padded 8% on screen. `"stage"` is the whole window. Frame the part the caption talks about; a framing much smaller than a third of the window is too close to read.
 - **Paths** in the JSON (videos, the icon, a theme file, font files) are relative to the plan.
 
-## 2. Timing
+## 2. Pacing & timing
+
+Lead with the payoff rather than a full product tour: show the active workspace or result within the first ~2 s, or straight after a short splash card (skip login, setup clicks, and dead air), focus on 1–3 core features, alternate wide orientation framings with brief close-ups that return to full-window context, and write outcome-focused captions rather than narrating clicks.
 
 The compiler enforces the rules a demo video needs; know them so the plan asks for what it gets:
 
