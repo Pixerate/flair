@@ -353,6 +353,8 @@ export interface FlairEffectParams {
   loop?: boolean;
   /** Wait to start playing until the element enters the viewport (default `false`). */
   playOnEnter?: boolean;
+  /** Where pointer events are observed for shaders (`"canvas"` default, or `"window"` for interactive backdrops behind UI elements). */
+  pointerScope?: "canvas" | "window";
   /** Duration in ms for one-shot playback. */
   duration?: number;
   /** For an effect offered as a UI component (one with `ui`): its typed data, by its contract's props. */
@@ -434,6 +436,7 @@ export function flairEffectWith(
       pauseWhenHidden: params.pauseWhenHidden ?? true,
       ...(params.loop !== undefined ? { loop: params.loop } : {}),
       ...(params.playOnEnter !== undefined ? { playOnEnter: params.playOnEnter } : {}),
+      ...(params.pointerScope ? { pointerScope: params.pointerScope } : {}),
       ...(params.duration !== undefined ? { duration: params.duration } : {}),
       ...(params.data ? { data: params.data } : {}),
       ...(params.state ? { state: params.state } : {}),
@@ -458,6 +461,7 @@ export function flairEffectWith(
         next.pauseWhenHidden !== params.pauseWhenHidden ||
         next.loop !== params.loop ||
         next.playOnEnter !== params.playOnEnter ||
+        next.pointerScope !== params.pointerScope ||
         next.duration !== params.duration ||
         (next.state === undefined) !== (params.state === undefined) ||
         next.label !== params.label ||

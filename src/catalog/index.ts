@@ -41,6 +41,7 @@ import { loaderEffects } from "./loaders.js";
 import { gameEffects } from "./game.js";
 import { momentEffects } from "./moments.js";
 import { launchEffects } from "./launch.js";
+import { studioEffects } from "./studio.js";
 import { montageVectors } from "./montage-vector.js";
 import { withNeubrutal } from "./neubrutal.js";
 import {
@@ -92,6 +93,7 @@ import { loaderShaders } from "./shaders/loaders.js";
 import { gameShaders } from "./shaders/game.js";
 import { momentShaders } from "./shaders/moments.js";
 import { launchShaders } from "./shaders/launch.js";
+import { studioShaders } from "./shaders/studio.js";
 import { montageShaders } from "./shaders/montage.js";
 import { montageGalleryShaders } from "./shaders/montage-gallery.js";
 import { hologramShaders } from "./shaders/hologram.js";
@@ -385,6 +387,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
   ...loaderShaders,
   ...momentShaders,
   ...launchShaders,
+  ...studioShaders,
   ...gameShaders,
   ...montageShaders,
   ...montageGalleryShaders,
@@ -439,7 +442,7 @@ export const SHADER_EFFECTS: readonly ShaderEffect[] = [
 ];
 
 /** Every effect in the catalog, shaders first, grouped by category. */
-export const EFFECTS: readonly EffectDefinition[] = [...SHADER_EFFECTS, ...vectorEffects, ...textEffects, ...morphEffects, ...interactionEffects, ...pyroEffects, ...timewarpEffects, ...meltEffects, ...electricEffects, ...fireEffects, ...hologramEffects, ...pixelEffects, ...splatterEffects, ...bubbleEffects, ...stickerEffects, ...trailEffects, ...impactEffects, ...comicEffects, ...animeEffects, ...emergencyEffects, ...filmEffects, ...crtEffects, ...glowEffects, ...shadowEffects, ...lightingEffects, ...scrollEffects, ...broadcastEffects, ...annotationEffects, ...uiEffects, ...loaderEffects, ...momentEffects, ...launchEffects, ...gameEffects, ...montageVectors, ...dataEffects, ...iconEffects, ...webEffects, ...promoEffects, ...horrorEffects, ...beautyEffects, ...memeEffects, ...cinematicEffects, ...paintingEffects, ...cameraEffects, ...timingEffects, ...textTreatments]
+export const EFFECTS: readonly EffectDefinition[] = [...SHADER_EFFECTS, ...vectorEffects, ...textEffects, ...morphEffects, ...interactionEffects, ...pyroEffects, ...timewarpEffects, ...meltEffects, ...electricEffects, ...fireEffects, ...hologramEffects, ...pixelEffects, ...splatterEffects, ...bubbleEffects, ...stickerEffects, ...trailEffects, ...impactEffects, ...comicEffects, ...animeEffects, ...emergencyEffects, ...filmEffects, ...crtEffects, ...glowEffects, ...shadowEffects, ...lightingEffects, ...scrollEffects, ...broadcastEffects, ...annotationEffects, ...uiEffects, ...loaderEffects, ...momentEffects, ...launchEffects, ...studioEffects, ...gameEffects, ...montageVectors, ...dataEffects, ...iconEffects, ...webEffects, ...promoEffects, ...horrorEffects, ...beautyEffects, ...memeEffects, ...cinematicEffects, ...paintingEffects, ...cameraEffects, ...timingEffects, ...textTreatments]
   .map(withNeubrutal)
   .sort((a, b) => EFFECT_CATEGORIES.indexOf(a.category) - EFFECT_CATEGORIES.indexOf(b.category));
 

@@ -156,6 +156,40 @@ describe("ShaderRenderer", () => {
     }
   });
 
+  it("tracks window pointer hover when pointerScope is 'window' and cleans up listeners", () => {
+    installFakeWebGl();
+    const { raf } = setup();
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const addSpy = vi.spyOn(window, "addEventListener");
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+
+    const renderer = new ShaderRenderer(host, { pointerScope: "window" });
+    setRect(renderer.canvas, 200, 100);
+    renderer.canvas.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100 }) as DOMRect;
+    renderer.setSource(
+      `uniform float uA; // @control min=0 max=1 default=1 label="A"\nvoid mainImage(out vec4 c, in vec2 f) { c = vec4(iPointer.xy, iPointer.z, 1.0); }`,
+    );
+
+    expect(addSpy.mock.calls.some(([type]) => type === "pointermove")).toBe(true);
+
+    // Move inside canvas bounds -> hover activates and pointer tracks.
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 80, clientY: 40 }));
+    raf.frame(16);
+    expect(renderer.playing).toBe(true);
+
+    // Move outside bounds -> clears hover cleanly.
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 500, clientY: 500 }));
+    document.dispatchEvent(new Event("mouseleave"));
+    raf.frame(32);
+
+    renderer.dispose();
+    expect(removeSpy.mock.calls.some(([type]) => type === "pointermove")).toBe(true);
+    addSpy.mockRestore();
+    removeSpy.mockRestore();
+  });
+
   it("sizes the drawing buffer from the CSS size and pixel ratio", () => {
     const { renderer } = setup();
     expect([renderer.canvas.width, renderer.canvas.height]).toEqual([100, 50]);

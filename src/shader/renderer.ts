@@ -53,6 +53,12 @@ export interface ShaderRendererOptions {
   reducedMotion?: "user" | "always" | "never";
   /** Seconds of `iTime` the still frame shows under reduced motion (default 0). */
   restTime?: number;
+  /**
+   * Where pointer hover and move events are observed: `"canvas"` (default) listens on the
+   * canvas itself; `"window"` listens on `window`/`document` so full-screen interactive
+   * backdrops behind `pointer-events-auto` UI elements still receive hover and motion.
+   */
+  pointerScope?: "canvas" | "window";
 }
 
 /** Whether `reducedMotion` holds a still: always, never, or (`"user"`, the default) when the visitor prefers reduced motion. */
@@ -75,6 +81,8 @@ export class ShaderRenderer {
   readonly canvas: HTMLCanvasElement;
   private gl: WebGL2RenderingContext | null;
   private readonly alpha: boolean;
+  private readonly pointerScope: "canvas" | "window";
+  private windowHovered = false;
   private shader: CompiledShader | null = null;
   private textures: TextureCache | null = null;
   /** Live sources by image control, kept to set again on a restored context. */
@@ -146,6 +154,7 @@ export class ShaderRenderer {
     }
     this.canvas = canvas;
     this.alpha = Boolean(opts.alpha);
+    this.pointerScope = opts.pointerScope ?? "canvas";
     this.gl = createContext(canvas, true, this.alpha, true);
     this.textures = this.gl && this.textureCache(this.gl);
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -185,10 +194,17 @@ export class ShaderRenderer {
 
     canvas.addEventListener("webglcontextlost", this.onLost);
     canvas.addEventListener("webglcontextrestored", this.onRestored);
-    canvas.addEventListener("pointerdown", this.onPointerDown);
-    canvas.addEventListener("pointermove", this.onPointerMove);
-    canvas.addEventListener("pointerenter", this.onPointerEnter);
-    canvas.addEventListener("pointerleave", this.onPointerLeave);
+    if (this.pointerScope === "window") {
+      window.addEventListener("pointerdown", this.onWindowPointerDown, { passive: true });
+      window.addEventListener("pointermove", this.onWindowPointerMove, { passive: true });
+      document.addEventListener("pointerleave", this.onWindowPointerLeave);
+      document.addEventListener("mouseleave", this.onWindowPointerLeave);
+    } else {
+      canvas.addEventListener("pointerdown", this.onPointerDown);
+      canvas.addEventListener("pointermove", this.onPointerMove);
+      canvas.addEventListener("pointerenter", this.onPointerEnter);
+      canvas.addEventListener("pointerleave", this.onPointerLeave);
+    }
     window.addEventListener("pointerup", this.onPointerUp);
     // Any scroll that may move the canvas: the page's or a scrolling element's.
     window.addEventListener("scroll", this.onScroll, { capture: true, passive: true });
@@ -398,10 +414,17 @@ export class ShaderRenderer {
     this.intersectionObserver?.disconnect();
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
-    this.canvas.removeEventListener("pointerdown", this.onPointerDown);
-    this.canvas.removeEventListener("pointermove", this.onPointerMove);
-    this.canvas.removeEventListener("pointerenter", this.onPointerEnter);
-    this.canvas.removeEventListener("pointerleave", this.onPointerLeave);
+    if (this.pointerScope === "window") {
+      window.removeEventListener("pointerdown", this.onWindowPointerDown);
+      window.removeEventListener("pointermove", this.onWindowPointerMove);
+      document.removeEventListener("pointerleave", this.onWindowPointerLeave);
+      document.removeEventListener("mouseleave", this.onWindowPointerLeave);
+    } else {
+      this.canvas.removeEventListener("pointerdown", this.onPointerDown);
+      this.canvas.removeEventListener("pointermove", this.onPointerMove);
+      this.canvas.removeEventListener("pointerenter", this.onPointerEnter);
+      this.canvas.removeEventListener("pointerleave", this.onPointerLeave);
+    }
     window.removeEventListener("pointerup", this.onPointerUp);
     window.removeEventListener("scroll", this.onScroll, { capture: true });
     this.audio?.dispose();
@@ -545,10 +568,40 @@ export class ShaderRenderer {
   private toPixels(e: PointerEvent): [number, number] {
     const rect = this.canvas.getBoundingClientRect();
     return [
-      (e.clientX - rect.left) * (this.canvas.width / rect.width),
-      (rect.bottom - e.clientY) * (this.canvas.height / rect.height),
+      rect.width > 0 ? (e.clientX - rect.left) * (this.canvas.width / rect.width) : 0,
+      rect.height > 0 ? (rect.bottom - e.clientY) * (this.canvas.height / rect.height) : 0,
     ];
   }
+
+  private isInsideCanvas(e: PointerEvent): boolean {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    return e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+  }
+
+  private onWindowPointerDown = (e: PointerEvent) => {
+    if (this.isInsideCanvas(e)) this.onPointerDown(e);
+  };
+
+  private onWindowPointerMove = (e: PointerEvent) => {
+    const inside = this.isInsideCanvas(e);
+    if (inside) {
+      if (!this.windowHovered) {
+        this.windowHovered = true;
+        this.pointer.hover(true, this.time);
+      }
+      this.onPointerMove(e);
+    } else if (this.windowHovered) {
+      this.windowHovered = false;
+      this.pointer.hover(false, this.time);
+    }
+  };
+
+  private onWindowPointerLeave = () => {
+    if (!this.windowHovered) return;
+    this.windowHovered = false;
+    this.pointer.hover(false, this.time);
+  };
 
   private onPointerDown = (e: PointerEvent) => {
     const [x, y] = this.toPixels(e);
