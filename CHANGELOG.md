@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.185.0
+
+### Minor Changes
+
+- 30e9c8d: Add `pointerScope: "window"` for shader backdrops and six studio effects (`bezier-pen`, `color-grade-curves`, `palette-board`, `alignment-snap-burst`, `radial-grid-wake`, `aperture-flash`).
+
 ## 0.184.0
 
 ### Minor Changes
