@@ -240,6 +240,9 @@ interface EffectBase {
    * one-shot shader's at its default 2500 ms, scaled with a moment's
    * `duration`): `{ covered: 890 }` on a transition says when it covers its
    * frame. `playMoment` reports each with `onCue` and can `hold` at one.
+   * Declared at the effect's defaults: a vector effect whose timing follows
+   * its controls gives a cue's ms for the values in use from `derived`, as
+   * `"cue:<name>"`.
    */
   cues?: Readonly<Record<string, number>>;
 }

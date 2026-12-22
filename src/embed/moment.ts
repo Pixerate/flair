@@ -106,12 +106,18 @@ export function momentLength(effect: EffectDefinition, values: Record<string, Co
 /**
  * Ms of each of the effect's cues in a moment of `length` ms, earliest
  * first: its `cues` as declared, scaled with `duration` for a one-shot
- * shader (declared at its default 2500 ms). Cues past `length` are left out.
+ * shader (declared at its default 2500 ms), or as a vector effect's
+ * `derived` gives them for these values (`cue:<name>`, for a cue that moves
+ * with its controls). Cues past `length` are left out.
  */
 export function momentCues(effect: EffectDefinition, values: Record<string, ControlValue>, length = momentLength(effect, values)): [name: string, ms: number][] {
   const scale = effect.kind === "shader" && ("uProgress" in values || "uAnimate" in values) ? length / 2500 : 1;
+  const derived = effect.kind === "vector" && effect.cues && effect.derived ? effect.derived(values) : {};
   return Object.entries(effect.cues ?? {})
-    .map(([name, ms]) => [name, Math.max(0, ms * scale)] as [string, number])
+    .map(([name, ms]) => {
+      const at = derived[`cue:${name}`];
+      return [name, Math.max(0, (typeof at === "number" ? at : ms) * scale)] as [string, number];
+    })
     .filter(([, ms]) => ms <= length)
     .sort((a, b) => a[1] - b[1]);
 }

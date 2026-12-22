@@ -164,6 +164,14 @@ describe("moment cues, holds and fit", () => {
     expect(momentCues(goo(), effectDefaults(goo()), 1000)).toEqual([["covered", 890]]);
   });
 
+  it("takes a vector effect's cue from its derived values when its timing follows its controls", () => {
+    const countdown = getEffect("t-minus-countdown")!;
+    expect(momentCues(countdown, effectDefaults(countdown))).toEqual([["ignition", 2450]]);
+    // Mission Control counts from 5 at 0.6 s a beat: ignition at 200 + 5 × 600 ms.
+    expect(momentCues(countdown, effectDefaults(countdown, { preset: "Mission Control" }))).toEqual([["ignition", 3200]]);
+    expect(momentCues(countdown, effectDefaults(countdown, { values: { from: 1, step: 2 } }))).toEqual([["ignition", 2200]]);
+  });
+
   it("holds on the cue's frame until the promise settles, then plays on", async () => {
     let ready!: () => void;
     const until = new Promise<void>((resolve) => (ready = resolve));

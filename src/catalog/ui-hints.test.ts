@@ -17,8 +17,8 @@ const ids = Object.keys(UI_HINTS);
 const vector = (id: string) => getEffect(id) as VectorEffect;
 
 describe("UI hints", () => {
-  it("covers the 35 UI components across interaction, loader, ui and data", () => {
-    expect(ids.length).toBe(35);
+  it("covers the 36 UI components across interaction, loader, ui and data", () => {
+    expect(ids.length).toBe(36);
     expect(findEffects({ ui: true }).map((e) => e.id).sort()).toEqual([...ids].sort());
     expect(findEffects({ ui: "gauge" }).map((e) => e.id)).toEqual(["gauge"]);
     expect(findEffects({ ui: "progress" }).map((e) => e.id).sort()).toEqual(["progress-bar", "progress-ring", "xp-bar"]);
@@ -235,7 +235,7 @@ describe("uiFallback", () => {
   });
 
   it("shows a loader as progress, or as a spinner while the job cannot tell how far along it is", () => {
-    for (const id of ["liquid-loader", "flame-loader", "generating-field", "slop-vat"]) {
+    for (const id of ["liquid-loader", "flame-loader", "generating-field", "slop-vat", "launchpad-fueling"]) {
       const loader = getEffect(id)!;
       expect(UI_HINTS[id]!.ui.fallback).toBe("progress");
       expect(uiFallback(loader, { value: 0.6 })).toEqual({ implements: "progress", props: { value: 60, label: "Loading" } });
@@ -270,6 +270,7 @@ describe("encodings", () => {
       "generating-field",
       "insight-cards",
       "kpi-tile",
+      "launchpad-fueling",
       "leaderboard",
       "liquid-loader",
       "number-ticker",
