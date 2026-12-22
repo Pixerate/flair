@@ -890,5 +890,316 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
+export const rocketTrail: ShaderEffect = {
+  kind: "shader",
+  id: "rocket-trail",
+  name: "Rocket trail",
+  description: "A sleek rocket flying along the pointer or a path, trailing a fiery thruster jet, a luminous cyan-rimmed contrail ribbon with fine vapor wisps, and twinkling stardust sparkles.",
+  category: "path",
+  tags: ["trail", "rocket", "launch", "space", "interactive", "hover", "cursor", "overlay", "glow", "path"],
+  transparent: true,
+  source: glsl(
+    `// Rocket trail: a 3D-shaded rocket flying along iTrail or uPath with a fiery jet, cyan-rimmed contrail wisps and stardust sparkles.
+uniform vec3 uHull;       // @control color default=#F4F6FA label="Rocket hull"
+uniform vec3 uAccent;     // @control color default=#6366F1 label="Fins & trim"
+uniform vec3 uFlame;      // @control color default=#FF9B26 label="Thruster flame"
+uniform vec3 uTrail;      // @control color default=#38BDF8 label="Contrail glow"
+uniform float uSize;      // @control min=0.03 max=0.18 default=0.085 label="Rocket size"
+uniform float uWidth;     // @control min=0.003 max=0.04 default=0.012 label="Contrail width"
+uniform float uGlow;      // @control min=0 max=2.5 default=1.15 label="Trail glow"
+uniform float uSparkles;  // @control min=0 max=1 default=0.8 label="Stardust sparkles"
+uniform float uLife;      // @control min=0.2 max=3 default=1.15 label="Trail fade time"
+uniform bool uDemo;       // @control default=true label="Demo when idle"`,
+    HASH,
+    trailHelper(1 / 36, 1.85, true),
+    SEGMENT,
+    `vec4 rtOver(vec4 acc, vec3 c, float a) {
+  float aa = clamp(a, 0.0, 1.0);
+  return vec4(acc.rgb * (1.0 - aa) + c * aa, acc.a * (1.0 - aa) + aa);
+}
+vec4 rtUnpremul(vec4 acc) {
+  return vec4(clamp(acc.rgb / max(acc.a, 1e-4), 0.0, 1.0), clamp(acc.a, 0.0, 1.0));
+}
+float rtEdgeSd(vec2 q, vec2 a, vec2 b) {
+  vec2 pa = q - a;
+  vec2 ba = b - a;
+  float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-8), 0.0, 1.0);
+  return length(pa - ba * t);
+}
+float rtHalfW(float x) {
+  if (x > 0.96 || x < -0.66) return 0.0;
+  if (x >= -0.02) {
+    float u = (0.96 - x) / 0.98;
+    return 0.26 * pow(max(u, 0.0), 0.62);
+  }
+  float v = (x + 0.66) / 0.64;
+  return mix(0.165, 0.26, smoothstep(0.0, 1.0, v));
+}
+float rtFinSd(vec2 lp) {
+  vec2 q = vec2(lp.x, abs(lp.y));
+  vec2 v0 = vec2(-0.12, 0.19);
+  vec2 v1 = vec2(-0.62, 0.55);
+  vec2 v2 = vec2(-0.84, 0.45);
+  vec2 v3 = vec2(-0.62, 0.15);
+  float c0 = (v1.x - v0.x) * (q.y - v0.y) - (v1.y - v0.y) * (q.x - v0.x);
+  float c1 = (v2.x - v1.x) * (q.y - v1.y) - (v2.y - v1.y) * (q.x - v1.x);
+  float c2 = (v3.x - v2.x) * (q.y - v2.y) - (v3.y - v2.y) * (q.x - v2.x);
+  float c3 = (v0.x - v3.x) * (q.y - v3.y) - (v0.y - v3.y) * (q.x - v3.x);
+  float d = min(min(rtEdgeSd(q, v0, v1), rtEdgeSd(q, v1, v2)), min(rtEdgeSd(q, v2, v3), rtEdgeSd(q, v3, v0)));
+  bool inside = (c0 >= 0.0 && c1 >= 0.0 && c2 >= 0.0 && c3 >= 0.0) || (c0 <= 0.0 && c1 <= 0.0 && c2 <= 0.0 && c3 <= 0.0);
+  return inside ? -d : d;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  float px = 1.0 / trailUnit();
+  vec2 p = fragCoord * px;
+  bool live = trailLive(uDemo);
+  vec4 h0 = trailAt(0, live);
+  if (h0.w < 0.5) {
+    fragColor = vec4(0.0);
+    return;
+  }
+
+  vec4 h1 = trailAt(1, live);
+  vec4 h2 = trailAt(2, live);
+  vec2 head = h0.xy * px;
+  vec2 vel = vec2(1.0, 0.0);
+  if (h2.w > 0.5 && !trailJump(h0, h2)) {
+    vel = h0.xy - h2.xy;
+  } else if (h1.w > 0.5 && !trailJump(h0, h1)) {
+    vel = h0.xy - h1.xy;
+  }
+  vec2 fwd = length(vel) > 1e-3 ? normalize(vel) : vec2(1.0, 0.0);
+  vec2 sideVec = vec2(-fwd.y, fwd.x);
+  float invLife = 1.0 / max(uLife, 0.1);
+  float headFade = clamp(1.0 - (iTime - h0.z) * (invLife / 2.2), 0.0, 1.0);
+
+  vec4 acc = vec4(0.0);
+
+  // Combined single walk over trail points: contrail ribbon/aura, flanking wisps, and stardust sparkles.
+  float glowClamp = max(uGlow, 0.2);
+  float glowScale = 0.45 + 0.55 * min(uGlow, 1.5);
+  float trailMargin = uWidth * (3.8 + 2.2 * min(uGlow, 1.5)) + 2.0 * px;
+  float sparkMax = uWidth * 4.2 + 0.048;
+  bool doSparkles = uSparkles > 0.01;
+  float bestCore = 0.0;
+  float bestAura = 0.0;
+  float bestD = 1e6;
+  float bestU = 0.0;
+  float bestSgn = 1.0;
+  float bestFade = 0.0;
+  float sparkRgbSum = 0.0;
+  float sparkA = 0.0;
+
+  if (h1.w > 0.5) {
+    vec4 a = h0;
+    vec2 ap = head;
+    trailFrom(1, live);
+    float invN = 1.0 / float(TRAIL_POINTS - 1);
+    for (int k = 0; k < TRAIL_POINTS - 1; k++) {
+      vec4 b = trailNext(live);
+      if (b.w < 0.5) break;
+      float ageB = iTime - b.z;
+      if (ageB > uLife) break;
+      vec2 bp = b.xy * px;
+      if (!trailJump(a, b)) {
+        vec2 lo = min(ap, bp) - trailMargin;
+        vec2 hi = max(ap, bp) + trailMargin;
+        if (all(greaterThan(p, lo)) && all(lessThan(p, hi))) {
+          vec2 s = segment(p, ap, bp);
+          float d = s.x;
+          if (d < trailMargin) {
+            float u = (float(k) + s.y) * invN;
+            float age = iTime - mix(a.z, b.z, s.y);
+            float fade = (1.0 - smoothstep(0.08, 1.0, u)) * clamp(1.0 - age * invLife, 0.0, 1.0);
+            float startMask = smoothstep(0.015, 0.075, u);
+            float wCore = uWidth * mix(0.84, 0.10, u * 0.85) * sqrt(max(fade, 0.0));
+            float core = (1.0 - smoothstep(-px * 0.9, px * 1.1, d - wCore)) * fade * startMask;
+            float wAura = uWidth * mix(2.7, 1.1, u) * glowClamp;
+            float aura = exp(-d / max(wAura, px)) * fade * startMask * glowScale;
+            if (d < bestD && fade * startMask > 0.02) {
+              bestD = d;
+              vec2 segDir = bp - ap;
+              bestSgn = (segDir.x * (p.y - ap.y) - segDir.y * (p.x - ap.x)) >= 0.0 ? 1.0 : -1.0;
+              if (bestCore < 0.05 && bestAura < 0.05) {
+                bestU = u;
+                bestFade = fade;
+              }
+            }
+            if (core > bestCore) {
+              bestCore = core;
+              bestU = u;
+              bestFade = fade;
+            }
+            if (aura > bestAura) {
+              bestAura = aura;
+              if (bestCore < 0.05) {
+                bestU = u;
+                bestFade = fade;
+              }
+            }
+          }
+        }
+      }
+
+      if (doSparkles && k >= 1 && ageB >= 0.0) {
+        vec2 rel = p - bp;
+        if (abs(rel.x) < sparkMax && abs(rel.y) < sparkMax) {
+          float uk = float(k + 1) * invN;
+          float life = ageB * invLife;
+          float keep = 1.0 - smoothstep(float(TRAIL_POINTS) - 7.0, float(TRAIL_POINTS) - 1.0, float(k + 1));
+          float env = smoothstep(0.04, 0.16, uk) * (1.0 - life) * (1.0 - life * 0.4) * keep * uSparkles;
+          if (env > 0.01) {
+            vec2 h = hash22(vec2(b.z * 57.1, float(k) * 3.7 + 0.5));
+            float drift = (0.012 + 0.030 * h.x) * (0.25 + 1.35 * life) + uWidth * 0.8;
+            float ang = h.y * 6.2831853;
+            vec2 d = rel - vec2(cos(ang), sin(ang)) * drift;
+            float sz = (0.0045 + 0.0075 * hash12(h * 19.3)) * (1.0 - 0.35 * life);
+            float d2 = dot(d, d);
+            if (d2 < sz * sz * 5.0) {
+              float tw = 0.4 + 0.6 * (0.5 + 0.5 * sin(iTime * (7.0 + 7.0 * h.x) + h.y * 6.2831853));
+              float dotGlow = exp(-d2 / max(sz * sz * 0.24, 1e-8));
+              float crossRay = exp(-abs(d.x) / max(sz * 0.14, 1e-5)) * exp(-abs(d.y) / max(sz * 0.95, 1e-5))
+                             + exp(-abs(d.y) / max(sz * 0.14, 1e-5)) * exp(-abs(d.x) / max(sz * 0.95, 1e-5));
+              float sa = clamp((dotGlow * 0.9 + crossRay * 0.6) * env * tw, 0.0, 1.0);
+              if (sa > sparkA) {
+                sparkA = sa;
+                sparkRgbSum = clamp(dotGlow * 0.8 + 0.2, 0.0, 1.0);
+              }
+            }
+          }
+        }
+      }
+
+      a = b;
+      ap = bp;
+    }
+
+    if (bestAura > 0.002 || bestCore > 0.002 || bestD < trailMargin) {
+      float warmMix = 1.0 - smoothstep(0.02, 0.16, bestU);
+      vec3 auraCol = mix(uTrail, uFlame, warmMix * 0.62);
+      vec3 coreCol = mix(vec3(0.97, 0.99, 1.0), vec3(1.0, 0.93, 0.72), warmMix * 0.55);
+      // Compute delicate flanking vapor filament once from the winning distance and side.
+      float wave = sin(bestU * 15.0 - iTime * 5.2 + bestSgn * 1.4);
+      float wispOff = uWidth * (1.55 + 2.05 * bestU) * (0.74 + 0.26 * wave);
+      float wisp = exp(-abs(bestD - wispOff) / max(uWidth * 0.26 + px * 0.9, px))
+                 * bestFade * smoothstep(0.06, 0.22, bestU) * (0.62 + 0.30 * sin(bestU * 23.0 + iTime * 2.0));
+      vec3 wispCol = mix(uTrail, vec3(0.90, 0.98, 1.0), 0.48);
+      acc = rtOver(acc, auraCol, bestAura * 0.68);
+      acc = rtOver(acc, wispCol, wisp * 0.72 * (0.6 + 0.4 * bestFade));
+      acc = rtOver(acc, coreCol, bestCore * 0.96);
+    }
+    if (sparkA > 0.004) {
+      acc = rtOver(acc, mix(uTrail, vec3(1.0), sparkRgbSum), sparkA);
+    }
+  }
+
+  // Layer 3: Fiery thruster jet & 3D-shaded rocket head.
+  float rSize = max(uSize, px * 4.0);
+  vec2 headRel = p - head;
+  if (headFade > 0.01 && dot(headRel, headRel) < rSize * rSize * 6.25) {
+    vec2 lp = vec2(dot(headRel, fwd), dot(headRel, sideVec)) / rSize;
+    float lpx = px / rSize;
+
+    // Thruster flame jet emerging behind the nozzle.
+    if (lp.x < -0.68 && lp.x > -2.35 && abs(lp.y) < 0.48) {
+      float fDist = -lp.x - 0.72;
+      float flicker = 0.90 + 0.10 * sin(iTime * 42.0) * sin(iTime * 19.0 + 1.3);
+      float fLen = 1.32 * flicker;
+      float fn = clamp(fDist / max(fLen, 0.1), 0.0, 1.3);
+      float coneW = mix(0.145, 0.032, pow(fn, 0.65)) * (1.0 + 0.10 * sin(fDist * 18.0 - iTime * 36.0));
+      float fr = abs(lp.y) / max(coneW, 0.01);
+      float fEnv = smoothstep(-0.04, 0.08, fDist) * (1.0 - smoothstep(0.52, 1.08, fn));
+      float fOuter = exp(-fr * fr * 1.55) * fEnv;
+      float fMid = exp(-fr * fr * 4.2) * fEnv;
+      float fCore = exp(-fr * fr * 11.0) * smoothstep(-0.02, 0.06, fDist) * (1.0 - smoothstep(0.28, 0.85, fn));
+      vec3 coral = mix(uFlame, vec3(1.0, 0.34, 0.18), 0.48);
+      acc = rtOver(acc, coral, fOuter * 0.62 * headFade);
+      acc = rtOver(acc, uFlame, fMid * 0.88 * headFade);
+      acc = rtOver(acc, vec3(1.0, 0.99, 0.88), fCore * 0.98 * headFade);
+    }
+
+    // Swept tail fins behind the fuselage.
+    float fSd = rtFinSd(lp);
+    if (fSd < lpx * 1.5) {
+      float finMask = 1.0 - smoothstep(-lpx * 0.7, lpx * 0.9, fSd);
+      float sideShade = lp.y >= 0.0 ? 1.08 : 0.72;
+      float rootAO = smoothstep(0.14, 0.30, abs(lp.y));
+      vec3 finCol = uAccent * sideShade * (0.76 + 0.24 * rootAO);
+      float finRim = 1.0 - smoothstep(0.0, lpx * 1.25, abs(fSd));
+      finCol = mix(finCol, vec3(0.08, 0.12, 0.22), finRim * 0.38);
+      acc = rtOver(acc, finCol, finMask * headFade);
+    }
+
+    // Engine nozzle bell.
+    if (lp.x <= -0.60 && lp.x >= -0.84) {
+      float nt = clamp((lp.x + 0.84) / 0.24, 0.0, 1.0);
+      float nHw = mix(0.175, 0.132, nt);
+      float nSd = max(max(abs(lp.y) - nHw, -0.84 - lp.x), lp.x - (-0.60));
+      float nMask = 1.0 - smoothstep(-lpx * 0.6, lpx * 0.9, nSd);
+      float nCyl = clamp(lp.y / max(nHw, 0.01), -1.0, 1.0);
+      vec3 nozCol = mix(vec3(0.11, 0.14, 0.20), vec3(0.46, 0.52, 0.62), 0.5 + 0.5 * nCyl);
+      nozCol = mix(nozCol, uFlame, smoothstep(-0.70, -0.84, lp.x) * 0.45);
+      acc = rtOver(acc, nozCol, nMask * headFade);
+    }
+
+    // 3D-shaded aerodynamic fuselage.
+    float hullX = clamp(lp.x, -0.66, 0.96);
+    float dxEnd = abs(lp.x - hullX);
+    float hw = rtHalfW(hullX);
+    float hullSd = dxEnd > 0.0 ? length(vec2(dxEnd, max(abs(lp.y) - hw, 0.0))) : abs(lp.y) - hw;
+    hullSd *= (lp.x > 0.2 ? 0.88 : 1.0);
+    if (hullSd < lpx * 2.0) {
+      float hullMask = 1.0 - smoothstep(-lpx * 0.65, lpx * 0.95, hullSd);
+      float cy = clamp(lp.y / max(hw, 0.01), -1.0, 1.0);
+      float nz = sqrt(max(1.0 - cy * cy, 0.0));
+      float lit = clamp(0.44 + 0.48 * cy + 0.26 * nz, 0.0, 1.15);
+      vec3 shadeCool = mix(uHull * 0.56, vec3(0.42, 0.49, 0.63), 0.42);
+      vec3 bodyCol = mix(shadeCool, uHull, smoothstep(0.05, 0.92, lit));
+
+      // Trim band near collar and accent nose tip.
+      float noseAccent = smoothstep(0.54, 0.58, lp.x);
+      float stripe = smoothstep(0.32, 0.34, lp.x) * (1.0 - smoothstep(0.40, 0.42, lp.x));
+      float accentMask = clamp(max(noseAccent, stripe), 0.0, 1.0);
+      vec3 accShaded = mix(uAccent * 0.58, uAccent * 1.12, smoothstep(-0.6, 0.85, cy));
+      bodyCol = mix(bodyCol, accShaded, accentMask);
+
+      // Glossy top specular streak.
+      float spec = exp(-pow((cy - 0.38) * 3.8, 2.0)) * smoothstep(-0.55, 0.35, lp.x);
+      bodyCol = mix(bodyCol, vec3(1.0), spec * 0.48);
+
+      // Subtle warm flame bounce-light on the rear belly.
+      float bounce = smoothstep(-0.20, -0.66, lp.x) * smoothstep(0.2, -0.85, cy);
+      bodyCol = mix(bodyCol, uFlame, bounce * 0.22);
+
+      // Circular porthole with dark bezel, cyan glass and glint.
+      float portD = length(lp - vec2(0.11, 0.0));
+      float bezelMask = 1.0 - smoothstep(0.112 - lpx, 0.112 + lpx, portD);
+      float glassMask = 1.0 - smoothstep(0.082 - lpx, 0.082 + lpx, portD);
+      float glint = exp(-dot(lp - vec2(0.138, 0.028), lp - vec2(0.138, 0.028)) / 0.00075);
+      vec3 glassCol = mix(vec3(0.06, 0.22, 0.42), uTrail, smoothstep(-0.08, 0.07, lp.y));
+      glassCol = mix(glassCol, vec3(1.0), glint * 0.88);
+      bodyCol = mix(bodyCol, vec3(0.12, 0.16, 0.26), bezelMask);
+      bodyCol = mix(bodyCol, glassCol, glassMask);
+
+      // Fine slate outer edge so white hull reads crisply on light UI backgrounds.
+      float rim = 1.0 - smoothstep(0.0, lpx * 1.4, abs(hullSd));
+      bodyCol = mix(bodyCol, vec3(0.12, 0.16, 0.26), rim * 0.42);
+
+      acc = rtOver(acc, bodyCol, hullMask * headFade);
+    }
+  }
+
+  fragColor = rtUnpremul(acc);
+}`,
+  ),
+  presets: [
+    { name: "Aerospace", values: { uHull: [0.97, 0.98, 0.99], uAccent: [0.92, 0.25, 0.18], uFlame: [1, 0.62, 0.12], uTrail: [0.22, 0.74, 0.97] } },
+    { name: "Indigo ion", values: { uHull: [0.93, 0.94, 0.99], uAccent: [0.39, 0.4, 0.95], uFlame: [0.13, 0.83, 0.93], uTrail: [0.51, 0.55, 0.97], uGlow: 1.5 } },
+    { name: "Stardust comet", values: { uSize: 0.07, uWidth: 0.015, uGlow: 1.45, uSparkles: 1, uLife: 1.6 } },
+    { name: "Minimalist", values: { uHull: [1, 1, 1], uAccent: [0.12, 0.16, 0.24], uFlame: [0.96, 0.62, 0.04], uTrail: [0.58, 0.64, 0.72], uSparkles: 0.35, uGlow: 0.7 } },
+  ],
+};
+
 /** Trails: comets, ribbons and brush strokes following the pointer (iTrail) or a path. */
-export const trailShaders: ShaderEffect[] = [cometTrail, ribbonTrail, sparkleTrail, pixeratePaint, brushTrail, ghostTrail, lightPainting];
+export const trailShaders: ShaderEffect[] = [cometTrail, ribbonTrail, sparkleTrail, pixeratePaint, brushTrail, ghostTrail, lightPainting, rocketTrail];
