@@ -130,6 +130,8 @@ describe("rocket launch effects", () => {
     if (effect.kind !== "shader") throw new Error("shader expected");
     expect(effect.tags).toEqual(expect.arrayContaining(["trail", "rocket", "path"]));
     expect(effect.source).toMatch(/\biTrail\[/);
+    // Sparkles are seeded by their point's time only: its index changes every step, which would move them.
+    expect(effect.source).toContain("hash22(vec2(b.z * 57.1, 0.5))");
     expect(controlNames("rocket-trail")).toEqual(
       expect.arrayContaining([
         "uPath",

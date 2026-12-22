@@ -175,7 +175,7 @@ final class FlairEditorEffectsTests: XCTestCase {
         // A stroke's centreline, as an editor gives it: points from the top left.
         let line: JSONValue = .array(stride(from: 20.0, through: 300.0, by: 20.0).flatMap { [JSONValue.number($0), .number(90)] })
         func brightest(_ p: EffectPixels, x: Int) -> UInt8 { (80...100).map { pixel(p, x, $0)[3] }.max() ?? 0 }
-        for id in ["comet-trail", "ribbon-trail", "sparkle-trail", "brush-trail", "ghost-trail", "light-painting"] {
+        for id in ["comet-trail", "ribbon-trail", "sparkle-trail", "brush-trail", "ghost-trail", "light-painting", "rocket-trail"] {
             let r = try provider.createRenderer(id, width: w, height: h)
             defer { r.dispose() }
             // Clear backgrounds, so alpha shows where the trail is.

@@ -961,16 +961,21 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
 
   vec4 h1 = trailAt(1, live);
-  vec4 h2 = trailAt(2, live);
   vec2 head = h0.xy * px;
   vec2 vel = vec2(1.0, 0.0);
-  if (h2.w > 0.5 && !trailJump(h0, h2)) {
+  vec4 h2 = live ? iTrail[2] : vec4(0.0);
+  if (!live) {
+    // The demo's own heading: its settled points step on a grid of times, which would make the rocket shake.
+    vel = demoPath(iTime + 0.02) - h0.xy;
+  } else if (h2.w > 0.5 && !trailJump(h0, h2)) {
     vel = h0.xy - h2.xy;
   } else if (h1.w > 0.5 && !trailJump(h0, h1)) {
     vel = h0.xy - h1.xy;
   }
   vec2 fwd = length(vel) > 1e-3 ? normalize(vel) : vec2(1.0, 0.0);
   vec2 sideVec = vec2(-fwd.y, fwd.x);
+  // How far the rocket's own +y side faces the light, which stays overhead whichever way it flies.
+  float light = dot(sideVec, vec2(-0.342, 0.940));
   float invLife = 1.0 / max(uLife, 0.1);
   float headFade = clamp(1.0 - (iTime - h0.z) * (invLife / 2.2), 0.0, 1.0);
 
@@ -1017,6 +1022,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
             float core = (1.0 - smoothstep(-px * 0.9, px * 1.1, d - wCore)) * fade * startMask;
             float wAura = uWidth * mix(2.7, 1.1, u) * glowClamp;
             float aura = exp(-d / max(wAura, px)) * fade * startMask * glowScale;
+            // Down to nothing at the edge of the walk's reach, so the glow has no visible border.
+            aura *= 1.0 - smoothstep(trailMargin * 0.35, trailMargin, d);
             if (d < bestD && fade * startMask > 0.02) {
               bestD = d;
               vec2 segDir = bp - ap;
@@ -1050,7 +1057,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
           float keep = 1.0 - smoothstep(float(TRAIL_POINTS) - 7.0, float(TRAIL_POINTS) - 1.0, float(k + 1));
           float env = smoothstep(0.04, 0.16, uk) * (1.0 - life) * (1.0 - life * 0.4) * keep * uSparkles;
           if (env > 0.01) {
-            vec2 h = hash22(vec2(b.z * 57.1, float(k) * 3.7 + 0.5));
+            // From the point's time alone: its index moves on as the trail grows, and the sparkle must not.
+            vec2 h = hash22(vec2(b.z * 57.1, 0.5));
             float drift = (0.012 + 0.030 * h.x) * (0.25 + 1.35 * life) + uWidth * 0.8;
             float ang = h.y * 6.2831853;
             vec2 d = rel - vec2(cos(ang), sin(ang)) * drift;
@@ -1123,7 +1131,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float fSd = rtFinSd(lp);
     if (fSd < lpx * 1.5) {
       float finMask = 1.0 - smoothstep(-lpx * 0.7, lpx * 0.9, fSd);
-      float sideShade = lp.y >= 0.0 ? 1.08 : 0.72;
+      float sideShade = 0.90 + 0.18 * (lp.y >= 0.0 ? light : -light);
       float rootAO = smoothstep(0.14, 0.30, abs(lp.y));
       vec3 finCol = uAccent * sideShade * (0.76 + 0.24 * rootAO);
       float finRim = 1.0 - smoothstep(0.0, lpx * 1.25, abs(fSd));
@@ -1138,7 +1146,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       float nSd = max(max(abs(lp.y) - nHw, -0.84 - lp.x), lp.x - (-0.60));
       float nMask = 1.0 - smoothstep(-lpx * 0.6, lpx * 0.9, nSd);
       float nCyl = clamp(lp.y / max(nHw, 0.01), -1.0, 1.0);
-      vec3 nozCol = mix(vec3(0.11, 0.14, 0.20), vec3(0.46, 0.52, 0.62), 0.5 + 0.5 * nCyl);
+      vec3 nozCol = mix(vec3(0.11, 0.14, 0.20), vec3(0.46, 0.52, 0.62), 0.5 + 0.5 * nCyl * light);
       nozCol = mix(nozCol, uFlame, smoothstep(-0.70, -0.84, lp.x) * 0.45);
       acc = rtOver(acc, nozCol, nMask * headFade);
     }
@@ -1153,7 +1161,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       float hullMask = 1.0 - smoothstep(-lpx * 0.65, lpx * 0.95, hullSd);
       float cy = clamp(lp.y / max(hw, 0.01), -1.0, 1.0);
       float nz = sqrt(max(1.0 - cy * cy, 0.0));
-      float lit = clamp(0.44 + 0.48 * cy + 0.26 * nz, 0.0, 1.15);
+      float lit = clamp(0.44 + 0.48 * cy * light + 0.26 * nz, 0.0, 1.15);
       vec3 shadeCool = mix(uHull * 0.56, vec3(0.42, 0.49, 0.63), 0.42);
       vec3 bodyCol = mix(shadeCool, uHull, smoothstep(0.05, 0.92, lit));
 
@@ -1161,23 +1169,25 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       float noseAccent = smoothstep(0.54, 0.58, lp.x);
       float stripe = smoothstep(0.32, 0.34, lp.x) * (1.0 - smoothstep(0.40, 0.42, lp.x));
       float accentMask = clamp(max(noseAccent, stripe), 0.0, 1.0);
-      vec3 accShaded = mix(uAccent * 0.58, uAccent * 1.12, smoothstep(-0.6, 0.85, cy));
+      vec3 accShaded = mix(uAccent * 0.58, uAccent * 1.12, smoothstep(-0.6, 0.85, cy * light));
       bodyCol = mix(bodyCol, accShaded, accentMask);
 
       // Glossy top specular streak.
-      float spec = exp(-pow((cy - 0.38) * 3.8, 2.0)) * smoothstep(-0.55, 0.35, lp.x);
+      float specD = (cy - 0.38 * light) * 3.8;
+      float spec = exp(-specD * specD) * smoothstep(-0.55, 0.35, lp.x);
       bodyCol = mix(bodyCol, vec3(1.0), spec * 0.48);
 
       // Subtle warm flame bounce-light on the rear belly.
-      float bounce = smoothstep(-0.20, -0.66, lp.x) * smoothstep(0.2, -0.85, cy);
+      float bounce = smoothstep(-0.20, -0.66, lp.x) * smoothstep(0.2, -0.85, cy * light);
       bodyCol = mix(bodyCol, uFlame, bounce * 0.22);
 
       // Circular porthole with dark bezel, cyan glass and glint.
       float portD = length(lp - vec2(0.11, 0.0));
       float bezelMask = 1.0 - smoothstep(0.112 - lpx, 0.112 + lpx, portD);
       float glassMask = 1.0 - smoothstep(0.082 - lpx, 0.082 + lpx, portD);
-      float glint = exp(-dot(lp - vec2(0.138, 0.028), lp - vec2(0.138, 0.028)) / 0.00075);
-      vec3 glassCol = mix(vec3(0.06, 0.22, 0.42), uTrail, smoothstep(-0.08, 0.07, lp.y));
+      vec2 glintD = lp - vec2(0.138, 0.028 * light);
+      float glint = exp(-dot(glintD, glintD) / 0.00075);
+      vec3 glassCol = mix(vec3(0.06, 0.22, 0.42), uTrail, smoothstep(-0.08, 0.07, lp.y * light));
       glassCol = mix(glassCol, vec3(1.0), glint * 0.88);
       bodyCol = mix(bodyCol, vec3(0.12, 0.16, 0.26), bezelMask);
       bodyCol = mix(bodyCol, glassCol, glassMask);

@@ -1,4 +1,4 @@
-// flair-metal-hash: e41a7dc0
+// flair-metal-hash: 627f5bfa
 #pragma clang diagnostic ignored "-Wunused-variable"
 #pragma clang diagnostic ignored "-Wunused-const-variable"
 #pragma clang diagnostic ignored "-Wmissing-prototypes"
@@ -417,57 +417,73 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     int param_3 = 1;
     bool param_4 = live;
     float4 h1 = trailAt(param_3, param_4, _204, uPath, uPathSmplr);
-    int param_5 = 2;
-    bool param_6 = live;
-    float4 h2 = trailAt(param_5, param_6, _204, uPath, uPathSmplr);
     float2 head = h0.xy * px;
     float2 vel = float2(1.0, 0.0);
-    bool _1130 = h2.w > 0.5;
-    bool _1139;
-    if (_1130)
+    float4 _1125;
+    if (live)
     {
-        float4 param_7 = h0;
-        float4 param_8 = h2;
-        _1139 = !trailJump(param_7, param_8, _204);
+        _1125 = _204.iTrail[2];
     }
     else
     {
-        _1139 = _1130;
+        _1125 = float4(0.0);
     }
-    if (_1139)
+    float4 h2 = _1125;
+    if (!live)
     {
-        vel = h0.xy - h2.xy;
+        float param_5 = _204.iTime + 0.0199999995529651641845703125;
+        vel = demoPath(param_5, _204, uPath, uPathSmplr) - h0.xy;
     }
     else
     {
-        bool _1150 = h1.w > 0.5;
-        bool _1159;
-        if (_1150)
+        bool _1148 = h2.w > 0.5;
+        bool _1157;
+        if (_1148)
         {
-            float4 param_9 = h0;
-            float4 param_10 = h1;
-            _1159 = !trailJump(param_9, param_10, _204);
+            float4 param_6 = h0;
+            float4 param_7 = h2;
+            _1157 = !trailJump(param_6, param_7, _204);
         }
         else
         {
-            _1159 = _1150;
+            _1157 = _1148;
         }
-        if (_1159)
+        if (_1157)
         {
-            vel = h0.xy - h1.xy;
+            vel = h0.xy - h2.xy;
+        }
+        else
+        {
+            bool _1168 = h1.w > 0.5;
+            bool _1177;
+            if (_1168)
+            {
+                float4 param_8 = h0;
+                float4 param_9 = h1;
+                _1177 = !trailJump(param_8, param_9, _204);
+            }
+            else
+            {
+                _1177 = _1168;
+            }
+            if (_1177)
+            {
+                vel = h0.xy - h1.xy;
+            }
         }
     }
-    float2 _1172;
+    float2 _1190;
     if (length(vel) > 0.001000000047497451305389404296875)
     {
-        _1172 = fast::normalize(vel);
+        _1190 = fast::normalize(vel);
     }
     else
     {
-        _1172 = float2(1.0, 0.0);
+        _1190 = float2(1.0, 0.0);
     }
-    float2 fwd = _1172;
+    float2 fwd = _1190;
     float2 sideVec = float2(-fwd.y, fwd.x);
+    float light = dot(sideVec, float2(-0.34200000762939453125, 0.939999997615814208984375));
     float invLife = 1.0 / fast::max(_204.uLife, 0.100000001490116119384765625);
     float headFade = fast::clamp(1.0 - ((_204.iTime - h0.z) * (invLife / 2.2000000476837158203125)), 0.0, 1.0);
     float4 acc = float4(0.0);
@@ -488,15 +504,15 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
     {
         float4 a = h0;
         float2 ap = head;
-        int param_11 = 1;
-        bool param_12 = live;
-        trailFrom(param_11, param_12, _204, uPath, uPathSmplr, gWalkI, gWalkBase, gWalkPath, gWalkCos, gWalkSin);
+        int param_10 = 1;
+        bool param_11 = live;
+        trailFrom(param_10, param_11, _204, uPath, uPathSmplr, gWalkI, gWalkBase, gWalkPath, gWalkCos, gWalkSin);
         float invN = 0.0322580635547637939453125;
         for (int k = 0; k < 31; k++)
         {
-            bool param_13 = live;
-            float4 _1280 = trailNext(param_13, _204, uPath, uPathSmplr, gWalkI, gWalkBase, gWalkPath, gWalkCos, gWalkSin);
-            float4 b = _1280;
+            bool param_12 = live;
+            float4 _1304 = trailNext(param_12, _204, uPath, uPathSmplr, gWalkI, gWalkBase, gWalkPath, gWalkCos, gWalkSin);
+            float4 b = _1304;
             if (b.w < 0.5)
             {
                 break;
@@ -507,28 +523,28 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                 break;
             }
             float2 bp = b.xy * px;
-            float4 param_14 = a;
-            float4 param_15 = b;
-            if (!trailJump(param_14, param_15, _204))
+            float4 param_13 = a;
+            float4 param_14 = b;
+            if (!trailJump(param_13, param_14, _204))
             {
                 float2 lo = fast::min(ap, bp) - float2(trailMargin);
                 float2 hi = fast::max(ap, bp) + float2(trailMargin);
-                bool _1331 = all(p > lo);
-                bool _1338;
-                if (_1331)
+                bool _1355 = all(p > lo);
+                bool _1362;
+                if (_1355)
                 {
-                    _1338 = all(p < hi);
+                    _1362 = all(p < hi);
                 }
                 else
                 {
-                    _1338 = _1331;
+                    _1362 = _1355;
                 }
-                if (_1338)
+                if (_1362)
                 {
-                    float2 param_16 = p;
-                    float2 param_17 = ap;
-                    float2 param_18 = bp;
-                    float2 s = segment(param_16, param_17, param_18);
+                    float2 param_15 = p;
+                    float2 param_16 = ap;
+                    float2 param_17 = bp;
+                    float2 s = segment(param_15, param_16, param_17);
                     float d = s.x;
                     if (d < trailMargin)
                     {
@@ -540,17 +556,18 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                         float core = ((1.0 - smoothstep((-px) * 0.89999997615814208984375, px * 1.10000002384185791015625, d - wCore)) * fade) * startMask;
                         float wAura = (_204.uWidth * mix(2.7000000476837158203125, 1.10000002384185791015625, u)) * glowClamp;
                         float aura = ((exp((-d) / fast::max(wAura, px)) * fade) * startMask) * glowScale;
-                        bool _1447 = d < bestD;
-                        bool _1455;
-                        if (_1447)
+                        aura *= (1.0 - smoothstep(trailMargin * 0.3499999940395355224609375, trailMargin, d));
+                        bool _1480 = d < bestD;
+                        bool _1487;
+                        if (_1480)
                         {
-                            _1455 = (fade * startMask) > 0.0199999995529651641845703125;
+                            _1487 = (fade * startMask) > 0.0199999995529651641845703125;
                         }
                         else
                         {
-                            _1455 = _1447;
+                            _1487 = _1480;
                         }
-                        if (_1455)
+                        if (_1487)
                         {
                             bestD = d;
                             float2 segDir = bp - ap;
@@ -582,17 +599,17 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             if ((doSparkles && (k >= 1)) && (ageB >= 0.0))
             {
                 float2 rel = p - bp;
-                bool _1529 = abs(rel.x) < sparkMax;
-                bool _1537;
-                if (_1529)
+                bool _1561 = abs(rel.x) < sparkMax;
+                bool _1569;
+                if (_1561)
                 {
-                    _1537 = abs(rel.y) < sparkMax;
+                    _1569 = abs(rel.y) < sparkMax;
                 }
                 else
                 {
-                    _1537 = _1529;
+                    _1569 = _1561;
                 }
-                if (_1537)
+                if (_1569)
                 {
                     float uk = float(k + 1) * invN;
                     float life = ageB * invLife;
@@ -600,13 +617,13 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
                     float env = (((smoothstep(0.039999999105930328369140625, 0.1599999964237213134765625, uk) * (1.0 - life)) * (1.0 - (life * 0.4000000059604644775390625))) * keep) * _204.uSparkles;
                     if (env > 0.00999999977648258209228515625)
                     {
-                        float2 param_19 = float2(b.z * 57.09999847412109375, (float(k) * 3.7000000476837158203125) + 0.5);
-                        float2 h = hash22(param_19);
+                        float2 param_18 = float2(b.z * 57.09999847412109375, 0.5);
+                        float2 h = hash22(param_18);
                         float drift = ((0.01200000010430812835693359375 + (0.02999999932944774627685546875 * h.x)) * (0.25 + (1.35000002384185791015625 * life))) + (_204.uWidth * 0.800000011920928955078125);
                         float ang = h.y * 6.283185482025146484375;
                         float2 d_1 = rel - (float2(cos(ang), sin(ang)) * drift);
-                        float2 param_20 = h * 19.299999237060546875;
-                        float sz = (0.00449999980628490447998046875 + (0.0074999998323619365692138671875 * hash12(param_20))) * (1.0 - (0.3499999940395355224609375 * life));
+                        float2 param_19 = h * 19.299999237060546875;
+                        float sz = (0.00449999980628490447998046875 + (0.0074999998323619365692138671875 * hash12(param_19))) * (1.0 - (0.3499999940395355224609375 * life));
                         float d2 = dot(d_1, d_1);
                         if (d2 < ((sz * sz) * 5.0))
                         {
@@ -635,63 +652,63 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             float wispOff = (_204.uWidth * (1.5499999523162841796875 + (2.0499999523162841796875 * bestU))) * (0.7400000095367431640625 + (0.2599999904632568359375 * wave));
             float wisp = ((exp((-abs(bestD - wispOff)) / fast::max((_204.uWidth * 0.2599999904632568359375) + (px * 0.89999997615814208984375), px)) * bestFade) * smoothstep(0.0599999986588954925537109375, 0.2199999988079071044921875, bestU)) * (0.62000000476837158203125 + (0.300000011920928955078125 * sin((bestU * 23.0) + (_204.iTime * 2.0))));
             float3 wispCol = mix(float3(_204.uTrail), float3(0.89999997615814208984375, 0.980000019073486328125, 1.0), float3(0.4799999892711639404296875));
-            float4 param_21 = acc;
-            float3 param_22 = auraCol;
-            float param_23 = bestAura * 0.680000007152557373046875;
-            acc = rtOver(param_21, param_22, param_23);
-            float4 param_24 = acc;
-            float3 param_25 = wispCol;
-            float param_26 = (wisp * 0.7200000286102294921875) * (0.60000002384185791015625 + (0.4000000059604644775390625 * bestFade));
-            acc = rtOver(param_24, param_25, param_26);
-            float4 param_27 = acc;
-            float3 param_28 = coreCol;
-            float param_29 = bestCore * 0.959999978542327880859375;
-            acc = rtOver(param_27, param_28, param_29);
+            float4 param_20 = acc;
+            float3 param_21 = auraCol;
+            float param_22 = bestAura * 0.680000007152557373046875;
+            acc = rtOver(param_20, param_21, param_22);
+            float4 param_23 = acc;
+            float3 param_24 = wispCol;
+            float param_25 = (wisp * 0.7200000286102294921875) * (0.60000002384185791015625 + (0.4000000059604644775390625 * bestFade));
+            acc = rtOver(param_23, param_24, param_25);
+            float4 param_26 = acc;
+            float3 param_27 = coreCol;
+            float param_28 = bestCore * 0.959999978542327880859375;
+            acc = rtOver(param_26, param_27, param_28);
         }
         if (sparkA > 0.0040000001899898052215576171875)
         {
-            float4 param_30 = acc;
-            float3 param_31 = mix(float3(_204.uTrail), float3(1.0), float3(sparkRgbSum));
-            float param_32 = sparkA;
-            acc = rtOver(param_30, param_31, param_32);
+            float4 param_29 = acc;
+            float3 param_30 = mix(float3(_204.uTrail), float3(1.0), float3(sparkRgbSum));
+            float param_31 = sparkA;
+            acc = rtOver(param_29, param_30, param_31);
         }
     }
     float rSize = fast::max(_204.uSize, px * 4.0);
     float2 headRel = p - head;
-    bool _1914 = headFade > 0.00999999977648258209228515625;
-    bool _1926;
-    if (_1914)
+    bool _1940 = headFade > 0.00999999977648258209228515625;
+    bool _1952;
+    if (_1940)
     {
-        _1926 = dot(headRel, headRel) < ((rSize * rSize) * 6.25);
+        _1952 = dot(headRel, headRel) < ((rSize * rSize) * 6.25);
     }
     else
     {
-        _1926 = _1914;
+        _1952 = _1940;
     }
-    if (_1926)
+    if (_1952)
     {
         float2 lp = float2(dot(headRel, fwd), dot(headRel, sideVec)) / float2(rSize);
         float lpx = px / rSize;
-        bool _1947 = lp.x < (-0.680000007152557373046875);
-        bool _1954;
-        if (_1947)
+        bool _1973 = lp.x < (-0.680000007152557373046875);
+        bool _1980;
+        if (_1973)
         {
-            _1954 = lp.x > (-2.349999904632568359375);
+            _1980 = lp.x > (-2.349999904632568359375);
         }
         else
         {
-            _1954 = _1947;
+            _1980 = _1973;
         }
-        bool _1961;
-        if (_1954)
+        bool _1987;
+        if (_1980)
         {
-            _1961 = abs(lp.y) < 0.4799999892711639404296875;
+            _1987 = abs(lp.y) < 0.4799999892711639404296875;
         }
         else
         {
-            _1961 = _1954;
+            _1987 = _1980;
         }
-        if (_1961)
+        if (_1987)
         {
             float fDist = (-lp.x) - 0.7200000286102294921875;
             float flicker = 0.89999997615814208984375 + ((0.100000001490116119384765625 * sin(_204.iTime * 42.0)) * sin((_204.iTime * 19.0) + 1.2999999523162841796875));
@@ -704,108 +721,119 @@ void mainImage(thread float4& fragColor, thread const float2& fragCoord, constan
             float fMid = exp(((-fr) * fr) * 4.19999980926513671875) * fEnv;
             float fCore = (exp(((-fr) * fr) * 11.0) * smoothstep(-0.0199999995529651641845703125, 0.0599999986588954925537109375, fDist)) * (1.0 - smoothstep(0.2800000011920928955078125, 0.85000002384185791015625, fn));
             float3 coral = mix(_204.uFlame, float3(1.0, 0.3400000035762786865234375, 0.180000007152557373046875), float3(0.4799999892711639404296875));
-            float4 param_33 = acc;
-            float3 param_34 = coral;
-            float param_35 = (fOuter * 0.62000000476837158203125) * headFade;
-            acc = rtOver(param_33, param_34, param_35);
-            float4 param_36 = acc;
-            float3 param_37 = _204.uFlame;
-            float param_38 = (fMid * 0.87999999523162841796875) * headFade;
-            acc = rtOver(param_36, param_37, param_38);
-            float4 param_39 = acc;
-            float3 param_40 = float3(1.0, 0.9900000095367431640625, 0.87999999523162841796875);
-            float param_41 = (fCore * 0.980000019073486328125) * headFade;
-            acc = rtOver(param_39, param_40, param_41);
+            float4 param_32 = acc;
+            float3 param_33 = coral;
+            float param_34 = (fOuter * 0.62000000476837158203125) * headFade;
+            acc = rtOver(param_32, param_33, param_34);
+            float4 param_35 = acc;
+            float3 param_36 = _204.uFlame;
+            float param_37 = (fMid * 0.87999999523162841796875) * headFade;
+            acc = rtOver(param_35, param_36, param_37);
+            float4 param_38 = acc;
+            float3 param_39 = float3(1.0, 0.9900000095367431640625, 0.87999999523162841796875);
+            float param_40 = (fCore * 0.980000019073486328125) * headFade;
+            acc = rtOver(param_38, param_39, param_40);
         }
-        float2 param_42 = lp;
-        float fSd = rtFinSd(param_42);
+        float2 param_41 = lp;
+        float fSd = rtFinSd(param_41);
         if (fSd < (lpx * 1.5))
         {
             float finMask = 1.0 - smoothstep((-lpx) * 0.699999988079071044921875, lpx * 0.89999997615814208984375, fSd);
-            float sideShade = (lp.y >= 0.0) ? 1.08000004291534423828125 : 0.7200000286102294921875;
+            float _2154;
+            if (lp.y >= 0.0)
+            {
+                _2154 = light;
+            }
+            else
+            {
+                _2154 = -light;
+            }
+            float sideShade = 0.89999997615814208984375 + (0.180000007152557373046875 * _2154);
             float rootAO = smoothstep(0.14000000059604644775390625, 0.300000011920928955078125, abs(lp.y));
             float3 finCol = (_204.uAccent * sideShade) * (0.7599999904632568359375 + (0.23999999463558197021484375 * rootAO));
             float finRim = 1.0 - smoothstep(0.0, lpx * 1.25, abs(fSd));
             finCol = mix(finCol, float3(0.07999999821186065673828125, 0.119999997317790985107421875, 0.2199999988079071044921875), float3(finRim * 0.37999999523162841796875));
-            float4 param_43 = acc;
-            float3 param_44 = finCol;
-            float param_45 = finMask * headFade;
-            acc = rtOver(param_43, param_44, param_45);
+            float4 param_42 = acc;
+            float3 param_43 = finCol;
+            float param_44 = finMask * headFade;
+            acc = rtOver(param_42, param_43, param_44);
         }
-        bool _2173 = lp.x <= (-0.60000002384185791015625);
-        bool _2179;
-        if (_2173)
+        bool _2208 = lp.x <= (-0.60000002384185791015625);
+        bool _2214;
+        if (_2208)
         {
-            _2179 = lp.x >= (-0.839999973773956298828125);
+            _2214 = lp.x >= (-0.839999973773956298828125);
         }
         else
         {
-            _2179 = _2173;
+            _2214 = _2208;
         }
-        if (_2179)
+        if (_2214)
         {
             float nt = fast::clamp((lp.x + 0.839999973773956298828125) / 0.23999999463558197021484375, 0.0, 1.0);
             float nHw = mix(0.17499999701976776123046875, 0.1319999992847442626953125, nt);
             float nSd = fast::max(fast::max(abs(lp.y) - nHw, (-0.839999973773956298828125) - lp.x), lp.x - (-0.60000002384185791015625));
             float nMask = 1.0 - smoothstep((-lpx) * 0.60000002384185791015625, lpx * 0.89999997615814208984375, nSd);
             float nCyl = fast::clamp(lp.y / fast::max(nHw, 0.00999999977648258209228515625), -1.0, 1.0);
-            float3 nozCol = mix(float3(0.10999999940395355224609375, 0.14000000059604644775390625, 0.20000000298023223876953125), float3(0.4600000083446502685546875, 0.519999980926513671875, 0.62000000476837158203125), float3(0.5 + (0.5 * nCyl)));
+            float3 nozCol = mix(float3(0.10999999940395355224609375, 0.14000000059604644775390625, 0.20000000298023223876953125), float3(0.4600000083446502685546875, 0.519999980926513671875, 0.62000000476837158203125), float3(0.5 + ((0.5 * nCyl) * light)));
             nozCol = mix(nozCol, _204.uFlame, float3(smoothstep(-0.699999988079071044921875, -0.839999973773956298828125, lp.x) * 0.449999988079071044921875));
-            float4 param_46 = acc;
-            float3 param_47 = nozCol;
-            float param_48 = nMask * headFade;
-            acc = rtOver(param_46, param_47, param_48);
+            float4 param_45 = acc;
+            float3 param_46 = nozCol;
+            float param_47 = nMask * headFade;
+            acc = rtOver(param_45, param_46, param_47);
         }
         float hullX = fast::clamp(lp.x, -0.660000026226043701171875, 0.959999978542327880859375);
         float dxEnd = abs(lp.x - hullX);
-        float param_49 = hullX;
-        float hw = rtHalfW(param_49);
-        float _2269;
+        float param_48 = hullX;
+        float hw = rtHalfW(param_48);
+        float _2306;
         if (dxEnd > 0.0)
         {
-            _2269 = length(float2(dxEnd, fast::max(abs(lp.y) - hw, 0.0)));
+            _2306 = length(float2(dxEnd, fast::max(abs(lp.y) - hw, 0.0)));
         }
         else
         {
-            _2269 = abs(lp.y) - hw;
+            _2306 = abs(lp.y) - hw;
         }
-        float hullSd = _2269;
+        float hullSd = _2306;
         hullSd *= ((lp.x > 0.20000000298023223876953125) ? 0.87999999523162841796875 : 1.0);
         if (hullSd < (lpx * 2.0))
         {
             float hullMask = 1.0 - smoothstep((-lpx) * 0.64999997615814208984375, lpx * 0.949999988079071044921875, hullSd);
             float cy = fast::clamp(lp.y / fast::max(hw, 0.00999999977648258209228515625), -1.0, 1.0);
             float nz = sqrt(fast::max(1.0 - (cy * cy), 0.0));
-            float lit = fast::clamp((0.439999997615814208984375 + (0.4799999892711639404296875 * cy)) + (0.2599999904632568359375 * nz), 0.0, 1.14999997615814208984375);
+            float lit = fast::clamp((0.439999997615814208984375 + ((0.4799999892711639404296875 * cy) * light)) + (0.2599999904632568359375 * nz), 0.0, 1.14999997615814208984375);
             float3 shadeCool = mix(_204.uHull * 0.560000002384185791015625, float3(0.4199999868869781494140625, 0.4900000095367431640625, 0.62999999523162841796875), float3(0.4199999868869781494140625));
             float3 bodyCol = mix(shadeCool, _204.uHull, float3(smoothstep(0.0500000007450580596923828125, 0.920000016689300537109375, lit)));
             float noseAccent = smoothstep(0.540000021457672119140625, 0.579999983310699462890625, lp.x);
             float stripe = smoothstep(0.319999992847442626953125, 0.3400000035762786865234375, lp.x) * (1.0 - smoothstep(0.4000000059604644775390625, 0.4199999868869781494140625, lp.x));
             float accentMask = fast::clamp(fast::max(noseAccent, stripe), 0.0, 1.0);
-            float3 accShaded = mix(_204.uAccent * 0.579999983310699462890625, _204.uAccent * 1.12000000476837158203125, float3(smoothstep(-0.60000002384185791015625, 0.85000002384185791015625, cy)));
+            float3 accShaded = mix(_204.uAccent * 0.579999983310699462890625, _204.uAccent * 1.12000000476837158203125, float3(smoothstep(-0.60000002384185791015625, 0.85000002384185791015625, cy * light)));
             bodyCol = mix(bodyCol, accShaded, float3(accentMask));
-            float spec = exp(-powr((cy - 0.37999999523162841796875) * 3.7999999523162841796875, 2.0)) * smoothstep(-0.550000011920928955078125, 0.3499999940395355224609375, lp.x);
+            float specD = (cy - (0.37999999523162841796875 * light)) * 3.7999999523162841796875;
+            float spec = exp((-specD) * specD) * smoothstep(-0.550000011920928955078125, 0.3499999940395355224609375, lp.x);
             bodyCol = mix(bodyCol, float3(1.0), float3(spec * 0.4799999892711639404296875));
-            float bounce = smoothstep(-0.20000000298023223876953125, -0.660000026226043701171875, lp.x) * smoothstep(0.20000000298023223876953125, -0.85000002384185791015625, cy);
+            float bounce = smoothstep(-0.20000000298023223876953125, -0.660000026226043701171875, lp.x) * smoothstep(0.20000000298023223876953125, -0.85000002384185791015625, cy * light);
             bodyCol = mix(bodyCol, _204.uFlame, float3(bounce * 0.2199999988079071044921875));
             float portD = length(lp - float2(0.10999999940395355224609375, 0.0));
             float bezelMask = 1.0 - smoothstep(0.11200000345706939697265625 - lpx, 0.11200000345706939697265625 + lpx, portD);
             float glassMask = 1.0 - smoothstep(0.08200000226497650146484375 - lpx, 0.08200000226497650146484375 + lpx, portD);
-            float glint = exp((-dot(lp - float2(0.13799999654293060302734375, 0.0280000008642673492431640625), lp - float2(0.13799999654293060302734375, 0.0280000008642673492431640625))) / 0.000750000006519258022308349609375);
-            float3 glassCol = mix(float3(0.0599999986588954925537109375, 0.2199999988079071044921875, 0.4199999868869781494140625), float3(_204.uTrail), float3(smoothstep(-0.07999999821186065673828125, 0.070000000298023223876953125, lp.y)));
+            float2 glintD = lp - float2(0.13799999654293060302734375, 0.0280000008642673492431640625 * light);
+            float glint = exp((-dot(glintD, glintD)) / 0.000750000006519258022308349609375);
+            float3 glassCol = mix(float3(0.0599999986588954925537109375, 0.2199999988079071044921875, 0.4199999868869781494140625), float3(_204.uTrail), float3(smoothstep(-0.07999999821186065673828125, 0.070000000298023223876953125, lp.y * light)));
             glassCol = mix(glassCol, float3(1.0), float3(glint * 0.87999999523162841796875));
             bodyCol = mix(bodyCol, float3(0.119999997317790985107421875, 0.1599999964237213134765625, 0.2599999904632568359375), float3(bezelMask));
             bodyCol = mix(bodyCol, glassCol, float3(glassMask));
             float rim = 1.0 - smoothstep(0.0, lpx * 1.39999997615814208984375, abs(hullSd));
             bodyCol = mix(bodyCol, float3(0.119999997317790985107421875, 0.1599999964237213134765625, 0.2599999904632568359375), float3(rim * 0.4199999868869781494140625));
-            float4 param_50 = acc;
-            float3 param_51 = bodyCol;
-            float param_52 = hullMask * headFade;
-            acc = rtOver(param_50, param_51, param_52);
+            float4 param_49 = acc;
+            float3 param_50 = bodyCol;
+            float param_51 = hullMask * headFade;
+            acc = rtOver(param_49, param_50, param_51);
         }
     }
-    float4 param_53 = acc;
-    fragColor = rtUnpremul(param_53);
+    float4 param_52 = acc;
+    fragColor = rtUnpremul(param_52);
 }
 
 fragment flair_rocket_trail_frag_out flair_rocket_trail_frag(constant FlairUniforms& _204 [[buffer(0)]], texture2d<float> uPath [[texture(1)]], sampler uPathSmplr [[sampler(1)]], float4 gl_FragCoord [[position]])
@@ -817,16 +845,16 @@ fragment flair_rocket_trail_frag_out flair_rocket_trail_frag(constant FlairUnifo
     bool gWalkPath;
     float4 gWalkCos;
     float4 gWalkSin;
-    float _2523;
+    float _2576;
     if (_204.flair_flipY > 0.5)
     {
-        _2523 = _204.iResolution[1u] - gl_FragCoord.y;
+        _2576 = _204.iResolution[1u] - gl_FragCoord.y;
     }
     else
     {
-        _2523 = gl_FragCoord.y;
+        _2576 = gl_FragCoord.y;
     }
-    float2 flair_coord = float2(gl_FragCoord.x, _2523);
+    float2 flair_coord = float2(gl_FragCoord.x, _2576);
     float2 param_1 = flair_coord;
     float4 param;
     mainImage(param, param_1, _204, uPath, uPathSmplr, gWalkI, gWalkBase, gWalkPath, gWalkCos, gWalkSin);
