@@ -6,6 +6,192 @@ import simd
 
 
 
+/// **Mirror mismatch** (`mirror-mismatch`, category: `interaction`).
+/// A picture beside its reflection in an old framed mirror; both lean towards the pointer, but the reflection follows half a second late, and every so often it stops following and does something of its own.
+public struct MirrorMismatch: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "mirror-mismatch"
+    public static let effectName = "Mirror mismatch"
+    public static let category = "interaction"
+    public static let effectDescription = "A picture beside its reflection in an old framed mirror; both lean towards the pointer, but the reflection follows half a second late, and every so often it stops following and does something of its own."
+    public static let tags: [String] = ["interactive", "hover", "horror", "mirror", "reflection", "uncanny", "image"]
+    public static let phase: Int = 4
+    public static let functionName = "flair_mirror_mismatch_frag"
+    public static let uniformByteLength: Int = 1056
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uImage", property: "image", type: .sampler2D, label: "Image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
+        FlairControlDescriptor(name: "uFrame", property: "frame", type: .vec3, label: "Mirror frame", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uRoom", property: "room", type: .vec3, label: "Wall", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uGlass", property: "glass", type: .vec3, label: "Glass tint", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uLag", property: "lag", type: .float, label: "Lag (s)", min: 0.1, max: 0.9, step: 0.004),
+        FlairControlDescriptor(name: "uOwnMind", property: "ownMind", type: .float, label: "Mind of its own", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uDemo", property: "demo", type: .bool, label: "Lean while idle", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let samplerBindings: [FlairSamplerBinding] = [
+        FlairSamplerBinding(name: "uImage", property: "image", type: .sampler2D, binding: 1, filter: .linear, wrap: .clamp),
+    ]
+    public static let presets: [String: MirrorMismatch] = {
+        var map: [String: MirrorMismatch] = [:]
+        do { var p = MirrorMismatch(); p.lag = 0.9; map["Slow"] = p }
+        do { var p = MirrorMismatch(); p.lag = 0.15; p.ownMind = 0.0; map["Obedient"] = p }
+        do { var p = MirrorMismatch(); p.frame = flairVec3(0.7, 0.55, 0.25); p.room = flairVec3(0.1, 0.08, 0.06); map["Gilt frame"] = p }
+        return map
+    }()
+
+    /// Image (`uImage`).
+    public var image: FlairTextureInput = .sample(.portrait)
+    /// Mirror frame (`uFrame`).
+    public var frame: SIMD3<Float> = flairVec3(0.290196, 0.211765, 0.14902)
+    /// Wall (`uRoom`).
+    public var room: SIMD3<Float> = flairVec3(0.090196, 0.07451, 0.101961)
+    /// Glass tint (`uGlass`).
+    public var glass: SIMD3<Float> = flairVec3(0.72549, 0.780392, 0.831373)
+    /// Lag (s) (`uLag`).
+    public var lag: Float = 0.5
+    /// Mind of its own (`uOwnMind`).
+    public var ownMind: Float = 0.5
+    /// Lean while idle (`uDemo`).
+    public var demo: Bool = true
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(frame, min: 0.0, max: 1.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(room, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(glass, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(lag, min: 0.1, max: 0.9), to: buffer, at: 1036)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(ownMind, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeBool(demo, to: buffer, at: 1044)
+    }
+
+    public func textureInput(for binding: Int) -> FlairTextureInput {
+        switch binding {
+        case 1: return self.image
+        default: return .none
+        }
+    }
+
+    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
+        switch binding {
+        case 1: self.image = input
+        default: break
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.image = bag.decodeTexture("uImage", "image", default: .sample(.portrait), fit: .contain, margin: 0.1)
+        self.frame = bag.decodeVec3("uFrame", "frame", default: flairVec3(0.290196, 0.211765, 0.14902), isColor: true)
+        self.room = bag.decodeVec3("uRoom", "room", default: flairVec3(0.090196, 0.07451, 0.101961), isColor: true)
+        self.glass = bag.decodeVec3("uGlass", "glass", default: flairVec3(0.72549, 0.780392, 0.831373), isColor: true)
+        self.lag = bag.decodeFloat("uLag", "lag", default: 0.5, min: 0.1, max: 0.9)
+        self.ownMind = bag.decodeFloat("uOwnMind", "ownMind", default: 0.5, min: 0.0, max: 1.0)
+        self.demo = bag.decodeBool("uDemo", "demo", default: true)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeTexture(self.image, for: "uImage")
+        bag.encodeVec3(self.frame, for: "uFrame")
+        bag.encodeVec3(self.room, for: "uRoom")
+        bag.encodeVec3(self.glass, for: "uGlass")
+        bag.encodeFloat(self.lag, for: "uLag")
+        bag.encodeFloat(self.ownMind, for: "uOwnMind")
+        bag.encodeBool(self.demo, for: "uDemo")
+        try bag.encode(to: encoder)
+    }
+}
+
+/// **Wipe** (`transition-wipe`, category: `transition`).
+/// A soft-edged wipe from one image to the next. Loops back and forth; or turn Animate off and set Progress.
+public struct TransitionWipe: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "transition-wipe"
+    public static let effectName = "Wipe"
+    public static let category = "transition"
+    public static let effectDescription = "A soft-edged wipe from one image to the next. Loops back and forth; or turn Animate off and set Progress."
+    public static let tags: [String] = ["transition", "image", "slideshow"]
+    public static let phase: Int = 2
+    public static let functionName = "flair_transition_wipe_frag"
+    public static let uniformByteLength: Int = 1024
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = 4.0
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uFrom", property: "from", type: .sampler2D, label: "From image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
+        FlairControlDescriptor(name: "uTo", property: "to", type: .sampler2D, label: "To image", min: 0.0, max: 1.0, step: 0.005, filter: .linear, wrap: .clamp),
+        FlairControlDescriptor(name: "uAnimate", property: "animate", type: .bool, label: "Animate", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uProgress", property: "progress", type: .float, label: "Progress (when still)", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackdrop", property: "backdrop", type: .vec3, label: "Backdrop", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackdropAlpha", property: "backdropAlpha", type: .float, label: "Backdrop opacity", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let samplerBindings: [FlairSamplerBinding] = [
+        FlairSamplerBinding(name: "uFrom", property: "from", type: .sampler2D, binding: 1, filter: .linear, wrap: .clamp),
+        FlairSamplerBinding(name: "uTo", property: "to", type: .sampler2D, binding: 2, filter: .linear, wrap: .clamp),
+    ]
+    public static let presets: [String: TransitionWipe] = [:]
+
+    /// From image (`uFrom`).
+    public var from: FlairTextureInput = .sample(.landscape)
+    /// To image (`uTo`).
+    public var to: FlairTextureInput = .sample(.city)
+    /// Animate (`uAnimate`).
+    public var animate: Bool = true
+    /// Progress (when still) (`uProgress`).
+    public var progress: Float = 0.5
+    /// Backdrop (`uBackdrop`).
+    public var backdrop: SIMD3<Float> = flairVec3(1.0, 1.0, 1.0)
+    /// Backdrop opacity (`uBackdropAlpha`).
+    public var backdropAlpha: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeBool(animate, to: buffer, at: 992)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(progress, min: 0.0, max: 1.0), to: buffer, at: 996)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(backdrop, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backdropAlpha, min: 0.0, max: 1.0), to: buffer, at: 1020)
+    }
+
+    public func textureInput(for binding: Int) -> FlairTextureInput {
+        switch binding {
+        case 1: return self.from
+        case 2: return self.to
+        default: return .none
+        }
+    }
+
+    public mutating func setTextureInput(_ input: FlairTextureInput, for binding: Int) {
+        switch binding {
+        case 1: self.from = input
+        case 2: self.to = input
+        default: break
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.from = bag.decodeTexture("uFrom", "from", default: .sample(.landscape), fit: .contain, margin: 0.1)
+        self.to = bag.decodeTexture("uTo", "to", default: .sample(.city), fit: .contain, margin: 0.1)
+        self.animate = bag.decodeBool("uAnimate", "animate", default: true)
+        self.progress = bag.decodeFloat("uProgress", "progress", default: 0.5, min: 0.0, max: 1.0)
+        self.backdrop = bag.decodeVec3("uBackdrop", "backdrop", default: flairVec3(1.0, 1.0, 1.0), isColor: true)
+        self.backdropAlpha = bag.decodeFloat("uBackdropAlpha", "backdropAlpha", default: 1.0, min: 0.0, max: 1.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeTexture(self.from, for: "uFrom")
+        bag.encodeTexture(self.to, for: "uTo")
+        bag.encodeBool(self.animate, for: "uAnimate")
+        bag.encodeFloat(self.progress, for: "uProgress")
+        bag.encodeVec3(self.backdrop, for: "uBackdrop")
+        bag.encodeFloat(self.backdropAlpha, for: "uBackdropAlpha")
+        try bag.encode(to: encoder)
+    }
+}
+
 /// **Iris** (`transition-iris`, category: `transition`).
 /// A circle opening from the centre onto the next image. Loops back and forth; or turn Animate off and set Progress.
 public struct TransitionIris: FlairEffect, Codable, Sendable, Equatable {
