@@ -245,6 +245,8 @@ public enum FlairCatalog {
         AnyFlairEffect(LiftoffShockwave()),
         AnyFlairEffect(RadialGridWake()),
         AnyFlairEffect(ApertureFlash()),
+        AnyFlairEffect(SakuraDrift()),
+        AnyFlairEffect(CriticalPathPulse()),
         AnyFlairEffect(LevelUpAura()),
         AnyFlairEffect(CoinShower()),
         AnyFlairEffect(LootBeam()),

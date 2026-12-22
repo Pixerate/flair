@@ -154,6 +154,7 @@ export const PAINT_HINTS: Readonly<Record<string, EffectPaintHint>> = {
   sparkles: { map: "canvas", colors: ["uSparkle"], live: true },
   embers: { map: "canvas", colors: ["uHeat"], live: true },
   snowfall: { map: "canvas", colors: ["uColor"], live: true },
+  "sakura-drift": { map: "canvas", colors: ["uColorA", "uColorB"], live: true },
   "rain-streaks": { map: "canvas", colors: ["uColor"], live: true },
   "leaves-blowing": { map: "canvas", colors: ["uColor1", "uColor2"], live: true },
   "neon-square-drift": { map: "canvas", colors: ["uColorA", "uColorC"], values: { uFloorGlow: 0, uCount: 24, uSize: 0.08 }, live: true },
