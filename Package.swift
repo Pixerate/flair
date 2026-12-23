@@ -5,8 +5,6 @@ import PackageDescription
 
 let package = Package(
     name: "FlairEffects",
-    // macOS 14 / iOS 17 because FlairEditorEffects depends on the editor's Swift package, which needs
-    // them, and SwiftPM sets platforms for the whole package.
     platforms: [
         .macOS(.v14),
         .iOS(.v17),
@@ -16,21 +14,22 @@ let package = Package(
             name: "FlairEffects",
             targets: ["FlairEffects"]
         ),
-        // Flair as an effects provider for the Pixerate editors' Swift package (`FlairEffectProvider`).
-        // Optional: an app that only takes FlairEffects never fetches the editor.
+        // What Flair adapters outside this package are built on, such as those in the Pixerate editors'
+        // Swift package: data only, written from the TypeScript catalog, so it always matches the
+        // `FlairEffects` it is released with. This package depends on no other.
         .library(
-            name: "FlairEditorEffects",
-            targets: ["FlairEditorEffects"]
+            name: "FlairEffectData",
+            targets: ["FlairEffectData"]
         ),
-        // Flair's vector effects (animated SVG pictures), drawn by the editor's vector renderer.
-        // Optional, as FlairEditorEffects is.
         .library(
-            name: "FlairVectorEffects",
-            targets: ["FlairVectorEffects"]
+            name: "FlairVectorData",
+            targets: ["FlairVectorData"]
         ),
-    ],
-    dependencies: [
-        .package(url: "https://github.com/Pixerate/editor.git", from: "0.73.0"),
+        // For those adapters' tests.
+        .library(
+            name: "FlairEditorFixtures",
+            targets: ["FlairEditorFixtures"]
+        ),
     ],
     targets: [
         .target(
@@ -43,35 +42,26 @@ let package = Package(
             ]
         ),
         .target(
-            name: "FlairEditorEffects",
-            dependencies: [
-                "FlairEffects",
-                .product(name: "PixerateCore", package: "editor"),
-                .product(name: "PixeratePaint", package: "editor"),
-            ],
-            path: "swift/Sources/FlairEditorEffects",
+            name: "FlairEffectData",
+            path: "swift/Sources/FlairEffectData",
             resources: [
                 .copy("Resources/flair-effects.json"),
-            ],
-            // As the editor's own targets: async code runs on its caller's executor.
-            swiftSettings: [.enableUpcomingFeature("NonisolatedNonsendingByDefault")]
+            ]
         ),
         .target(
-            name: "FlairVectorEffects",
-            dependencies: [
-                .product(name: "PixerateCore", package: "editor"),
-                .product(name: "PixerateVector", package: "editor"),
-                .product(name: "PixerateVectorUI", package: "editor"),
-            ],
-            path: "swift/Sources/FlairVectorEffects",
+            name: "FlairVectorData",
+            path: "swift/Sources/FlairVectorData",
             resources: [
                 .copy("Resources/flair-vector.js"),
             ]
         ),
-        .testTarget(
-            name: "FlairVectorEffectsTests",
-            dependencies: ["FlairVectorEffects"],
-            path: "swift/Tests/FlairVectorEffectsTests"
+        .target(
+            name: "FlairEditorFixtures",
+            path: "swift/Sources/FlairEditorFixtures",
+            resources: [
+                .copy("Resources/aurora-ts-document.json"),
+                .copy("Resources/aurora-edited-metal-document.json"),
+            ]
         ),
         .testTarget(
             name: "FlairEffectsTests",
@@ -79,15 +69,9 @@ let package = Package(
             path: "swift/Tests/FlairEffectsTests"
         ),
         .testTarget(
-            name: "FlairEditorEffectsTests",
-            dependencies: [
-                "FlairEditorEffects",
-                "FlairEffects",
-                .product(name: "PixerateCore", package: "editor"),
-                .product(name: "PixeratePaint", package: "editor"),
-            ],
-            path: "swift/Tests/FlairEditorEffectsTests",
-            swiftSettings: [.enableUpcomingFeature("NonisolatedNonsendingByDefault")]
+            name: "FlairDataTests",
+            dependencies: ["FlairEffectData", "FlairVectorData", "FlairEditorFixtures", "FlairEffects"],
+            path: "swift/Tests/FlairDataTests"
         ),
     ]
 )

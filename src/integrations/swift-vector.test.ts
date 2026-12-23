@@ -6,11 +6,11 @@ import { buildSync } from "esbuild";
 import { describe, expect, it } from "vitest";
 
 /**
- * The Swift package's vector player (`FlairVectorEffects`) runs Flair's own vector engine and
- * catalog in JavaScriptCore, from a file bundled here. When a vector effect or the vector engine
+ * The Swift vector player (`FlairVectorEffects`, in the Pixerate editors' Swift package) runs Flair's own vector engine and
+ * catalog in JavaScriptCore, from a file bundled here (the `FlairVectorData` product). When a vector effect or the vector engine
  * changes, this test fails until the file is written again with `pnpm swift:vector`.
  */
-const OUT_FILE = resolve("swift/Sources/FlairVectorEffects/Resources/flair-vector.js");
+const OUT_FILE = resolve("swift/Sources/FlairVectorData/Resources/flair-vector.js");
 
 const bundle = () =>
   buildSync({ entryPoints: [resolve("scripts/swift-vector-entry.ts")], bundle: true, format: "iife", target: "es2020", minify: true, legalComments: "none", logLevel: "silent", write: false }).outputFiles[0]!.text;

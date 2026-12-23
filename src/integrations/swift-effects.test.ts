@@ -9,23 +9,23 @@ import { flairEffects, planOf } from "./effects.js";
 import { DEFAULT_TEXT_TREATMENT, TEXT_TREATMENT_STAGES, textTreatmentControls, textTreatmentDuration, textTreatmentPlan, textTreatments, type TextTreatmentTarget } from "../catalog/treatment.js";
 
 /**
- * The Swift adapter (`FlairEditorEffects`, the `EffectProvider` of the editor's Swift package)
- * describes Flair's Metal effects exactly as `flairEffects()` describes them, from a file written
- * here: each effect's description, with the image control each of its inputs fills and a hash of
+ * The Swift adapter (`FlairEditorEffects`, in the Pixerate editors' Swift package, an
+ * `EffectProvider` there) describes Flair's Metal effects exactly as `flairEffects()` describes them, from a file written
+ * here (the `FlairEffectData` product): each effect's description, with the image control each of its inputs fills and a hash of
  * the GLSL its Metal shader was made from (so Swift can tell a saved document still uses that
  * shader). When the catalog or the Metal package changes, this test fails until the file is written
  * again with `pnpm swift:meta` (which runs it with UPDATE_SWIFT_EFFECTS=1).
  *
- * It also writes a document saved by the TypeScript adapter's authoring session, which the Swift
- * tests open, draw and save again: documents cross between the two adapters. A second one has its
+ * It also writes a document saved by the TypeScript adapter's authoring session, which that
+ * adapter's tests open (the `FlairEditorFixtures` product), draw and save again: documents cross between the two adapters. A second one has its
  * GLSL edited (a comment only, so it draws as the catalog shader does) and Metal compiled from it
  * (`attachFlairMetal`), which the Swift tests draw with run-time Metal. That one needs
  * `glslangValidator` and `spirv-cross`; without them it is checked against its GLSL, not rewritten.
  */
 const SHADERS_DIR = resolve("swift/Sources/FlairEffects/Shaders");
-const OUT_FILE = resolve("swift/Sources/FlairEditorEffects/Resources/flair-effects.json");
-const DOCUMENT_FIXTURE = resolve("swift/Tests/FlairEditorEffectsTests/Fixtures/aurora-ts-document.json");
-const METAL_FIXTURE = resolve("swift/Tests/FlairEditorEffectsTests/Fixtures/aurora-edited-metal-document.json");
+const OUT_FILE = resolve("swift/Sources/FlairEffectData/Resources/flair-effects.json");
+const DOCUMENT_FIXTURE = resolve("swift/Sources/FlairEditorFixtures/Resources/aurora-ts-document.json");
+const METAL_FIXTURE = resolve("swift/Sources/FlairEditorFixtures/Resources/aurora-edited-metal-document.json");
 const TREATMENTS_FILE = resolve("swift/Sources/FlairEffects/Resources/flair-text-treatments.json");
 const TREATMENT_FIXTURE = resolve("swift/Tests/FlairEffectsTests/Fixtures/text-treatment-plans.json");
 const EDIT = "\n// Edited on the web: a comment, so it draws as the catalog's Aurora.\n";
