@@ -1,6 +1,6 @@
 /**
- * What the Swift package's vector player runs in JavaScriptCore (`pnpm swift:vector` bundles it
- * into `swift/Sources/FlairVectorEffects/Resources/flair-vector.js`): the catalog's vector
+ * What the Pixerate editors' Swift vector player runs in JavaScriptCore (`pnpm swift:vector` bundles it
+ * into `swift/Sources/FlairVectorData/Resources/flair-vector.js`): the catalog's vector
  * effects, their controls, and each one's picture at a moment as SVG markup, with no DOM.
  */
 import { effectControls, effectDefaults, EFFECTS, renderVectorEffect, uiDescription, type ControlValue, type VectorEffect } from "../src/catalog/index.js";

@@ -1435,52 +1435,15 @@ struct HeroCard: View {
 }
 ```
 
-##### Vector effects in Swift (`FlairVectorEffects`)
+##### Data for Swift adapters
 
-The package's third library plays the catalog's vector effects (animated SVG pictures such as `item-unlock` or `loot-chest`) in SwiftUI:
+The package also has data that other Swift code can build on, generated from the TypeScript catalog and released with the shaders it describes. An app that only takes `FlairEffects` doesn't build these:
 
-```swift
-.product(name: "FlairVectorEffects", package: "flair"),
-```
+- **`FlairEffectData`**: `FlairEffectDescriptions.url`, every shader in `FlairEffects` as `flairEffects()` describes it (id, uses, controls as JSON Schema, defaults, presets, inputs and durations). Written by `pnpm swift:meta`.
+- **`FlairVectorData`**: `FlairVectorScript.url`, the vector catalog and its engine as one JavaScript file for JavaScriptCore, which gives each frame as SVG markup. Written by `pnpm swift:vector`.
+- **`FlairEditorFixtures`**: documents saved by the TypeScript authoring session, for adapters' tests.
 
-```swift
-import FlairVectorEffects
-
-FlairVectorEffectView(FlairVectorEffect("item-unlock", preset: "Legendary", values: ["label": "FOUND"]), loops: false) {
-    // called once, after the last frame's hold
-}
-```
-
-Values are the effect's controls by name: numbers, switches, text, and colours as `#rrggbb`. `loops: false` plays once and stops on the last frame; `isPaused` shows the last frame, which is what to show for Reduce Motion. `FlairVectorEngine.shared` lists the effects (`effectIds`), describes one as the catalog's JSON (`describe`) and opens one for drawing yourself (`play(_:)` gives a `FlairVectorPlayback` with `draw(at:in:rect:)` and `image(at:width:height:)`).
-
-How it works: the catalog and its timing are Flair's own JavaScript (`flair-vector.js`, rebuilt with `pnpm swift:vector` whenever a vector effect or the vector engine changes), run in JavaScriptCore, which gives each frame as SVG markup. The [Pixerate editors' Swift package](https://github.com/Pixerate/editor) reads the markup (`parseVectorSvg`) and draws it with CoreGraphics (`VectorSceneDrawer`). So a frame shows what the editor's Swift vector renderer can draw, and gains what that gains:
-
-- Effects that need filters or luminance masks are refused for now (`play` works, drawing throws): 36 of the 203 offered. A test counts them.
-- Pictures (`<image>` with a `data:image/` URL, such as `item-unlock`'s `picture`) are drawn by this library between the layers of markup, since the editor's vector model has no pictures. A clip or mask on a picture's ancestors is not applied to it.
-- Words draw as outlines of the system's fonts: the library sets the editor's CoreText shaper unless the app has set a shaper with outlines.
-- Effects that answer the pointer (`trigger`) or lay out a list of items are not offered.
-
-##### Flair in the Pixerate editors' Swift package (`FlairEditorEffects`)
-
-`FlairEditorEffects` is the Swift side of `flairEffects()`: `FlairEffectProvider` implements the `EffectProvider` of the [Pixerate editors' Swift package](https://github.com/Pixerate/editor) (`PixeratePaint`), so a Swift editor gets Flair's Metal shaders as effect paper, effect layers, fills and effect paint, saved and replayed like any provider's. The editor never depends on Flair; the product is optional, so an app that only takes `FlairEffects` never fetches the editor.
-
-```swift
-.product(name: "FlairEditorEffects", package: "flair"),
-```
-
-```swift
-import FlairEditorEffects
-import PixeratePaint
-
-let controller = try PaintEditorController(width: 1024, height: 768)
-controller.setEffectsProvider(FlairEffectProvider())
-_ = try await controller.addEffectLayer("aurora", values: ["uSpeed": 0.5])
-_ = try await controller.fillLayerWithEffect("image-duotone") // a filter: the layer is its source
-```
-
-It offers every shader in `FlairEffects`, described exactly as `flairEffects()` describes them (ids, uses, controls as JSON Schema, defaults, presets, inputs and durations, written by `pnpm swift:meta` into `swift/Sources/FlairEditorEffects/Resources/flair-effects.json`), so a document saved by a web editor opens in a Swift one and the other way round. Renderers draw on the GPU and return straight-alpha RGBA8: a filter's `source` and a transition's `from` / `to` are the shader's pictures, a transition follows `progress` (else `time` over its duration), colours take any CSS form the schema allows, and a mask keeps the untouched picture where it is 0. Refusals are `EffectError`s that say what to do (`unknown_effect`, `invalid_values`, `unsupported`, `disposed`). Paint hints come the same way (`paint` on summaries and descriptions, with `capabilities["paintHints"]`), so a new Flair effect with a hint becomes a paint after a version bump. Not yet offered: vector and motion effects (`VectorEffectProvider`), camera moves, timing effects and float pixels.
-
-`FlairEffectProvider` is also an `AuthoringEffectProvider`, so the editor's Effect Authoring tab and its `effect_authoring_*` tools (and a paint editor's `open_effect_authoring`) edit Flair effects: `openAuthoring(.effect("aurora", preset: "Ember"))` opens a catalog effect in the editor's `GenericEffectAuthoringSession` for its values, presets, keyframes and timing, with undo and a preview, and `openAuthoring(.document(json))` opens a document saved by `exportDocument` on either side. The Swift adapter draws Flair's shaders compiled to Metal ahead of time and has no GLSL compiler on the device, so a catalog effect's session has no source to edit. A document keeps the catalog shader when its GLSL matches the `sourceHash` `pnpm swift:meta` writes. A document whose GLSL was edited on the web opens and draws when it carries Metal compiled from that GLSL in `provider.metal`: add it where the Metal tools are with `npx flair export metal-document doc.json out.json` (or `attachFlairMetal(doc)` from `@pixerate/flair/node`). Its session shows the GLSL (`sourceLanguage: "glsl"`) and saves it with the Metal; an edit to the GLSL on the device can't compile (the issue says so) and drops the Metal, and undo brings both back. Without Metal, or with Metal made from other GLSL, it is refused saying how to compile it. A shader, catalog or run-time (`FlairRuntimeEffect`, `FlairRenderer.loadLibrary`), gets 2 seconds to compile (`compileTimeoutMs`, as the editor's pixel expression shaders) before the renderer refuses. Paint editors keep a saved Flair document as an authored effect, and draw it through the provider, only with `PaintEditorController(rawShaders: true)` (default `false`); effects written at run time use the editor's own pixel expressions instead.
+`FlairEditorEffects` and `FlairVectorEffects`, the adapters for Pixerate's Swift editors, were in this package up to 0.187. They now live with those editors.
 
 Use `npx flair effects --swift` (or `findEffects({ swiftReady: true })` / `findEffectMeta({ swiftReady: true })`) to filter catalog effects available in `FlairEffects`. After adding or editing a shader in the catalog, regenerate the Metal shaders and Swift sources with `npx flair export metal` (requires `glslangValidator` and `spirv-cross`, e.g. `brew install glslang spirv-cross`; add `--verify` on macOS to compile-check every `.metal` file with `xcrun -sdk macosx metal`). From Node, `compileShaderToMetal` and `exportMetalPackage` from `@pixerate/flair/node` run the same pipeline programmatically, and `attachFlairMetal(document)` adds a saved authoring document's Metal (`provider.metal`: the MSL, its uniform layout, the description for its controls and a SHA-256 of the GLSL it was made from).
 

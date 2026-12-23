@@ -69,7 +69,6 @@ jobs:
 
   swift-metal:
     name: Swift & Metal Package (macOS)
-    # The latest Xcode, as the editor's Swift package (a FlairEditorEffects dependency) needs.
     runs-on: macos-latest
     timeout-minutes: 15
 
@@ -78,7 +77,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run Swift package tests (root manifest, used by SwiftPM git dependencies)
-        run: swift test   # FlairEffects and FlairEditorEffects (the editor's EffectProvider contract on every effect)
+        run: swift test
 
       - name: Check the exported swift/ manifest resolves
         working-directory: swift
