@@ -2306,109 +2306,204 @@ export const slopEq: ShaderEffect = {
   kind: "shader",
   id: "slop-eq",
   name: "Slop EQ",
-  description: "Chunky ink-outlined slop equaliser tubes with hard zero-blur shadows, tri-band comic fills, wobbling meniscus tops, and beat-kicked peak blobs.",
+  description: "Chunky CMYK slop equaliser columns erupting into smooth-unioned liquid splash crowns, whipping tendrils, flying droplets, and a pooling ink puddle.",
   category: "audio",
-  tags: ["audio", "music", "equalizer", "spectrum", "bar", "neubrutal", "slop", "visualizer", "beat"],
+  tags: ["audio", "music", "equalizer", "spectrum", "bar", "splash", "neubrutal", "slop", "visualizer", "beat"],
   transparent: true,
-  rest: 0.65,
+  rest: 0.55,
   source: glsl(
-    `// Slop EQ: thick-ink neubrutalist spectrum tubes with hard offset shadows and beat-kicked caps.
-uniform int uBars;           // @control min=8 max=32 default=16 label="Bars"
-uniform float uGap;          // @control min=0.05 max=0.5 default=0.28 label="Gap"
+    `// Slop EQ: CMYK liquid-slop columns erupting into metaball splash crowns, droplets, and a base puddle.
+uniform int uBars;           // @control min=6 max=24 default=12 label="Bars"
+uniform float uGap;          // @control min=0.05 max=0.5 default=0.16 label="Gap"
 uniform float uGain;         // @control min=0.4 max=2.5 default=1.15 label="Gain"
+uniform float uSplash;       // @control min=0 max=2 default=1.2 label="Splash height"
 uniform float uInkWidth;     // @control min=1 max=6 default=2.5 label="Ink width"
-uniform float uShadowOffset; // @control min=0 max=10 default=3.5 label="Shadow offset"
+uniform float uShadowOffset; // @control min=0 max=10 default=4.0 label="Shadow offset"
 uniform vec3 uColorLow;      // @control color default=#FF2A85 label="Low band"
 uniform vec3 uColorMid;      // @control color default=#06B6D4 label="Mid band"
 uniform vec3 uColorHigh;     // @control color default=#FACC15 label="High band"
 uniform vec3 uInk;           // @control color default=#09090B label="Ink"
 ${DEMO}`,
     SOUND,
-    `float slopEqBox(vec2 p, vec2 hs, float r) {
+    `float slopEqHash(float n) {
+  return fract(sin(n * 127.1 + 311.7) * 43758.5453123);
+}
+
+float slopSmin(float a, float b, float k) {
+  float kk = max(k, 0.001);
+  float h = clamp(0.5 + 0.5 * (b - a) / kk, 0.0, 1.0);
+  return mix(b, a, h) - kk * h * (1.0 - h);
+}
+
+float slopEqBox(vec2 p, vec2 hs, float r) {
   vec2 q = abs(p) - max(hs - r, vec2(0.0));
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-vec2 slopEqBar(vec2 p, float cellW, float barW, float baseY, float roomH, float cellIdx, float n, out float barH, out float capY, out float val) {
-  vec4 s = sound();
-  float raw = clamp(spectrum((cellIdx + 0.5) / n) * uGain, 0.0, 1.0);
-  // Subtle meniscus ripple modulated by loudness and cell phase.
-  float wobble = (0.018 + 0.032 * s.x) * sin(iTime * 5.2 + cellIdx * 1.47);
-  val = clamp(raw + wobble, 0.06, 0.96);
-  barH = max(val * roomH, max(barW * 0.45, 10.0));
-  float r = min(barW * 0.34, barH * 0.48);
-  vec2 bodyC = vec2(0.0, baseY + barH * 0.5);
-  float dBody = slopEqBox(p - bodyC, vec2(barW * 0.5, barH * 0.5), r);
+float slopTendril(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  float denom = max(dot(ba, ba), 1e-4);
+  float h = clamp(dot(pa, ba) / denom, 0.0, 1.0);
+  float pinch = 1.0 - 0.36 * sin(h * 3.14159265);
+  float r = mix(ra, rb, h) * pinch;
+  return length(pa - ba * h) - r;
+}
 
+vec3 slopBarColor(float idx) {
+  int c = int(mod(idx, 4.0));
+  if (c == 0) return uColorMid;
+  if (c == 1) return uColorLow;
+  if (c == 2) return uColorHigh;
+  return mix(uInk, vec3(0.24, 0.24, 0.28), 0.38);
+}
+
+float slopColumnDist(vec2 p, float barW, float baseY, float roomH, float idx, float n, out float barH, out float val, out vec2 shinePt) {
+  vec4 s = sound();
   float b = beat();
-  float kick = b >= 0.0 ? max(0.0, 1.0 - b * 3.4) : 0.0;
-  float capLift = max(6.0, roomH * (0.045 + 0.13 * val * kick * kick));
-  float capH = max(5.0, min(barW * 0.24, 11.0));
-  capY = min(iResolution.y - capH - uInkWidth - 2.0, baseY + barH + capLift);
-  vec2 capC = vec2(0.0, capY);
-  float dCap = slopEqBox(p - capC, vec2(barW * 0.48, capH * 0.5), capH * 0.45);
-  return vec2(dBody, dCap);
+  float kick = b >= 0.0 ? max(0.0, 1.0 - b * 3.2) : 0.0;
+  float h1 = slopEqHash(idx * 1.37 + 0.5);
+  float h2 = slopEqHash(idx * 2.91 + 3.1);
+  float h3 = slopEqHash(idx * 4.73 + 7.7);
+
+  float raw = clamp(spectrum((idx + 0.5) / n) * uGain, 0.0, 1.0);
+  float wobble = (0.02 + 0.03 * s.x) * sin(iTime * 4.8 + idx * 1.65);
+  val = clamp(raw + wobble, 0.08, 0.92);
+
+  float colRoom = roomH * 0.66;
+  barH = max(val * colRoom, max(barW * 0.65, 16.0));
+  float barTop = baseY + barH;
+
+  float r = min(barW * 0.22, barH * 0.35);
+  float dCol = slopEqBox(p - vec2(0.0, baseY + barH * 0.5), vec2(barW * 0.5, barH * 0.5), r);
+
+  float topWave = 0.045 * barW * sin(p.x * 0.22 + iTime * 4.5 + idx * 2.1);
+  float d = dCol + topWave * smoothstep(barTop - barW * 0.4, barTop + barW * 0.1, p.y);
+
+  float splashAmt = uSplash * (0.38 + 0.68 * val + 0.55 * kick * kick);
+  float spScale = roomH * 0.19 * splashAmt;
+  float tPhase = iTime * 2.8 + h1 * 6.2831853;
+
+  float leanC = (h2 - 0.5) * barW * 0.85 + 0.22 * barW * sin(tPhase);
+  float hC = spScale * (1.05 + 0.45 * h3);
+  vec2 cBase = vec2((h1 - 0.5) * barW * 0.24, barTop - barW * 0.14);
+  vec2 cTip = vec2(leanC, min(iResolution.y - barW * 0.35, barTop + hC));
+  float dC = slopTendril(p, cBase, cTip, barW * 0.26, barW * 0.14);
+
+  float leanL = -barW * (0.48 + 0.35 * h1) - 0.16 * barW * sin(tPhase * 1.2 + 1.1);
+  float hL = spScale * (0.62 + 0.38 * h2);
+  vec2 lBase = vec2(-barW * 0.28, barTop - barW * 0.12);
+  vec2 lTip = vec2(leanL, min(iResolution.y - barW * 0.32, barTop + hL));
+  float dL = slopTendril(p, lBase, lTip, barW * 0.20, barW * 0.105);
+
+  float leanR = barW * (0.46 + 0.38 * h3) + 0.16 * barW * cos(tPhase * 1.1 + 0.7);
+  float hR = spScale * (0.56 + 0.42 * h1);
+  vec2 rBase = vec2(barW * 0.28, barTop - barW * 0.12);
+  vec2 rTip = vec2(leanR, min(iResolution.y - barW * 0.32, barTop + hR));
+  float dR = slopTendril(p, rBase, rTip, barW * 0.19, barW * 0.10);
+
+  float kUnion = barW * 0.24;
+  float dSplash = slopSmin(d, dC, kUnion);
+  dSplash = slopSmin(dSplash, dL, kUnion * 0.85);
+  dSplash = slopSmin(dSplash, dR, kUnion * 0.85);
+
+  dSplash = slopSmin(dSplash, length(p - cTip) - barW * 0.145, barW * 0.11);
+  dSplash = slopSmin(dSplash, length(p - lTip) - barW * 0.105, barW * 0.08);
+  dSplash = slopSmin(dSplash, length(p - rTip) - barW * 0.095, barW * 0.08);
+
+  shinePt = cTip + vec2(-barW * 0.045, barW * 0.045);
+
+  if (uSplash > 0.05) {
+    float kDrop = barW * 0.14;
+    for (int di = 0; di < 3; di++) {
+      float df = float(di);
+      float seed = slopEqHash(idx * 5.3 + df * 11.7);
+      float life = fract(iTime * (0.72 + 0.38 * seed) + seed + kick * 0.12);
+      vec2 origin = di == 0 ? cTip : (di == 1 ? lTip : rTip);
+      float vx = (di == 1 ? -1.0 : (di == 2 ? 1.0 : (h2 - 0.5) * 1.4)) * barW * (0.35 + 0.55 * seed);
+      float v0 = roomH * (0.28 + 0.22 * seed) * clamp(uSplash, 0.2, 2.0) * (0.65 + 0.5 * val);
+      float g = v0 * 2.15;
+      float dy = v0 * life - 0.5 * g * life * life;
+      vec2 dropPos = vec2(origin.x + vx * life, min(iResolution.y - barW * 0.18, origin.y + max(-barW * 0.2, dy)));
+      float dropR = barW * (0.068 + 0.048 * seed) * (1.0 - 0.45 * life) * smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.88, life);
+      if (dropR > 0.8) {
+        dSplash = slopSmin(dSplash, length(p - dropPos) - dropR, kDrop);
+      }
+    }
+  }
+
+  return dSplash;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float n = float(uBars);
-  float marginX = max(8.0, iResolution.x * 0.04);
-  float usableW = max(16.0, iResolution.x - marginX * 2.0);
+  float marginX = max(10.0, iResolution.x * 0.04);
+  float usableW = max(24.0, iResolution.x - marginX * 2.0);
   float cellW = usableW / n;
-  float barW = max(4.0, cellW * (1.0 - uGap) - uInkWidth * 1.8 - uShadowOffset * 0.6);
-  float baseY = max(uShadowOffset + uInkWidth + 3.0, iResolution.y * 0.08);
-  float roomH = max(12.0, iResolution.y - baseY - max(10.0, iResolution.y * 0.16));
+  float barW = max(6.0, cellW * (1.0 - uGap) - uInkWidth * 1.35 - uShadowOffset * 0.4);
+  float baseY = max(7.0, iResolution.y * 0.065);
+  float roomH = max(24.0, iResolution.y - baseY - max(6.0, iResolution.y * 0.04));
 
   float xNorm = (fragCoord.x - marginX) / usableW;
-  float cellIdx = clamp(floor(xNorm * n), 0.0, n - 1.0);
-  vec2 cellOrigin = vec2(marginX + (cellIdx + 0.5) * cellW, 0.0);
-  vec2 p = fragCoord - cellOrigin;
+  float centerIdx = clamp(floor(xNorm * n), 0.0, n - 1.0);
 
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 
-  if (xNorm >= -0.05 && xNorm <= 1.05) {
-    float barH, capY, val;
-    vec2 d = slopEqBar(p, cellW, barW, baseY, roomH, cellIdx, n, barH, capY, val);
-
-    // Evaluate shadow against the same cell's geometry offset down-right.
-    float shBarH, shCapY, shVal;
-    float shCellIdx = clamp(floor((fragCoord.x - uShadowOffset - marginX) / usableW * n), 0.0, n - 1.0);
-    vec2 shOrigin = vec2(marginX + (shCellIdx + 0.5) * cellW, 0.0);
-    vec2 dSh = slopEqBar(fragCoord - vec2(uShadowOffset, -uShadowOffset) - shOrigin, cellW, barW, baseY, roomH, shCellIdx, n, shBarH, shCapY, shVal);
-
-    float shEdge = min(dSh.x, dSh.y) - uInkWidth;
-    float shMask = clamp(0.5 - shEdge, 0.0, 1.0);
+  for (int o = -1; o <= 1; o++) {
+    float idx = centerIdx + float(o);
+    if (idx < 0.0 || idx >= n) continue;
+    vec2 origin = vec2(marginX + (idx + 0.5) * cellW, 0.0);
+    float sBarH, sVal;
+    vec2 sShine;
+    float dSh = slopColumnDist(fragCoord - vec2(uShadowOffset, -uShadowOffset) - origin, barW, baseY, roomH, idx, n, sBarH, sVal, sShine) - uInkWidth;
+    float shMask = clamp(0.5 - dSh, 0.0, 1.0);
     col = mix(col, uInk, shMask);
     alpha = max(alpha, shMask);
-
-    // Tube body: thick ink outline + hard-banded flat tri-colour fill.
-    float inkMask = clamp(0.5 - (d.x - uInkWidth), 0.0, 1.0);
-    float fillMask = clamp(0.5 - d.x, 0.0, 1.0);
-    float hNorm = clamp((p.y - baseY) / max(roomH, 1.0), 0.0, 1.0);
-    vec3 tubeFill = hNorm < 0.36 ? uColorLow : (hNorm < 0.68 ? uColorMid : uColorHigh);
-    // Crisp ink band divider lines between tri-colours.
-    float band1 = abs(hNorm - 0.36) * roomH;
-    float band2 = abs(hNorm - 0.68) * roomH;
-    float divider = clamp(1.0 - (min(band1, band2) - uInkWidth * 0.45), 0.0, 1.0);
-    tubeFill = mix(tubeFill, uInk, divider * 0.9);
-    // Flat comic highlight strip on left inner edge (no soft bloom).
-    float hl = smoothstep(-barW * 0.32, -barW * 0.28, p.x) * (1.0 - smoothstep(-barW * 0.19, -barW * 0.15, p.x));
-    float hlCap = step(baseY + 4.0, p.y) * step(p.y, baseY + barH - 4.0);
-    tubeFill = mix(tubeFill, vec3(1.0), hl * hlCap * 0.55 * (1.0 - divider));
-
-    vec3 bodyCol = mix(uInk, tubeFill, fillMask);
-    col = mix(col, bodyCol, inkMask);
-    alpha = max(alpha, inkMask);
-
-    // Peak-cap blob kicked upward on beats.
-    float capInk = clamp(0.5 - (d.y - uInkWidth), 0.0, 1.0);
-    float capFill = clamp(0.5 - d.y, 0.0, 1.0);
-    vec3 capTone = val > 0.66 ? uColorHigh : (val > 0.36 ? uColorMid : uColorLow);
-    vec3 capCol = mix(uInk, capTone, capFill);
-    col = mix(col, capCol, capInk);
-    alpha = max(alpha, capInk);
   }
+
+  for (int o = -1; o <= 1; o++) {
+    float idx = centerIdx + float(o);
+    if (idx < 0.0 || idx >= n) continue;
+    vec2 origin = vec2(marginX + (idx + 0.5) * cellW, 0.0);
+    vec2 p = fragCoord - origin;
+    float barH, val;
+    vec2 shinePt;
+    float d = slopColumnDist(p, barW, baseY, roomH, idx, n, barH, val, shinePt);
+
+    float inkMask = clamp(0.5 - (d - uInkWidth), 0.0, 1.0);
+    float fillMask = clamp(0.5 - d, 0.0, 1.0);
+    vec3 fillCol = slopBarColor(idx);
+
+    float hlX = smoothstep(-barW * 0.34, -barW * 0.29, p.x) * (1.0 - smoothstep(-barW * 0.17, -barW * 0.12, p.x));
+    float hlY = step(baseY + 4.0, p.y) * step(p.y, baseY + barH - barW * 0.18);
+    fillCol = mix(fillCol, vec3(1.0), hlX * hlY * 0.65);
+
+    float dShineDot = length(p - shinePt) - max(1.6, barW * 0.055);
+    fillCol = mix(fillCol, vec3(1.0), clamp(0.5 - dShineDot, 0.0, 1.0) * 0.85);
+
+    vec3 barRgb = mix(uInk, fillCol, fillMask);
+    col = mix(col, barRgb, inkMask);
+    alpha = max(alpha, inkMask);
+  }
+
+  vec4 s = sound();
+  float pxNorm = clamp((fragCoord.x - marginX) / usableW, 0.0, 1.0);
+  float edgeTaper = smoothstep(0.0, 0.06, pxNorm) * smoothstep(1.0, 0.94, pxNorm);
+  float puddleWave =
+    baseY * (1.28 + 0.35 * s.y) * edgeTaper +
+    max(2.0, iResolution.y * 0.024) * (0.5 + 0.5 * sin(fragCoord.x * 0.055 + iTime * 3.1)) * edgeTaper +
+    max(1.5, iResolution.y * 0.016) * sin(fragCoord.x * 0.11 - iTime * 4.4) * edgeTaper;
+  float dPuddle = fragCoord.y - max(2.0, puddleWave);
+  float puddleMask = clamp(0.5 - dPuddle, 0.0, 1.0) * step(marginX - barW * 0.5, fragCoord.x) * step(fragCoord.x, iResolution.x - marginX + barW * 0.5);
+  vec3 puddleCol = mix(uInk, vec3(0.20, 0.20, 0.25), 0.38);
+  float rimBand = clamp(0.5 - (abs(dPuddle + uInkWidth * 0.6) - uInkWidth * 0.55), 0.0, 1.0);
+  puddleCol = mix(puddleCol, uInk, rimBand);
+  float pStreak = step(0.76, sin(fragCoord.x * 0.09 + iTime * 1.4)) * step(0.45 * puddleWave, fragCoord.y) * step(fragCoord.y, 0.64 * puddleWave);
+  puddleCol = mix(puddleCol, vec3(1.0), pStreak * 0.45);
+
+  col = mix(col, puddleCol, puddleMask);
+  alpha = max(alpha, puddleMask);
 
   fragColor = vec4(col, alpha);
 }`,
@@ -2416,7 +2511,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   presets: [
     { name: "Neubrutal", values: { uColorLow: [1, 0.165, 0.522], uColorMid: [0.024, 0.714, 0.831], uColorHigh: [0.98, 0.8, 0.082], uInk: [0.035, 0.035, 0.043] } },
     { name: "Toxic Slop", values: { uColorLow: [0.302, 0.486, 0.059], uColorMid: [0.639, 0.902, 0.208], uColorHigh: [0.98, 0.8, 0.082], uInk: [0.035, 0.035, 0.043] } },
-    { name: "Speech Mono", values: { uBars: 20, uColorLow: [0.024, 0.714, 0.831], uColorMid: [0.753, 0.518, 0.988], uColorHigh: [1, 0.165, 0.522], uInk: [0.035, 0.035, 0.043] } },
+    { name: "Speech Mono", values: { uBars: 14, uColorLow: [0.024, 0.714, 0.831], uColorMid: [0.753, 0.518, 0.988], uColorHigh: [1, 0.165, 0.522], uInk: [0.035, 0.035, 0.043] } },
   ],
 };
 

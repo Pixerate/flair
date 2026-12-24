@@ -4805,22 +4805,23 @@ public struct RippleDot: FlairEffect, Codable, Sendable, Equatable {
 }
 
 /// **Slop EQ** (`slop-eq`, category: `audio`).
-/// Chunky ink-outlined slop equaliser tubes with hard zero-blur shadows, tri-band comic fills, wobbling meniscus tops, and beat-kicked peak blobs.
+/// Chunky CMYK slop equaliser columns erupting into smooth-unioned liquid splash crowns, whipping tendrils, flying droplets, and a pooling ink puddle.
 public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "slop-eq"
     public static let effectName = "Slop EQ"
     public static let category = "audio"
-    public static let effectDescription = "Chunky ink-outlined slop equaliser tubes with hard zero-blur shadows, tri-band comic fills, wobbling meniscus tops, and beat-kicked peak blobs."
-    public static let tags: [String] = ["audio", "music", "equalizer", "spectrum", "bar", "neubrutal", "slop", "visualizer", "beat"]
+    public static let effectDescription = "Chunky CMYK slop equaliser columns erupting into smooth-unioned liquid splash crowns, whipping tendrils, flying droplets, and a pooling ink puddle."
+    public static let tags: [String] = ["audio", "music", "equalizer", "spectrum", "bar", "splash", "neubrutal", "slop", "visualizer", "beat"]
     public static let phase: Int = 4
     public static let functionName = "flair_slop_eq_frag"
     public static let uniformByteLength: Int = 1088
     public static let isTransparent: Bool = true
     public static let loopDuration: Double? = nil
     public static let controls: [FlairControlDescriptor] = [
-        FlairControlDescriptor(name: "uBars", property: "bars", type: .int, label: "Bars", min: 8.0, max: 32.0, step: 1.0),
+        FlairControlDescriptor(name: "uBars", property: "bars", type: .int, label: "Bars", min: 6.0, max: 24.0, step: 1.0),
         FlairControlDescriptor(name: "uGap", property: "gap", type: .float, label: "Gap", min: 0.05, max: 0.5, step: 0.00225),
         FlairControlDescriptor(name: "uGain", property: "gain", type: .float, label: "Gain", min: 0.4, max: 2.5, step: 0.0105),
+        FlairControlDescriptor(name: "uSplash", property: "splash", type: .float, label: "Splash height", min: 0.0, max: 2.0, step: 0.01),
         FlairControlDescriptor(name: "uInkWidth", property: "inkWidth", type: .float, label: "Ink width", min: 1.0, max: 6.0, step: 0.025),
         FlairControlDescriptor(name: "uShadowOffset", property: "shadowOffset", type: .float, label: "Shadow offset", min: 0.0, max: 10.0, step: 0.05),
         FlairControlDescriptor(name: "uColorLow", property: "colorLow", type: .vec3, label: "Low band", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -4833,20 +4834,22 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
         var map: [String: SlopEq] = [:]
         do { var p = SlopEq(); p.colorLow = flairVec3(1.0, 0.165, 0.522); p.colorMid = flairVec3(0.024, 0.714, 0.831); p.colorHigh = flairVec3(0.98, 0.8, 0.082); p.ink = flairVec3(0.035, 0.035, 0.043); map["Neubrutal"] = p }
         do { var p = SlopEq(); p.colorLow = flairVec3(0.302, 0.486, 0.059); p.colorMid = flairVec3(0.639, 0.902, 0.208); p.colorHigh = flairVec3(0.98, 0.8, 0.082); p.ink = flairVec3(0.035, 0.035, 0.043); map["Toxic Slop"] = p }
-        do { var p = SlopEq(); p.bars = 20; p.colorLow = flairVec3(0.024, 0.714, 0.831); p.colorMid = flairVec3(0.753, 0.518, 0.988); p.colorHigh = flairVec3(1.0, 0.165, 0.522); p.ink = flairVec3(0.035, 0.035, 0.043); map["Speech Mono"] = p }
+        do { var p = SlopEq(); p.bars = 14; p.colorLow = flairVec3(0.024, 0.714, 0.831); p.colorMid = flairVec3(0.753, 0.518, 0.988); p.colorHigh = flairVec3(1.0, 0.165, 0.522); p.ink = flairVec3(0.035, 0.035, 0.043); map["Speech Mono"] = p }
         return map
     }()
 
     /// Bars (`uBars`).
-    public var bars: Int32 = 16
+    public var bars: Int32 = 12
     /// Gap (`uGap`).
-    public var gap: Float = 0.28
+    public var gap: Float = 0.16
     /// Gain (`uGain`).
     public var gain: Float = 1.15
+    /// Splash height (`uSplash`).
+    public var splash: Float = 1.2
     /// Ink width (`uInkWidth`).
     public var inkWidth: Float = 2.5
     /// Shadow offset (`uShadowOffset`).
-    public var shadowOffset: Float = 3.5
+    public var shadowOffset: Float = 4.0
     /// Low band (`uColorLow`).
     public var colorLow: SIMD3<Float> = flairVec3(1.0, 0.164706, 0.521569)
     /// Mid band (`uColorMid`).
@@ -4862,11 +4865,12 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
 
     public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
         state.encodeBuiltins(into: buffer)
-        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(bars, min: 8, max: 32), to: buffer, at: 992)
+        FlairUniformEncoder.writeInt(FlairUniformEncoder.clampInt(bars, min: 6, max: 24), to: buffer, at: 992)
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(gap, min: 0.05, max: 0.5), to: buffer, at: 996)
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(gain, min: 0.4, max: 2.5), to: buffer, at: 1000)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(inkWidth, min: 1.0, max: 6.0), to: buffer, at: 1004)
-        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shadowOffset, min: 0.0, max: 10.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(splash, min: 0.0, max: 2.0), to: buffer, at: 1004)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(inkWidth, min: 1.0, max: 6.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shadowOffset, min: 0.0, max: 10.0), to: buffer, at: 1012)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorLow, min: 0.0, max: 1.0), to: buffer, at: 1024)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorMid, min: 0.0, max: 1.0), to: buffer, at: 1040)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorHigh, min: 0.0, max: 1.0), to: buffer, at: 1056)
@@ -4876,11 +4880,12 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let bag = try FlairJSONBag(from: decoder)
-        self.bars = bag.decodeInt("uBars", "bars", default: 16, min: 8, max: 32)
-        self.gap = bag.decodeFloat("uGap", "gap", default: 0.28, min: 0.05, max: 0.5)
+        self.bars = bag.decodeInt("uBars", "bars", default: 12, min: 6, max: 24)
+        self.gap = bag.decodeFloat("uGap", "gap", default: 0.16, min: 0.05, max: 0.5)
         self.gain = bag.decodeFloat("uGain", "gain", default: 1.15, min: 0.4, max: 2.5)
+        self.splash = bag.decodeFloat("uSplash", "splash", default: 1.2, min: 0.0, max: 2.0)
         self.inkWidth = bag.decodeFloat("uInkWidth", "inkWidth", default: 2.5, min: 1.0, max: 6.0)
-        self.shadowOffset = bag.decodeFloat("uShadowOffset", "shadowOffset", default: 3.5, min: 0.0, max: 10.0)
+        self.shadowOffset = bag.decodeFloat("uShadowOffset", "shadowOffset", default: 4.0, min: 0.0, max: 10.0)
         self.colorLow = bag.decodeVec3("uColorLow", "colorLow", default: flairVec3(1.0, 0.164706, 0.521569), isColor: true)
         self.colorMid = bag.decodeVec3("uColorMid", "colorMid", default: flairVec3(0.023529, 0.713725, 0.831373), isColor: true)
         self.colorHigh = bag.decodeVec3("uColorHigh", "colorHigh", default: flairVec3(0.980392, 0.8, 0.082353), isColor: true)
@@ -4893,6 +4898,7 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
         bag.encodeInt(self.bars, for: "uBars")
         bag.encodeFloat(self.gap, for: "uGap")
         bag.encodeFloat(self.gain, for: "uGain")
+        bag.encodeFloat(self.splash, for: "uSplash")
         bag.encodeFloat(self.inkWidth, for: "uInkWidth")
         bag.encodeFloat(self.shadowOffset, for: "uShadowOffset")
         bag.encodeVec3(self.colorLow, for: "uColorLow")
