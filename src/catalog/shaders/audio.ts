@@ -2302,6 +2302,379 @@ ${DEMO}`,
   ],
 };
 
+export const slopEq: ShaderEffect = {
+  kind: "shader",
+  id: "slop-eq",
+  name: "Slop EQ",
+  description: "Chunky ink-outlined slop equaliser tubes with hard zero-blur shadows, tri-band comic fills, wobbling meniscus tops, and beat-kicked peak blobs.",
+  category: "audio",
+  tags: ["audio", "music", "equalizer", "spectrum", "bar", "neubrutal", "slop", "visualizer", "beat"],
+  transparent: true,
+  rest: 0.65,
+  source: glsl(
+    `// Slop EQ: thick-ink neubrutalist spectrum tubes with hard offset shadows and beat-kicked caps.
+uniform int uBars;           // @control min=8 max=32 default=16 label="Bars"
+uniform float uGap;          // @control min=0.05 max=0.5 default=0.22 label="Gap"
+uniform float uGain;         // @control min=0.4 max=2.5 default=1.15 label="Gain"
+uniform float uInkWidth;     // @control min=1 max=6 default=3.0 label="Ink width"
+uniform float uShadowOffset; // @control min=0 max=10 default=4.0 label="Shadow offset"
+uniform vec3 uColorLow;      // @control color default=#FF2A85 label="Low band"
+uniform vec3 uColorMid;      // @control color default=#06B6D4 label="Mid band"
+uniform vec3 uColorHigh;     // @control color default=#FACC15 label="High band"
+uniform vec3 uInk;           // @control color default=#09090B label="Ink"
+${DEMO}`,
+    SOUND,
+    `float slopEqBox(vec2 p, vec2 hs, float r) {
+  vec2 q = abs(p) - max(hs - r, vec2(0.0));
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+vec2 slopEqBar(vec2 p, float cellW, float barW, float baseY, float roomH, float cellIdx, float n, out float barH, out float capY, out float val) {
+  vec4 s = sound();
+  float raw = clamp(spectrum((cellIdx + 0.5) / n) * uGain, 0.0, 1.0);
+  // Subtle meniscus ripple modulated by loudness and cell phase.
+  float wobble = (0.018 + 0.032 * s.x) * sin(iTime * 5.2 + cellIdx * 1.47);
+  val = clamp(raw + wobble, 0.06, 0.96);
+  barH = max(val * roomH, max(barW * 0.45, 10.0));
+  float r = min(barW * 0.34, barH * 0.48);
+  vec2 bodyC = vec2(p.x, baseY + barH * 0.5);
+  float dBody = slopEqBox(p - bodyC, vec2(barW * 0.5, barH * 0.5), r);
+
+  float b = beat();
+  float kick = b >= 0.0 ? max(0.0, 1.0 - b * 3.4) : 0.0;
+  float capLift = max(6.0, roomH * (0.045 + 0.13 * val * kick * kick));
+  float capH = max(5.0, min(barW * 0.24, 11.0));
+  capY = min(iResolution.y - capH - uInkWidth - 2.0, baseY + barH + capLift);
+  vec2 capC = vec2(p.x, capY);
+  float dCap = slopEqBox(p - capC, vec2(barW * 0.48, capH * 0.5), capH * 0.45);
+  return vec2(dBody, dCap);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  float n = float(uBars);
+  float marginX = max(8.0, iResolution.x * 0.04);
+  float usableW = max(16.0, iResolution.x - marginX * 2.0);
+  float cellW = usableW / n;
+  float barW = max(4.0, cellW * (1.0 - uGap));
+  float baseY = max(uShadowOffset + uInkWidth + 3.0, iResolution.y * 0.08);
+  float roomH = max(12.0, iResolution.y - baseY - max(10.0, iResolution.y * 0.16));
+
+  float xNorm = (fragCoord.x - marginX) / usableW;
+  float cellIdx = clamp(floor(xNorm * n), 0.0, n - 1.0);
+  vec2 cellOrigin = vec2(marginX + (cellIdx + 0.5) * cellW, 0.0);
+  vec2 p = fragCoord - cellOrigin;
+
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+
+  if (xNorm >= -0.05 && xNorm <= 1.05) {
+    float barH, capY, val;
+    vec2 d = slopEqBar(p, cellW, barW, baseY, roomH, cellIdx, n, barH, capY, val);
+
+    // Evaluate shadow against the same cell's geometry offset down-right.
+    float shBarH, shCapY, shVal;
+    float shCellIdx = clamp(floor((fragCoord.x - uShadowOffset - marginX) / usableW * n), 0.0, n - 1.0);
+    vec2 shOrigin = vec2(marginX + (shCellIdx + 0.5) * cellW, 0.0);
+    vec2 dSh = slopEqBar(fragCoord - vec2(uShadowOffset, -uShadowOffset) - shOrigin, cellW, barW, baseY, roomH, shCellIdx, n, shBarH, shCapY, shVal);
+
+    float shEdge = min(dSh.x, dSh.y) - uInkWidth;
+    float shMask = clamp(0.5 - shEdge, 0.0, 1.0);
+    col = mix(col, uInk, shMask);
+    alpha = max(alpha, shMask);
+
+    // Tube body: thick ink outline + hard-banded flat tri-colour fill.
+    float inkMask = clamp(0.5 - (d.x - uInkWidth), 0.0, 1.0);
+    float fillMask = clamp(0.5 - d.x, 0.0, 1.0);
+    float hNorm = clamp((p.y - baseY) / max(roomH, 1.0), 0.0, 1.0);
+    vec3 tubeFill = hNorm < 0.36 ? uColorLow : (hNorm < 0.68 ? uColorMid : uColorHigh);
+    // Crisp ink band divider lines between tri-colours.
+    float band1 = abs(hNorm - 0.36) * roomH;
+    float band2 = abs(hNorm - 0.68) * roomH;
+    float divider = clamp(1.0 - (min(band1, band2) - uInkWidth * 0.45), 0.0, 1.0);
+    tubeFill = mix(tubeFill, uInk, divider * 0.9);
+    // Flat comic highlight strip on left inner edge (no soft bloom).
+    float hl = smoothstep(-barW * 0.32, -barW * 0.28, p.x) * (1.0 - smoothstep(-barW * 0.19, -barW * 0.15, p.x));
+    float hlCap = step(baseY + 4.0, p.y) * step(p.y, baseY + barH - 4.0);
+    tubeFill = mix(tubeFill, vec3(1.0), hl * hlCap * 0.55 * (1.0 - divider));
+
+    vec3 bodyCol = mix(uInk, tubeFill, fillMask);
+    col = mix(col, bodyCol, inkMask);
+    alpha = max(alpha, inkMask);
+
+    // Peak-cap blob kicked upward on beats.
+    float capInk = clamp(0.5 - (d.y - uInkWidth), 0.0, 1.0);
+    float capFill = clamp(0.5 - d.y, 0.0, 1.0);
+    vec3 capTone = val > 0.66 ? uColorHigh : (val > 0.36 ? uColorMid : uColorLow);
+    vec3 capCol = mix(uInk, capTone, capFill);
+    col = mix(col, capCol, capInk);
+    alpha = max(alpha, capInk);
+  }
+
+  fragColor = vec4(col, alpha);
+}`,
+  ),
+  presets: [
+    { name: "Neubrutal", values: { uColorLow: [1, 0.165, 0.522], uColorMid: [0.024, 0.714, 0.831], uColorHigh: [0.98, 0.8, 0.082], uInk: [0.035, 0.035, 0.043] } },
+    { name: "Toxic Slop", values: { uColorLow: [0.302, 0.486, 0.059], uColorMid: [0.639, 0.902, 0.208], uColorHigh: [0.98, 0.8, 0.082], uInk: [0.035, 0.035, 0.043] } },
+    { name: "Speech Mono", values: { uBars: 20, uColorLow: [0.024, 0.714, 0.831], uColorMid: [0.753, 0.518, 0.988], uColorHigh: [1, 0.165, 0.522], uInk: [0.035, 0.035, 0.043] } },
+  ],
+};
+
+export const slopTurntable: ShaderEffect = {
+  kind: "shader",
+  id: "slop-turntable",
+  name: "Slop turntable",
+  description: "Bold comic vinyl record with thick ink outlines, hard offset shadow, spinning cue-marked label, oozing spectrum-driven slop rim, and beat-synced punch rings.",
+  category: "audio",
+  tags: ["audio", "music", "vinyl", "turntable", "neubrutal", "slop", "visualizer", "beat"],
+  transparent: true,
+  rest: 0.45,
+  source: glsl(
+    `// Slop turntable: comic vinyl disc with oozing spectrum-reactive goo rim and spinning cue label.
+uniform float uSpinSpeed;    // @control min=0 max=3 default=1.0 label="Spin speed"
+uniform float uGooAmp;       // @control min=0 max=0.35 default=0.16 label="Goo amplitude"
+uniform float uInkWidth;     // @control min=1 max=6 default=3.5 label="Ink width"
+uniform float uShadowOffset; // @control min=0 max=12 default=6.0 label="Shadow offset"
+uniform vec3 uVinyl;         // @control color default=#18181B label="Vinyl"
+uniform vec3 uLabel;         // @control color default=#FF2A85 label="Label"
+uniform vec3 uGoo;           // @control color default=#FACC15 label="Goo rim"
+uniform vec3 uAccent;        // @control color default=#06B6D4 label="Accent"
+uniform vec3 uInk;           // @control color default=#09090B label="Ink"
+${DEMO}`,
+    SOUND,
+    `float slopGooRadius(float ang, float baseR, vec4 s, float b) {
+  float sym = abs(ang) / 3.14159265;
+  float spec = spectrum(sym * 0.85);
+  float wave = 0.025 * sin(ang * 6.0 + iTime * 2.6) + 0.018 * sin(ang * 11.0 - iTime * 3.4);
+  float kick = b >= 0.0 ? max(0.0, 1.0 - b * 3.6) : 0.0;
+  return baseR + (0.045 + spec * uGooAmp * 1.15 + max(0.0, wave)) * (0.85 + 0.35 * s.y) + kick * 0.032;
+}
+
+vec4 slopDiscSample(vec2 p, float px, float inkU, float baseR, vec4 s, float b) {
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+  float gooR = slopGooRadius(ang, baseR, s, b);
+
+  float dGoo = r - gooR;
+  float dDisc = r - baseR;
+  float holeR = baseR * 0.115;
+  float labelR = baseR * 0.42;
+
+  // Punched spindle hole: cut out cleanly from disc alpha.
+  float holeCut = clamp((r - holeR) / px + 0.5, 0.0, 1.0);
+  float holeInk = clamp(1.0 - abs(r - holeR) / px + inkU / px * 0.45, 0.0, 1.0);
+
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+
+  // 1. Oozing goo rim behind the vinyl body.
+  float gooInk = clamp(0.5 - (dGoo - inkU) / px, 0.0, 1.0);
+  float gooFill = clamp(0.5 - dGoo / px, 0.0, 1.0);
+  vec3 gooCol = mix(uInk, uGoo, gooFill);
+  col = mix(col, gooCol, gooInk);
+  alpha = max(alpha, gooInk);
+
+  // 2. Vinyl body + ink outline.
+  float discInk = clamp(0.5 - (dDisc - inkU) / px, 0.0, 1.0);
+  float discFill = clamp(0.5 - dDisc / px, 0.0, 1.0);
+
+  // Concentric comic vinyl grooves + rotating flat shine wedge.
+  float spinAng = iTime * uSpinSpeed * 2.2;
+  float relAng = mod(ang - spinAng + 6.2831853, 6.2831853);
+  float grooveFreq = sin(r * 135.0);
+  float grooves = smoothstep(0.65, 0.85, grooveFreq) * smoothstep(labelR + inkU, labelR + inkU + 0.02, r);
+  vec3 vinylCol = mix(uVinyl, mix(uVinyl, uAccent, 0.24), grooves * 0.7);
+  // Crisp flat specular wedge on top-left & bottom-right quadrants.
+  float wedgeA = smoothstep(0.18, 0.22, abs(sin(ang + 0.65)));
+  float wedge = (1.0 - wedgeA) * smoothstep(labelR + 0.04, labelR + 0.08, r) * (1.0 - smoothstep(baseR - 0.06, baseR - 0.03, r));
+  vinylCol = mix(vinylCol, vec3(1.0), wedge * 0.14);
+
+  // 3. Spinning center label with bold cue wedge + accent ring.
+  float dLabel = r - labelR;
+  float labelInk = clamp(0.5 - (dLabel - inkU * 0.85) / px, 0.0, 1.0);
+  float labelFill = clamp(0.5 - dLabel / px, 0.0, 1.0);
+  float cue = step(relAng, 1.15);
+  float cueDot = clamp(0.5 - (length(p - vec2(cos(spinAng + 0.57), sin(spinAng + 0.57)) * labelR * 0.62) - labelR * 0.13) / px, 0.0, 1.0);
+  vec3 labelCol = mix(uLabel, uAccent, cue * 0.92);
+  labelCol = mix(labelCol, uInk, clamp(0.5 - (abs(relAng) * r - inkU * 0.5) / px, 0.0, 1.0));
+  labelCol = mix(labelCol, uInk, clamp(0.5 - (abs(relAng - 1.15) * r - inkU * 0.5) / px, 0.0, 1.0));
+  labelCol = mix(labelCol, uGoo, cueDot);
+  // Inner ink border around spindle.
+  float innerRing = clamp(0.5 - (abs(r - labelR * 0.34) - inkU * 0.45) / px, 0.0, 1.0);
+  labelCol = mix(labelCol, uInk, innerRing);
+
+  vinylCol = mix(vinylCol, mix(uInk, labelCol, labelFill), labelInk);
+  col = mix(col, mix(uInk, vinylCol, discFill), discInk);
+  alpha = max(alpha, discInk);
+
+  // Punch spindle hole through disc + add ink rim around hole.
+  col = mix(col, uInk, holeInk * (1.0 - holeCut + 0.0));
+  float spindleMask = max(holeCut, clamp(0.5 - (r - holeR - inkU * 0.7) / px, 0.0, 1.0) * (1.0 - clamp(0.5 - (r - holeR + inkU * 0.25) / px, 0.0, 1.0)));
+  alpha *= spindleMask;
+  if (r < holeR) {
+    col = uInk;
+    alpha = clamp(0.5 - (holeR - r - inkU * 0.65) / px, 0.0, 1.0) * (1.0 - clamp(0.5 - (holeR - r) / px, 0.0, 1.0));
+  }
+
+  return vec4(col, alpha);
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  float scale = min(iResolution.x, iResolution.y) * 0.5;
+  float px = 1.0 / max(scale, 1.0);
+  float inkU = uInkWidth * px;
+  float shU = uShadowOffset * px;
+  vec2 p = (fragCoord * 2.0 - iResolution.xy) / (2.0 * max(scale, 1.0));
+
+  vec4 s = sound();
+  float b = beat();
+  float baseR = 0.58 * (1.0 + 0.055 * s.y);
+
+  // Beat-synced crisp expanding ring behind the record.
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+  if (b >= 0.0 && b < 0.48) {
+    float prog = b / 0.48;
+    float pulseR = baseR + 0.10 + prog * 0.30;
+    float thick = mix(inkU * 2.4, inkU * 0.7, prog);
+    float dPulse = abs(length(p) - pulseR) - thick * 0.5;
+    float pMask = clamp(0.5 - dPulse / px, 0.0, 1.0) * (1.0 - prog * 0.85);
+    col = mix(col, uAccent, pMask);
+    alpha = max(alpha, pMask);
+  }
+
+  // Hard offset zero-blur ink shadow matching the goo silhouette.
+  vec2 pSh = p + vec2(-shU, shU);
+  float shGooR = slopGooRadius(atan(pSh.y, pSh.x), baseR, s, b);
+  float dSh = length(pSh) - shGooR - inkU;
+  float shMask = clamp(0.5 - dSh / px, 0.0, 1.0);
+  col = mix(col, uInk, shMask);
+  alpha = max(alpha, shMask);
+
+  // Record + goo rim on top.
+  vec4 disc = slopDiscSample(p, px, inkU, baseR, s, b);
+  col = mix(col, disc.rgb, disc.a);
+  alpha = max(alpha, disc.a);
+
+  fragColor = vec4(col, alpha);
+}`,
+  ),
+  presets: [
+    { name: "Neubrutal", values: { uVinyl: [0.094, 0.094, 0.106], uLabel: [1, 0.165, 0.522], uGoo: [0.98, 0.8, 0.082], uAccent: [0.024, 0.714, 0.831], uInk: [0.035, 0.035, 0.043] } },
+    { name: "Radioactive", values: { uVinyl: [0.094, 0.094, 0.106], uLabel: [0.98, 0.8, 0.082], uGoo: [0.302, 0.486, 0.059], uAccent: [0.639, 0.902, 0.208], uInk: [0.035, 0.035, 0.043] } },
+    { name: "Midnight Wax", values: { uVinyl: [0.094, 0.094, 0.106], uLabel: [0.753, 0.518, 0.988], uGoo: [1, 0.165, 0.522], uAccent: [0.024, 0.714, 0.831], uInk: [0.035, 0.035, 0.043] } },
+  ],
+};
+
+export const slopVoiceBlob: ShaderEffect = {
+  kind: "shader",
+  id: "slop-voice-blob",
+  name: "Slop voice blob",
+  description: "Cartoon thick-ink goo speech blob that squishes, sprouts harmonic lobes on vocal mids, and pops concentric ink sound rings on every transient.",
+  category: "audio",
+  tags: ["audio", "speech", "voice", "blob", "neubrutal", "slop", "visualizer", "beat"],
+  transparent: true,
+  rest: 0.4,
+  source: glsl(
+    `// Slop voice blob: flat comic goo blob driven by vocal mids and loudness with popping sound rings.
+uniform float uWobble;       // @control min=0 max=1 default=0.55 label="Wobble"
+uniform float uGain;         // @control min=0.4 max=2.5 default=1.2 label="Gain"
+uniform float uInkWidth;     // @control min=1 max=6 default=3.5 label="Ink width"
+uniform float uShadowOffset; // @control min=0 max=12 default=6.0 label="Shadow offset"
+uniform vec3 uFill;          // @control color default=#06B6D4 label="Blob fill"
+uniform vec3 uCore;          // @control color default=#FACC15 label="Inner core"
+uniform vec3 uRing;          // @control color default=#FF2A85 label="Sound ring"
+uniform vec3 uInk;           // @control color default=#09090B label="Ink"
+${DEMO}`,
+    SOUND,
+    `float slopBlobDist(vec2 p, vec4 s, float b) {
+  float mid = clamp(s.z * uGain, 0.0, 1.2);
+  float lvl = clamp(s.x * uGain, 0.0, 1.2);
+  float kick = b >= 0.0 ? max(0.0, 1.0 - b * 4.0) : 0.0;
+  // Squash & stretch along X/Y responding to speech cadence.
+  float stretch = 1.0 + 0.14 * (mid - 0.35) + 0.08 * kick;
+  vec2 q = vec2(p.x / stretch, p.y * stretch);
+  float ang = atan(q.y, q.x);
+  float baseR = 0.44 + 0.08 * lvl + 0.04 * kick;
+  float lobes =
+    0.055 * sin(ang * 3.0 + iTime * 3.1) +
+    0.042 * sin(ang * 5.0 - iTime * 4.7) +
+    0.025 * cos(ang * 7.0 + iTime * 6.3);
+  float specBump = spectrum(abs(ang) / 3.14159265 * 0.7) * 0.095;
+  float rMod = baseR + (lobes + specBump) * uWobble * (0.45 + 0.9 * max(mid, lvl));
+  return length(q) - rMod;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  float scale = min(iResolution.x, iResolution.y) * 0.5;
+  float px = 1.0 / max(scale, 1.0);
+  float inkU = uInkWidth * px;
+  float shU = uShadowOffset * px;
+  vec2 p = (fragCoord * 2.0 - iResolution.xy) / (2.0 * max(scale, 1.0));
+
+  vec4 s = sound();
+  float b = beat();
+  float lvl = clamp(s.x * uGain, 0.0, 1.2);
+
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+
+  // Popping concentric comic rings radiating on vocal beats.
+  for (int i = 0; i < 2; i++) {
+    float lag = float(i) * 0.16;
+    float bt = b - lag;
+    if (bt >= 0.0 && bt < 0.55) {
+      float prog = bt / 0.55;
+      float rRing = 0.52 + prog * 0.42;
+      float thick = mix(inkU * 2.2, inkU * 0.85, prog);
+      float dR = abs(length(p) - rRing) - thick * 0.5;
+      float rInk = clamp(0.5 - (dR - inkU * 0.45) / px, 0.0, 1.0) * (1.0 - prog * 0.75);
+      float rFill = clamp(0.5 - dR / px, 0.0, 1.0);
+      vec3 rCol = mix(uInk, i == 0 ? uRing : uCore, rFill);
+      col = mix(col, rCol, rInk);
+      alpha = max(alpha, rInk);
+    }
+  }
+
+  // Hard offset zero-blur ink shadow.
+  float dSh = slopBlobDist(p + vec2(-shU, shU), s, b) - inkU;
+  float shMask = clamp(0.5 - dSh / px, 0.0, 1.0);
+  col = mix(col, uInk, shMask);
+  alpha = max(alpha, shMask);
+
+  // Outer blob silhouette + ink stroke + flat fill.
+  float dBlob = slopBlobDist(p, s, b);
+  float blobInk = clamp(0.5 - (dBlob - inkU) / px, 0.0, 1.0);
+  float blobFill = clamp(0.5 - dBlob / px, 0.0, 1.0);
+
+  vec3 body = uFill;
+  // Inner vocal core bubble pulsing with speech level.
+  float coreR = 0.17 + 0.11 * lvl + 0.03 * sin(iTime * 6.0);
+  float dCore = length(p - vec2(0.0, -0.02)) - coreR;
+  float coreInk = clamp(0.5 - (dCore - inkU * 0.75) / px, 0.0, 1.0);
+  float coreFill = clamp(0.5 - dCore / px, 0.0, 1.0);
+  body = mix(body, mix(uInk, uCore, coreFill), coreInk);
+
+  // Flat comic specular dot on upper-left shoulder (zero blur).
+  float dDot1 = length(p - vec2(-0.18, 0.21)) - 0.065;
+  float dDot2 = length(p - vec2(-0.07, 0.27)) - 0.028;
+  float dots = clamp(0.5 - min(dDot1, dDot2) / px, 0.0, 1.0);
+  body = mix(body, vec3(1.0), dots);
+
+  vec3 blobCol = mix(uInk, body, blobFill);
+  col = mix(col, blobCol, blobInk);
+  alpha = max(alpha, blobInk);
+
+  fragColor = vec4(col, alpha);
+}`,
+  ),
+  presets: [
+    { name: "Neubrutal", values: { uFill: [0.024, 0.714, 0.831], uCore: [0.98, 0.8, 0.082], uRing: [1, 0.165, 0.522], uInk: [0.035, 0.035, 0.043] } },
+    { name: "Slop Pink", values: { uFill: [1, 0.165, 0.522], uCore: [0.98, 0.8, 0.082], uRing: [0.024, 0.714, 0.831], uInk: [0.035, 0.035, 0.043] } },
+    { name: "Toxic", values: { uFill: [0.302, 0.486, 0.059], uCore: [0.98, 0.8, 0.082], uRing: [1, 0.165, 0.522], uInk: [0.035, 0.035, 0.043] } },
+  ],
+};
+
 /** The audio category: shaders that react to sound. */
 export const audioShaders: readonly ShaderEffect[] = [
   spectrumBars,
@@ -2327,4 +2700,7 @@ export const audioShaders: readonly ShaderEffect[] = [
   arcaneSigil,
   spellTrace,
   rippleDot,
+  slopEq,
+  slopTurntable,
+  slopVoiceBlob,
 ];

@@ -169,7 +169,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "scroll": "scroll-draw scroll-counter scroll-steps scroll-text-highlight",
   "shaders/anime": "manga-tone anime-sky sakura-petals shoujo-sparkles gloom-lines",
   "shaders/atmosphere": "volumetric-clouds fog-banks rising-steam mist-over-image sky-timelapse smoke-curl dry-ice-fog desert-dunes",
-  "shaders/audio": "spectrum-bars circular-spectrum waveform-line bass-pulse audio-particles audio-plasma vinyl black-hole-spectrum cymatics liquid-chrome aurora-curtain neon-skyline fractal-pulse ferrofluid-spikes saturn-rings solar-prominence plasma-globe pulsar nebula-pillars black-hole-silhouette arcane-sigil spell-trace ripple-dot",
+  "shaders/audio": "spectrum-bars circular-spectrum waveform-line bass-pulse audio-particles audio-plasma vinyl black-hole-spectrum cymatics liquid-chrome aurora-curtain neon-skyline fractal-pulse ferrofluid-spikes saturn-rings solar-prominence plasma-globe pulsar nebula-pillars black-hole-silhouette arcane-sigil spell-trace ripple-dot slop-eq slop-turntable slop-voice-blob",
   "shaders/beauty": "beauty-skin-smooth beauty-dewy-glow beauty-soft-focus beauty-brighten beauty-lip-tint beauty-blush beauty-eyeshadow beauty-highlighter beauty-retouch-reveal beauty-product-shine",
   "shaders/bubble": "soap-bubbles underwater-bubbles fizz foam bubble-wrap lava-bubbles",
   "shaders/censor": "censor-pixelate censor-blur censor-scramble redaction-bars",
