@@ -4805,12 +4805,12 @@ public struct RippleDot: FlairEffect, Codable, Sendable, Equatable {
 }
 
 /// **Slop EQ** (`slop-eq`, category: `audio`).
-/// Chunky CMYK slop equaliser columns erupting into smooth-unioned liquid splash crowns, whipping tendrils, flying droplets, and a pooling ink puddle.
+/// Chunky CMYK slop equaliser columns with concave sloshing paint surfaces, curling wall-climbing wave crests, crisp floating droplets, and a pooling ink puddle.
 public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "slop-eq"
     public static let effectName = "Slop EQ"
     public static let category = "audio"
-    public static let effectDescription = "Chunky CMYK slop equaliser columns erupting into smooth-unioned liquid splash crowns, whipping tendrils, flying droplets, and a pooling ink puddle."
+    public static let effectDescription = "Chunky CMYK slop equaliser columns with concave sloshing paint surfaces, curling wall-climbing wave crests, crisp floating droplets, and a pooling ink puddle."
     public static let tags: [String] = ["audio", "music", "equalizer", "spectrum", "bar", "splash", "neubrutal", "slop", "visualizer", "beat"]
     public static let phase: Int = 4
     public static let functionName = "flair_slop_eq_frag"

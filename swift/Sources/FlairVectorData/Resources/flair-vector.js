@@ -29697,7 +29697,7 @@ ${qe}`,Oe,_u,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float br = max(b, 0.0) * uReach * 1.2;
   light += uFlash * hit * exp(-pow((r - br) / (uLine * px * 1.5), 2.0)) * 1.2;
   fragColor = glow(uColor * light);
-}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},FL={kind:"shader",id:"slop-eq",name:"Slop EQ",description:"Chunky CMYK slop equaliser columns erupting into smooth-unioned liquid splash crowns, whipping tendrils, flying droplets, and a pooling ink puddle.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","splash","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.55,source:f(`// Slop EQ: CMYK liquid-slop columns erupting into metaball splash crowns, droplets, and a base puddle.
+}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},FL={kind:"shader",id:"slop-eq",name:"Slop EQ",description:"Chunky CMYK slop equaliser columns with concave sloshing paint surfaces, curling wall-climbing wave crests, crisp floating droplets, and a pooling ink puddle.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","splash","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.55,source:f(`// Slop EQ: CMYK liquid-slop columns with concave sloshing surfaces, curling wave crests, detached droplets, and a base puddle.
 uniform int uBars;           // @control min=6 max=24 default=12 label="Bars"
 uniform float uGap;          // @control min=0.05 max=0.5 default=0.16 label="Gap"
 uniform float uGain;         // @control min=0.4 max=2.5 default=1.15 label="Gain"
@@ -29718,19 +29718,31 @@ float slopSmin(float a, float b, float k) {
   return mix(b, a, h) - kk * h * (1.0 - h);
 }
 
-float slopEqBox(vec2 p, vec2 hs, float r) {
-  vec2 q = abs(p) - max(hs - r, vec2(0.0));
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+float slopSmax(float a, float b, float k) {
+  return -slopSmin(-a, -b, k);
 }
 
-float slopTendril(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+float slopCapsuleTaper(vec2 p, vec2 a, vec2 b, float ra, float rb) {
   vec2 pa = p - a;
   vec2 ba = b - a;
-  float denom = max(dot(ba, ba), 1e-4);
-  float h = clamp(dot(pa, ba) / denom, 0.0, 1.0);
-  float pinch = 1.0 - 0.36 * sin(h * 3.14159265);
-  float r = mix(ra, rb, h) * pinch;
-  return length(pa - ba * h) - r;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+  return length(pa - ba * h) - mix(ra, rb, h);
+}
+
+float slopWaveCrest(vec2 p, vec2 p0, vec2 p1, vec2 p2, float r0, float r2) {
+  float d = 1e6;
+  vec2 prev = p0;
+  float prevR = r0;
+  for (int i = 1; i <= 4; i++) {
+    float t = float(i) * 0.25;
+    float it = 1.0 - t;
+    vec2 cur = it * it * p0 + 2.0 * it * t * p1 + t * t * p2;
+    float curR = mix(r0, r2, t);
+    d = min(d, slopCapsuleTaper(p, prev, cur, prevR, curR));
+    prev = cur;
+    prevR = curR;
+  }
+  return d;
 }
 
 vec3 slopBarColor(float idx) {
@@ -29741,7 +29753,7 @@ vec3 slopBarColor(float idx) {
   return mix(uInk, vec3(0.24, 0.24, 0.28), 0.38);
 }
 
-float slopColumnDist(vec2 p, float barW, float baseY, float roomH, float idx, float n, out float barH, out float val, out vec2 shinePt) {
+float slopColumnDist(vec2 p, float barW, float baseY, float roomH, float idx, float n, out float surfAtX, out float crestVis, out vec2 shinePt) {
   vec4 s = sound();
   float b = beat();
   float kick = b >= 0.0 ? max(0.0, 1.0 - b * 3.2) : 0.0;
@@ -29750,72 +29762,83 @@ float slopColumnDist(vec2 p, float barW, float baseY, float roomH, float idx, fl
   float h3 = slopEqHash(idx * 4.73 + 7.7);
 
   float raw = clamp(spectrum((idx + 0.5) / n) * uGain, 0.0, 1.0);
-  float wobble = (0.02 + 0.03 * s.x) * sin(iTime * 4.8 + idx * 1.65);
-  val = clamp(raw + wobble, 0.08, 0.92);
+  float wobble = (0.02 + 0.025 * s.x) * sin(iTime * 4.4 + idx * 1.65);
+  float val = clamp(raw + wobble, 0.08, 0.90);
 
-  float colRoom = roomH * 0.66;
-  barH = max(val * colRoom, max(barW * 0.65, 16.0));
+  float halfW = barW * 0.5;
+  float colRoom = roomH * 0.60;
+  float barH = max(val * colRoom, max(barW * 0.52, 14.0));
   float barTop = baseY + barH;
+  float splashEnergy = clamp(uSplash * (0.28 + 0.72 * val + 0.45 * kick * kick), 0.0, 2.0);
 
-  float r = min(barW * 0.22, barH * 0.35);
-  float dCol = slopEqBox(p - vec2(0.0, baseY + barH * 0.5), vec2(barW * 0.5, barH * 0.5), r);
+  // Sloshing concave top surface (no central peak or bottle neck).
+  float slosh = sin(iTime * (2.0 + 0.55 * h1) + idx * 2.15 + h2 * 2.0);
+  float u = clamp(p.x / halfW, -1.0, 1.0);
+  float cupAmp = barW * (0.11 + 0.19 * splashEnergy);
+  float tiltAmp = slosh * barW * (0.13 + 0.21 * splashEnergy);
+  float ripAmp = barW * 0.042 * (0.3 + 0.7 * splashEnergy);
+  float ripPhase = u * 3.6 + iTime * 5.0 + idx * 1.9;
+  surfAtX = barTop + (u * u - 0.36) * cupAmp + u * tiltAmp + sin(ripPhase) * ripAmp;
 
-  float topWave = 0.045 * barW * sin(p.x * 0.22 + iTime * 4.5 + idx * 2.1);
-  float d = dCol + topWave * smoothstep(barTop - barW * 0.4, barTop + barW * 0.1, p.y);
+  // Gradient-normalized distance to the concave top curve for uniform ink width.
+  float dSurfDu = 2.0 * u * cupAmp + tiltAmp + 3.6 * cos(ripPhase) * ripAmp;
+  float slope = dSurfDu / max(halfW, 1.0);
+  float dTop = (p.y - surfAtX) / sqrt(1.0 + slope * slope);
 
-  float splashAmt = uSplash * (0.38 + 0.68 * val + 0.55 * kick * kick);
-  float spScale = roomH * 0.19 * splashAmt;
-  float tPhase = iTime * 2.8 + h1 * 6.2831853;
+  // Straight vertical walls and clean flat bottom seated into the base puddle.
+  float rBot = min(barW * 0.08, 2.5);
+  float dSides = abs(p.x) - halfW;
+  float dBottom = baseY - p.y;
+  vec2 wb = vec2(dSides + rBot, dBottom + rBot);
+  float dWalls = length(max(wb, 0.0)) + min(max(wb.x, wb.y), 0.0) - rBot;
 
-  float leanC = (h2 - 0.5) * barW * 0.85 + 0.22 * barW * sin(tPhase);
-  float hC = spScale * (1.05 + 0.45 * h3);
-  vec2 cBase = vec2((h1 - 0.5) * barW * 0.24, barTop - barW * 0.14);
-  vec2 cTip = vec2(leanC, min(iResolution.y - barW * 0.35, barTop + hC));
-  float dC = slopTendril(p, cBase, cTip, barW * 0.26, barW * 0.14);
+  float rTop = min(barW * 0.06, 2.0);
+  float d = slopSmax(dWalls, dTop, rTop);
 
-  float leanL = -barW * (0.48 + 0.35 * h1) - 0.16 * barW * sin(tPhase * 1.2 + 1.1);
-  float hL = spScale * (0.62 + 0.38 * h2);
-  vec2 lBase = vec2(-barW * 0.28, barTop - barW * 0.12);
-  vec2 lTip = vec2(leanL, min(iResolution.y - barW * 0.32, barTop + hL));
-  float dL = slopTendril(p, lBase, lTip, barW * 0.20, barW * 0.105);
+  // Single wall-climbing curling wave crest strictly inside the column lane.
+  float sideSign = slosh >= 0.0 ? 1.0 : -1.0;
+  float crestStrength = smoothstep(0.16, 0.68, abs(slosh)) * smoothstep(0.14, 0.48, val) * clamp(uSplash, 0.0, 1.8);
+  crestVis = crestStrength;
 
-  float leanR = barW * (0.46 + 0.38 * h3) + 0.16 * barW * cos(tPhase * 1.1 + 0.7);
-  float hR = spScale * (0.56 + 0.42 * h1);
-  vec2 rBase = vec2(barW * 0.28, barTop - barW * 0.12);
-  vec2 rTip = vec2(leanR, min(iResolution.y - barW * 0.32, barTop + hR));
-  float dR = slopTendril(p, rBase, rTip, barW * 0.19, barW * 0.10);
+  float wallRip = sin(sideSign * 3.6 + iTime * 5.0 + idx * 1.9) * ripAmp;
+  float wallSurfY = barTop + 0.64 * cupAmp + abs(tiltAmp) + wallRip;
+  float crestH = min(roomH * 0.28, barW * (0.68 + 0.45 * h3)) * (0.55 + 0.45 * val + 0.35 * kick * kick) * crestStrength;
+  vec2 p0 = vec2(sideSign * (halfW - barW * 0.115), wallSurfY - barW * 0.12);
+  vec2 p1 = vec2(sideSign * (halfW - barW * 0.115), min(iResolution.y - barW * 0.28, wallSurfY + crestH * 0.72));
+  float curlIn = barW * (0.34 + 0.24 * h2) * min(crestStrength, 1.25);
+  vec2 p2 = vec2(sideSign * (halfW - barW * 0.15 - curlIn), min(iResolution.y - barW * 0.22, wallSurfY + crestH));
 
-  float kUnion = barW * 0.24;
-  float dSplash = slopSmin(d, dC, kUnion);
-  dSplash = slopSmin(dSplash, dL, kUnion * 0.85);
-  dSplash = slopSmin(dSplash, dR, kUnion * 0.85);
+  if (crestStrength > 0.02) {
+    float dCrest = slopWaveCrest(p, p0, p1, p2, barW * 0.125, barW * 0.048);
+    dCrest = max(dCrest, dSides);
+    d = slopSmin(d, dCrest, barW * 0.13);
+  }
 
-  dSplash = slopSmin(dSplash, length(p - cTip) - barW * 0.145, barW * 0.11);
-  dSplash = slopSmin(dSplash, length(p - lTip) - barW * 0.105, barW * 0.08);
-  dSplash = slopSmin(dSplash, length(p - rTip) - barW * 0.095, barW * 0.08);
+  shinePt = mix(p1, p2, 0.42);
 
-  shinePt = cTip + vec2(-barW * 0.045, barW * 0.045);
-
-  if (uSplash > 0.05) {
-    float kDrop = barW * 0.14;
-    for (int di = 0; di < 3; di++) {
+  // 1-2 crisp detached droplets arcing cleanly above the concave trough.
+  if (uSplash > 0.08 && val > 0.22) {
+    for (int di = 0; di < 2; di++) {
+      if (di == 1 && val < 0.42) continue;
       float df = float(di);
-      float seed = slopEqHash(idx * 5.3 + df * 11.7);
-      float life = fract(iTime * (0.72 + 0.38 * seed) + seed + kick * 0.12);
-      vec2 origin = di == 0 ? cTip : (di == 1 ? lTip : rTip);
-      float vx = (di == 1 ? -1.0 : (di == 2 ? 1.0 : (h2 - 0.5) * 1.4)) * barW * (0.35 + 0.55 * seed);
-      float v0 = roomH * (0.28 + 0.22 * seed) * clamp(uSplash, 0.2, 2.0) * (0.65 + 0.5 * val);
-      float g = v0 * 2.15;
+      float seed = slopEqHash(idx * 5.3 + df * 13.1 + 7.3);
+      float life = fract(iTime * (0.68 + 0.26 * seed) + seed + df * 0.47 + kick * 0.08);
+      vec2 dropOrigin = crestStrength > 0.15 ? p2 : vec2(sideSign * halfW * 0.65, wallSurfY);
+      float vx = -sideSign * barW * (0.16 + 0.24 * seed);
+      float v0 = roomH * (0.40 + 0.18 * seed) * clamp(uSplash, 0.25, 1.8) * (0.65 + 0.45 * val);
+      float g = v0 * 2.05;
       float dy = v0 * life - 0.5 * g * life * life;
-      vec2 dropPos = vec2(origin.x + vx * life, min(iResolution.y - barW * 0.18, origin.y + max(-barW * 0.2, dy)));
-      float dropR = barW * (0.068 + 0.048 * seed) * (1.0 - 0.45 * life) * smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.88, life);
+      float dx = clamp(dropOrigin.x + vx * life, -halfW * 0.78, halfW * 0.78);
+      float py = min(iResolution.y - barW * 0.16, dropOrigin.y + max(0.0, dy));
+      float baseDropR = di == 0 ? (0.068 + 0.024 * seed) : (0.048 + 0.018 * seed);
+      float dropR = barW * baseDropR * (1.0 - 0.30 * life) * smoothstep(0.0, 0.08, life) * smoothstep(1.0, 0.84, life);
       if (dropR > 0.8) {
-        dSplash = slopSmin(dSplash, length(p - dropPos) - dropR, kDrop);
+        d = slopSmin(d, length(p - vec2(dx, py)) - dropR, barW * 0.055);
       }
     }
   }
 
-  return dSplash;
+  return d;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -29824,7 +29847,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float usableW = max(24.0, iResolution.x - marginX * 2.0);
   float cellW = usableW / n;
   float barW = max(6.0, cellW * (1.0 - uGap) - uInkWidth * 1.35 - uShadowOffset * 0.4);
-  float baseY = max(7.0, iResolution.y * 0.065);
+  float baseY = max(5.0, iResolution.y * 0.05);
   float roomH = max(24.0, iResolution.y - baseY - max(6.0, iResolution.y * 0.04));
 
   float xNorm = (fragCoord.x - marginX) / usableW;
@@ -29837,9 +29860,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float idx = centerIdx + float(o);
     if (idx < 0.0 || idx >= n) continue;
     vec2 origin = vec2(marginX + (idx + 0.5) * cellW, 0.0);
-    float sBarH, sVal;
+    float sSurf, sCrest;
     vec2 sShine;
-    float dSh = slopColumnDist(fragCoord - vec2(uShadowOffset, -uShadowOffset) - origin, barW, baseY, roomH, idx, n, sBarH, sVal, sShine) - uInkWidth;
+    float dSh = slopColumnDist(fragCoord - vec2(uShadowOffset, -uShadowOffset) - origin, barW, baseY, roomH, idx, n, sSurf, sCrest, sShine) - uInkWidth;
     float shMask = clamp(0.5 - dSh, 0.0, 1.0);
     col = mix(col, uInk, shMask);
     alpha = max(alpha, shMask);
@@ -29850,20 +29873,20 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     if (idx < 0.0 || idx >= n) continue;
     vec2 origin = vec2(marginX + (idx + 0.5) * cellW, 0.0);
     vec2 p = fragCoord - origin;
-    float barH, val;
+    float surfAtX, crestVis;
     vec2 shinePt;
-    float d = slopColumnDist(p, barW, baseY, roomH, idx, n, barH, val, shinePt);
+    float d = slopColumnDist(p, barW, baseY, roomH, idx, n, surfAtX, crestVis, shinePt);
 
     float inkMask = clamp(0.5 - (d - uInkWidth), 0.0, 1.0);
     float fillMask = clamp(0.5 - d, 0.0, 1.0);
     vec3 fillCol = slopBarColor(idx);
 
     float hlX = smoothstep(-barW * 0.34, -barW * 0.29, p.x) * (1.0 - smoothstep(-barW * 0.17, -barW * 0.12, p.x));
-    float hlY = step(baseY + 4.0, p.y) * step(p.y, baseY + barH - barW * 0.18);
+    float hlY = step(baseY + 3.0, p.y) * step(p.y, surfAtX - barW * 0.16);
     fillCol = mix(fillCol, vec3(1.0), hlX * hlY * 0.65);
 
     float dShineDot = length(p - shinePt) - max(1.6, barW * 0.055);
-    fillCol = mix(fillCol, vec3(1.0), clamp(0.5 - dShineDot, 0.0, 1.0) * 0.85);
+    fillCol = mix(fillCol, vec3(1.0), clamp(0.5 - dShineDot, 0.0, 1.0) * smoothstep(0.25, 0.55, crestVis) * 0.85);
 
     vec3 barRgb = mix(uInk, fillCol, fillMask);
     col = mix(col, barRgb, inkMask);
