@@ -2314,10 +2314,10 @@ export const slopEq: ShaderEffect = {
   source: glsl(
     `// Slop EQ: thick-ink neubrutalist spectrum tubes with hard offset shadows and beat-kicked caps.
 uniform int uBars;           // @control min=8 max=32 default=16 label="Bars"
-uniform float uGap;          // @control min=0.05 max=0.5 default=0.22 label="Gap"
+uniform float uGap;          // @control min=0.05 max=0.5 default=0.28 label="Gap"
 uniform float uGain;         // @control min=0.4 max=2.5 default=1.15 label="Gain"
-uniform float uInkWidth;     // @control min=1 max=6 default=3.0 label="Ink width"
-uniform float uShadowOffset; // @control min=0 max=10 default=4.0 label="Shadow offset"
+uniform float uInkWidth;     // @control min=1 max=6 default=2.5 label="Ink width"
+uniform float uShadowOffset; // @control min=0 max=10 default=3.5 label="Shadow offset"
 uniform vec3 uColorLow;      // @control color default=#FF2A85 label="Low band"
 uniform vec3 uColorMid;      // @control color default=#06B6D4 label="Mid band"
 uniform vec3 uColorHigh;     // @control color default=#FACC15 label="High band"
@@ -2337,7 +2337,7 @@ vec2 slopEqBar(vec2 p, float cellW, float barW, float baseY, float roomH, float 
   val = clamp(raw + wobble, 0.06, 0.96);
   barH = max(val * roomH, max(barW * 0.45, 10.0));
   float r = min(barW * 0.34, barH * 0.48);
-  vec2 bodyC = vec2(p.x, baseY + barH * 0.5);
+  vec2 bodyC = vec2(0.0, baseY + barH * 0.5);
   float dBody = slopEqBox(p - bodyC, vec2(barW * 0.5, barH * 0.5), r);
 
   float b = beat();
@@ -2345,7 +2345,7 @@ vec2 slopEqBar(vec2 p, float cellW, float barW, float baseY, float roomH, float 
   float capLift = max(6.0, roomH * (0.045 + 0.13 * val * kick * kick));
   float capH = max(5.0, min(barW * 0.24, 11.0));
   capY = min(iResolution.y - capH - uInkWidth - 2.0, baseY + barH + capLift);
-  vec2 capC = vec2(p.x, capY);
+  vec2 capC = vec2(0.0, capY);
   float dCap = slopEqBox(p - capC, vec2(barW * 0.48, capH * 0.5), capH * 0.45);
   return vec2(dBody, dCap);
 }
@@ -2355,7 +2355,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float marginX = max(8.0, iResolution.x * 0.04);
   float usableW = max(16.0, iResolution.x - marginX * 2.0);
   float cellW = usableW / n;
-  float barW = max(4.0, cellW * (1.0 - uGap));
+  float barW = max(4.0, cellW * (1.0 - uGap) - uInkWidth * 1.8 - uShadowOffset * 0.6);
   float baseY = max(uShadowOffset + uInkWidth + 3.0, iResolution.y * 0.08);
   float roomH = max(12.0, iResolution.y - baseY - max(10.0, iResolution.y * 0.16));
 
