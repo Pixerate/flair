@@ -1176,6 +1176,7 @@ The device frames are a small shared library: `DEVICE_FRAMES` (each frame's size
 For the moments in an AI product's UI rather than full frames, sized for cards and list items and drawn on clear, so they lay over the page (`playMoment`, or a canvas over the element):
 
 - `denoise-reveal` (transition): a generated picture resolving out of diffusion noise, coarse to fine, on `uProgress`.
+- `bloom-reveal` (transition): the Pixerate mark's squares fly outward and open onto a generated picture, in 0.95 s, clear outside the squares. Pass the picture as the subject; its "On dark" preset has brighter mark colours for dark pages, and `uMarkSize` matches a mark already on the page.
 - `generating-field` (loader): an ambient field over a card while a job runs, with presets per kind of job (Image, Video, Audio, Text, Vector) and `data: { value }` for real progress.
 - `slop-vat` (loader): a stroked vat filling with bubbling slop to the job's `value`, dripping into a puddle.
 - `agent-working-border` (ui): a calm beam round a region while an agent works on it; `uAgents` gives several agents a hue each.

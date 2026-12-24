@@ -27,8 +27,8 @@ export interface MomentOptions {
   preset?: string;
   values?: Record<string, ControlValue>;
   /**
-   * Ms it plays for before it is removed. Default: 2500 for a one-shot
-   * shader (its `uProgress` runs 0 → 1 over it), one loop of a looping shader (2000 when it does not loop), or a vector
+   * Ms it plays for before it is removed. Default: the effect's own
+   * `duration`, else 2500, for a one-shot shader (its `uProgress` runs 0 → 1 over it), one loop of a looping shader (2000 when it does not loop), or a vector
    * effect's animations.
    */
   duration?: number;
@@ -92,11 +92,14 @@ function place(overlay: HTMLElement, anchor: MomentAnchor, outset: MomentOptions
   overlay.style.height = `${Math.max(1, rect.height + 2 * oy)}px`;
 }
 
+/** Ms a one-shot shader plays for when its definition gives no `duration`. */
+export const ONE_SHOT_MS = 2500;
+
 /** Ms a moment plays: `duration`, else the effect's own length (see {@link MomentOptions.duration}). */
 export function momentLength(effect: EffectDefinition, values: Record<string, ControlValue>, duration?: number): number {
   if (duration !== undefined) return Math.max(0, duration);
   if (effect.kind === "shader") {
-    if ("uProgress" in values || "uAnimate" in values) return 2500;
+    if ("uProgress" in values || "uAnimate" in values) return effect.duration ?? ONE_SHOT_MS;
     return effect.loop ? effect.loop * 1000 : 2000;
   }
   if (effect.kind === "vector") return svgDuration(renderVectorEffect(effect, values));
@@ -106,12 +109,12 @@ export function momentLength(effect: EffectDefinition, values: Record<string, Co
 /**
  * Ms of each of the effect's cues in a moment of `length` ms, earliest
  * first: its `cues` as declared, scaled with `duration` for a one-shot
- * shader (declared at its default 2500 ms), or as a vector effect's
+ * shader (declared at its own `duration`, 2500 ms by default), or as a vector effect's
  * `derived` gives them for these values (`cue:<name>`, for a cue that moves
  * with its controls). Cues past `length` are left out.
  */
 export function momentCues(effect: EffectDefinition, values: Record<string, ControlValue>, length = momentLength(effect, values)): [name: string, ms: number][] {
-  const scale = effect.kind === "shader" && ("uProgress" in values || "uAnimate" in values) ? length / 2500 : 1;
+  const scale = effect.kind === "shader" && ("uProgress" in values || "uAnimate" in values) ? length / (effect.duration ?? ONE_SHOT_MS) : 1;
   const derived = effect.kind === "vector" && effect.cues && effect.derived ? effect.derived(values) : {};
   return Object.entries(effect.cues ?? {})
     .map(([name, ms]) => {

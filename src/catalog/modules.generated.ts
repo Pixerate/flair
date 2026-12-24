@@ -209,7 +209,7 @@ export const EFFECT_IDS: Record<string, string> = {
   "shaders/melt": "drip-melt heat-haze wax-melt melting-text liquify dali-clock lava-flow",
   "shaders/meme": "deep-fried dramatic-zoom laser-eyes to-be-continued needs-more-jpeg triggered vaporwave-grade galaxy-brain sad-mode game-over-banner",
   "shaders/mirror": "chrome-text floor-reflection infinity-mirror funhouse-mirror water-reflection transition-mirror-fold",
-  "shaders/moments": "dragover-attract card-complete-burst agent-working-border change-pulse arcane-block-transform denoise-reveal generating-field",
+  "shaders/moments": "dragover-attract card-complete-burst agent-working-border change-pulse arcane-block-transform denoise-reveal bloom-reveal generating-field",
   "shaders/montage": "device-showcase screenshot-carousel",
   "shaders/montage-gallery": "device-morph bento-montage photo-scatter filmstrip-montage split-grid-reveal orbit-gallery before-after-series wall-zoom",
   "shaders/morph": "feature-morph silhouette-morph sprite-morph transition-liquid-morph transition-displacement transition-luma transition-particle-swap transition-ink-bleed transition-whip-pan",

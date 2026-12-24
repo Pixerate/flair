@@ -259,7 +259,7 @@ export interface MountOptions extends MontageOptions {
   loop?: boolean;
   /** Wait to start playing until the element enters the viewport (default false). */
   playOnEnter?: boolean;
-  /** Duration in ms for one-shot playback. */
+  /** Duration in ms for one-shot playback (default: the effect's own `duration`, else 2500). */
   duration?: number;
   /**
    * For an effect offered as a UI component (one with `ui`, see `UI_HINTS`):
@@ -598,10 +598,7 @@ export function mountDefinition(host: HTMLElement, def: EffectDefinition, option
     const playOneShot = () => {
       cancelTween();
       if (still) return;
-      const defDuration = "duration" in def && typeof (def as { duration?: number }).duration === "number"
-        ? (def as { duration?: number }).duration
-        : undefined;
-      const dur = options.duration ?? (defDuration ?? 2500);
+      const dur = options.duration ?? def.duration ?? 2500;
       const startTime = performance.now();
       renderer.play();
       const frame = (now: number) => {

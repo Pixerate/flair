@@ -89,6 +89,107 @@ ${BACKDROP_CONTROLS}`,
   ],
 };
 
+/**
+ * The Pixerate mark as a formula: square n of 69 sits at 3.5 √n, n golden
+ * angles round, turned to face the centre, its half side shrinking with the
+ * radius. Units are the mark's 64 × 64 box, centred on 0, y down.
+ */
+const MARK = `
+const int MARK_SQUARES = 69;
+const float MARK_RADIUS = 30.0;    // where its colours end, just past the outermost square
+float markRadius(float n) { return 3.5 * sqrt(n); }
+float markAngle(float n) { return mod(n * 2.3999632, 6.2831853); }
+float markHalf(float r) { return 2.7997 - 0.08499 * r; }
+const mat2 MARK_BACK = mat2(-0.7373689, -0.6754903, 0.6754903, -0.7373689);  // one golden angle back`.trim();
+
+export const bloomReveal: ShaderEffect = {
+  kind: "shader",
+  id: "bloom-reveal",
+  name: "Bloom",
+  description: "The Pixerate mark opening into a picture: its spiral of squares flies outward from the centre, each one growing and clearing onto the picture until it fills the frame.",
+  category: "transition",
+  video: "stills",
+  tags: ["ai", "generated", "reveal", "bloom", "squares", "spiral", "pixerate", "image", "overlay"],
+  transparent: true,
+  duration: 950,
+  loop: 3,
+  rest: 2.5,
+  source: glsl(
+    `// Bloom: the Pixerate mark's squares fly outward and open onto the picture, as uProgress goes 0 → 1.
+uniform sampler2D uImage;      // @control filter=linear wrap=clamp default=${SAMPLE_IMAGES.landscape} label="Image"
+uniform vec3 uInner;           // @control color default=#E10A6B label="Mark colour, centre"
+uniform vec3 uMiddle;          // @control color default=#842688 label="Mark colour, middle"
+uniform vec3 uOuter;           // @control color default=#2D37A0 label="Mark colour, edge"
+uniform float uMarkSize;       // @control min=0.1 max=1 default=0.5 label="Mark size (of the shorter side)"
+uniform float uStagger;        // @control min=0 max=0.6 default=0.32 label="Head start for the centre"
+uniform bool uAnimate;         // @control default=true label="Animate"
+uniform float uProgress;       // @control min=0 max=1 default=1 label="Progress (when still)"
+${BACKDROP_CONTROLS}`,
+    PICTURE,
+    MARK,
+    `void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  // The preview loop holds the mark, blooms in 0.95 s, then holds the picture.
+  float t = uAnimate ? clamp((mod(iTime, 3.0) - 0.5) / 0.95, 0.0, 1.0) : clamp(uProgress, 0.0, 1.0);
+  vec4 pic = pictureRGBA(uImage, fragCoord / iResolution.xy);
+  if (t >= 1.0) {
+    fragColor = pic;
+    return;
+  }
+  vec4 open = vec4(pic.rgb * pic.a, pic.a);
+  vec2 p = fragCoord - 0.5 * iResolution.xy;
+  p.y = -p.y;
+  float unit = uMarkSize * min(iResolution.x, iResolution.y) / 64.0;
+  float reach = 0.5 * length(iResolution.xy);  // centre to corner
+
+  // Nothing has got further out than this: the centre leads, and the outermost square starts at the mark's edge.
+  float lead = smoothstep(0.0, 1.0, t / (0.94 - uStagger));
+  float corner = 1.5 * (2.7 * unit + 0.206 * reach * pow(lead, 1.35)) + 2.0;  // the most a square's corner sticks out
+  float bound = mix(MARK_RADIUS * unit, 1.14 * reach, pow(lead, 0.7)) + corner;
+  vec4 acc = vec4(0.0);  // premultiplied
+  if (dot(p, p) > bound * bound) {
+    fragColor = open * smoothstep(0.86, 1.0, t);
+    fragColor.rgb /= max(fragColor.a, 1e-4);
+    return;
+  }
+
+  // Outer squares lie on top, so go from the outermost in and stop once the pixel is covered.
+  float last = markAngle(float(MARK_SQUARES));
+  vec2 dir = vec2(cos(last), sin(last));
+  for (int i = MARK_SQUARES; i >= 1; i--, dir = MARK_BACK * dir) {
+    // Each square flies along a ray from the centre: skip those whose ray passes nowhere near the pixel.
+    if (abs(p.x * dir.y - p.y * dir.x) > corner || dot(p, dir) < -corner) continue;
+    float n = float(i);
+    float e = smoothstep(0.0, 1.0, (t - uStagger * (n - 1.0) / float(MARK_SQUARES)) / (0.94 - uStagger));
+    float r = markRadius(n);
+    // e^0.7 and e^1.35, from one logarithm.
+    vec2 power = e > 0.0 ? exp2(vec2(0.7, 1.35) * log2(e)) : vec2(0.0);
+    float away = r * mix(unit, 1.14 * reach / MARK_RADIUS, power.x);
+    float halfSide = markHalf(r) * unit * (1.0 - e) + 0.206 * reach * power.y;
+    vec2 d = p - away * dir;
+    if (dot(d, d) > 2.0 * (halfSide + 1.0) * (halfSide + 1.0)) continue;
+    // Each square straightens up as it opens (a square looks the same every quarter turn).
+    float turn = mod(markAngle(n), 1.5707963) * (1.0 - e);
+    float c = cos(turn), s = sin(turn);
+    vec2 q = abs(vec2(d.x * c + d.y * s, d.y * c - d.x * s));
+    float cover = clamp(halfSide - max(q.x, q.y) + 0.5, 0.0, 1.0);
+    float v = r / MARK_RADIUS;
+    vec3 ink = v < 0.55 ? mix(uInner, uMiddle, v / 0.55) : mix(uMiddle, uOuter, (v - 0.55) / 0.45);
+    acc += (1.0 - acc.a) * cover * mix(vec4(ink, 1.0), open, smoothstep(0.2, 0.85, e));
+    if (acc.a > 0.996) break;
+  }
+  // The last of the squares melt into the whole picture.
+  acc = mix(acc, open, smoothstep(0.86, 1.0, t));
+  fragColor = vec4(acc.rgb / max(acc.a, 1e-4), acc.a);
+}`,
+  ),
+  presets: [
+    { name: "On dark", values: { uInner: [1, 0.302, 0.604], uMiddle: [0.753, 0.31, 0.839], uOuter: [0.455, 0.502, 1] } },
+    { name: "Ink", values: { uInner: [0.09, 0.09, 0.11], uMiddle: [0.25, 0.25, 0.28], uOuter: [0.45, 0.45, 0.5] } },
+    { name: "All at once", values: { uStagger: 0 } },
+    { name: "Half open", values: { uAnimate: false, uProgress: 0.5 } },
+  ],
+};
+
 export const generatingField: ShaderEffect = {
   kind: "shader",
   id: "generating-field",
@@ -608,4 +709,4 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   ],
 };
 
-export const momentShaders: ShaderEffect[] = [denoiseReveal, generatingField, agentWorkingBorder, changePulse, cardCompleteBurst, dragoverAttract, arcaneBlockTransform];
+export const momentShaders: ShaderEffect[] = [denoiseReveal, bloomReveal, generatingField, agentWorkingBorder, changePulse, cardCompleteBurst, dragoverAttract, arcaneBlockTransform];

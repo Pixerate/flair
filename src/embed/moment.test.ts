@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEffect, shaderRestTime } from "../catalog/index.js";
 import { ShaderRenderer } from "../shader/renderer.js";
 import { installFakeWebGl } from "../shader/test-utils.js";
-import { momentCues, mountEffect, playMoment, playRouteTransition } from "./index.js";
+import { momentCues, momentLength, mountEffect, playMoment, playRouteTransition } from "./index.js";
 import { effectDefaults } from "../catalog/index.js";
 import * as lazy from "./lazy.js";
 
@@ -162,6 +162,18 @@ describe("moment cues, holds and fit", () => {
     const values = effectDefaults(wipe);
     expect(momentCues(wipe, values, 5000)).toEqual([["half", 2500]]);
     expect(momentCues(goo(), effectDefaults(goo()), 1000)).toEqual([["covered", 890]]);
+  });
+
+  it("plays a one-shot shader for its own duration, 2500 ms without one, unless given another", () => {
+    const bloom = getEffect("bloom-reveal")!;
+    const values = effectDefaults(bloom);
+    expect(momentLength(bloom, values)).toBe(950);
+    expect(momentLength(bloom, values, 400)).toBe(400);
+    const pulse = getEffect("change-pulse")!;
+    expect(momentLength(pulse, effectDefaults(pulse))).toBe(2500);
+    // Its cues are declared at its own length.
+    expect(momentCues({ ...bloom, cues: { half: 475 } } as typeof bloom, values)).toEqual([["half", 475]]);
+    expect(momentCues({ ...bloom, cues: { half: 475 } } as typeof bloom, values, 1900)).toEqual([["half", 950]]);
   });
 
   it("takes a vector effect's cue from its derived values when its timing follows its controls", () => {
