@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { svgMotionIssues } from "../vector/motion.js";
 import { svgFrameMarkup } from "../vector/static.js";
 import { svgDuration } from "../vector/svg.js";
-import { effectControls, effectDefaults, EFFECTS, findEffects, getEffect, renderVectorEffect, shaderRestTime, uiValues, type VectorEffect } from "./index.js";
+import { effectControls, effectDefaults, effectInputs, EFFECTS, findEffects, getEffect, renderVectorEffect, shaderRestTime, uiValues, type ShaderEffect, type VectorEffect } from "./index.js";
 import { loadEffect } from "./load.js";
 import { NEUBRUTAL_CATEGORIES, neubrutalValues, styleDerived } from "./neubrutal.js";
 
-const SHADERS = ["denoise-reveal", "generating-field", "agent-working-border", "change-pulse", "card-complete-burst", "dragover-attract"];
+const SHADERS = ["denoise-reveal", "bloom-reveal", "generating-field", "agent-working-border", "change-pulse", "card-complete-burst", "dragover-attract"];
 const VECTORS = ["slop-vat", "goo-drop-reveal", "memphis-burst"];
 const vector = (id: string) => getEffect(id) as VectorEffect;
 const controlNames = (id: string) => effectControls(getEffect(id)!).map((c) => c.name);
@@ -15,6 +15,7 @@ describe("AI product moment effects", () => {
   it("are in the catalog, in the categories the issue names", () => {
     expect(SHADERS.map((id) => [id, getEffect(id)?.kind, getEffect(id)?.category])).toEqual([
       ["denoise-reveal", "shader", "transition"],
+      ["bloom-reveal", "shader", "transition"],
       ["generating-field", "shader", "loader"],
       ["agent-working-border", "shader", "ui"],
       ["change-pulse", "shader", "ui"],
@@ -29,12 +30,12 @@ describe("AI product moment effects", () => {
   });
 
   it("draw over the page where they sit over an element, with a rest frame under reduced motion", () => {
-    for (const id of ["generating-field", "agent-working-border", "change-pulse", "card-complete-burst", "dragover-attract"]) expect(getEffect(id), id).toMatchObject({ transparent: true });
+    for (const id of ["bloom-reveal", "generating-field", "agent-working-border", "change-pulse", "card-complete-burst", "dragover-attract"]) expect(getEffect(id), id).toMatchObject({ transparent: true });
     for (const id of SHADERS) expect(shaderRestTime(getEffect(id)!), id).toBeGreaterThan(0);
   });
 
   it("run their one-shots on uProgress, with an uAnimate loop for previews, resting at the end", () => {
-    for (const id of ["denoise-reveal", "change-pulse", "card-complete-burst"]) {
+    for (const id of ["denoise-reveal", "bloom-reveal", "change-pulse", "card-complete-burst"]) {
       expect(controlNames(id), id).toEqual(expect.arrayContaining(["uProgress", "uAnimate"]));
     }
     expect(effectDefaults(getEffect("denoise-reveal")!).uProgress).toBe(1);
@@ -110,6 +111,52 @@ describe("AI product moment effects", () => {
   it("memphis burst springs out its sparkles, squiggle, ring, triangle and dots", () => {
     const motion = renderVectorEffect(vector("memphis-burst"), effectDefaults(vector("memphis-burst")));
     for (const id of ["memphisSparkle", "memphisSquiggle", "memphisRing", "memphisTriangle", "memphisDot1"]) expect(motion.svg).toContain(`id="${id}"`);
+  });
+});
+
+describe("bloom reveal", () => {
+  const bloom = getEffect("bloom-reveal") as ShaderEffect;
+
+  it("takes one picture the way denoise reveal does", () => {
+    const { transparent: _overlay, ...inputs } = effectInputs(bloom);
+    expect(effectInputs(getEffect("denoise-reveal")!)).toMatchObject(inputs);
+    expect(bloom.video).toBe("stills");
+  });
+
+  it("plays in 0.95 s, and rests on the finished picture", () => {
+    expect(bloom.duration).toBe(950);
+    expect(effectDefaults(bloom).uProgress).toBe(1);
+    // The preview loop: held for 0.5 s, then bloomed, so its rest frame comes after 1.45 s and before it starts again.
+    expect(bloom.source).toContain("(mod(iTime, 3.0) - 0.5) / 0.95");
+    expect(shaderRestTime(bloom)).toBeGreaterThan(1.45);
+    expect(shaderRestTime(bloom)).toBeLessThan(bloom.loop!);
+  });
+
+  it("starts as the Pixerate mark: 69 squares on the logo's spiral, in its colours", () => {
+    expect(bloom.source).toContain("MARK_SQUARES = 69");
+    // Squares of the logo's own path (64 × 64), by their place from the centre outward: centre and half side.
+    const logo = [
+      [1, 29.415, 34.365, 2.502],
+      [2, 32.430, 27.070, 2.379],
+      [3, 35.690, 36.810, 2.282],
+      [35, 17.938, 47.197, 1.037],
+      [69, 14.080, 54.895, 0.328],
+    ] as const;
+    for (const [n, x, y, half] of logo) {
+      const radius = 3.5 * Math.sqrt(n);
+      const angle = n * 2.3999632;
+      expect(32 + radius * Math.cos(angle), `x of square ${n}`).toBeCloseTo(x, 1);
+      expect(32 + radius * Math.sin(angle), `y of square ${n}`).toBeCloseTo(y, 1);
+      expect(2.7997 - 0.08499 * radius, `half side of square ${n}`).toBeCloseTo(half, 1);
+    }
+    for (const formula of ["3.5 * sqrt(n)", "n * 2.3999632", "2.7997 - 0.08499 * r"]) expect(bloom.source).toContain(formula);
+  });
+
+  it("has brighter mark colours for dark pages", () => {
+    const luma = ([r, g, b]: number[]) => 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    const light = effectDefaults(bloom);
+    const dark = effectDefaults(bloom, { preset: "On dark" });
+    for (const name of ["uInner", "uMiddle", "uOuter"]) expect(luma(dark[name] as number[]), name).toBeGreaterThan(luma(light[name] as number[]));
   });
 });
 

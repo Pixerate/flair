@@ -1,5 +1,166 @@
 [
   {
+    "id": "bloom-reveal",
+    "name": "Bloom",
+    "kind": "shader",
+    "category": "transition",
+    "description": "The Pixerate mark opening into a picture: its spiral of squares flies outward from the centre, each one growing and clearing onto the picture until it fills the frame.",
+    "tags": [
+      "ai",
+      "generated",
+      "reveal",
+      "bloom",
+      "squares",
+      "spiral",
+      "pixerate",
+      "image",
+      "overlay"
+    ],
+    "controls": [
+      {
+        "n": "uImage",
+        "t": "sampler2D",
+        "d": {
+          "sample": "landscape"
+        },
+        "line": 2,
+        "x": {
+          "filter": "linear",
+          "wrap": "clamp"
+        }
+      },
+      {
+        "n": "uInner",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            225,
+            10,
+            107
+          ]
+        },
+        "l": "Mark colour, centre",
+        "c": 1,
+        "line": 3
+      },
+      {
+        "n": "uMiddle",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            132,
+            38,
+            136
+          ]
+        },
+        "l": "Mark colour, middle",
+        "c": 1,
+        "line": 4
+      },
+      {
+        "n": "uOuter",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            45,
+            55,
+            160
+          ]
+        },
+        "l": "Mark colour, edge",
+        "c": 1,
+        "line": 5
+      },
+      {
+        "n": "uMarkSize",
+        "t": "float",
+        "d": 0.5,
+        "l": "Mark size (of the shorter side)",
+        "min": 0.1,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uStagger",
+        "t": "float",
+        "d": 0.32,
+        "l": "Head start for the centre",
+        "max": 0.6,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uAnimate",
+        "t": "bool",
+        "d": true,
+        "line": 8
+      },
+      {
+        "n": "uProgress",
+        "t": "float",
+        "d": 1,
+        "l": "Progress (when still)",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uBackdrop",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            255,
+            255
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uBackdropAlpha",
+        "t": "float",
+        "d": 1,
+        "l": "Backdrop opacity",
+        "b": 3,
+        "line": 11
+      }
+    ],
+    "presets": [
+      "On dark",
+      "Ink",
+      "All at once",
+      "Half open"
+    ],
+    "inputs": {
+      "accepts": [
+        "image",
+        "video",
+        "svg"
+      ],
+      "images": [
+        {
+          "name": "uImage",
+          "label": "Image",
+          "wants": "picture"
+        }
+      ],
+      "texts": [],
+      "video": "stills",
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "video": "stills",
+    "transparent": true,
+    "loop": 3,
+    "animated": true,
+    "duration": 3000,
+    "module": "shaders/moments",
+    "addedAt": "2026-12-24T15:23:44Z",
+    "commitHash": "0d093ff80fde33ed7751d9c46d9d8b860728fe0a",
+    "order": 856
+  },
+  {
     "id": "alignment-snap-burst",
     "name": "Alignment snap burst",
     "kind": "vector",
@@ -2849,435 +3010,5 @@
     "addedAt": "2026-12-20T22:00:19Z",
     "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
     "order": 837
-  },
-  {
-    "id": "code-diff",
-    "name": "Code diff",
-    "kind": "vector",
-    "category": "ui",
-    "description": "A modern code-editor diff card with filename header, line numbers, syntax-tinted context, red-struck deletions, green-typed additions with a scanning caret, and an applied status pill.",
-    "tags": [
-      "ui",
-      "code",
-      "diff",
-      "ai",
-      "editor",
-      "developer",
-      "git",
-      "pr",
-      "patch",
-      "product-demo"
-    ],
-    "controls": [
-      {
-        "n": "filename",
-        "t": "text",
-        "d": "src/api/fetchUser.ts",
-        "line": 1
-      },
-      {
-        "n": "status",
-        "t": "text",
-        "d": "Applied",
-        "l": "Status pill",
-        "line": 2
-      },
-      {
-        "n": "startLine",
-        "t": "int",
-        "d": 14,
-        "min": 1,
-        "max": 9999,
-        "b": 3,
-        "line": 3
-      },
-      {
-        "n": "contextBefore",
-        "t": "text",
-        "d": "// Load user profile\nconst url = \"/api/users/\" + id;",
-        "line": 4
-      },
-      {
-        "n": "before",
-        "t": "text",
-        "d": "const res = await fetch(url);\nreturn res.json();",
-        "l": "Removed lines",
-        "line": 5
-      },
-      {
-        "n": "after",
-        "t": "text",
-        "d": "const res = await fetch(url, opts);\nif (!res.ok) throw new Error(res.statusText);\nreturn await res.json();",
-        "l": "Added lines",
-        "line": 6
-      },
-      {
-        "n": "contextAfter",
-        "t": "text",
-        "d": "// Cache result for 60s",
-        "line": 7
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            15,
-            23
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "l": "Background",
-        "line": 9
-      },
-      {
-        "n": "panel",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            19,
-            26,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            226,
-            232,
-            240
-          ]
-        },
-        "l": "Code ink",
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "muted",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            100,
-            116,
-            139
-          ]
-        },
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            96,
-            165,
-            250
-          ]
-        },
-        "l": "Keyword",
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "stringColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            251,
-            191,
-            36
-          ]
-        },
-        "l": "String",
-        "c": 1,
-        "line": 14
-      },
-      {
-        "n": "removed",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            248,
-            113,
-            113
-          ]
-        },
-        "c": 1,
-        "line": 15
-      },
-      {
-        "n": "added",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            52,
-            211,
-            153
-          ]
-        },
-        "c": 1,
-        "line": 16
-      }
-    ],
-    "presets": [
-      "TypeScript fix",
-      "Dark AI patch",
-      "Light PR",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "filename",
-          "label": "Filename",
-          "holds": "copy",
-          "default": "src/api/fetchUser.ts"
-        },
-        {
-          "name": "status",
-          "label": "Status pill",
-          "holds": "copy",
-          "default": "Applied"
-        },
-        {
-          "name": "contextBefore",
-          "label": "Context before",
-          "holds": "copy",
-          "default": "// Load user profile\nconst url = \"/api/users/\" + id;"
-        },
-        {
-          "name": "before",
-          "label": "Removed lines",
-          "holds": "copy",
-          "default": "const res = await fetch(url);\nreturn res.json();"
-        },
-        {
-          "name": "after",
-          "label": "Added lines",
-          "holds": "copy",
-          "default": "const res = await fetch(url, opts);\nif (!res.ok) throw new Error(res.statusText);\nreturn await res.json();"
-        },
-        {
-          "name": "contextAfter",
-          "label": "Context after",
-          "holds": "copy",
-          "default": "// Cache result for 60s"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1800,
-    "animated": true,
-    "duration": 4069,
-    "ui": {
-      "implements": "code-diff",
-      "group": "paradigm",
-      "contract": {
-        "props": {
-          "type": "object",
-          "properties": {
-            "filename": {
-              "type": "string",
-              "description": "File path shown in the editor header."
-            },
-            "status": {
-              "type": "string",
-              "description": "Patch status pill label."
-            },
-            "startLine": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9999,
-              "description": "First line number in the gutter."
-            },
-            "contextBefore": {
-              "type": "array",
-              "maxItems": 8,
-              "items": {
-                "type": "string"
-              },
-              "description": "Unchanged lines before the edit."
-            },
-            "before": {
-              "type": "array",
-              "maxItems": 8,
-              "items": {
-                "type": "string"
-              },
-              "description": "Removed (-) lines."
-            },
-            "after": {
-              "type": "array",
-              "maxItems": 8,
-              "items": {
-                "type": "string"
-              },
-              "description": "Added (+) lines."
-            },
-            "contextAfter": {
-              "type": "array",
-              "maxItems": 8,
-              "items": {
-                "type": "string"
-              },
-              "description": "Unchanged lines after the edit."
-            }
-          },
-          "required": [
-            "before",
-            "after"
-          ],
-          "additionalProperties": false
-        },
-        "state": [],
-        "events": [],
-        "a11y": {
-          "role": "region",
-          "keyboard": {},
-          "labelFrom": "content",
-          "reducedMotionAt": 1
-        },
-        "colorRoles": [
-          "surface",
-          "surface-raised",
-          "ink",
-          "ink-muted",
-          "accent",
-          "warning",
-          "danger",
-          "success"
-        ],
-        "motion": false,
-        "sizing": {
-          "mode": "intrinsic",
-          "aspectRatio": 1.7142857142857142
-        }
-      },
-      "platforms": [
-        "react",
-        "svelte",
-        "html-page"
-      ],
-      "example": {
-        "filename": "src/api/fetchUser.ts",
-        "status": "Applied",
-        "startLine": 14,
-        "contextBefore": [
-          "// Load user profile",
-          "const url = `/api/users/${id}`;"
-        ],
-        "before": [
-          "const res = await fetch(url);",
-          "return res.json();"
-        ],
-        "after": [
-          "const res = await fetch(url, { signal });",
-          "if (!res.ok) throw new Error(res.statusText);",
-          "return (await res.json()) as User;"
-        ],
-        "contextAfter": [
-          "// Cache result for 60s"
-        ]
-      },
-      "fallback": "badge",
-      "encodings": [
-        {
-          "channel": "Header filename",
-          "field": "filename",
-          "meaning": "The file being patched."
-        },
-        {
-          "channel": "Status pill",
-          "field": "status",
-          "meaning": "The patch status shown in the header."
-        },
-        {
-          "channel": "Line numbers",
-          "field": "startLine",
-          "meaning": "Starting line number in the gutter."
-        },
-        {
-          "channel": "Context lines before",
-          "field": "contextBefore",
-          "meaning": "Unchanged lines preceding the edit."
-        },
-        {
-          "channel": "Removed lines (-)",
-          "field": "before",
-          "meaning": "Deleted lines highlighted in red and struck through."
-        },
-        {
-          "channel": "Added lines (+)",
-          "field": "after",
-          "meaning": "Replacement lines highlighted in green and revealed."
-        },
-        {
-          "channel": "Context lines after",
-          "field": "contextAfter",
-          "meaning": "Unchanged lines following the edit."
-        },
-        {
-          "channel": "Window chrome, syntax colours, caret and applied flash",
-          "meaning": "Traffic-light dots, token colours, scanning caret and status flash are visual styling and motion only.",
-          "decoration": true
-        }
-      ],
-      "contentHash": "db52ea5f4ba30b90"
-    },
-    "uiBindings": {
-      "props": {
-        "filename": "filename",
-        "status": "status",
-        "startLine": "startLine",
-        "contextBefore": {
-          "control": "contextBefore",
-          "join": "\n"
-        },
-        "before": {
-          "control": "before",
-          "join": "\n"
-        },
-        "after": {
-          "control": "after",
-          "join": "\n"
-        },
-        "contextAfter": {
-          "control": "contextAfter",
-          "join": "\n"
-        }
-      },
-      "colors": {
-        "surface": "background",
-        "surface-raised": "panel",
-        "ink": "ink",
-        "ink-muted": "muted",
-        "accent": "accent",
-        "warning": "stringColor",
-        "danger": "removed",
-        "success": "added"
-      }
-    },
-    "module": "ui",
-    "addedAt": "2026-12-20T22:00:19Z",
-    "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
-    "order": 836
   }
 ]

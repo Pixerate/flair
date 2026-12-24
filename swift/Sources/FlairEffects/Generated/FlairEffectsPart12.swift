@@ -6,6 +6,95 @@ import simd
 
 
 
+/// **Blood moon** (`blood-moon`, category: `horror`).
+/// A crimson full moon hanging over dark hills and a lone dead tree, its cratered face glowing through drifting clouds, the sky round it stained red and pricked with faint stars.
+public struct BloodMoon: FlairEffect, Codable, Sendable, Equatable {
+    public static let effectId = "blood-moon"
+    public static let effectName = "Blood moon"
+    public static let category = "horror"
+    public static let effectDescription = "A crimson full moon hanging over dark hills and a lone dead tree, its cratered face glowing through drifting clouds, the sky round it stained red and pricked with faint stars."
+    public static let tags: [String] = ["horror", "gore", "moon", "blood-moon", "night", "sky", "space", "halloween", "background"]
+    public static let phase: Int = 1
+    public static let functionName = "flair_blood_moon_frag"
+    public static let uniformByteLength: Int = 1056
+    public static let isTransparent: Bool = false
+    public static let loopDuration: Double? = nil
+    public static let controls: [FlairControlDescriptor] = [
+        FlairControlDescriptor(name: "uBackground", property: "background", type: .vec3, label: "Sky", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uGlow", property: "glow", type: .vec3, label: "Red glow", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uMoon", property: "moon", type: .vec3, label: "Moon", isColor: true, min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uMoonSize", property: "moonSize", type: .float, label: "Moon size", min: 0.05, max: 0.35, step: 0.0015),
+        FlairControlDescriptor(name: "uClouds", property: "clouds", type: .float, label: "Clouds", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uStars", property: "stars", type: .float, label: "Stars", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uLand", property: "land", type: .bool, label: "Hills and tree", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uBackgroundAlpha", property: "backgroundAlpha", type: .float, label: "Background opacity", min: 0.0, max: 1.0, step: 0.005),
+    ]
+    public static let presets: [String: BloodMoon] = {
+        var map: [String: BloodMoon] = [:]
+        do { var p = BloodMoon(); p.clouds = 0.0; p.stars = 1.0; map["Clear night"] = p }
+        do { var p = BloodMoon(); p.glow = flairVec3(0.35, 0.15, 0.05); p.moon = flairVec3(0.95, 0.55, 0.2); map["Harvest"] = p }
+        do { var p = BloodMoon(); p.moonSize = 0.32; map["Huge"] = p }
+        do { var p = BloodMoon(); p.land = false; map["Sky only"] = p }
+        return map
+    }()
+
+    /// Sky (`uBackground`).
+    public var background: SIMD3<Float> = flairVec3(0.027451, 0.007843, 0.035294)
+    /// Red glow (`uGlow`).
+    public var glow: SIMD3<Float> = flairVec3(0.352941, 0.027451, 0.062745)
+    /// Moon (`uMoon`).
+    public var moon: SIMD3<Float> = flairVec3(0.823529, 0.211765, 0.121569)
+    /// Moon size (`uMoonSize`).
+    public var moonSize: Float = 0.17
+    /// Clouds (`uClouds`).
+    public var clouds: Float = 0.55
+    /// Stars (`uStars`).
+    public var stars: Float = 0.5
+    /// Hills and tree (`uLand`).
+    public var land: Bool = true
+    /// Background opacity (`uBackgroundAlpha`).
+    public var backgroundAlpha: Float = 1.0
+
+    public init() {}
+
+    public func encodeUniforms(into buffer: UnsafeMutableRawPointer, state: FlairFrameState) {
+        state.encodeBuiltins(into: buffer)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(background, min: 0.0, max: 1.0), to: buffer, at: 992)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(glow, min: 0.0, max: 1.0), to: buffer, at: 1008)
+        FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(moon, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(moonSize, min: 0.05, max: 0.35), to: buffer, at: 1036)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(clouds, min: 0.0, max: 1.0), to: buffer, at: 1040)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(stars, min: 0.0, max: 1.0), to: buffer, at: 1044)
+        FlairUniformEncoder.writeBool(land, to: buffer, at: 1048)
+        FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(backgroundAlpha, min: 0.0, max: 1.0), to: buffer, at: 1052)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let bag = try FlairJSONBag(from: decoder)
+        self.background = bag.decodeVec3("uBackground", "background", default: flairVec3(0.027451, 0.007843, 0.035294), isColor: true)
+        self.glow = bag.decodeVec3("uGlow", "glow", default: flairVec3(0.352941, 0.027451, 0.062745), isColor: true)
+        self.moon = bag.decodeVec3("uMoon", "moon", default: flairVec3(0.823529, 0.211765, 0.121569), isColor: true)
+        self.moonSize = bag.decodeFloat("uMoonSize", "moonSize", default: 0.17, min: 0.05, max: 0.35)
+        self.clouds = bag.decodeFloat("uClouds", "clouds", default: 0.55, min: 0.0, max: 1.0)
+        self.stars = bag.decodeFloat("uStars", "stars", default: 0.5, min: 0.0, max: 1.0)
+        self.land = bag.decodeBool("uLand", "land", default: true)
+        self.backgroundAlpha = bag.decodeFloat("uBackgroundAlpha", "backgroundAlpha", default: 1.0, min: 0.0, max: 1.0)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var bag = FlairJSONBag()
+        bag.encodeVec3(self.background, for: "uBackground")
+        bag.encodeVec3(self.glow, for: "uGlow")
+        bag.encodeVec3(self.moon, for: "uMoon")
+        bag.encodeFloat(self.moonSize, for: "uMoonSize")
+        bag.encodeFloat(self.clouds, for: "uClouds")
+        bag.encodeFloat(self.stars, for: "uStars")
+        bag.encodeBool(self.land, for: "uLand")
+        bag.encodeFloat(self.backgroundAlpha, for: "uBackgroundAlpha")
+        try bag.encode(to: encoder)
+    }
+}
+
 /// **Claw tear** (`transition-claw-slash`, category: `transition`).
 /// Claw marks rip across the first picture and tear wider, raw-edged, until the next picture fills the frame through them. Loops back and forth; or turn Animate off and set Progress.
 public struct TransitionClawSlash: FlairEffect, Codable, Sendable, Equatable {
