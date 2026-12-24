@@ -237,7 +237,7 @@ interface EffectBase {
   items?: EffectItems;
   /**
    * Named points in its one play, in ms from the start at its own length (a
-   * one-shot shader's at its default 2500 ms, scaled with a moment's
+   * one-shot shader's at its own `duration`, 2500 ms by default, scaled with a moment's
    * `duration`): `{ covered: 890 }` on a transition says when it covers its
    * frame. `playMoment` reports each with `onCue` and can `hold` at one.
    * Declared at the effect's defaults: a vector effect whose timing follows
@@ -257,6 +257,12 @@ export interface ShaderEffect extends EffectBase {
   source: string;
   /** Seconds after which it repeats exactly, when it loops seamlessly. */
   loop?: number;
+  /**
+   * Ms a one-shot shader's `uProgress` takes from 0 to 1 when it is played
+   * once (`playMoment`, or `mountEffect` with `loop: false`) and no
+   * `duration` is asked for. Default 2500.
+   */
+  duration?: number;
   /**
    * Seconds it takes to build up when it starts (a path drawing on, a
    * fade-in) before it settles, at its default values: previews replay it

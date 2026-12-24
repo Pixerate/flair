@@ -235,6 +235,7 @@ public enum FlairCatalog {
         AnyFlairEffect(FlameLoader()),
         AnyFlairEffect(RingedOrb()),
         AnyFlairEffect(DenoiseReveal()),
+        AnyFlairEffect(BloomReveal()),
         AnyFlairEffect(GeneratingField()),
         AnyFlairEffect(AgentWorkingBorder()),
         AnyFlairEffect(ChangePulse()),

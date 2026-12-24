@@ -355,7 +355,7 @@ export interface FlairEffectParams {
   playOnEnter?: boolean;
   /** Where pointer events are observed for shaders (`"canvas"` default, or `"window"` for interactive backdrops behind UI elements). */
   pointerScope?: "canvas" | "window";
-  /** Duration in ms for one-shot playback. */
+  /** Duration in ms for one-shot playback (default: the effect's own `duration`, else 2500). */
   duration?: number;
   /** For an effect offered as a UI component (one with `ui`): its typed data, by its contract's props. */
   data?: Record<string, unknown>;
