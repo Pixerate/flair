@@ -1,5 +1,520 @@
 [
   {
+    "id": "slop-voice-blob",
+    "name": "Slop voice blob",
+    "kind": "shader",
+    "category": "audio",
+    "description": "Cartoon thick-ink goo speech blob that squishes, sprouts harmonic lobes on vocal mids, and pops concentric ink sound rings on every transient.",
+    "tags": [
+      "audio",
+      "speech",
+      "voice",
+      "blob",
+      "neubrutal",
+      "slop",
+      "visualizer",
+      "beat"
+    ],
+    "controls": [
+      {
+        "n": "uWobble",
+        "t": "float",
+        "d": 0.55,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "uGain",
+        "t": "float",
+        "d": 1.2,
+        "min": 0.4,
+        "max": 2.5,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uInkWidth",
+        "t": "float",
+        "d": 3.5,
+        "min": 1,
+        "max": 6,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uShadowOffset",
+        "t": "float",
+        "d": 6,
+        "max": 12,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uFill",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            182,
+            212
+          ]
+        },
+        "l": "Blob fill",
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uCore",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            250,
+            204,
+            21
+          ]
+        },
+        "l": "Inner core",
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uRing",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            42,
+            133
+          ]
+        },
+        "l": "Sound ring",
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            9,
+            9,
+            11
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
+        "line": 10
+      }
+    ],
+    "presets": [
+      "Neubrutal",
+      "Slop Pink",
+      "Toxic"
+    ],
+    "inputs": {
+      "accepts": [
+        "audio"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/audio",
+    "addedAt": "2026-12-24T15:43:16Z",
+    "commitHash": "8b5392fd2a9bed3df018fd76a81097c422283c97",
+    "order": 859
+  },
+  {
+    "id": "slop-turntable",
+    "name": "Slop turntable",
+    "kind": "shader",
+    "category": "audio",
+    "description": "Bold comic vinyl record with thick ink outlines, hard offset shadow, spinning cue-marked label, oozing spectrum-driven slop rim, and beat-synced punch rings.",
+    "tags": [
+      "audio",
+      "music",
+      "vinyl",
+      "turntable",
+      "neubrutal",
+      "slop",
+      "visualizer",
+      "beat"
+    ],
+    "controls": [
+      {
+        "n": "uSpinSpeed",
+        "t": "float",
+        "d": 1,
+        "max": 3,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "uGooAmp",
+        "t": "float",
+        "d": 0.16,
+        "l": "Goo amplitude",
+        "max": 0.35,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uInkWidth",
+        "t": "float",
+        "d": 3.5,
+        "min": 1,
+        "max": 6,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uShadowOffset",
+        "t": "float",
+        "d": 6,
+        "max": 12,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uVinyl",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            24,
+            24,
+            27
+          ]
+        },
+        "c": 1,
+        "line": 6
+      },
+      {
+        "n": "uLabel",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            255,
+            42,
+            133
+          ]
+        },
+        "c": 1,
+        "line": 7
+      },
+      {
+        "n": "uGoo",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            250,
+            204,
+            21
+          ]
+        },
+        "l": "Goo rim",
+        "c": 1,
+        "line": 8
+      },
+      {
+        "n": "uAccent",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            6,
+            182,
+            212
+          ]
+        },
+        "c": 1,
+        "line": 9
+      },
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            9,
+            9,
+            11
+          ]
+        },
+        "c": 1,
+        "line": 10
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
+        "line": 11
+      }
+    ],
+    "presets": [
+      "Neubrutal",
+      "Radioactive",
+      "Midnight Wax"
+    ],
+    "inputs": {
+      "accepts": [
+        "audio"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/audio",
+    "addedAt": "2026-12-24T15:43:16Z",
+    "commitHash": "8b5392fd2a9bed3df018fd76a81097c422283c97",
+    "order": 858
+  },
+  {
+    "id": "slop-eq",
+    "name": "Slop EQ",
+    "kind": "shader",
+    "category": "audio",
+    "description": "An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets.",
+    "tags": [
+      "audio",
+      "music",
+      "equalizer",
+      "spectrum",
+      "bar",
+      "splash",
+      "paint",
+      "liquid",
+      "slop",
+      "visualizer",
+      "beat"
+    ],
+    "controls": [
+      {
+        "n": "uBars",
+        "t": "int",
+        "d": 5,
+        "l": "Tanks",
+        "min": 3,
+        "max": 12,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "uGap",
+        "t": "float",
+        "d": 0.24,
+        "min": 0.1,
+        "max": 0.6,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uGain",
+        "t": "float",
+        "d": 1,
+        "min": 0.4,
+        "max": 2.5,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uSplash",
+        "t": "float",
+        "d": 1,
+        "max": 2,
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "l": "Splash speed",
+        "min": 0.2,
+        "max": 2,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.8,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uFrameWidth",
+        "t": "float",
+        "d": 0.075,
+        "min": 0.02,
+        "max": 0.14,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uDepth",
+        "t": "float",
+        "d": 0.6,
+        "l": "Tank depth",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uShadow",
+        "t": "float",
+        "d": 0.4,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uColorA",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            176,
+            15,
+            53
+          ]
+        },
+        "l": "Paint 1",
+        "c": 1,
+        "line": 11
+      },
+      {
+        "n": "uColorB",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            242,
+            224,
+            28
+          ]
+        },
+        "l": "Paint 2",
+        "c": 1,
+        "line": 12
+      },
+      {
+        "n": "uColorC",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            15,
+            79,
+            196
+          ]
+        },
+        "l": "Paint 3",
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "uColorD",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            23,
+            160,
+            53
+          ]
+        },
+        "l": "Paint 4",
+        "c": 1,
+        "line": 14
+      },
+      {
+        "n": "uColorE",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            250,
+            90,
+            12
+          ]
+        },
+        "l": "Paint 5",
+        "c": 1,
+        "line": 15
+      },
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            11,
+            13
+          ]
+        },
+        "l": "Frame colour",
+        "c": 1,
+        "line": 16
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            230,
+            228,
+            224
+          ]
+        },
+        "l": "Wall",
+        "c": 1,
+        "line": 17
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Wall opacity",
+        "b": 3,
+        "line": 18
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
+        "line": 19
+      }
+    ],
+    "presets": [
+      "Tiled wall",
+      "Toxic slop",
+      "Print inks"
+    ],
+    "inputs": {
+      "accepts": [
+        "audio"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/audio",
+    "addedAt": "2026-12-24T15:43:16Z",
+    "commitHash": "8b5392fd2a9bed3df018fd76a81097c422283c97",
+    "order": 857
+  },
+  {
     "id": "bloom-reveal",
     "name": "Bloom",
     "kind": "shader",
@@ -2315,700 +2830,5 @@
     "addedAt": "2026-12-21T13:13:57Z",
     "commitHash": "e41bc8b86feb4099018ab717fa5ee7cc48dc86d5",
     "order": 840
-  },
-  {
-    "id": "flowing-water",
-    "name": "Flowing water",
-    "kind": "shader",
-    "category": "water",
-    "description": "A calm, continuously flowing river or stream surface with layered directional ripples, subtle foam streaks, depth-tinted water, sun glints, and submerged pebbles with caustics.",
-    "tags": [
-      "background",
-      "water",
-      "river",
-      "stream",
-      "flow",
-      "nature"
-    ],
-    "controls": [
-      {
-        "n": "uShallow",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            45,
-            138,
-            158
-          ]
-        },
-        "l": "Shallow water",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uDeep",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            59,
-            78
-          ]
-        },
-        "l": "Deep water",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uSky",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            168,
-            213,
-            238
-          ]
-        },
-        "l": "Sky reflection",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uSun",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            255,
-            244,
-            214
-          ]
-        },
-        "l": "Sun glint",
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "uFoam",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            235,
-            247,
-            250
-          ]
-        },
-        "c": 1,
-        "line": 8
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 0.8,
-        "l": "Flow speed",
-        "max": 3,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uAngle",
-        "t": "float",
-        "d": 25,
-        "unit": "degrees",
-        "l": "Flow direction",
-        "min": -180,
-        "max": 180,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uScale",
-        "t": "float",
-        "d": 1,
-        "min": 0.3,
-        "max": 3,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uChop",
-        "t": "float",
-        "d": 0.75,
-        "l": "Turbulence",
-        "max": 2,
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uGlint",
-        "t": "float",
-        "d": 0.85,
-        "l": "Sun glint",
-        "max": 2,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "uFoamAmount",
-        "t": "float",
-        "d": 0.35,
-        "l": "Foam streaks",
-        "b": 3,
-        "line": 14
-      },
-      {
-        "n": "uPebbles",
-        "t": "float",
-        "d": 0.45,
-        "l": "Submerged bed",
-        "b": 3,
-        "line": 15
-      },
-      {
-        "n": "uCaustics",
-        "t": "float",
-        "d": 0.5,
-        "max": 1.5,
-        "b": 3,
-        "line": 16
-      }
-    ],
-    "presets": [
-      "Mountain brook",
-      "Calm twilight river",
-      "Emerald shallows"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "paint": {
-      "map": "stroke",
-      "colors": [
-        "uShallow",
-        "uDeep"
-      ],
-      "values": {
-        "uAngle": 0
-      },
-      "live": true,
-      "loopable": false
-    },
-    "module": "shaders/water",
-    "addedAt": "2026-12-20T23:24:04Z",
-    "commitHash": "f42eaafc7566fdd98e7badbeb220984e4c07e665",
-    "order": 839
-  },
-  {
-    "id": "starry-sky",
-    "name": "Starry sky",
-    "kind": "shader",
-    "category": "space",
-    "description": "A calm, clear night sky with a deep gradient, subtle horizon airglow, multi-layered twinkling stars with natural colour temperatures, slow celestial drift, and an optional soft Milky Way dust band.",
-    "tags": [
-      "background",
-      "night",
-      "sky",
-      "stars",
-      "milky-way",
-      "calm",
-      "hero"
-    ],
-    "controls": [
-      {
-        "n": "uSkyTop",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            2,
-            4,
-            15
-          ]
-        },
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uSkyHorizon",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            13,
-            27,
-            54
-          ]
-        },
-        "l": "Sky at the horizon",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uAirglow",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            28,
-            59,
-            87
-          ]
-        },
-        "l": "Horizon airglow",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uAirglowAmount",
-        "t": "float",
-        "d": 0.35,
-        "max": 1.5,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uDensity",
-        "t": "float",
-        "d": 1,
-        "l": "Star density",
-        "min": 0.1,
-        "max": 2.5,
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uTwinkleSpeed",
-        "t": "float",
-        "d": 1,
-        "max": 4,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uTwinkle",
-        "t": "float",
-        "d": 0.45,
-        "l": "Twinkle intensity",
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uDrift",
-        "t": "float",
-        "d": 0.012,
-        "l": "Celestial drift",
-        "min": -0.2,
-        "max": 0.2,
-        "b": 3,
-        "line": 11
-      },
-      {
-        "n": "uMilkyWay",
-        "t": "float",
-        "d": 0.55,
-        "l": "Milky Way",
-        "max": 1.5,
-        "b": 3,
-        "line": 12
-      },
-      {
-        "n": "uMilkyWayAngle",
-        "t": "float",
-        "d": 0.52,
-        "l": "Milky Way angle",
-        "min": -1.5708,
-        "max": 1.5708,
-        "b": 3,
-        "line": 13
-      },
-      {
-        "n": "uGlow",
-        "t": "float",
-        "d": 0.7,
-        "l": "Star glow",
-        "max": 2,
-        "b": 3,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Clear alpine night",
-      "Deep Milky Way",
-      "Indigo twilight"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": false
-    },
-    "swiftReady": true,
-    "animated": true,
-    "module": "shaders/space-more",
-    "addedAt": "2026-12-20T23:01:56Z",
-    "commitHash": "86ab5813ca79e1f0850b3895e7535b8e17b97823",
-    "order": 838
-  },
-  {
-    "id": "code-block",
-    "name": "Code block",
-    "kind": "vector",
-    "category": "ui",
-    "description": "A clean syntax-tinted code card with filename header, language badge, line numbers, line-by-line reveal, optional active-line spotlight, and an animated copy confirmation pill.",
-    "tags": [
-      "ui",
-      "code",
-      "snippet",
-      "syntax",
-      "editor",
-      "developer",
-      "docs",
-      "terminal",
-      "product-demo"
-    ],
-    "controls": [
-      {
-        "n": "filename",
-        "t": "text",
-        "d": "src/client.ts",
-        "line": 1
-      },
-      {
-        "n": "language",
-        "t": "text",
-        "d": "TypeScript",
-        "line": 2
-      },
-      {
-        "n": "code",
-        "t": "text",
-        "d": "// Initialize Flair client\nconst url = \"https://api.flair.dev/v1\";\nconst key = process.env.FLAIR_KEY;\nconst res = await fetch(url + \"/render\");\nconst data = await res.json();\nreturn data.url;",
-        "line": 3
-      },
-      {
-        "n": "startLine",
-        "t": "int",
-        "d": 1,
-        "min": 1,
-        "max": 9999,
-        "b": 3,
-        "line": 4
-      },
-      {
-        "n": "highlightLine",
-        "t": "int",
-        "d": 3,
-        "l": "Highlight line (0 = off)",
-        "max": 8,
-        "b": 3,
-        "line": 5
-      },
-      {
-        "n": "copiedLabel",
-        "t": "text",
-        "d": "Copied!",
-        "line": 6
-      },
-      {
-        "n": "background",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            11,
-            15,
-            23
-          ]
-        },
-        "c": 1,
-        "line": 7
-      },
-      {
-        "n": "backdrop",
-        "t": "bool",
-        "d": true,
-        "l": "Background",
-        "line": 8
-      },
-      {
-        "n": "panel",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            19,
-            26,
-            38
-          ]
-        },
-        "c": 1,
-        "line": 9
-      },
-      {
-        "n": "ink",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            226,
-            232,
-            240
-          ]
-        },
-        "l": "Code ink",
-        "c": 1,
-        "line": 10
-      },
-      {
-        "n": "muted",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            100,
-            116,
-            139
-          ]
-        },
-        "c": 1,
-        "line": 11
-      },
-      {
-        "n": "accent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            56,
-            189,
-            248
-          ]
-        },
-        "l": "Keyword",
-        "c": 1,
-        "line": 12
-      },
-      {
-        "n": "stringColor",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            251,
-            191,
-            36
-          ]
-        },
-        "l": "String",
-        "c": 1,
-        "line": 13
-      },
-      {
-        "n": "success",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            52,
-            211,
-            153
-          ]
-        },
-        "c": 1,
-        "line": 14
-      }
-    ],
-    "presets": [
-      "Dark",
-      "Light",
-      "Install command",
-      "Over the page"
-    ],
-    "inputs": {
-      "accepts": [
-        "text"
-      ],
-      "images": [],
-      "texts": [
-        {
-          "name": "filename",
-          "label": "Filename",
-          "holds": "copy",
-          "default": "src/client.ts"
-        },
-        {
-          "name": "language",
-          "label": "Language",
-          "holds": "copy",
-          "default": "TypeScript"
-        },
-        {
-          "name": "code",
-          "label": "Code",
-          "holds": "copy",
-          "default": "// Initialize Flair client\nconst url = \"https://api.flair.dev/v1\";\nconst key = process.env.FLAIR_KEY;\nconst res = await fetch(url + \"/render\");\nconst data = await res.json();\nreturn data.url;"
-        },
-        {
-          "name": "copiedLabel",
-          "label": "Copied label",
-          "holds": "copy",
-          "default": "Copied!"
-        }
-      ],
-      "interactions": [],
-      "transparent": false
-    },
-    "hold": 1800,
-    "animated": true,
-    "duration": 3240,
-    "ui": {
-      "implements": "code-block",
-      "group": "paradigm",
-      "contract": {
-        "props": {
-          "type": "object",
-          "properties": {
-            "filename": {
-              "type": "string",
-              "description": "Optional file or terminal title."
-            },
-            "language": {
-              "type": "string",
-              "description": "Language badge label."
-            },
-            "lines": {
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 8,
-              "items": {
-                "type": "string"
-              },
-              "description": "Code lines to display."
-            },
-            "startLine": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9999,
-              "description": "First line number in the gutter."
-            },
-            "highlightLine": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 8,
-              "description": "1-based line to spotlight after reveal (0 = off)."
-            },
-            "copiedLabel": {
-              "type": "string",
-              "description": "Confirmation label shown on the copy pill."
-            }
-          },
-          "required": [
-            "lines"
-          ],
-          "additionalProperties": false
-        },
-        "state": [],
-        "events": [],
-        "a11y": {
-          "role": "region",
-          "keyboard": {},
-          "labelFrom": "content",
-          "reducedMotionAt": 1
-        },
-        "colorRoles": [
-          "surface",
-          "surface-raised",
-          "ink",
-          "ink-muted",
-          "accent",
-          "warning",
-          "success"
-        ],
-        "motion": false,
-        "sizing": {
-          "mode": "intrinsic",
-          "aspectRatio": 1.84
-        }
-      },
-      "platforms": [
-        "react",
-        "svelte",
-        "html-page"
-      ],
-      "example": {
-        "filename": "src/client.ts",
-        "language": "TypeScript",
-        "lines": [
-          "import { mountEffect } from \"@pixerate/flair/embed\";",
-          "// Mount a glowing background",
-          "const target = document.getElementById(\"hero\");",
-          "mountEffect(target, \"aurora\", { preset: \"Northern\" });"
-        ],
-        "startLine": 1,
-        "highlightLine": 4,
-        "copiedLabel": "Copied!"
-      },
-      "fallback": "badge",
-      "encodings": [
-        {
-          "channel": "Header filename",
-          "field": "filename",
-          "meaning": "Optional file or terminal title."
-        },
-        {
-          "channel": "Language badge",
-          "field": "language",
-          "meaning": "The language shown in the header chip."
-        },
-        {
-          "channel": "Code lines",
-          "field": "lines",
-          "meaning": "The syntax-tinted lines revealed in order."
-        },
-        {
-          "channel": "Line numbers",
-          "field": "startLine",
-          "meaning": "Starting line number in the gutter."
-        },
-        {
-          "channel": "Active-line spotlight",
-          "field": "highlightLine",
-          "meaning": "Optional 1-based line index highlighted after reveal (0 disables)."
-        },
-        {
-          "channel": "Copy confirmation",
-          "field": "copiedLabel",
-          "meaning": "Confirmation label shown when the copy pill activates."
-        },
-        {
-          "channel": "Syntax colours and reveal motion",
-          "meaning": "Token tinting and line-by-line sweep are visual styling and motion only.",
-          "decoration": true
-        }
-      ],
-      "contentHash": "95b7970726b76b02"
-    },
-    "uiBindings": {
-      "props": {
-        "filename": "filename",
-        "language": "language",
-        "lines": {
-          "control": "code",
-          "join": "\n"
-        },
-        "startLine": "startLine",
-        "highlightLine": "highlightLine",
-        "copiedLabel": "copiedLabel"
-      },
-      "colors": {
-        "surface": "background",
-        "surface-raised": "panel",
-        "ink": "ink",
-        "ink-muted": "muted",
-        "accent": "accent",
-        "warning": "stringColor",
-        "success": "success"
-      }
-    },
-    "module": "ui",
-    "addedAt": "2026-12-20T22:00:19Z",
-    "commitHash": "2c103ab023765c9745cc16d8e29822c0a26c9df0",
-    "order": 837
   }
 ]

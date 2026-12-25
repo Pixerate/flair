@@ -29697,222 +29697,365 @@ ${qe}`,Oe,_u,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float br = max(b, 0.0) * uReach * 1.2;
   light += uFlash * hit * exp(-pow((r - br) / (uLine * px * 1.5), 2.0)) * 1.2;
   fragColor = glow(uColor * light);
-}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},FL={kind:"shader",id:"slop-eq",name:"Slop EQ",description:"Chunky CMYK slop equaliser columns with concave sloshing paint surfaces, curling wall-climbing wave crests, crisp floating droplets, and a pooling ink puddle.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","splash","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.55,source:f(`// Slop EQ: CMYK liquid-slop columns with concave sloshing surfaces, curling wave crests, detached droplets, and a base puddle.
-uniform int uBars;           // @control min=6 max=24 default=12 label="Bars"
-uniform float uGap;          // @control min=0.05 max=0.5 default=0.16 label="Gap"
-uniform float uGain;         // @control min=0.4 max=2.5 default=1.15 label="Gain"
-uniform float uSplash;       // @control min=0 max=2 default=1.2 label="Splash height"
-uniform float uInkWidth;     // @control min=1 max=6 default=2.5 label="Ink width"
-uniform float uShadowOffset; // @control min=0 max=10 default=4.0 label="Shadow offset"
-uniform vec3 uColorLow;      // @control color default=#FF2A85 label="Low band"
-uniform vec3 uColorMid;      // @control color default=#06B6D4 label="Mid band"
-uniform vec3 uColorHigh;     // @control color default=#FACC15 label="High band"
-uniform vec3 uInk;           // @control color default=#09090B label="Ink"
-${qe}`,Oe,`float slopEqHash(float n) {
-  return fract(sin(n * 127.1 + 311.7) * 43758.5453123);
+}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},FL={kind:"shader",id:"slop-eq",name:"Slop EQ",description:"An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","splash","paint","liquid","slop","visualizer","beat"],transparent:!0,rest:.7,source:f(`// Slop EQ: glass tanks of paint, one per band. The level is the band; each tank throws its own splashes, higher when the band is loud.
+uniform int uBars;              // @control min=3 max=12 default=5 label="Tanks"
+uniform float uGap;             // @control min=0.1 max=0.6 default=0.24 label="Gap"
+uniform float uGain;            // @control min=0.4 max=2.5 default=1 label="Gain"
+uniform float uSplash;          // @control min=0 max=2 default=1 label="Splash"
+uniform float uSpeed;           // @control min=0.2 max=2 default=1 label="Splash speed"
+uniform float uGloss;           // @control min=0 max=1 default=0.8 label="Gloss"
+uniform float uFrameWidth;      // @control min=0.02 max=0.14 default=0.075 label="Frame width"
+uniform float uDepth;           // @control min=0 max=1 default=0.6 label="Tank depth"
+uniform float uShadow;          // @control min=0 max=1 default=0.4 label="Shadow"
+uniform vec3 uColorA;           // @control color default=#B00F35 label="Paint 1"
+uniform vec3 uColorB;           // @control color default=#F2E01C label="Paint 2"
+uniform vec3 uColorC;           // @control color default=#0F4FC4 label="Paint 3"
+uniform vec3 uColorD;           // @control color default=#17A035 label="Paint 4"
+uniform vec3 uColorE;           // @control color default=#FA5A0C label="Paint 5"
+uniform vec3 uInk;              // @control color default=#0B0B0D label="Frame colour"
+uniform vec3 uBackground;       // @control color default=#E6E4E0 label="Wall"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Wall opacity"
+${qe}`,h,S,Oe,`// Lengths are in tank widths, from the middle of a tank's floor.
+struct Splash {
+  float amp;   // how high it reaches
+  float t;     // its life, 0 to 1
+  float seed;
+  vec3 lean;   // where the cup sits, and how high the sheet climbs the left and right walls
+};
+
+// The splash in the tank being drawn, laid out once a pixel. Plain globals: arrays, or copies into each call, cost far more than the drawing.
+float gTear;                         // how far the holes have opened
+vec4 gHole0, gHole1, gHole2;         // centre, size
+vec4 gRoot0, gRoot1, gRoot2;         // a strand's root, bend
+vec3 gTip0, gTip1, gTip2;            // its tip, width
+vec3 gDrop0, gDrop1, gDrop2, gDrop3, gDrop4; // centre, radius
+
+float smin(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
 }
 
-float slopSmin(float a, float b, float k) {
-  float kk = max(k, 0.001);
-  float h = clamp(0.5 + 0.5 * (b - a) / kk, 0.0, 1.0);
-  return mix(b, a, h) - kk * h * (1.0 - h);
+// Four random numbers, 0 to 1, for the nth part of a splash.
+vec4 rnd(float seed, float n) {
+  vec4 p = fract(vec4(seed + n * 17.0) * vec4(0.1031, 0.1030, 0.0973, 0.1099) + n * 0.37);
+  p += dot(p, p.wzxy + 33.33);
+  return fract((p.xxyz + p.yzzw) * p.zywx);
 }
 
-float slopSmax(float a, float b, float k) {
-  return -slopSmin(-a, -b, k);
+vec3 paintColor(float idx) {
+  int c = int(mod(idx, 5.0));
+  if (c == 0) return uColorA;
+  if (c == 1) return uColorB;
+  if (c == 2) return uColorC;
+  if (c == 3) return uColorD;
+  return uColorE;
 }
 
-float slopCapsuleTaper(vec2 p, vec2 a, vec2 b, float ra, float rb) {
-  vec2 pa = p - a;
-  vec2 ba = b - a;
-  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
-  return length(pa - ba * h) - mix(ra, rb, h);
+// How loud a tank's band is, averaged across it.
+float band(float idx, float n) {
+  float sum = 0.0;
+  for (int i = 0; i < 4; i++) sum += spectrum((idx + (float(i) + 0.5) / 4.0) / n);
+  return clamp(sum * 0.25 * uGain, 0.0, 1.0);
 }
 
-float slopWaveCrest(vec2 p, vec2 p0, vec2 p1, vec2 p2, float r0, float r2) {
-  float d = 1e6;
-  vec2 prev = p0;
-  float prevR = r0;
+// The torn rim of the sheet a splash throws up: high at the walls, low between them, one side leading.
+float rim(float x, Splash s) {
+  float u = x * 2.0 + s.lean.x;
+  float side = mix(s.lean.y, s.lean.z, smoothstep(-0.7, 0.7, u));
+  float cup = u * u / (0.22 + u * u) * 1.2;
+  float fingers = vnoise(vec2(x * 6.0 + s.seed * 9.0, s.t * 2.0)) - 0.4;
+  return s.amp * (side * (0.24 + 0.76 * cup) + 0.42 * fingers * smoothstep(0.05, 0.4, s.t));
+}
+
+// A strand from a to b by way of c, thinning, with a bead at its tip.
+float strand(vec2 p, vec2 a, vec2 c, vec2 b, float r) {
+  float d = 1e3;
+  vec2 from = a;
   for (int i = 1; i <= 4; i++) {
-    float t = float(i) * 0.25;
-    float it = 1.0 - t;
-    vec2 cur = it * it * p0 + 2.0 * it * t * p1 + t * t * p2;
-    float curR = mix(r0, r2, t);
-    d = min(d, slopCapsuleTaper(p, prev, cur, prevR, curR));
-    prev = cur;
-    prevR = curR;
+    float t = float(i) / 4.0;
+    vec2 to = mix(mix(a, c, t), mix(c, b, t), t);
+    vec2 pa = p - from;
+    vec2 ba = to - from;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+    d = min(d, length(pa - ba * h) - r * mix(1.0, 0.38, t - (1.0 - h) * 0.2));
+    from = to;
   }
-  return d;
+  return smin(d, length(p - b) - r * 0.85, r);
 }
 
-vec3 slopBarColor(float idx) {
-  int c = int(mod(idx, 4.0));
-  if (c == 0) return uColorMid;
-  if (c == 1) return uColorLow;
-  if (c == 2) return uColorHigh;
-  return mix(uInk, vec3(0.24, 0.24, 0.28), 0.38);
+// Holes open in the sheet as it stretches, leaving ligaments between them.
+vec4 holeAt(float i, Splash s) {
+  vec4 k = rnd(s.seed, 10.0 + i);
+  vec2 at = vec2((k.x - 0.5) * 0.75, s.amp * (0.2 + 0.24 * i + 0.12 * k.y));
+  return vec4(at, vec2(0.13 + 0.14 * k.z, 0.13 + 0.2 * k.w) * gTear + 1e-3);
 }
 
-float slopColumnDist(vec2 p, float barW, float baseY, float roomH, float idx, float n, out float surfAtX, out float crestVis, out vec2 shinePt) {
-  vec4 s = sound();
-  float b = beat();
-  float kick = b >= 0.0 ? max(0.0, 1.0 - b * 3.2) : 0.0;
-  float h1 = slopEqHash(idx * 1.37 + 0.5);
-  float h2 = slopEqHash(idx * 2.91 + 3.1);
-  float h3 = slopEqHash(idx * 4.73 + 7.7);
+// Strands whip off the walls, then fall back.
+void strandAt(float i, float wall, Splash s, out vec4 root, out vec3 tip) {
+  vec4 k = rnd(s.seed, 20.0 + i);
+  float whip = 1.0 - smoothstep(0.6, 0.92, s.t);
+  float x = wall * (0.44 - 0.12 * k.x);
+  float y = rim(x, s) * (0.92 - 0.12 * i);
+  float reach = whip * s.amp * (0.2 + 0.32 * k.y) * smoothstep(0.1, 0.5, s.t);
+  float lean = whip * wall * (0.1 + 0.5 * k.z) * smoothstep(0.15, 0.7, s.t);
+  float r = 0.055 * smoothstep(0.02, 0.35, s.t) * smoothstep(0.0, 0.3, s.amp) * (1.0 - 0.45 * s.t) * whip;
+  root = vec4(x, y - 0.1, x + 0.04 * wall, y + reach);
+  tip = vec3(x - lean, y + reach * (1.0 - 0.35 * s.t * k.w), r + 1e-4);
+}
 
-  float raw = clamp(spectrum((idx + 0.5) / n) * uGain, 0.0, 1.0);
-  float wobble = (0.02 + 0.025 * s.x) * sin(iTime * 4.4 + idx * 1.65);
-  float val = clamp(raw + wobble, 0.08, 0.90);
+// Droplets on their own arcs, pinched off near the rim.
+vec3 dropAt(float i, Splash s) {
+  vec4 k = rnd(s.seed, 30.0 + i);
+  float born = 0.12 + 0.2 * k.x;
+  float age = max((s.t - born) / (1.0 - born), 0.0);
+  float x = (k.y - 0.5) * 0.75 + (fract(k.x * 7.0) - 0.5) * 0.5 * age;
+  float up = (1.1 + 1.5 * k.z) * uSplash;
+  float r = (0.018 + 0.028 * k.w) * smoothstep(0.0, 0.1, age) * smoothstep(0.0, 0.4, uSplash);
+  return vec3(clamp(x, -0.43, 0.43), 0.35 * s.amp + up * age * (2.0 - 2.4 * age), r);
+}
 
-  float halfW = barW * 0.5;
-  float colRoom = roomH * 0.60;
-  float barH = max(val * colRoom, max(barW * 0.52, 14.0));
-  float barTop = baseY + barH;
-  float splashEnergy = clamp(uSplash * (0.28 + 0.72 * val + 0.45 * kick * kick), 0.0, 2.0);
+void layOut(Splash s) {
+  gTear = smoothstep(0.14, 0.5, s.t) * (1.0 - smoothstep(0.7, 0.95, s.t)) * smoothstep(0.35, 1.1, s.amp);
+  gHole0 = holeAt(0.0, s);
+  gHole1 = holeAt(1.0, s);
+  gHole2 = holeAt(2.0, s);
+  float wall = s.lean.y > s.lean.z ? -1.0 : 1.0;
+  strandAt(0.0, wall, s, gRoot0, gTip0);
+  strandAt(1.0, -wall, s, gRoot1, gTip1);
+  strandAt(2.0, fract(s.seed * 7.7) > 0.5 ? 1.0 : -1.0, s, gRoot2, gTip2);
+  gDrop0 = dropAt(0.0, s);
+  gDrop1 = dropAt(1.0, s);
+  gDrop2 = dropAt(2.0, s);
+  gDrop3 = dropAt(3.0, s);
+  gDrop4 = dropAt(4.0, s);
+}
 
-  // Sloshing concave top surface (no central peak or bottle neck).
-  float slosh = sin(iTime * (2.0 + 0.55 * h1) + idx * 2.15 + h2 * 2.0);
-  float u = clamp(p.x / halfW, -1.0, 1.0);
-  float cupAmp = barW * (0.11 + 0.19 * splashEnergy);
-  float tiltAmp = slosh * barW * (0.13 + 0.21 * splashEnergy);
-  float ripAmp = barW * 0.042 * (0.3 + 0.7 * splashEnergy);
-  float ripPhase = u * 3.6 + iTime * 5.0 + idx * 1.9;
-  surfAtX = barTop + (u * u - 0.36) * cupAmp + u * tiltAmp + sin(ripPhase) * ripAmp;
+float cutHole(float d, vec2 p, vec4 hole) {
+  return -smin(-d, (length((p - hole.xy) / hole.zw) - 1.0) * min(hole.z, hole.w), 0.07);
+}
 
-  // Gradient-normalized distance to the concave top curve for uniform ink width.
-  float dSurfDu = 2.0 * u * cupAmp + tiltAmp + 3.6 * cos(ripPhase) * ripAmp;
-  float slope = dSurfDu / max(halfW, 1.0);
-  float dTop = (p.y - surfAtX) / sqrt(1.0 + slope * slope);
+float addStrand(float d, vec2 p, vec4 root, vec3 tip) {
+  // The strand stays within the box of its three points.
+  vec2 lo = min(min(root.xy, root.zw), tip.xy) - 0.16;
+  vec2 hi = max(max(root.xy, root.zw), tip.xy) + 0.16;
+  if (any(lessThan(p, lo)) || any(greaterThan(p, hi))) return d;
+  return smin(d, strand(p, root.xy, root.zw, tip.xy, tip.z), 0.09);
+}
 
-  // Straight vertical walls and clean flat bottom seated into the base puddle.
-  float rBot = min(barW * 0.08, 2.5);
-  float dSides = abs(p.x) - halfW;
-  float dBottom = baseY - p.y;
-  vec2 wb = vec2(dSides + rBot, dBottom + rBot);
-  float dWalls = length(max(wb, 0.0)) + min(max(wb.x, wb.y), 0.0) - rBot;
+float addDrop(float d, vec2 p, vec3 drop) {
+  return drop.z > 0.0 ? smin(d, length((p - drop.xy) * vec2(1.0, 0.85)) - drop.z, 0.04) : d;
+}
 
-  float rTop = min(barW * 0.06, 2.0);
-  float d = slopSmax(dWalls, dTop, rTop);
+// How far the sheet is pushed out of true at p.
+vec2 warp(vec2 p, Splash s) {
+  vec2 at = p * 3.1 + s.seed * 5.0;
+  return 0.2 * smoothstep(0.0, 0.3, p.y) * min(s.amp, 1.0) * (vec2(vnoise(at), vnoise(at + 31.0)) - 0.5);
+}
 
-  // Single wall-climbing curling wave crest strictly inside the column lane.
-  float sideSign = slosh >= 0.0 ? 1.0 : -1.0;
-  float crestStrength = smoothstep(0.16, 0.68, abs(slosh)) * smoothstep(0.14, 0.48, val) * clamp(uSplash, 0.0, 1.8);
-  crestVis = crestStrength;
-
-  float wallRip = sin(sideSign * 3.6 + iTime * 5.0 + idx * 1.9) * ripAmp;
-  float wallSurfY = barTop + 0.64 * cupAmp + abs(tiltAmp) + wallRip;
-  float crestH = min(roomH * 0.28, barW * (0.68 + 0.45 * h3)) * (0.55 + 0.45 * val + 0.35 * kick * kick) * crestStrength;
-  vec2 p0 = vec2(sideSign * (halfW - barW * 0.115), wallSurfY - barW * 0.12);
-  vec2 p1 = vec2(sideSign * (halfW - barW * 0.115), min(iResolution.y - barW * 0.28, wallSurfY + crestH * 0.72));
-  float curlIn = barW * (0.34 + 0.24 * h2) * min(crestStrength, 1.25);
-  vec2 p2 = vec2(sideSign * (halfW - barW * 0.15 - curlIn), min(iResolution.y - barW * 0.22, wallSurfY + crestH));
-
-  if (crestStrength > 0.02) {
-    float dCrest = slopWaveCrest(p, p0, p1, p2, barW * 0.125, barW * 0.048);
-    dCrest = max(dCrest, dSides);
-    d = slopSmin(d, dCrest, barW * 0.13);
-  }
-
-  shinePt = mix(p1, p2, 0.42);
-
-  // 1-2 crisp detached droplets arcing cleanly above the concave trough.
-  if (uSplash > 0.08 && val > 0.22) {
-    for (int di = 0; di < 2; di++) {
-      if (di == 1 && val < 0.42) continue;
-      float df = float(di);
-      float seed = slopEqHash(idx * 5.3 + df * 13.1 + 7.3);
-      float life = fract(iTime * (0.68 + 0.26 * seed) + seed + df * 0.47 + kick * 0.08);
-      vec2 dropOrigin = crestStrength > 0.15 ? p2 : vec2(sideSign * halfW * 0.65, wallSurfY);
-      float vx = -sideSign * barW * (0.16 + 0.24 * seed);
-      float v0 = roomH * (0.40 + 0.18 * seed) * clamp(uSplash, 0.25, 1.8) * (0.65 + 0.45 * val);
-      float g = v0 * 2.05;
-      float dy = v0 * life - 0.5 * g * life * life;
-      float dx = clamp(dropOrigin.x + vx * life, -halfW * 0.78, halfW * 0.78);
-      float py = min(iResolution.y - barW * 0.16, dropOrigin.y + max(0.0, dy));
-      float baseDropR = di == 0 ? (0.068 + 0.024 * seed) : (0.048 + 0.018 * seed);
-      float dropR = barW * baseDropR * (1.0 - 0.30 * life) * smoothstep(0.0, 0.08, life) * smoothstep(1.0, 0.84, life);
-      if (dropR > 0.8) {
-        d = slopSmin(d, length(p - vec2(dx, py)) - dropR, barW * 0.055);
-      }
+// Signed distance to the paint a splash has thrown above the surface (y = 0).
+float thrown(vec2 p, vec2 push, Splash s) {
+  float d = 1e3;
+  // Above the reach of the sheet and its strands there are only droplets.
+  if (p.y < 1.9 * s.amp + 0.25) {
+    vec2 q = p + push;
+    float top = rim(q.x, s);
+    float slope = (rim(q.x + 0.03, s) - top) / 0.03;
+    d = (q.y - top) / sqrt(1.0 + slope * slope);
+    if (gTear > 0.001) {
+      d = cutHole(d, q, gHole0);
+      d = cutHole(d, q, gHole1);
+      d = cutHole(d, q, gHole2);
     }
+    d = addStrand(d, p, gRoot0, gTip0);
+    d = addStrand(d, p, gRoot1, gTip1);
+    d = addStrand(d, p, gRoot2, gTip2);
   }
-
-  return d;
+  d = addDrop(d, p, gDrop0);
+  d = addDrop(d, p, gDrop1);
+  d = addDrop(d, p, gDrop2);
+  d = addDrop(d, p, gDrop3);
+  d = addDrop(d, p, gDrop4);
+  return smin(d, p.y + 0.02, 0.16);
 }
+
+// Rounds a distance into the thickness of the paint, with folds in the broad parts.
+float thickness(vec2 p, float d, Splash s) {
+  float e = 1.0 - clamp(-d / 0.13, 0.0, 1.0);
+  float round_ = 0.13 * sqrt(max(1.0 - e * e, 0.0));
+  float folds = vnoise(vec2(p.x * 5.0, p.y * 2.6 - s.t * 1.5) + s.seed * 11.0);
+  return round_ + 0.11 * folds * (1.0 - e) * smoothstep(-0.02, 0.25, p.y);
+}
+
+// Glossy paint under a key light from the top right and a softbox on the left.
+vec3 gloss(vec3 base, vec3 n) {
+  float key = max(dot(n, normalize(vec3(0.45, 0.65, 0.65))), 0.0);
+  vec3 c = base * (0.42 + 0.72 * key);
+  float spec = smoothstep(0.955, 0.99, dot(n, normalize(vec3(0.3, 0.5, 0.95))));
+  float box = smoothstep(0.95, 0.985, dot(n, normalize(vec3(-0.6, 0.3, 0.8)))) * 0.45;
+  float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * 0.2;
+  return mix(c, vec3(1.0), clamp((spec * 0.85 + box + edge) * uGloss, 0.0, 1.0));
+}
+
+float boxDist(vec2 p, vec2 lo, vec2 hi) {
+  vec2 d = max(lo - p, p - hi);
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+}
+
+float segDist(vec2 p, vec2 a, vec2 b) {
+  vec2 ba = b - a;
+  return length(p - a - ba * clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0));
+}
+
+// Lays a colour over what is there (premultiplied).
+void over(inout vec4 acc, vec3 c, float a) { acc = vec4(c * a, a) + acc * (1.0 - a); }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float n = float(uBars);
-  float marginX = max(10.0, iResolution.x * 0.04);
-  float usableW = max(24.0, iResolution.x - marginX * 2.0);
-  float cellW = usableW / n;
-  float barW = max(6.0, cellW * (1.0 - uGap) - uInkWidth * 1.35 - uShadowOffset * 0.4);
-  float baseY = max(5.0, iResolution.y * 0.05);
-  float roomH = max(24.0, iResolution.y - baseY - max(6.0, iResolution.y * 0.04));
+  float pitch = iResolution.x * 0.94 / (n + 0.2);
+  float w = pitch * (1.0 - uGap);
+  float tall = min(iResolution.y * 0.84, w * 6.0);
+  w = min(w, tall * 0.4);
+  pitch = w / (1.0 - uGap);
+  float H = tall / w;
+  float px = 1.0 / w;
 
-  float xNorm = (fragCoord.x - marginX) / usableW;
-  float centerIdx = clamp(floor(xNorm * n), 0.0, n - 1.0);
+  // The scene in tank widths, from its middle.
+  vec2 scene = (fragCoord - 0.5 * iResolution.xy) / w + vec2(0.0, 0.5 * H);
+  float step_ = pitch / w;
+  float mid = 0.5 * (n - 1.0);
+  float near = clamp(floor(scene.x / step_ + mid + 0.5), 0.0, n - 1.0);
+  // How far the back of a tank shrinks to the vanishing point, at most enough to fill the gap.
+  float k = uDepth * min(0.16, (step_ - 1.0) / max(mid * step_ + 0.5, 0.5));
+  float line = 0.5 * uFrameWidth;
 
-  vec3 col = vec3(0.0);
-  float alpha = 0.0;
-
-  for (int o = -1; o <= 1; o++) {
-    float idx = centerIdx + float(o);
-    if (idx < 0.0 || idx >= n) continue;
-    vec2 origin = vec2(marginX + (idx + 0.5) * cellW, 0.0);
-    float sSurf, sCrest;
-    vec2 sShine;
-    float dSh = slopColumnDist(fragCoord - vec2(uShadowOffset, -uShadowOffset) - origin, barW, baseY, roomH, idx, n, sSurf, sCrest, sShine) - uInkWidth;
-    float shMask = clamp(0.5 - dSh, 0.0, 1.0);
-    col = mix(col, uInk, shMask);
-    alpha = max(alpha, shMask);
+  vec4 acc = vec4(0.0);
+  if (uBackgroundAlpha > 0.0) {
+    vec2 g = abs(fract(scene / 0.62 + vec2(0.5, 0.2)) - 0.5) * 0.62;
+    float grout = 1.0 - smoothstep(0.004, 0.004 + 1.5 * px, min(g.x, g.y));
+    vec2 v = fragCoord / iResolution.xy - vec2(0.75, 0.8);
+    over(acc, mix(uBackground, uBackground * 0.55, grout * 0.7) * (1.04 - 0.22 * dot(v, v)), uBackgroundAlpha);
   }
 
+  // A soft shadow down and to the left, thinner where it is seen through glass.
+  float shade = 0.0;
+  float inside = 0.0;
   for (int o = -1; o <= 1; o++) {
-    float idx = centerIdx + float(o);
+    float idx = near + float(o);
     if (idx < 0.0 || idx >= n) continue;
-    vec2 origin = vec2(marginX + (idx + 0.5) * cellW, 0.0);
-    vec2 p = fragCoord - origin;
-    float surfAtX, crestVis;
-    vec2 shinePt;
-    float d = slopColumnDist(p, barW, baseY, roomH, idx, n, surfAtX, crestVis, shinePt);
+    vec2 p = scene - vec2((idx - mid) * step_, 0.0);
+    float d = boxDist(p + vec2(0.2, 0.22), vec2(-0.5, 0.0), vec2(0.5, H));
+    shade = max(shade, 1.0 - smoothstep(-0.25, 0.4, d));
+    inside = max(inside, step(boxDist(p, vec2(-0.5, 0.0), vec2(0.5, H)), 0.0));
+  }
+  over(acc, vec3(0.04, 0.04, 0.06), shade * uShadow * (1.0 - 0.75 * inside));
 
-    float inkMask = clamp(0.5 - (d - uInkWidth), 0.0, 1.0);
-    float fillMask = clamp(0.5 - d, 0.0, 1.0);
-    vec3 fillCol = slopBarColor(idx);
+  for (int o = -1; o <= 1; o++) {
+    float idx = near + float(o);
+    if (idx < 0.0 || idx >= n) continue;
+    float cx = (idx - mid) * step_;
+    vec2 p = scene - vec2(cx, 0.0);
+    vec2 vp = vec2(-cx, 0.62 * H);
+    // Skip a tank the pixel is outside of, back included.
+    vec2 reach = vec2(max(0.5, 0.5 + k * (abs(cx) - 0.5)), 0.5 * H) + line + 2.0 * px;
+    if (abs(p.x) > reach.x || abs(p.y - 0.5 * H) > reach.y) continue;
+    vec3 base = paintColor(idx);
+    float loud = band(idx, n);
+    float b = beat();
+    float kick = b >= 0.0 ? exp(-b * 6.0) : 0.0;
 
-    float hlX = smoothstep(-barW * 0.34, -barW * 0.29, p.x) * (1.0 - smoothstep(-barW * 0.17, -barW * 0.12, p.x));
-    float hlY = step(baseY + 3.0, p.y) * step(p.y, surfAtX - barW * 0.16);
-    fillCol = mix(fillCol, vec3(1.0), hlX * hlY * 0.65);
+    vec2 lo = mix(vec2(-0.5, 0.0), vp, k);
+    vec2 hi = mix(vec2(0.5, H), vp, k);
+    float level = H * (0.13 + 0.47 * loud);
+    float clock = iTime * uSpeed;
+    float slosh = sin(clock * 3.1 + idx * 2.3);
+    float face = level + 0.05 * slosh * p.x + 0.012 * sin(p.x * 9.0 + clock * 5.0 + idx);
+    float back = mix(level, vp.y, k);
 
-    float dShineDot = length(p - shinePt) - max(1.6, barW * 0.055);
-    fillCol = mix(fillCol, vec3(1.0), clamp(0.5 - dShineDot, 0.0, 1.0) * smoothstep(0.25, 0.55, crestVis) * 0.85);
+    // The back frame, and the glass between.
+    float inBack = 1.0 - smoothstep(-px, px, boxDist(p, min(lo, vec2(-0.5, 0.0)), max(hi, vec2(0.5, H))));
+    over(acc, vec3(0.9, 0.93, 0.95), 0.1 * inBack);
+    float bars = abs(boxDist(p, lo, hi)) - line * 0.65;
+    bars = min(bars, segDist(p, vec2(-0.5, H), vec2(lo.x, hi.y)) - line * 0.6);
+    bars = min(bars, segDist(p, vec2(0.5, H), hi) - line * 0.6);
+    bars = min(bars, segDist(p, vec2(-0.5, 0.0), lo) - line * 0.6);
+    bars = min(bars, segDist(p, vec2(0.5, 0.0), vec2(hi.x, lo.y)) - line * 0.6);
+    over(acc, uInk, clamp(0.5 - bars * w, 0.0, 1.0));
 
-    vec3 barRgb = mix(uInk, fillCol, fillMask);
-    col = mix(col, barRgb, inkMask);
-    alpha = max(alpha, inkMask);
+    // The side of the tank that faces the middle of the scene.
+    float s1 = cx < 0.0 ? 1.0 : -1.0;
+    float outer = s1 > 0.0 ? hi.x : lo.x;
+    float along = (p.x - 0.5 * s1) / (outer - 0.5 * s1 + 1e-4 * s1);
+    if (along > 0.0 && along < 1.0 && abs(outer) > 0.5) {
+      float topY = mix(level, back, along);
+      float side = smoothstep(px, -px, p.y - topY) * smoothstep(-px, px, p.y - lo.y * along);
+      over(acc, base * (0.62 - 0.2 * along), side * 0.94);
+    }
+
+    if (abs(p.x) < 0.5 && p.y > 0.0 && p.y < H) {
+      // One splash after another, each tank to its own clock.
+      float period = 2.1 + 0.9 * hash12(vec2(idx, 4.7));
+      float turn = clock / period + hash12(vec2(idx, 9.1));
+      float t = fract(turn);
+      float seed = 1.0 + 40.0 * hash12(vec2(idx * 3.0 + 1.0, mod(floor(turn), 512.0)));
+      float life = smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.5, 1.0, t));
+      float room = H - max(back, level) - 0.25;
+      vec4 roll = rnd(seed, 1.0);
+      float amp = min(uSplash * (0.45 + 1.7 * loud + 0.25 * kick) * (0.7 + 0.6 * roll.y), room) * life;
+
+      // Everything behind the front face of the paint is hidden below its surface.
+      if (p.y > face - 2.0 * px) {
+        // The far side of the crown, in shade, then the surface.
+        vec2 q = p - vec2(0.0, 0.5 * (level + back));
+        Splash s;
+        s.amp = amp;
+        s.t = t;
+        s.seed = seed;
+        s.lean = vec3((roll.x - 0.5) * 0.7, mix(1.0, 0.45, roll.z), mix(0.45, 1.0, roll.z));
+        layOut(s);
+        Splash far = s;
+        far.amp *= 0.55;
+        far.seed += 17.0;
+        far.lean = vec3(-s.lean.x, s.lean.z, s.lean.y);
+        float farD = (q.y - rim(-p.x, far)) * 0.6;
+        over(acc, base * 0.6, clamp(0.5 - farD * w, 0.0, 1.0) * smoothstep(0.02, 0.2, s.amp));
+        over(acc, mix(base, vec3(1.0), 0.16), smoothstep(px, -px, p.y - max(back, face)));
+
+        // The sheet itself.
+        float e = max(0.012, px);
+        vec2 push = warp(q, s);
+        vec3 d = vec3(1e3);
+        vec3 h = vec3(0.0);
+        for (int i = 0; i < 3; i++) {
+          vec2 at = q + e * vec2(float(i == 1), float(i == 2));
+          d[i] = thrown(at, push, s);
+          if (d.x >= 4.0 * px) break;
+          h[i] = thickness(at, d[i], s);
+        }
+        if (d.x < 4.0 * px) {
+          float cover = clamp(0.5 - d.x * w / max(length(d.yz - d.x) / e, 0.25), 0.0, 1.0);
+          over(acc, gloss(base, normalize(vec3(h.x - h.yz, e * 0.9))), cover);
+        }
+      }
+
+      // The paint against the front glass: flat, with a bright lip where it meets the air.
+      float body = smoothstep(px, -px, p.y - face);
+      float lip = smoothstep(0.03, 0.0, abs(p.y - face + 0.018));
+      vec3 flat_ = base * (0.86 + 0.14 * smoothstep(0.0, level, p.y)) * (1.0 - 0.12 * smoothstep(0.3, 0.5, abs(p.x)));
+      over(acc, mix(flat_, vec3(1.0), lip * 0.4 * uGloss), body);
+
+      // Reflections on the glass.
+      float streak = smoothstep(0.02, 0.0, abs(p.x + 0.33 - 0.02 * p.y) - 0.035) * smoothstep(0.1, 0.5, p.y / H);
+      over(acc, vec3(1.0), 0.07 * streak * uGloss);
+    }
+
+    float front = abs(boxDist(p, vec2(-0.5, 0.0), vec2(0.5, H))) - line;
+    over(acc, uInk, clamp(0.5 - front * w, 0.0, 1.0));
+    float bevel = smoothstep(1.5 * px, 0.0, abs(front + line * 0.55)) * step(front, 0.0);
+    over(acc, vec3(1.0), 0.1 * bevel);
   }
 
-  vec4 s = sound();
-  float pxNorm = clamp((fragCoord.x - marginX) / usableW, 0.0, 1.0);
-  float edgeTaper = smoothstep(0.0, 0.06, pxNorm) * smoothstep(1.0, 0.94, pxNorm);
-  float puddleWave =
-    baseY * (1.28 + 0.35 * s.y) * edgeTaper +
-    max(2.0, iResolution.y * 0.024) * (0.5 + 0.5 * sin(fragCoord.x * 0.055 + iTime * 3.1)) * edgeTaper +
-    max(1.5, iResolution.y * 0.016) * sin(fragCoord.x * 0.11 - iTime * 4.4) * edgeTaper;
-  float dPuddle = fragCoord.y - max(2.0, puddleWave);
-  float puddleMask = clamp(0.5 - dPuddle, 0.0, 1.0) * step(marginX - barW * 0.5, fragCoord.x) * step(fragCoord.x, iResolution.x - marginX + barW * 0.5);
-  vec3 puddleCol = mix(uInk, vec3(0.20, 0.20, 0.25), 0.38);
-  float rimBand = clamp(0.5 - (abs(dPuddle + uInkWidth * 0.6) - uInkWidth * 0.55), 0.0, 1.0);
-  puddleCol = mix(puddleCol, uInk, rimBand);
-  float pStreak = step(0.76, sin(fragCoord.x * 0.09 + iTime * 1.4)) * step(0.45 * puddleWave, fragCoord.y) * step(fragCoord.y, 0.64 * puddleWave);
-  puddleCol = mix(puddleCol, vec3(1.0), pStreak * 0.45);
-
-  col = mix(col, puddleCol, puddleMask);
-  alpha = max(alpha, puddleMask);
-
-  fragColor = vec4(col, alpha);
-}`),presets:[{name:"Neubrutal",values:{uColorLow:[1,.165,.522],uColorMid:[.024,.714,.831],uColorHigh:[.98,.8,.082],uInk:[.035,.035,.043]}},{name:"Toxic Slop",values:{uColorLow:[.302,.486,.059],uColorMid:[.639,.902,.208],uColorHigh:[.98,.8,.082],uInk:[.035,.035,.043]}},{name:"Speech Mono",values:{uBars:14,uColorLow:[.024,.714,.831],uColorMid:[.753,.518,.988],uColorHigh:[1,.165,.522],uInk:[.035,.035,.043]}}]},TL={kind:"shader",id:"slop-turntable",name:"Slop turntable",description:"Bold comic vinyl record with thick ink outlines, hard offset shadow, spinning cue-marked label, oozing spectrum-driven slop rim, and beat-synced punch rings.",category:"audio",tags:["audio","music","vinyl","turntable","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.45,source:f(`// Slop turntable: comic vinyl disc with oozing spectrum-reactive goo rim and spinning cue label.
+  fragColor = vec4(acc.rgb / max(acc.a, 1e-4), acc.a);
+}`),presets:[{name:"Tiled wall",values:{uBackgroundAlpha:1}},{name:"Toxic slop",values:{uColorA:[.302,.486,.059],uColorB:[.639,.902,.208],uColorC:[.98,.8,.082],uColorD:[.05,.6,.35],uColorE:[.45,.2,.75]}},{name:"Print inks",values:{uBars:8,uColorA:[.05,.68,.9],uColorB:[.9,.13,.55],uColorC:[.98,.84,.08],uColorD:[.1,.1,.12],uColorE:[.06,.25,.45]}}]},TL={kind:"shader",id:"slop-turntable",name:"Slop turntable",description:"Bold comic vinyl record with thick ink outlines, hard offset shadow, spinning cue-marked label, oozing spectrum-driven slop rim, and beat-synced punch rings.",category:"audio",tags:["audio","music","vinyl","turntable","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.45,source:f(`// Slop turntable: comic vinyl disc with oozing spectrum-reactive goo rim and spinning cue label.
 uniform float uSpinSpeed;    // @control min=0 max=3 default=1.0 label="Spin speed"
 uniform float uGooAmp;       // @control min=0 max=0.35 default=0.16 label="Goo amplitude"
 uniform float uInkWidth;     // @control min=1 max=6 default=3.5 label="Ink width"
