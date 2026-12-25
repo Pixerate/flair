@@ -107,6 +107,25 @@ export interface Model {
   generate(request: ModelRequest): Promise<ModelResponse>;
 }
 
+/** Input passed to a `--dream` command when drafting a scratch task with a video-dream step. */
+export interface DreamRequest {
+  key: string;
+  task: { id: string; type: EffectType; kind: EffectKind; brief: string };
+  prompt: string;
+  outDir: string;
+}
+
+/** Output returned by a `--dream` command: a clip path and/or ordered keyframe image paths. */
+export interface DreamResponse {
+  video?: string;
+  images?: readonly string[];
+}
+
+export interface Dreamer {
+  name: string;
+  dream(request: DreamRequest): Promise<DreamResponse>;
+}
+
 /** A drafted effect, as parsed from a model's answer: a `ShaderEffect` or `VectorEffect` definition. */
 export type DraftEffect = Record<string, unknown> & { kind: EffectKind; id: string };
 

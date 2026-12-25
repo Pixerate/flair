@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { createCommandDreamer } from "./dream.ts";
 import { createModel } from "./models.ts";
 import { renderAvailable } from "./render.ts";
 import { groups, markdownReport } from "./report.ts";
@@ -25,6 +26,7 @@ Models (--model, --judge):
 
 Options:
   --judge <spec>        a vision model that grades the rendered frames (without one, the look is graded only on reference tasks, by frame similarity)
+  --dream <command>     a shell command that dreams a reference video/keyframes for scratch tasks (stdin: DreamRequest JSON; stdout: { video?, images? } JSON)
   --mode <modes>        scratch, reference (comma-separated; default both)
   --type <types>        ${EFFECT_TYPES.join(", ")}
   --task <ids>          only these tasks
@@ -56,6 +58,7 @@ async function main() {
     options: {
       model: { type: "string" },
       judge: { type: "string" },
+      dream: { type: "string" },
       mode: { type: "string", multiple: true },
       type: { type: "string", multiple: true },
       task: { type: "string", multiple: true },
@@ -94,6 +97,7 @@ async function main() {
 
   const model = createModel(values.model, tasks);
   const judge = values.judge ? createModel(values.judge) : undefined;
+  const dream = values.dream ? createCommandDreamer(values.dream) : undefined;
   const turns = int("turns", values.turns, 3, 1);
   const samples = int("samples", values.samples, 1, 1);
   const concurrency = int("concurrency", values.concurrency, 2, 1);
@@ -104,9 +108,9 @@ async function main() {
   const out = path.resolve(values.out ?? path.join("results", `${started.toISOString().replace(/[:.]/g, "-").slice(0, 19)}-${slug}`));
   mkdirSync(out, { recursive: true });
 
-  const ctx = { model, judge, out, turns, noRender, render: { frames, software: values.software }, log: (line: string) => console.log(line) };
+  const ctx = { model, judge, dream, out, turns, noRender, render: { frames, software: values.software }, log: (line: string) => console.log(line) };
   let results: SampleResult[];
-  let meta = { model: model.name, judge: judge?.name, turns, samples, started: started.toISOString(), finished: "" };
+  let meta: { model: string; judge?: string; dream?: string; turns: number; samples: number; started: string; finished: string } = { model: model.name, judge: judge?.name, ...(dream ? { dream: dream.name } : {}), turns, samples, started: started.toISOString(), finished: "" };
   if (values["redo-errors"]) {
     const file = path.join(out, "results.json");
     if (!values.out || !existsSync(file)) throw new Error("--redo-errors needs --out to name an earlier run's folder (one holding results.json).");

@@ -58,6 +58,16 @@ The comparison shows the score and first-try rate overall, by mode, by type and 
 node src/cli.ts --model replay:results/opus/answers --judge "command:node src/adapters/gemini.ts gemini-4-hydrogen" --samples 3 --out results/opus-gemini-judged
 ```
 
+### Scratch vs. video-dream A/B
+
+To test whether dreaming a short reference video first improves scratch drafts for a category or type, pass `--dream <shell command>`. The command receives `{ key, task, prompt, outDir }` JSON on stdin and prints `{ "video": "dream.mp4" }` and/or `{ "images": ["frame-0.png", ...] }` JSON on stdout (cached under `<out>/dreams/<task>/`). The judge still grades against the original scratch brief, so `src/compare.ts` measures the true lift:
+
+```bash
+node src/cli.ts --model anthropic:claude-opus-5-5 --judge anthropic:claude-opus-5-5 --mode scratch --out results/scratch
+node src/cli.ts --model anthropic:claude-opus-5-5 --judge anthropic:claude-opus-5-5 --mode scratch --dream "node my-dreamer.ts" --out results/scratch-dream
+node src/compare.ts results/scratch results/scratch-dream --out results/dream-ab.md
+```
+
 ## What it measures
 
 **The prompt.** The system prompt is the `flair-author` skill exactly as shipped (`skills/flair-author`), plus how to format the answer: a `json` block with the definition and a `glsl` or `svg` block with the source. So the eval measures the model *and* the docs agents get; a change to the skill shows up here.

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { getEffect } from "@pixerate/flair/catalog";
@@ -10,11 +10,12 @@ import { judgeScore, parseJudge } from "./judge.ts";
 import { content, coverage, isAnimated, motion, similarity } from "./metrics.ts";
 import { answerFor, commandResponse, createModel } from "./models.ts";
 import { compareRuns, type Run } from "./compare.ts";
-import { parseAnswer, systemPrompt, taskMessage } from "./prompt.ts";
+import { parseDreamResponse } from "./dream.ts";
+import { buildEvalDreamPrompt, parseAnswer, systemPrompt, taskMessage } from "./prompt.ts";
 import { renderAvailable } from "./render.ts";
 import { overallScore, runSample } from "./run.ts";
 import { BUILTIN_TASKS, selectTasks, taskIssues } from "./tasks.ts";
-import { FatalModelError, type DraftEffect, type EvalTask, type Frames, type Model, type ModelRequest, type SampleResult } from "./types.ts";
+import { FatalModelError, type DraftEffect, type Dreamer, type EvalTask, type Frames, type Model, type ModelRequest, type SampleResult } from "./types.ts";
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), "flair-evals-"));
 
@@ -289,4 +290,54 @@ void mainImage(out vec4 c, in vec2 p) { c = vec4(oops); }`;
     const names = Object.fromEntries(result.checks.map((c) => [c.name, c.pass]));
     expect(names).toMatchObject({ "asked: progress 0 shows uFrom": true, "asked: progress 1 shows uTo": true, "asked: halfway is between": true });
   }, 120_000);
+
+  it("sends dreamed video frames on a scratch task without changing mode", async () => {
+    const dir = tmp();
+    const imgPath = path.join(dir, "frame.png");
+    const png = encodePng(frames(() => [20, 120, 220, 255], 1, 32, 24).data[0]!, 32, 24);
+    writeFileSync(imgPath, png);
+    const dream: Dreamer = {
+      name: "fake-dreamer",
+      dream: async () => ({ images: [imgPath] }),
+    };
+    const model = scripted([answer(SHADER)]);
+    const task: EvalTask = { id: "bg-dream-test", type: "background", mode: "scratch", brief: "Moving stripes.", expect: { animated: true } };
+    const result = await runSample(task, 1, { model, dream, out: dir, render: { frames: 2, width: 64, height: 48, software: true } });
+    expect(result.mode).toBe("scratch");
+    const content = model.requests[0]!.messages[0]!.content;
+    expect(content.some((p) => p.type === "text" && p.text.includes("Video dream reference (optional)"))).toBe(true);
+    expect(content.some((p) => p.type === "image" && p.label === "Dreamed video frames")).toBe(true);
+  });
+});
+
+describe("video dreams", () => {
+  it("builds dream prompts tailored to effect type and expectations", () => {
+    const overlay = buildEvalDreamPrompt({ id: "ov", type: "overlay", mode: "scratch", brief: "Soft floating dust." });
+    expect(overlay).toContain("WebGL2 fragment shader");
+    expect(overlay).toContain("uniform dark backdrop");
+    expect(overlay).not.toContain("loops seamlessly");
+
+    const loader = buildEvalDreamPrompt({ id: "ld", type: "loader", mode: "scratch", brief: "Orbital spinner.", expect: { loops: true } });
+    expect(loader).toContain("animated vector SVG");
+    expect(loader).toContain("loops seamlessly");
+  });
+
+  it("formats scratch taskMessage with optional dream frames without changing plain scratch", () => {
+    const task: EvalTask = { id: "ov", type: "overlay", mode: "scratch", brief: "Sparks." };
+    expect(taskMessage(task)).toEqual([{ type: "text", text: expect.stringContaining("Brief: Sparks.") }]);
+    const dummyPng = Buffer.from([1, 2, 3]);
+    const parts = taskMessage(task, { strip: dummyPng, frames: 4, seconds: 2, overChecker: true }, { dream: true });
+    expect(parts).toHaveLength(2);
+    expect(parts[0]!.type === "text" && parts[0]!.text).toContain("grey checkerboard");
+    expect(parts[1]).toEqual({ type: "image", png: dummyPng, label: "Dreamed video frames" });
+  });
+
+  it("parses dream command responses relative to outDir and rejects empty ones", () => {
+    const out = "/tmp/eval-dreams/fx";
+    expect(parseDreamResponse('{"video":"dream.mp4","images":["a.png"]}', out)).toEqual({
+      video: "/tmp/eval-dreams/fx/dream.mp4",
+      images: ["/tmp/eval-dreams/fx/a.png"],
+    });
+    expect(() => parseDreamResponse("{}", out)).toThrow(/neither a "video" path/);
+  });
 });
