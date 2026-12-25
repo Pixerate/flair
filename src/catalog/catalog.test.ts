@@ -2512,6 +2512,10 @@ describe("audio effects", () => {
       "arcane-sigil",
       "spell-trace",
       "ripple-dot",
+      "slop-eq",
+      "slop-splash",
+      "slop-turntable",
+      "slop-voice-blob",
     ]);
   });
 
