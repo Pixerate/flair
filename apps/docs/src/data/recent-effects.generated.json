@@ -210,9 +210,9 @@
     "transparent": true,
     "animated": true,
     "module": "shaders/audio",
-    "addedAt": "2026-12-25T10:51:01.948Z",
-    "commitHash": "",
-    "order": 0
+    "addedAt": "2026-12-25T13:45:13Z",
+    "commitHash": "1ce64701ed3fdb2ec199c7d0e2e951669408c3f7",
+    "order": 860
   },
   {
     "id": "slop-voice-blob",
