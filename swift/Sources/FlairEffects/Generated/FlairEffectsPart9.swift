@@ -4805,13 +4805,13 @@ public struct RippleDot: FlairEffect, Codable, Sendable, Equatable {
 }
 
 /// **Slop EQ** (`slop-eq`, category: `audio`).
-/// An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets.
+/// An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets. Glossy, or flat with thick ink outlines and hard shadows.
 public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
     public static let effectId = "slop-eq"
     public static let effectName = "Slop EQ"
     public static let category = "audio"
-    public static let effectDescription = "An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets."
-    public static let tags: [String] = ["audio", "music", "equalizer", "spectrum", "bar", "splash", "paint", "liquid", "slop", "visualizer", "beat"]
+    public static let effectDescription = "An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets. Glossy, or flat with thick ink outlines and hard shadows."
+    public static let tags: [String] = ["audio", "music", "equalizer", "spectrum", "bar", "splash", "paint", "liquid", "neubrutal", "slop", "visualizer", "beat"]
     public static let phase: Int = 4
     public static let functionName = "flair_slop_eq_frag"
     public static let uniformByteLength: Int = 1168
@@ -4827,6 +4827,7 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
         FlairControlDescriptor(name: "uFrameWidth", property: "frameWidth", type: .float, label: "Frame width", min: 0.02, max: 0.14, step: 0.0006),
         FlairControlDescriptor(name: "uDepth", property: "depth", type: .float, label: "Tank depth", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uShadow", property: "shadow", type: .float, label: "Shadow", min: 0.0, max: 1.0, step: 0.005),
+        FlairControlDescriptor(name: "uFlat", property: "flat", type: .bool, label: "Flat ink", min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorA", property: "colorA", type: .vec3, label: "Paint 1", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorB", property: "colorB", type: .vec3, label: "Paint 2", isColor: true, min: 0.0, max: 1.0, step: 0.005),
         FlairControlDescriptor(name: "uColorC", property: "colorC", type: .vec3, label: "Paint 3", isColor: true, min: 0.0, max: 1.0, step: 0.005),
@@ -4840,6 +4841,8 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
     public static let presets: [String: SlopEq] = {
         var map: [String: SlopEq] = [:]
         do { var p = SlopEq(); p.backgroundAlpha = 1.0; map["Tiled wall"] = p }
+        do { var p = SlopEq(); p.frameWidth = 0.1; p.flat = true; p.colorA = flairVec3(1.0, 0.165, 0.522); p.colorB = flairVec3(0.98, 0.8, 0.082); p.colorC = flairVec3(0.024, 0.714, 0.831); p.colorD = flairVec3(0.639, 0.902, 0.208); p.colorE = flairVec3(0.545, 0.36, 0.965); p.background = flairVec3(1.0, 1.0, 1.0); map["Neubrutal"] = p }
+        do { var p = SlopEq(); p.frameWidth = 0.1; p.flat = true; p.background = flairVec3(1.0, 0.97, 0.9); map["Neubrutal primaries"] = p }
         do { var p = SlopEq(); p.colorA = flairVec3(0.302, 0.486, 0.059); p.colorB = flairVec3(0.639, 0.902, 0.208); p.colorC = flairVec3(0.98, 0.8, 0.082); p.colorD = flairVec3(0.05, 0.6, 0.35); p.colorE = flairVec3(0.45, 0.2, 0.75); map["Toxic slop"] = p }
         do { var p = SlopEq(); p.bars = 8; p.colorA = flairVec3(0.05, 0.68, 0.9); p.colorB = flairVec3(0.9, 0.13, 0.55); p.colorC = flairVec3(0.98, 0.84, 0.08); p.colorD = flairVec3(0.1, 0.1, 0.12); p.colorE = flairVec3(0.06, 0.25, 0.45); map["Print inks"] = p }
         return map
@@ -4863,6 +4866,8 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
     public var depth: Float = 0.6
     /// Shadow (`uShadow`).
     public var shadow: Float = 0.4
+    /// Flat ink (`uFlat`).
+    public var flat: Bool = false
     /// Paint 1 (`uColorA`).
     public var colorA: SIMD3<Float> = flairVec3(0.690196, 0.058824, 0.207843)
     /// Paint 2 (`uColorB`).
@@ -4895,6 +4900,7 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(frameWidth, min: 0.02, max: 0.14), to: buffer, at: 1016)
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(depth, min: 0.0, max: 1.0), to: buffer, at: 1020)
         FlairUniformEncoder.writeFloat(FlairUniformEncoder.clampFloat(shadow, min: 0.0, max: 1.0), to: buffer, at: 1024)
+        FlairUniformEncoder.writeBool(flat, to: buffer, at: 1028)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorA, min: 0.0, max: 1.0), to: buffer, at: 1040)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorB, min: 0.0, max: 1.0), to: buffer, at: 1056)
         FlairUniformEncoder.writeVec3(FlairUniformEncoder.clampVec3(colorC, min: 0.0, max: 1.0), to: buffer, at: 1072)
@@ -4917,6 +4923,7 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
         self.frameWidth = bag.decodeFloat("uFrameWidth", "frameWidth", default: 0.075, min: 0.02, max: 0.14)
         self.depth = bag.decodeFloat("uDepth", "depth", default: 0.6, min: 0.0, max: 1.0)
         self.shadow = bag.decodeFloat("uShadow", "shadow", default: 0.4, min: 0.0, max: 1.0)
+        self.flat = bag.decodeBool("uFlat", "flat", default: false)
         self.colorA = bag.decodeVec3("uColorA", "colorA", default: flairVec3(0.690196, 0.058824, 0.207843), isColor: true)
         self.colorB = bag.decodeVec3("uColorB", "colorB", default: flairVec3(0.94902, 0.878431, 0.109804), isColor: true)
         self.colorC = bag.decodeVec3("uColorC", "colorC", default: flairVec3(0.058824, 0.309804, 0.768627), isColor: true)
@@ -4939,6 +4946,7 @@ public struct SlopEq: FlairEffect, Codable, Sendable, Equatable {
         bag.encodeFloat(self.frameWidth, for: "uFrameWidth")
         bag.encodeFloat(self.depth, for: "uDepth")
         bag.encodeFloat(self.shadow, for: "uShadow")
+        bag.encodeBool(self.flat, for: "uFlat")
         bag.encodeVec3(self.colorA, for: "uColorA")
         bag.encodeVec3(self.colorB, for: "uColorB")
         bag.encodeVec3(self.colorC, for: "uColorC")

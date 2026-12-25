@@ -29697,7 +29697,7 @@ ${qe}`,Oe,_u,`void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float br = max(b, 0.0) * uReach * 1.2;
   light += uFlash * hit * exp(-pow((r - br) / (uLine * px * 1.5), 2.0)) * 1.2;
   fragColor = glow(uColor * light);
-}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},FL={kind:"shader",id:"slop-eq",name:"Slop EQ",description:"An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","splash","paint","liquid","slop","visualizer","beat"],transparent:!0,rest:.7,source:f(`// Slop EQ: glass tanks of paint, one per band. The level is the band; each tank throws its own splashes, higher when the band is loud.
+}`),presets:[{name:"Sonar",values:{uColor:[.4,1,.75],uSpacing:.06,uSpeed:.8}},{name:"Fine",values:{uSpacing:.018,uLine:.8,uDot:.006}},{name:"Ink",values:{uColor:[.08,.08,.1]}}]},FL={kind:"shader",id:"slop-eq",name:"Slop EQ",description:"An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets. Glossy, or flat with thick ink outlines and hard shadows.",category:"audio",tags:["audio","music","equalizer","spectrum","bar","splash","paint","liquid","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.7,source:f(`// Slop EQ: glass tanks of paint, one per band. The level is the band; each tank throws its own splashes, higher when the band is loud.
 uniform int uBars;              // @control min=3 max=12 default=5 label="Tanks"
 uniform float uGap;             // @control min=0.1 max=0.6 default=0.24 label="Gap"
 uniform float uGain;            // @control min=0.4 max=2.5 default=1 label="Gain"
@@ -29707,6 +29707,7 @@ uniform float uGloss;           // @control min=0 max=1 default=0.8 label="Gloss
 uniform float uFrameWidth;      // @control min=0.02 max=0.14 default=0.075 label="Frame width"
 uniform float uDepth;           // @control min=0 max=1 default=0.6 label="Tank depth"
 uniform float uShadow;          // @control min=0 max=1 default=0.4 label="Shadow"
+uniform bool uFlat;              // @control default=false label="Flat ink"
 uniform vec3 uColorA;           // @control color default=#B00F35 label="Paint 1"
 uniform vec3 uColorB;           // @control color default=#F2E01C label="Paint 2"
 uniform vec3 uColorC;           // @control color default=#0F4FC4 label="Paint 3"
@@ -29764,15 +29765,17 @@ float rim(float x, Splash s) {
   float side = mix(s.lean.y, s.lean.z, smoothstep(-0.7, 0.7, u));
   float cup = u * u / (0.22 + u * u) * 1.2;
   float fingers = vnoise(vec2(x * 6.0 + s.seed * 9.0, s.t * 2.0)) - 0.4;
-  return s.amp * (side * (0.24 + 0.76 * cup) + 0.42 * fingers * smoothstep(0.05, 0.4, s.t));
+  return s.amp * (side * (0.24 + 0.76 * cup) + (uFlat ? 0.2 : 0.42) * fingers * smoothstep(0.05, 0.4, s.t));
 }
 
 // A strand from a to b by way of c, thinning, with a bead at its tip.
 float strand(vec2 p, vec2 a, vec2 c, vec2 b, float r) {
   float d = 1e3;
   vec2 from = a;
-  for (int i = 1; i <= 4; i++) {
-    float t = float(i) / 4.0;
+  // Flat outlines show the joints, so take more of them.
+  int joints = uFlat ? 8 : 4;
+  for (int i = 1; i <= joints; i++) {
+    float t = float(i) / float(joints);
     vec2 to = mix(mix(a, c, t), mix(c, b, t), t);
     vec2 pa = p - from;
     vec2 ba = to - from;
@@ -29798,7 +29801,7 @@ void strandAt(float i, float wall, Splash s, out vec4 root, out vec3 tip) {
   float y = rim(x, s) * (0.92 - 0.12 * i);
   float reach = whip * s.amp * (0.2 + 0.32 * k.y) * smoothstep(0.1, 0.5, s.t);
   float lean = whip * wall * (0.1 + 0.5 * k.z) * smoothstep(0.15, 0.7, s.t);
-  float r = 0.055 * smoothstep(0.02, 0.35, s.t) * smoothstep(0.0, 0.3, s.amp) * (1.0 - 0.45 * s.t) * whip;
+  float r = (uFlat ? 0.075 : 0.055) * smoothstep(0.02, 0.35, s.t) * smoothstep(0.0, 0.3, s.amp) * (1.0 - 0.45 * s.t) * whip;
   root = vec4(x, y - 0.1, x + 0.04 * wall, y + reach);
   tip = vec3(x - lean, y + reach * (1.0 - 0.35 * s.t * k.w), r + 1e-4);
 }
@@ -29810,7 +29813,7 @@ vec3 dropAt(float i, Splash s) {
   float age = max((s.t - born) / (1.0 - born), 0.0);
   float x = (k.y - 0.5) * 0.75 + (fract(k.x * 7.0) - 0.5) * 0.5 * age;
   float up = (1.1 + 1.5 * k.z) * uSplash;
-  float r = (0.018 + 0.028 * k.w) * smoothstep(0.0, 0.1, age) * smoothstep(0.0, 0.4, uSplash);
+  float r = (uFlat ? 1.8 : 1.0) * (0.018 + 0.028 * k.w) * smoothstep(0.0, 0.1, age) * smoothstep(0.0, 0.4, uSplash);
   return vec3(clamp(x, -0.43, 0.43), 0.35 * s.amp + up * age * (2.0 - 2.4 * age), r);
 }
 
@@ -29878,6 +29881,9 @@ float thrown(vec2 p, vec2 push, Splash s) {
   return smin(d, p.y + 0.02, 0.16);
 }
 
+// A flat dot of shine on a droplet.
+float dotOn(vec2 p, vec3 drop) { return length(p - drop.xy - drop.z * vec2(-0.3, 0.35)) - 0.3 * drop.z; }
+
 // Rounds a distance into the thickness of the paint, with folds in the broad parts.
 float thickness(vec2 p, float d, Splash s) {
   float e = 1.0 - clamp(-d / 0.13, 0.0, 1.0);
@@ -29925,18 +29931,19 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float mid = 0.5 * (n - 1.0);
   float near = clamp(floor(scene.x / step_ + mid + 0.5), 0.0, n - 1.0);
   // How far the back of a tank shrinks to the vanishing point, at most enough to fill the gap.
-  float k = uDepth * min(0.16, (step_ - 1.0) / max(mid * step_ + 0.5, 0.5));
+  float k = uFlat ? 0.0 : uDepth * min(0.16, (step_ - 1.0) / max(mid * step_ + 0.5, 0.5));
   float line = 0.5 * uFrameWidth;
+  float ink = uFlat ? 0.5 * uFrameWidth : 0.0;
 
   vec4 acc = vec4(0.0);
   if (uBackgroundAlpha > 0.0) {
     vec2 g = abs(fract(scene / 0.62 + vec2(0.5, 0.2)) - 0.5) * 0.62;
     float grout = 1.0 - smoothstep(0.004, 0.004 + 1.5 * px, min(g.x, g.y));
     vec2 v = fragCoord / iResolution.xy - vec2(0.75, 0.8);
-    over(acc, mix(uBackground, uBackground * 0.55, grout * 0.7) * (1.04 - 0.22 * dot(v, v)), uBackgroundAlpha);
+    over(acc, mix(uBackground, uBackground * 0.55, grout * 0.7) * (uFlat ? 1.0 : 1.04 - 0.22 * dot(v, v)), uBackgroundAlpha);
   }
 
-  // A soft shadow down and to the left, thinner where it is seen through glass.
+  // A soft shadow down and to the left, thinner where it is seen through glass; flat, a hard one down and to the right.
   float shade = 0.0;
   float inside = 0.0;
   for (int o = -1; o <= 1; o++) {
@@ -29944,10 +29951,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     if (idx < 0.0 || idx >= n) continue;
     vec2 p = scene - vec2((idx - mid) * step_, 0.0);
     float d = boxDist(p + vec2(0.2, 0.22), vec2(-0.5, 0.0), vec2(0.5, H));
+    if (uFlat) {
+      d = boxDist(p + uShadow * vec2(-0.3, 0.3), vec2(-0.5, 0.0), vec2(0.5, H)) - line;
+      shade = max(shade, clamp(0.5 - d * w, 0.0, 1.0) * step(0.001, uShadow));
+      continue;
+    }
     shade = max(shade, 1.0 - smoothstep(-0.25, 0.4, d));
     inside = max(inside, step(boxDist(p, vec2(-0.5, 0.0), vec2(0.5, H)), 0.0));
   }
-  over(acc, vec3(0.04, 0.04, 0.06), shade * uShadow * (1.0 - 0.75 * inside));
+  if (uFlat) over(acc, uInk, shade);
+  else over(acc, vec3(0.04, 0.04, 0.06), shade * uShadow * (1.0 - 0.75 * inside));
 
   for (int o = -1; o <= 1; o++) {
     float idx = near + float(o);
@@ -29970,10 +29983,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float slosh = sin(clock * 3.1 + idx * 2.3);
     float face = level + 0.05 * slosh * p.x + 0.012 * sin(p.x * 9.0 + clock * 5.0 + idx);
     float back = mix(level, vp.y, k);
+    float surface = 0.5 * (level + back);
+    if (uFlat) {
+      // The sheet carries the outline, so it rides the waves and the front face stays under it.
+      surface = face;
+      face -= 0.05;
+    }
 
     // The back frame, and the glass between.
     float inBack = 1.0 - smoothstep(-px, px, boxDist(p, min(lo, vec2(-0.5, 0.0)), max(hi, vec2(0.5, H))));
-    over(acc, vec3(0.9, 0.93, 0.95), 0.1 * inBack);
+    over(acc, uFlat ? uBackground : vec3(0.9, 0.93, 0.95), uFlat ? inBack : 0.1 * inBack);
     float bars = abs(boxDist(p, lo, hi)) - line * 0.65;
     bars = min(bars, segDist(p, vec2(-0.5, H), vec2(lo.x, hi.y)) - line * 0.6);
     bars = min(bars, segDist(p, vec2(0.5, H), hi) - line * 0.6);
@@ -30005,35 +30024,47 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       // Everything behind the front face of the paint is hidden below its surface.
       if (p.y > face - 2.0 * px) {
         // The far side of the crown, in shade, then the surface.
-        vec2 q = p - vec2(0.0, 0.5 * (level + back));
+        vec2 q = p - vec2(0.0, surface);
         Splash s;
         s.amp = amp;
         s.t = t;
         s.seed = seed;
         s.lean = vec3((roll.x - 0.5) * 0.7, mix(1.0, 0.45, roll.z), mix(0.45, 1.0, roll.z));
         layOut(s);
-        Splash far = s;
-        far.amp *= 0.55;
-        far.seed += 17.0;
-        far.lean = vec3(-s.lean.x, s.lean.z, s.lean.y);
-        float farD = (q.y - rim(-p.x, far)) * 0.6;
-        over(acc, base * 0.6, clamp(0.5 - farD * w, 0.0, 1.0) * smoothstep(0.02, 0.2, s.amp));
-        over(acc, mix(base, vec3(1.0), 0.16), smoothstep(px, -px, p.y - max(back, face)));
+        if (!uFlat) {
+          Splash far = s;
+          far.amp *= 0.55;
+          far.seed += 17.0;
+          far.lean = vec3(-s.lean.x, s.lean.z, s.lean.y);
+          float farD = (q.y - rim(-p.x, far)) * 0.6;
+          over(acc, base * 0.6, clamp(0.5 - farD * w, 0.0, 1.0) * smoothstep(0.02, 0.2, s.amp));
+          over(acc, mix(base, vec3(1.0), 0.16), smoothstep(px, -px, p.y - max(back, face)));
+        }
 
         // The sheet itself.
         float e = max(0.012, px);
         vec2 push = warp(q, s);
         vec3 d = vec3(1e3);
+        float edge = 4.0 * px + 1.5 * ink;
         vec3 h = vec3(0.0);
         for (int i = 0; i < 3; i++) {
           vec2 at = q + e * vec2(float(i == 1), float(i == 2));
           d[i] = thrown(at, push, s);
-          if (d.x >= 4.0 * px) break;
-          h[i] = thickness(at, d[i], s);
+          if (d.x >= edge) break;
+          if (!uFlat) h[i] = thickness(at, d[i], s);
         }
-        if (d.x < 4.0 * px) {
-          float cover = clamp(0.5 - d.x * w / max(length(d.yz - d.x) / e, 0.25), 0.0, 1.0);
-          over(acc, gloss(base, normalize(vec3(h.x - h.yz, e * 0.9))), cover);
+        if (d.x < edge) {
+          float slope = length(d.yz - d.x) / e;
+          // The outline reaches further out, where a jump in the field would draw a hairline.
+          float dist = d.x / (uFlat ? clamp(slope, 0.4, 1.2) : max(slope, 0.25));
+          float cover = clamp(0.5 - dist * w, 0.0, 1.0);
+          if (uFlat) {
+            over(acc, uInk, clamp(0.5 - (dist - ink) * w, 0.0, 1.0));
+            float shine = min(min(dotOn(q, gDrop0), dotOn(q, gDrop1)), min(min(dotOn(q, gDrop2), dotOn(q, gDrop3)), dotOn(q, gDrop4)));
+            over(acc, mix(base, vec3(1.0), clamp(0.5 - shine * w, 0.0, 1.0) * step(0.01, uGloss) * step(-0.1, dist)), cover);
+          } else {
+            over(acc, gloss(base, normalize(vec3(h.x - h.yz, e * 0.9))), cover);
+          }
         }
       }
 
@@ -30041,21 +30072,27 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
       float body = smoothstep(px, -px, p.y - face);
       float lip = smoothstep(0.03, 0.0, abs(p.y - face + 0.018));
       vec3 flat_ = base * (0.86 + 0.14 * smoothstep(0.0, level, p.y)) * (1.0 - 0.12 * smoothstep(0.3, 0.5, abs(p.x)));
-      over(acc, mix(flat_, vec3(1.0), lip * 0.4 * uGloss), body);
+      if (uFlat) {
+        // One chunky highlight down the left.
+        float shine = boxDist(p, vec2(-0.36, 0.2), vec2(-0.27, max(level - 0.28, 0.2))) * w;
+        over(acc, mix(base, vec3(1.0), clamp(0.5 - shine, 0.0, 1.0) * step(0.01, uGloss) * step(0.6, level)), body);
+      } else {
+        over(acc, mix(flat_, vec3(1.0), lip * 0.4 * uGloss), body);
+      }
 
       // Reflections on the glass.
       float streak = smoothstep(0.02, 0.0, abs(p.x + 0.33 - 0.02 * p.y) - 0.035) * smoothstep(0.1, 0.5, p.y / H);
-      over(acc, vec3(1.0), 0.07 * streak * uGloss);
+      if (!uFlat) over(acc, vec3(1.0), 0.07 * streak * uGloss);
     }
 
     float front = abs(boxDist(p, vec2(-0.5, 0.0), vec2(0.5, H))) - line;
     over(acc, uInk, clamp(0.5 - front * w, 0.0, 1.0));
     float bevel = smoothstep(1.5 * px, 0.0, abs(front + line * 0.55)) * step(front, 0.0);
-    over(acc, vec3(1.0), 0.1 * bevel);
+    if (!uFlat) over(acc, vec3(1.0), 0.1 * bevel);
   }
 
   fragColor = vec4(acc.rgb / max(acc.a, 1e-4), acc.a);
-}`),presets:[{name:"Tiled wall",values:{uBackgroundAlpha:1}},{name:"Toxic slop",values:{uColorA:[.302,.486,.059],uColorB:[.639,.902,.208],uColorC:[.98,.8,.082],uColorD:[.05,.6,.35],uColorE:[.45,.2,.75]}},{name:"Print inks",values:{uBars:8,uColorA:[.05,.68,.9],uColorB:[.9,.13,.55],uColorC:[.98,.84,.08],uColorD:[.1,.1,.12],uColorE:[.06,.25,.45]}}]},TL={kind:"shader",id:"slop-turntable",name:"Slop turntable",description:"Bold comic vinyl record with thick ink outlines, hard offset shadow, spinning cue-marked label, oozing spectrum-driven slop rim, and beat-synced punch rings.",category:"audio",tags:["audio","music","vinyl","turntable","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.45,source:f(`// Slop turntable: comic vinyl disc with oozing spectrum-reactive goo rim and spinning cue label.
+}`),presets:[{name:"Tiled wall",values:{uBackgroundAlpha:1}},{name:"Neubrutal",values:{uFlat:!0,uFrameWidth:.1,uBackground:[1,1,1],uColorA:[1,.165,.522],uColorB:[.98,.8,.082],uColorC:[.024,.714,.831],uColorD:[.639,.902,.208],uColorE:[.545,.36,.965]}},{name:"Neubrutal primaries",values:{uFlat:!0,uFrameWidth:.1,uBackground:[1,.97,.9]}},{name:"Toxic slop",values:{uColorA:[.302,.486,.059],uColorB:[.639,.902,.208],uColorC:[.98,.8,.082],uColorD:[.05,.6,.35],uColorE:[.45,.2,.75]}},{name:"Print inks",values:{uBars:8,uColorA:[.05,.68,.9],uColorB:[.9,.13,.55],uColorC:[.98,.84,.08],uColorD:[.1,.1,.12],uColorE:[.06,.25,.45]}}]},TL={kind:"shader",id:"slop-turntable",name:"Slop turntable",description:"Bold comic vinyl record with thick ink outlines, hard offset shadow, spinning cue-marked label, oozing spectrum-driven slop rim, and beat-synced punch rings.",category:"audio",tags:["audio","music","vinyl","turntable","neubrutal","slop","visualizer","beat"],transparent:!0,rest:.45,source:f(`// Slop turntable: comic vinyl disc with oozing spectrum-reactive goo rim and spinning cue label.
 uniform float uSpinSpeed;    // @control min=0 max=3 default=1.0 label="Spin speed"
 uniform float uGooAmp;       // @control min=0 max=0.35 default=0.16 label="Goo amplitude"
 uniform float uInkWidth;     // @control min=1 max=6 default=3.5 label="Ink width"

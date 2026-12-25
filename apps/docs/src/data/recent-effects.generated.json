@@ -286,7 +286,7 @@
     "name": "Slop EQ",
     "kind": "shader",
     "category": "audio",
-    "description": "An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets.",
+    "description": "An equaliser of black-framed glass tanks, each filled to its band with glossy paint that surges up the walls, tears into holes and strands, and flings droplets. Glossy, or flat with thick ink outlines and hard shadows.",
     "tags": [
       "audio",
       "music",
@@ -296,6 +296,7 @@
       "splash",
       "paint",
       "liquid",
+      "neubrutal",
       "slop",
       "visualizer",
       "beat"
@@ -379,6 +380,13 @@
         "line": 10
       },
       {
+        "n": "uFlat",
+        "t": "bool",
+        "d": false,
+        "l": "Flat ink",
+        "line": 11
+      },
+      {
         "n": "uColorA",
         "t": "vec3",
         "d": {
@@ -390,7 +398,7 @@
         },
         "l": "Paint 1",
         "c": 1,
-        "line": 11
+        "line": 12
       },
       {
         "n": "uColorB",
@@ -404,7 +412,7 @@
         },
         "l": "Paint 2",
         "c": 1,
-        "line": 12
+        "line": 13
       },
       {
         "n": "uColorC",
@@ -418,7 +426,7 @@
         },
         "l": "Paint 3",
         "c": 1,
-        "line": 13
+        "line": 14
       },
       {
         "n": "uColorD",
@@ -432,7 +440,7 @@
         },
         "l": "Paint 4",
         "c": 1,
-        "line": 14
+        "line": 15
       },
       {
         "n": "uColorE",
@@ -446,7 +454,7 @@
         },
         "l": "Paint 5",
         "c": 1,
-        "line": 15
+        "line": 16
       },
       {
         "n": "uInk",
@@ -460,7 +468,7 @@
         },
         "l": "Frame colour",
         "c": 1,
-        "line": 16
+        "line": 17
       },
       {
         "n": "uBackground",
@@ -474,7 +482,7 @@
         },
         "l": "Wall",
         "c": 1,
-        "line": 17
+        "line": 18
       },
       {
         "n": "uBackgroundAlpha",
@@ -482,18 +490,20 @@
         "d": 0,
         "l": "Wall opacity",
         "b": 3,
-        "line": 18
+        "line": 19
       },
       {
         "n": "uDemo",
         "t": "bool",
         "d": true,
         "l": "Demo when silent",
-        "line": 19
+        "line": 20
       }
     ],
     "presets": [
       "Tiled wall",
+      "Neubrutal",
+      "Neubrutal primaries",
       "Toxic slop",
       "Print inks"
     ],
