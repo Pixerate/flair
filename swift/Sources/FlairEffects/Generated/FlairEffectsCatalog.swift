@@ -451,6 +451,7 @@ public enum FlairCatalog {
         AnyFlairEffect(SpellTrace()),
         AnyFlairEffect(RippleDot()),
         AnyFlairEffect(SlopEq()),
+        AnyFlairEffect(SlopSplash()),
         AnyFlairEffect(SlopTurntable()),
         AnyFlairEffect(SlopVoiceBlob()),
         AnyFlairEffect(ScrollReveal()),

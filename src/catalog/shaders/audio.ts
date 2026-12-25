@@ -2302,6 +2302,41 @@ ${DEMO}`,
   ],
 };
 
+/** What the slop liquids share: `smin`, `rnd`, `strand` and `over`. Needs a `uFlat` bool control. */
+const SLOP_LIQUID = `
+float smin(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+
+// Four random numbers, 0 to 1, for the nth part of a splash.
+vec4 rnd(float seed, float n) {
+  vec4 p = fract(vec4(seed + n * 17.0) * vec4(0.1031, 0.1030, 0.0973, 0.1099) + n * 0.37);
+  p += dot(p, p.wzxy + 33.33);
+  return fract((p.xxyz + p.yzzw) * p.zywx);
+}
+
+// A strand from a to b by way of c, thinning, with a bead at its tip.
+float strand(vec2 p, vec2 a, vec2 c, vec2 b, float r) {
+  float d = 1e3;
+  vec2 from = a;
+  // Flat outlines show the joints, so take more of them.
+  int joints = uFlat ? 8 : 4;
+  for (int i = 1; i <= joints; i++) {
+    float t = float(i) / float(joints);
+    vec2 to = mix(mix(a, c, t), mix(c, b, t), t);
+    vec2 pa = p - from;
+    vec2 ba = to - from;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+    d = min(d, length(pa - ba * h) - r * mix(1.0, 0.38, t - (1.0 - h) / float(joints)));
+    from = to;
+  }
+  return smin(d, length(p - b) - r * 0.85, r);
+}
+
+// Lays a colour over what is there (premultiplied).
+void over(inout vec4 acc, vec3 c, float a) { acc = vec4(c * a, a) + acc * (1.0 - a); }`.trim();
+
 export const slopEq: ShaderEffect = {
   kind: "shader",
   id: "slop-eq",
@@ -2334,6 +2369,7 @@ uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Wall op
 ${DEMO}`,
     HASH,
     NOISE,
+    SLOP_LIQUID,
     SOUND,
     `// Lengths are in tank widths, from the middle of a tank's floor.
 struct Splash {
@@ -2349,18 +2385,6 @@ vec4 gHole0, gHole1, gHole2;         // centre, size
 vec4 gRoot0, gRoot1, gRoot2;         // a strand's root, bend
 vec3 gTip0, gTip1, gTip2;            // its tip, width
 vec3 gDrop0, gDrop1, gDrop2, gDrop3, gDrop4; // centre, radius
-
-float smin(float a, float b, float k) {
-  float h = max(k - abs(a - b), 0.0) / k;
-  return min(a, b) - h * h * k * 0.25;
-}
-
-// Four random numbers, 0 to 1, for the nth part of a splash.
-vec4 rnd(float seed, float n) {
-  vec4 p = fract(vec4(seed + n * 17.0) * vec4(0.1031, 0.1030, 0.0973, 0.1099) + n * 0.37);
-  p += dot(p, p.wzxy + 33.33);
-  return fract((p.xxyz + p.yzzw) * p.zywx);
-}
 
 vec3 paintColor(float idx) {
   int c = int(mod(idx, 5.0));
@@ -2385,24 +2409,6 @@ float rim(float x, Splash s) {
   float cup = u * u / (0.22 + u * u) * 1.2;
   float fingers = vnoise(vec2(x * 6.0 + s.seed * 9.0, s.t * 2.0)) - 0.4;
   return s.amp * (side * (0.24 + 0.76 * cup) + (uFlat ? 0.2 : 0.42) * fingers * smoothstep(0.05, 0.4, s.t));
-}
-
-// A strand from a to b by way of c, thinning, with a bead at its tip.
-float strand(vec2 p, vec2 a, vec2 c, vec2 b, float r) {
-  float d = 1e3;
-  vec2 from = a;
-  // Flat outlines show the joints, so take more of them.
-  int joints = uFlat ? 8 : 4;
-  for (int i = 1; i <= joints; i++) {
-    float t = float(i) / float(joints);
-    vec2 to = mix(mix(a, c, t), mix(c, b, t), t);
-    vec2 pa = p - from;
-    vec2 ba = to - from;
-    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
-    d = min(d, length(pa - ba * h) - r * mix(1.0, 0.38, t - (1.0 - h) * 0.2));
-    from = to;
-  }
-  return smin(d, length(p - b) - r * 0.85, r);
 }
 
 // Holes open in the sheet as it stretches, leaving ligaments between them.
@@ -2530,9 +2536,6 @@ float segDist(vec2 p, vec2 a, vec2 b) {
   vec2 ba = b - a;
   return length(p - a - ba * clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0));
 }
-
-// Lays a colour over what is there (premultiplied).
-void over(inout vec4 acc, vec3 c, float a) { acc = vec4(c * a, a) + acc * (1.0 - a); }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   float n = float(uBars);
@@ -2719,6 +2722,364 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     { name: "Neubrutal primaries", values: { uFlat: true, uFrameWidth: 0.1, uBackground: [1, 0.97, 0.9] } },
     { name: "Toxic slop", values: { uColorA: [0.302, 0.486, 0.059], uColorB: [0.639, 0.902, 0.208], uColorC: [0.98, 0.8, 0.082], uColorD: [0.05, 0.6, 0.35], uColorE: [0.45, 0.2, 0.75] } },
     { name: "Print inks", values: { uBars: 8, uColorA: [0.05, 0.68, 0.9], uColorB: [0.9, 0.13, 0.55], uColorC: [0.98, 0.84, 0.08], uColorD: [0.1, 0.1, 0.12], uColorE: [0.06, 0.25, 0.45] } },
+  ],
+};
+
+export const slopSplash: ShaderEffect = {
+  kind: "shader",
+  id: "slop-splash",
+  name: "Slop splash",
+  description: "An equaliser of black liquid: columns rise from a puddle to their bands, lean into each other, tear into webs and fall back. Bass heaves up sheets, treble spits thin spikes and droplets. Glossy, or flat with ink outlines.",
+  category: "audio",
+  tags: ["audio", "music", "equalizer", "spectrum", "splash", "liquid", "ink", "neubrutal", "slop", "visualizer", "beat"],
+  transparent: true,
+  rest: 0.75,
+  source: glsl(
+    `// Slop splash: a row of liquid columns, one per band, that surge together, web into their neighbours, tear and fall back into a puddle.
+uniform int uBars;              // @control min=4 max=20 default=10 label="Columns"
+uniform float uGain;            // @control min=0.4 max=2.5 default=1 label="Gain"
+uniform float uSplash;          // @control min=0 max=2 default=1 label="Splash"
+uniform float uMerge;           // @control min=0 max=1 default=0.7 label="Merging"
+uniform float uSpeed;           // @control min=0.2 max=2 default=1 label="Splash speed"
+uniform float uPuddle;          // @control min=0 max=1 default=0.7 label="Puddle"
+uniform float uGloss;           // @control min=0 max=1 default=0.8 label="Gloss"
+uniform float uRim;             // @control min=0 max=1 default=0.8 label="Edge light"
+uniform float uShadow;          // @control min=0 max=1 default=0.4 label="Shadow"
+uniform bool uFlat;             // @control default=false label="Flat ink"
+uniform float uInkWidth;        // @control min=0.02 max=0.12 default=0.06 label="Ink width"
+uniform vec3 uLiquid;           // @control color default=#0C0C0D label="Liquid"
+uniform vec3 uRimLeft;          // @control color default=#16C8F0 label="Left light"
+uniform vec3 uRimRight;         // @control color default=#F0209A label="Right light"
+uniform vec3 uInk;              // @control color default=#0B0B0D label="Ink"
+uniform vec3 uBackground;       // @control color default=#EAE4D6 label="Wall"
+uniform float uBackgroundAlpha; // @control min=0 max=1 default=0 label="Wall opacity"
+${DEMO}`,
+    HASH,
+    NOISE,
+    SLOP_LIQUID,
+    SOUND,
+    `// Lengths are in column spacings; x runs from the first column (0), y up from the floor.
+struct Column {
+  float x;
+  float h;     // height
+  float lean;  // how far its top hangs over
+  float foot;  // half width at the floor
+  float tip;   // half width at the top
+  float web;   // how high its webs reach
+  float t;     // its splash's life, 0 to 1
+  float seed;
+};
+
+float gN;      // how many columns
+float gRoom;   // the height there is
+// What the two columns either side of the pixel throw. Plain globals, as copies into each call cost more than the drawing.
+vec4 gRootA0, gRootA1, gRootB0, gRootB1;
+vec3 gTipA0, gTipA1, gTipB0, gTipB1;
+vec3 gDropA0, gDropA1, gDropA2, gDropB0, gDropB1, gDropB2;
+vec4 gHole0, gHole1;
+
+Column columnAt(float i) {
+  Column c;
+  float z = i / max(gN - 1.0, 1.0);
+  // All together, give or take a little.
+  float turn = iTime * uSpeed / 1.7 + 0.16 * hash12(vec2(i, 3.3));
+  c.t = fract(turn);
+  c.seed = 1.0 + 40.0 * hash12(vec2(i * 3.0 + 5.0, mod(floor(turn), 512.0)));
+  vec4 k = rnd(c.seed, 1.0);
+  float loud = i < 0.0 || i > gN - 1.0 ? 0.0 : clamp(0.5 * (spectrum((i + 0.25) / gN) + spectrum((i + 0.75) / gN)) * uGain * (1.0 + 0.7 * z), 0.0, 1.0);
+  float surge = smoothstep(0.0, 0.28, c.t) * (1.0 - smoothstep(0.5, 0.96, c.t));
+  c.x = i;
+  c.h = gRoom * loud * (0.2 + 0.55 * surge * (0.7 + 0.5 * k.x));
+  c.lean = (k.y - 0.5) * 0.75 * surge * smoothstep(0.3, 1.5, c.h);
+  float thin = smoothstep(0.15, 0.7, c.t);
+  c.foot = mix(0.42, 0.3, z) * (1.0 - 0.25 * thin);
+  c.tip = mix(0.32, 0.13, z) * mix(1.0, 0.45 + 0.35 * k.z, thin) * smoothstep(0.0, 0.25, c.h);
+  c.web = c.h * min(uMerge * mix(1.75, 0.4, sqrt(z)) * (0.6 + 0.5 * k.w), 0.96) * smoothstep(0.08, 0.3, c.t);
+  // A low web is only a ragged hem.
+  c.web *= smoothstep(0.25, 0.7, c.web);
+  return c;
+}
+
+// The strand off a column's top (which 0) or its side.
+void strandAt(Column c, float which, out vec4 root, out vec3 tip) {
+  vec4 k = rnd(c.seed, 20.0 + which);
+  float z = c.x / max(gN - 1.0, 1.0);
+  float whip = smoothstep(0.08, 0.45, c.t) * (1.0 - smoothstep(0.62, 0.92, c.t)) * smoothstep(0.1, 0.8, c.h) * min(uSplash, 1.5);
+  float at = which < 0.5 ? 0.94 : 0.55 + 0.25 * k.x;
+  float side = which < 0.5 ? sign(c.lean + 1e-4) : -sign(c.lean + 1e-4);
+  vec2 from = vec2(c.x + c.lean * at * at, c.h * at);
+  float reach = gRoom * (0.08 + 0.17 * k.y) * (which < 0.5 ? 1.0 + 0.5 * z : 0.8) * whip;
+  float out_ = side * (which < 0.5 ? 0.05 + 0.2 * k.z : 0.25 + 0.25 * k.z) * whip;
+  root = vec4(from, from + vec2(out_ * (which < 0.5 ? 0.1 : 0.9), reach * 0.45));
+  tip = vec3(from.x + out_, from.y + reach, (which < 0.5 ? 0.6 * c.tip + 0.03 : 0.085) * whip + 1e-4);
+}
+
+// Droplets thrown off its top, falling back into the puddle.
+vec3 dropAt(Column c, float i) {
+  vec4 k = rnd(c.seed, 30.0 + i);
+  float born = 0.22 + 0.2 * k.x;
+  float age = clamp((c.t - born) / (1.0 - born), 0.0, 1.0);
+  float x = c.x + c.lean + (k.y - 0.5) * 0.9 * age;
+  float y = c.h * (1.0 - age * age) + gRoom * (0.35 + 0.75 * k.z) * uSplash * 2.2 * age * (1.0 - age);
+  float r = (uFlat ? 1.5 : 1.0) * (0.03 + 0.055 * k.w * k.w) * smoothstep(0.0, 0.1, age) * step(age, 0.999) * smoothstep(0.1, 0.6, c.h + age) * smoothstep(0.0, 0.3, uSplash);
+  if (c.x < 0.0 || c.x > gN - 1.0) r = 0.0;
+  return vec3(x, y, r);
+}
+
+// The top of the web between two columns: up to each, and sagging between.
+float webTop(float x, Column a, Column b) {
+  float u = clamp(x - a.x, 0.0, 1.0);
+  // Past the last column there is nothing to reach for.
+  if (a.x < 0.0 || b.x > gN - 1.0) return max(a.web, b.web) * (1.0 - smoothstep(0.0, 0.5, a.x < 0.0 ? 1.0 - u : u));
+  // Level where it meets a column, so the webs either side join.
+  float sag = 16.0 * u * u * (1.0 - u) * (1.0 - u);
+  return mix(a.web, b.web, u * u * (3.0 - 2.0 * u)) * (1.0 - sag * (0.12 + 0.4 * fract(a.seed * 3.7)));
+}
+
+void layOut(Column a, Column b) {
+  strandAt(a, 0.0, gRootA0, gTipA0);
+  strandAt(a, 1.0, gRootA1, gTipA1);
+  strandAt(b, 0.0, gRootB0, gTipB0);
+  strandAt(b, 1.0, gRootB1, gTipB1);
+  gDropA0 = dropAt(a, 0.0);
+  gDropA1 = dropAt(a, 1.0);
+  gDropA2 = dropAt(a, 2.0);
+  gDropB0 = dropAt(b, 0.0);
+  gDropB1 = dropAt(b, 1.0);
+  gDropB2 = dropAt(b, 2.0);
+  // The web between them opens an arch at the floor and a hole above it.
+  vec4 k = rnd(a.seed, 40.0);
+  float tear = smoothstep(0.16, 0.55, a.t);
+  float top = webTop(a.x + 0.5, a, b);
+  // A web too low to hold a hole stays whole.
+  tear *= smoothstep(0.45, 0.85, top);
+  if (a.x < 0.0 || b.x > gN - 1.0) tear = 0.0;
+  gHole0 = vec4(a.x + 0.42 + 0.16 * k.x, top * 0.26, vec2(0.24, top * 0.32) * tear + 1e-3);
+  gHole1 = vec4(a.x + 0.3 + 0.4 * k.y, top * (0.58 + 0.14 * k.z), vec2(0.17, 0.05 + 0.13 * top) * tear * step(0.35, k.w) + 1e-3);
+}
+
+float columnDist(vec2 p, Column c) {
+  if (c.h < 0.02) return 1e3;
+  float t = clamp(p.y / c.h, 0.0, 1.0);
+  float wide = mix(c.foot, c.tip, smoothstep(0.0, 0.85, t));
+  float slope = 2.0 * c.lean * t / c.h;
+  float d = (abs(p.x - c.x - c.lean * t * t) - wide) / sqrt(1.0 + slope * slope);
+  // Round off the top.
+  float crown = c.h - c.tip;
+  if (p.y > crown) d = max(d, length(p - vec2(c.x + c.lean * t * t, crown)) - max(c.tip, wide));
+  return max(d, p.y - c.h);
+}
+
+float addStrand(float d, vec2 p, vec4 root, vec3 tip) {
+  // Nothing there, or buried deeper than it could show.
+  if (tip.z < 0.004 || d < -tip.z - 0.14) return d;
+  // The strand stays within the box of its three points.
+  float reach = tip.z + 0.14 + (uFlat ? uInkWidth : 0.0);
+  vec2 lo = min(min(root.xy, root.zw), tip.xy) - reach;
+  vec2 hi = max(max(root.xy, root.zw), tip.xy) + reach;
+  if (any(lessThan(p, lo)) || any(greaterThan(p, hi))) return d;
+  return smin(d, strand(p, root.xy, root.zw, tip.xy, tip.z), 0.14);
+}
+
+float addDrop(float d, vec2 p, vec3 drop) {
+  return drop.z > 0.0 ? smin(d, length((p - drop.xy) * vec2(1.0, 0.88)) - drop.z, 0.05) : d;
+}
+
+float cutHole(float d, vec2 p, vec4 hole) {
+  return -smin(-d, (length((p - hole.xy) / hole.zw) - 1.0) * min(hole.z, hole.w), 0.08);
+}
+
+vec2 warp(vec2 p) {
+  vec2 at = p * vec2(2.1, 1.7) + vec2(0.0, -iTime * 0.6);
+  return 0.16 * smoothstep(0.1, 0.8, p.y) * (vec2(vnoise(at), vnoise(at + 31.0)) - 0.5);
+}
+
+// Signed distance to the liquid standing on the floor.
+float liquid(vec2 p, vec2 push, Column a, Column b) {
+  float d = 1e3;
+  vec2 q = p + push;
+  float reach = max(a.h, b.h);
+  float ends = max(-0.5 - p.x, p.x - gN + 0.5);
+  if (p.y < reach + 0.6 * gRoom) {
+    float web = webTop(q.x, a, b);
+    if (max(a.web, b.web) > 0.03) {
+      float slope = (webTop(q.x + 0.03, a, b) - web) / 0.03;
+      d = max((q.y - web) / sqrt(1.0 + slope * slope), ends);
+      d = cutHole(d, q, gHole0);
+      d = cutHole(d, q, gHole1);
+    }
+    d = smin(d, columnDist(q, a), 0.16);
+    d = smin(d, columnDist(q, b), 0.16);
+    d = addStrand(d, q, gRootA0, gTipA0);
+    d = addStrand(d, q, gRootA1, gTipA1);
+    d = addStrand(d, q, gRootB0, gTipB0);
+    d = addStrand(d, q, gRootB1, gTipB1);
+  }
+  d = addDrop(d, p, gDropA0);
+  d = addDrop(d, p, gDropA1);
+  d = addDrop(d, p, gDropA2);
+  d = addDrop(d, p, gDropB0);
+  d = addDrop(d, p, gDropB1);
+  d = addDrop(d, p, gDropB2);
+  // It all pools at the floor, thinning out past the last columns.
+  return smin(d, p.y - 0.02 + 0.45 * smoothstep(-0.4, 0.4, ends), 0.3);
+}
+
+// Rounds a distance into the thickness of the liquid, with folds in the broad parts.
+float thickness(vec2 p, float d) {
+  float e = 1.0 - clamp(-d / 0.26, 0.0, 1.0);
+  float round_ = 0.26 * sqrt(max(1.0 - e * e, 0.0));
+  float folds = vnoise(vec2(p.x * 2.6, p.y * 1.5 - iTime * 0.9) + 7.0);
+  return round_ + 0.16 * folds * (1.0 - e) * smoothstep(0.1, 0.8, p.y);
+}
+
+// Black gloss: a softbox above, one behind the camera, and a coloured light low on either side.
+vec3 shine(vec3 n, float across) {
+  vec3 c = uLiquid + vec3(0.1, 0.1, 0.095) * smoothstep(0.6, 1.0, n.z) * uGloss;
+  float top = smoothstep(0.5, 0.75, dot(n, normalize(vec3(0.1, 0.9, 0.45))));
+  float key = smoothstep(0.965, 0.99, dot(n, normalize(vec3(-0.35, 0.45, 0.85))));
+  c += vec3(0.95, 0.93, 0.88) * (0.22 * top + 0.75 * key) * uGloss;
+  // The lights are low, so they catch only the edges that face them.
+  float left = smoothstep(0.84, 0.97, -n.x - 0.15 * n.y) * mix(1.0, 0.0, across * 1.2);
+  float right = smoothstep(0.84, 0.97, n.x - 0.15 * n.y) * mix(0.1, 1.0, across);
+  return c + (uRimLeft * left + uRimRight * right) * uRim * 0.9;
+}
+
+// The round face of a bead, too small for the thickness to show.
+void bead(inout vec3 n, vec2 p, vec3 ball, float d) {
+  vec2 v = (p - ball.xy) / max(ball.z, 1e-3);
+  float l = dot(v, v);
+  if (l < 1.0 && d > -1.1 * ball.z) n = normalize(mix(n, vec3(v, sqrt(1.0 - l)), smoothstep(1.0, 0.7, l)));
+}
+
+// A flat bar of shine up a column's left side.
+float barOn(vec2 p, Column c) {
+  float t = clamp(p.y / max(c.h, 0.01), 0.0, 1.0);
+  float wide = mix(c.foot, c.tip, smoothstep(0.0, 0.85, t));
+  return max(abs(p.x - c.x - c.lean * t * t + 0.42 * wide) - 0.04, abs(p.y - 0.45 * c.h) - 0.17 * c.h) + 1e3 * step(c.h, 1.0);
+}
+
+// The puddle, seen from just above: an ellipse with a wandering edge. Its front and back at p.x, and the distance to it.
+vec3 puddle(vec2 p) {
+  float x = p.x - 0.5 * (gN - 1.0);
+  float half_ = 0.5 * gN + 0.2 + uPuddle * (0.45 + 0.25 * vnoise(vec2(p.y * 2.0, iTime * 0.3)));
+  float front = 0.06 + 0.46 * uPuddle * (0.75 + 0.5 * vnoise(vec2(p.x * 0.9, iTime * 0.35)));
+  float rear = uFlat ? 0.1 : 0.04 + 0.22 * uPuddle;
+  vec2 r = vec2(half_, p.y < 0.0 ? front : rear);
+  float k = length(vec2(x, p.y) / r);
+  float round_ = sqrt(max(1.0 - x * x / (half_ * half_), 0.0));
+  // Too near just past the ends, so round them off.
+  float tip = abs(x) - half_ + 0.15;
+  return vec3(-front * round_, rear * round_, max(k * (k - 1.0) / max(length(vec2(x, p.y) / (r * r)), 1e-4), tip > 0.0 ? length(vec2(tip, p.y)) - 0.15 : -1e3));
+}
+
+float dotOn(vec2 p, vec3 drop) { return length(p - drop.xy - drop.z * vec2(-0.3, 0.35)) - 0.3 * drop.z + step(drop.z, 0.03); }
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  gN = float(uBars);
+  float w = iResolution.x * 0.94 / (gN + 1.4);
+  gRoom = min(0.72 * iResolution.y / w, 6.5);
+  float px = 1.0 / w;
+  float floorY = 0.5 * iResolution.y - w * (0.5 * gRoom - 0.1);
+  vec2 p = vec2((fragCoord.x - 0.5 * iResolution.x) / w + 0.5 * (gN - 1.0), (fragCoord.y - floorY) / w);
+  float mid = 0.5 * (gN - 1.0);
+  float across = clamp(p.x / max(gN - 1.0, 1.0), 0.0, 1.0);
+  float ink = uFlat ? uInkWidth : 0.0;
+
+  vec4 acc = vec4(0.0);
+  if (uBackgroundAlpha > 0.0) {
+    // A studio sweep: the wall's grid bends out across the floor.
+    float down = max(0.9 - p.y, 0.0);
+    vec2 g = vec2((p.x - mid) / (1.0 + 0.16 * down * down), p.y > 0.0 ? p.y : p.y * 1.6 - 0.3 * p.y * p.y) / 1.1;
+    vec2 cell = abs(fract(g + 0.5) - 0.5) * 1.1;
+    float lines = 1.0 - smoothstep(0.006, 0.006 + 1.5 * px, min(cell.x, cell.y));
+    vec3 wall = uBackground * (uFlat ? 1.0 : 1.03 - 0.1 * abs(across - 0.45));
+    if (!uFlat) wall = mix(wall, wall * mix(vec3(1.0), uRimRight, 0.07), smoothstep(0.4, 1.0, fragCoord.x / iResolution.x));
+    over(acc, mix(wall, uBackground * 0.5, lines * 0.55), uBackgroundAlpha);
+  }
+
+  float i = clamp(floor(p.x), -1.0, gN - 1.0);
+  Column a = columnAt(i);
+  Column b = columnAt(i + 1.0);
+  layOut(a, b);
+
+  // The puddle and its shadow: soft, or flat, hard and down to the right.
+  vec3 pool = puddle(p);
+  if (uFlat) {
+    vec3 under = puddle(p + uShadow * vec2(-0.4, 0.45));
+    over(acc, uInk, clamp(0.5 - (under.z - ink) * w, 0.0, 1.0) * step(0.001, uShadow));
+  } else {
+    float half_ = 0.5 * gN + 0.4 * uPuddle;
+    float shade = 1.0 - smoothstep(-0.1, 0.45, length(max(abs(vec2(p.x - mid, p.y + 0.22)) - vec2(half_ - 0.3, 0.08), 0.0)) - 0.15);
+    over(acc, vec3(0.05, 0.04, 0.04), shade * uShadow);
+    if (pool.z < px) {
+      float depth = clamp((p.y - pool.x) / max(pool.y - pool.x, 1e-3), 0.0, 1.0);
+      float ripple = vnoise(vec2(p.x * 1.6, p.y * 9.0 - iTime * 0.8)) - 0.5;
+      vec3 c = uLiquid + vec3(0.42, 0.41, 0.38) * uGloss * smoothstep(0.1, 1.0, depth + 0.7 * ripple);
+      // What stands on it, upside down.
+      vec2 up = vec2(p.x + 0.12 * ripple, -p.y * 3.0 + 0.05);
+      if (p.y < 0.0) c = mix(c, uLiquid * 1.2, 0.8 * smoothstep(0.1, -0.1, liquid(up, vec2(0.0), a, b)) * smoothstep(0.05, 0.25, up.y));
+      float lip = smoothstep(0.05, 0.0, abs(p.y - pool.x - 0.07));
+      c += (mix(uRimLeft, uRimRight, across) * abs(across - 0.5) * 1.6 * uRim + 0.25 * uGloss) * lip;
+      c *= smoothstep(-0.01, 0.04, p.y - pool.x);
+      over(acc, c, clamp(0.5 - pool.z * w, 0.0, 1.0));
+    }
+  }
+
+  // The liquid itself.
+  float flat_ = pool.z;
+  if (p.y > -0.02 && p.y < 1.8 * gRoom) {
+    float e = max(0.012, px);
+    float edge = 4.0 * px + 1.5 * ink;
+    vec2 push = warp(p);
+    vec3 d = vec3(1e3);
+    vec3 h = vec3(0.0);
+    for (int k = 0; k < 3; k++) {
+      vec2 at = p + e * vec2(float(k == 1), float(k == 2));
+      d[k] = liquid(at, push, a, b);
+      if (d.x >= edge) break;
+      if (!uFlat) h[k] = thickness(at, d[k]);
+    }
+    if (d.x < edge) {
+      float slope = length(d.yz - d.x) / e;
+      // The outline reaches further out, where a jump in the field would draw a hairline.
+      float dist = d.x / clamp(slope, 0.4, uFlat ? 1.2 : 1.5);
+      if (uFlat) {
+        flat_ = min(flat_, dist);
+      } else {
+        vec3 nrm = normalize(vec3(h.x - h.yz, e * 0.9));
+        vec2 q = p + push;
+        bead(nrm, q, gTipA0 * vec3(1.0, 1.0, 0.85), d.x);
+        bead(nrm, q, gTipA1 * vec3(1.0, 1.0, 0.85), d.x);
+        bead(nrm, q, gTipB0 * vec3(1.0, 1.0, 0.85), d.x);
+        bead(nrm, q, gTipB1 * vec3(1.0, 1.0, 0.85), d.x);
+        bead(nrm, p, gDropA0, d.x);
+        bead(nrm, p, gDropA1, d.x);
+        bead(nrm, p, gDropA2, d.x);
+        bead(nrm, p, gDropB0, d.x);
+        bead(nrm, p, gDropB1, d.x);
+        bead(nrm, p, gDropB2, d.x);
+        // It runs into the puddle at its foot.
+        over(acc, shine(nrm, across), clamp(0.5 - dist * w, 0.0, 1.0) * smoothstep(-0.02, 0.06, p.y));
+      }
+    }
+  }
+  if (uFlat && flat_ < ink + px) {
+    // Puddle and liquid share one outline.
+    over(acc, uInk, clamp(0.5 - (flat_ - ink) * w, 0.0, 1.0));
+    float glint = min(min(min(dotOn(p, gDropA0), dotOn(p, gDropA1)), dotOn(p, gDropA2)), min(min(dotOn(p, gDropB0), dotOn(p, gDropB1)), dotOn(p, gDropB2)));
+    glint = max(glint, -flat_ - 0.12);
+    vec2 q = p + warp(p);
+    glint = min(glint, min(barOn(q, a), barOn(q, b)));
+    over(acc, mix(uLiquid, vec3(1.0), clamp(0.5 - glint * w, 0.0, 1.0) * step(0.01, uGloss)), clamp(0.5 - flat_ * w, 0.0, 1.0));
+  }
+
+  fragColor = vec4(acc.rgb / max(acc.a, 1e-4), acc.a);
+}`,
+  ),
+  presets: [
+    { name: "Studio sweep", values: { uBackgroundAlpha: 1 } },
+    { name: "Neubrutal", values: { uFlat: true, uLiquid: [1, 0.165, 0.522], uBackground: [0.98, 0.8, 0.082] } },
   ],
 };
 
@@ -3003,6 +3364,7 @@ export const audioShaders: readonly ShaderEffect[] = [
   spellTrace,
   rippleDot,
   slopEq,
+  slopSplash,
   slopTurntable,
   slopVoiceBlob,
 ];

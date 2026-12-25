@@ -1,5 +1,220 @@
 [
   {
+    "id": "slop-splash",
+    "name": "Slop splash",
+    "kind": "shader",
+    "category": "audio",
+    "description": "An equaliser of black liquid: columns rise from a puddle to their bands, lean into each other, tear into webs and fall back. Bass heaves up sheets, treble spits thin spikes and droplets. Glossy, or flat with ink outlines.",
+    "tags": [
+      "audio",
+      "music",
+      "equalizer",
+      "spectrum",
+      "splash",
+      "liquid",
+      "ink",
+      "neubrutal",
+      "slop",
+      "visualizer",
+      "beat"
+    ],
+    "controls": [
+      {
+        "n": "uBars",
+        "t": "int",
+        "d": 10,
+        "l": "Columns",
+        "min": 4,
+        "max": 20,
+        "b": 3,
+        "line": 2
+      },
+      {
+        "n": "uGain",
+        "t": "float",
+        "d": 1,
+        "min": 0.4,
+        "max": 2.5,
+        "b": 3,
+        "line": 3
+      },
+      {
+        "n": "uSplash",
+        "t": "float",
+        "d": 1,
+        "max": 2,
+        "b": 3,
+        "line": 4
+      },
+      {
+        "n": "uMerge",
+        "t": "float",
+        "d": 0.7,
+        "l": "Merging",
+        "b": 3,
+        "line": 5
+      },
+      {
+        "n": "uSpeed",
+        "t": "float",
+        "d": 1,
+        "l": "Splash speed",
+        "min": 0.2,
+        "max": 2,
+        "b": 3,
+        "line": 6
+      },
+      {
+        "n": "uPuddle",
+        "t": "float",
+        "d": 0.7,
+        "b": 3,
+        "line": 7
+      },
+      {
+        "n": "uGloss",
+        "t": "float",
+        "d": 0.8,
+        "b": 3,
+        "line": 8
+      },
+      {
+        "n": "uRim",
+        "t": "float",
+        "d": 0.8,
+        "l": "Edge light",
+        "b": 3,
+        "line": 9
+      },
+      {
+        "n": "uShadow",
+        "t": "float",
+        "d": 0.4,
+        "b": 3,
+        "line": 10
+      },
+      {
+        "n": "uFlat",
+        "t": "bool",
+        "d": false,
+        "l": "Flat ink",
+        "line": 11
+      },
+      {
+        "n": "uInkWidth",
+        "t": "float",
+        "d": 0.06,
+        "min": 0.02,
+        "max": 0.12,
+        "b": 3,
+        "line": 12
+      },
+      {
+        "n": "uLiquid",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            12,
+            12,
+            13
+          ]
+        },
+        "c": 1,
+        "line": 13
+      },
+      {
+        "n": "uRimLeft",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            22,
+            200,
+            240
+          ]
+        },
+        "l": "Left light",
+        "c": 1,
+        "line": 14
+      },
+      {
+        "n": "uRimRight",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            240,
+            32,
+            154
+          ]
+        },
+        "l": "Right light",
+        "c": 1,
+        "line": 15
+      },
+      {
+        "n": "uInk",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            11,
+            11,
+            13
+          ]
+        },
+        "c": 1,
+        "line": 16
+      },
+      {
+        "n": "uBackground",
+        "t": "vec3",
+        "d": {
+          "c255": [
+            234,
+            228,
+            214
+          ]
+        },
+        "l": "Wall",
+        "c": 1,
+        "line": 17
+      },
+      {
+        "n": "uBackgroundAlpha",
+        "t": "float",
+        "d": 0,
+        "l": "Wall opacity",
+        "b": 3,
+        "line": 18
+      },
+      {
+        "n": "uDemo",
+        "t": "bool",
+        "d": true,
+        "l": "Demo when silent",
+        "line": 19
+      }
+    ],
+    "presets": [
+      "Studio sweep",
+      "Neubrutal"
+    ],
+    "inputs": {
+      "accepts": [
+        "audio"
+      ],
+      "images": [],
+      "texts": [],
+      "interactions": [],
+      "transparent": true
+    },
+    "swiftReady": true,
+    "transparent": true,
+    "animated": true,
+    "module": "shaders/audio",
+    "addedAt": "2026-12-25T10:51:01.948Z",
+    "commitHash": "",
+    "order": 0
+  },
+  {
     "id": "slop-voice-blob",
     "name": "Slop voice blob",
     "kind": "shader",
@@ -2681,164 +2896,5 @@
     "addedAt": "2026-12-21T13:13:57Z",
     "commitHash": "e41bc8b86feb4099018ab717fa5ee7cc48dc86d5",
     "order": 841
-  },
-  {
-    "id": "ignition-plume",
-    "name": "Ignition plume",
-    "kind": "shader",
-    "category": "pyrotechnics",
-    "description": "A glowing rocket thruster plume with Mach shock diamonds, flying embers and billowing launchpad steam on a clear background, ramping up on ignition.",
-    "tags": [
-      "pyro",
-      "rocket",
-      "launch",
-      "ignition",
-      "plume",
-      "thruster",
-      "smoke",
-      "flames",
-      "overlay",
-      "ui"
-    ],
-    "controls": [
-      {
-        "n": "uOrigin",
-        "t": "vec2",
-        "d": [
-          0.5,
-          0.68
-        ],
-        "l": "Nozzle origin (0-1)",
-        "b": 3,
-        "line": 2
-      },
-      {
-        "n": "uCore",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            224,
-            242,
-            254
-          ]
-        },
-        "l": "Plume core",
-        "c": 1,
-        "line": 3
-      },
-      {
-        "n": "uFlame",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            245,
-            158,
-            11
-          ]
-        },
-        "l": "Flame glow",
-        "c": 1,
-        "line": 4
-      },
-      {
-        "n": "uAccent",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            99,
-            102,
-            241
-          ]
-        },
-        "l": "Ion rim",
-        "c": 1,
-        "line": 5
-      },
-      {
-        "n": "uSmoke",
-        "t": "vec3",
-        "d": {
-          "c255": [
-            203,
-            213,
-            225
-          ]
-        },
-        "l": "Pad steam",
-        "c": 1,
-        "line": 6
-      },
-      {
-        "n": "uThrust",
-        "t": "float",
-        "d": 1,
-        "min": 0.2,
-        "max": 2,
-        "b": 3,
-        "line": 7
-      },
-      {
-        "n": "uSmokeAmount",
-        "t": "float",
-        "d": 0.75,
-        "l": "Steam amount",
-        "b": 3,
-        "line": 8
-      },
-      {
-        "n": "uSparks",
-        "t": "int",
-        "d": 16,
-        "l": "Embers",
-        "max": 24,
-        "b": 3,
-        "line": 9
-      },
-      {
-        "n": "uSpeed",
-        "t": "float",
-        "d": 1,
-        "min": 0.2,
-        "max": 3,
-        "b": 3,
-        "line": 10
-      },
-      {
-        "n": "uAnimate",
-        "t": "bool",
-        "d": true,
-        "line": 11
-      },
-      {
-        "n": "uProgress",
-        "t": "float",
-        "d": 0.75,
-        "l": "Thrust ramp (when still)",
-        "b": 3,
-        "line": 12
-      }
-    ],
-    "presets": [
-      "Aerospace",
-      "Ion cyan",
-      "Full burn",
-      "Subtle glow"
-    ],
-    "inputs": {
-      "accepts": [],
-      "images": [],
-      "texts": [],
-      "interactions": [],
-      "transparent": true
-    },
-    "swiftReady": true,
-    "transparent": true,
-    "loop": 3.2,
-    "animated": true,
-    "duration": 3200,
-    "module": "shaders/launch",
-    "addedAt": "2026-12-21T13:13:57Z",
-    "commitHash": "e41bc8b86feb4099018ab717fa5ee7cc48dc86d5",
-    "order": 840
   }
 ]

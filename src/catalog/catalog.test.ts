@@ -2513,6 +2513,7 @@ describe("audio effects", () => {
       "spell-trace",
       "ripple-dot",
       "slop-eq",
+      "slop-splash",
       "slop-turntable",
       "slop-voice-blob",
     ]);
