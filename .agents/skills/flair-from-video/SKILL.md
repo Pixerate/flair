@@ -17,6 +17,12 @@ pnpm build
 
 All commands below invoke the bundled helper at `scripts/video-ref.mjs` (`node .agents/skills/flair-from-video/scripts/video-ref.mjs`).
 
+## 0. Dream a reference clip from a brief (optional)
+
+When starting from a written brief rather than an existing clip or screen recording, generate a short reference video study first (for example using `buildEffectDreamPrompt` from `@pixerate/jazz/agent-core` with your video model, or `POST /api/agent/effect-dream`). Ask for a single continuous shot with no camera cuts, watermarks, or UI chrome; a uniform dark backdrop for transparent overlays; and a smooth return to the opening frame for seamless loops.
+
+Save the generated clip as `<workDir>/dream.mp4` and feed it straight into Step 1 (`overview`) and Step 3 (`extract`). The extracted keyframes map directly to `EffectDreamClip.keyframes` (`id`, `ref`, `atMs`, `width`, `height`, `label`) for `buildEffectAuthorPrompt`.
+
 ## 1. Survey & decompose the clip
 
 Generate an overview contact sheet across the full video:

@@ -5,15 +5,17 @@ import { draftControls, passRate, requirementChecks, validityChecks } from "./ch
 import { overChecker, pick, strip } from "./frames.ts";
 import { judge, judgeParts, judgeScore } from "./judge.ts";
 import { content, coverage, frameLikeness, isAnimated, similarity } from "./metrics.ts";
-import { feedbackMessage, parseAnswer, systemPrompt, taskMessage, type ReferenceView } from "./prompt.ts";
+import { buildEvalDreamPrompt, feedbackMessage, parseAnswer, systemPrompt, taskMessage, type ReferenceView } from "./prompt.ts";
 import { DEFAULT_TEXT, loadReference, renderForTask, renderPicture, TEST_PICTURES, type Reference, type RenderOptions } from "./render.ts";
 import { taskExpectations } from "./tasks.ts";
-import { FatalModelError, KIND_OF_TYPE, type Check, type DraftEffect, type EvalTask, type Frames, type Model, type ModelMessage, type RenderResult, type SampleResult } from "./types.ts";
+import { FatalModelError, KIND_OF_TYPE, type Check, type DraftEffect, type Dreamer, type EvalTask, type Frames, type Model, type ModelMessage, type RenderResult, type SampleResult } from "./types.ts";
 
 export interface RunContext {
   model: Model;
   judge?: Model;
-  /** Results go here: `answers/` (replayable), `samples/<task>/<n>/`, `references/<task>/`. */
+  /** Optional video-dream generator for scratch tasks (`--dream`). */
+  dream?: Dreamer;
+  /** Results go here: `answers/` (replayable), `samples/<task>/<n>/`, `references/<task>/`, `dreams/<task>/`. */
   out: string;
   /** Most turns a draft gets, counting the first (default 3). */
   turns?: number;
@@ -32,6 +34,48 @@ interface PreparedReference {
 }
 
 const references = new Map<string, Promise<PreparedReference>>();
+const dreams = new Map<string, Promise<ReferenceView>>();
+
+/** Generates (once per run folder) a reference video dream strip for a scratch task. */
+export function prepareDream(task: EvalTask, ctx: RunContext): Promise<ReferenceView> {
+  const key = `${ctx.out}\0${task.id}`;
+  let ready = dreams.get(key);
+  if (!ready) {
+    ready = (async () => {
+      const dir = path.join(ctx.out, "dreams", task.id);
+      mkdirSync(dir, { recursive: true });
+      const kind = KIND_OF_TYPE[task.type];
+      const dreamed = await ctx.dream!.dream({
+        key: task.id,
+        task: { id: task.id, type: task.type, kind, brief: task.brief },
+        prompt: buildEvalDreamPrompt(task),
+        outDir: dir,
+      });
+      const synthetic: EvalTask = {
+        ...task,
+        mode: "reference",
+        reference: {
+          ...(dreamed.video ? { video: dreamed.video } : {}),
+          ...(dreamed.images?.length ? { images: dreamed.images } : {}),
+          frames: ctx.render?.frames ?? 6,
+        },
+      };
+      const reference = await loadReference(synthetic, dir, ctx.render);
+      const overlay = task.type === "overlay";
+      const shown = overlay ? overChecker(reference.frames) : reference.frames;
+      const png = strip(pick(shown, ctx.render?.frames ?? 6));
+      writeFileSync(path.join(dir, "dream.png"), png);
+      return {
+        strip: png,
+        frames: shown.data.length,
+        seconds: task.type === "transition" ? 0 : reference.seconds,
+        overChecker: overlay,
+      };
+    })();
+    dreams.set(key, ready);
+  }
+  return ready;
+}
 
 /** Renders (once per run folder) what a reference task shows the model. */
 export function prepareReference(task: EvalTask, ctx: RunContext): Promise<PreparedReference> {
@@ -121,14 +165,23 @@ export async function runSample(task: EvalTask, sample: number, ctx: RunContext)
   const log = ctx.log ?? (() => {});
 
   let prepared: PreparedReference | undefined;
+  let dreamView: ReferenceView | undefined;
   try {
     if (task.mode === "reference") prepared = await prepareReference(task, ctx);
+    else if (ctx.dream && !ctx.noRender) dreamView = await prepareDream(task, ctx);
   } catch (e) {
-    return { ...base, turns: 0, firstTry: false, checks: [], scores: {}, overall: 0, usage, ms, error: `The reference could not be prepared: ${(e as Error).message}` };
+    if (e instanceof FatalModelError) throw e;
+    const what = task.mode === "reference" ? "reference" : "dream";
+    return { ...base, turns: 0, firstTry: false, checks: [], scores: {}, overall: 0, usage, ms, error: `The ${what} could not be prepared: ${(e as Error).message}` };
   }
 
   const system = systemPrompt();
-  const messages: ModelMessage[] = [{ role: "user", content: taskMessage(task, prepared?.view) }];
+  const messages: ModelMessage[] = [
+    {
+      role: "user",
+      content: task.mode === "reference" ? taskMessage(task, prepared?.view) : taskMessage(task, dreamView, { dream: Boolean(dreamView) }),
+    },
+  ];
   let draft: DraftEffect | undefined;
   let render: RenderResult | undefined;
   let turns = 0;

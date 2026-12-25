@@ -60,11 +60,54 @@ export interface ReferenceView {
   overChecker?: boolean;
 }
 
+/** Builds a concise video-study prompt for dreaming a reference clip from a scratch task. */
+export function buildEvalDreamPrompt(task: EvalTask): string {
+  const kind = KIND_OF_TYPE[task.type];
+  const lines = [
+    "Generate a short reference video study for a new Flair effect. This video is motion and look reference only; an authoring agent will study it to build a parametric effect.",
+    kind === "shader"
+      ? "Target medium: WebGL2 fragment shader — emphasise fluid procedural light, organic motion, colour harmony, optical depth, and smooth highlights without clipped neon blocks."
+      : "Target medium: animated vector SVG — emphasise crisp geometric silhouettes, clear focal hierarchy, and expressive eased motion with deliberate anticipation and settle.",
+    `Effect type: ${task.type}.`,
+  ];
+  if (task.expect?.loops || task.type === "background") {
+    lines.push("Looping: return smoothly to the opening frame so the clip loops seamlessly.");
+  }
+  if (task.type === "overlay") {
+    lines.push("Background: isolate the effect cleanly over a uniform dark backdrop with clear edges so alpha coverage is unambiguous.");
+  }
+  lines.push(
+    "",
+    "## Brief",
+    task.brief.trim(),
+    "",
+    "## Constraints",
+    "Single continuous shot with no camera cuts, no watermarks, no UI chrome, and no captions or text unless the brief explicitly asks for typography.",
+  );
+  return lines.join("\n");
+}
+
 /** The first message of a task. */
-export function taskMessage(task: EvalTask, view?: ReferenceView): Part[] {
+export function taskMessage(task: EvalTask, view?: ReferenceView, options: { dream?: boolean } = {}): Part[] {
   const kind = KIND_OF_TYPE[task.type];
   const head = `Draft a new Flair ${kind} effect.\n\nType: ${TYPE_CONTRACT[task.type]}`;
-  if (task.mode === "scratch") return [{ type: "text", text: `${head}\n\nBrief: ${task.brief.trim()}` }];
+  if (task.mode === "scratch") {
+    if (options.dream && view) {
+      return [
+        {
+          type: "text",
+          text:
+            `${head}\n\nBrief: ${task.brief.trim()}\n\n` +
+            `## Video dream reference (optional)\n` +
+            `A video model imagined one way this effect could look and move (${view.frames} frames in order, left to right). ` +
+            `Treat it strictly as inspiration for timing, easing, colour palette, rhythm, and silhouette — follow the brief above where they differ, and never copy noisy raster artifacts.` +
+            (view.overChecker ? " It is an overlay, shown over a grey checkerboard where it is transparent." : ""),
+        },
+        { type: "image", png: view.strip, label: "Dreamed video frames" },
+      ];
+    }
+    return [{ type: "text", text: `${head}\n\nBrief: ${task.brief.trim()}` }];
+  }
   if (!view) throw new Error(`Reference task "${task.id}" needs its reference frames.`);
   const parts: Part[] = [
     {
