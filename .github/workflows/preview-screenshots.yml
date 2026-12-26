@@ -20,7 +20,7 @@ concurrency:
 jobs:
   render-previews:
     name: Render Preview Screenshots
-    runs-on: macos-26
+    runs-on: xcode-27
     if: github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Checkout PR branch
