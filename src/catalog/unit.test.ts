@@ -5,7 +5,7 @@ import { getEffect } from "./index.js";
  * The path trails and tubes size what they draw from `uUnit` when it is set, so an editor painting
  * them along a stroke sizes them to the brush instead of to the whole canvas.
  */
-const SIZED = ["comet-trail", "ribbon-trail", "sparkle-trail", "pixerate-paint", "brush-trail", "ghost-trail", "light-painting", "rocket-trail", "glass-tube", "glass-writing"];
+const SIZED = ["comet-trail", "ribbon-trail", "sparkle-trail", "pixerate-paint", "brush-trail", "ghost-trail", "light-painting", "rocket-trail", "glass-tube", "glass-writing", "melody-ribbon"];
 
 describe("size unit (uUnit)", () => {
   for (const id of SIZED) {
@@ -31,5 +31,18 @@ describe("size unit (uUnit)", () => {
       const source = (getEffect(id) as { source: string }).source;
       expect(source, id).toContain("(uUnit > 0.0 ? uUnit : min(iResolution.x, iResolution.y))");
     }
+  });
+
+  it("melody-ribbon measures sizes and path hits in units of melodyUnit(), never the frame height directly", () => {
+    const source = (getEffect("melody-ribbon") as { source: string }).source;
+    expect(source).toContain("float melodyUnit()");
+    expect(source).toContain("uUnit > 0.0 ? uUnit : iResolution.y");
+    expect(source).toContain("float unit = melodyUnit();");
+    expect(source).toContain("float px = 1.0 / unit;");
+    expect(source).toContain("pathHits(uPath, fc, pathReach * unit, 0.3 * unit, lo, hi, hits)");
+    expect(source).not.toContain(") / iResolution.y");
+    expect(source).not.toContain("1.0 / iResolution.y");
+    expect(source).not.toContain("hits[j].x / iResolution.y");
+    expect(source).not.toContain("* iResolution.y");
   });
 });
