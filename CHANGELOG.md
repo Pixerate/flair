@@ -1,5 +1,11 @@
 # @pixerate/flair
 
+## 0.190.1
+
+### Patch Changes
+
+- 26d5fe7: Add the `uUnit` size-unit control (`min=0 max=16384 default=0`) to `melody-ribbon` so path overlays can be sized to a pixel unit instead of the frame height while preserving existing output when `uUnit` is `0`.
+
 ## 0.190.0
 
 ### Minor Changes
