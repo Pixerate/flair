@@ -1118,11 +1118,16 @@ uniform float uSpeed;           // @control min=0.2 max=2 default=1 label="Flow 
 uniform bool uAnimate;          // @control default=true label="Animate"
 uniform float uProgress;        // @control min=0 max=1 default=0.5 label="Progress (when still)"
 uniform sampler2D uPath;        // @control path default="" margin=0.12 label="Path (instead of the figure-eight)"
-uniform float uLength;          // @control min=0.1 max=1 default=0.78 label="Ribbon length (share of a path)"`,
+uniform float uLength;          // @control min=0.1 max=1 default=0.78 label="Ribbon length (share of a path)"
+uniform float uUnit;            // @control min=0 max=16384 default=0 label="Size unit (px, 0 = frame height)"`,
     HASH,
     ROTATE,
     PATH,
-    `vec2 ribbonPoint(float s, float phase, float aspect) {
+    `float melodyUnit() {
+  return uUnit > 0.0 ? uUnit : iResolution.y;
+}
+
+vec2 ribbonPoint(float s, float phase, float aspect) {
   float a = (s - phase) * 6.2831853;
   float rx = min(aspect * 0.37, 0.60);
   float x = sin(a) * rx + 0.08 * sin(a * 2.0 + 0.9);
@@ -1185,7 +1190,7 @@ vec3 melodyPoint(float back, float phase, float aspect) {
     on = step(0.0, a) * step(a, gLen);
     a = clamp(a, 0.0, gLen);
   }
-  return vec3((pathAt(uPath, a).xy - 0.5 * iResolution.xy) / iResolution.y, on);
+  return vec3((pathAt(uPath, a).xy - 0.5 * iResolution.xy) / melodyUnit(), on);
 }
 
 // Adds the passes of the ribbon along uPath near fragCoord fc, between lo and hi (pixels along the path; headAt is
@@ -1194,13 +1199,14 @@ vec3 melodyPoint(float back, float phase, float aspect) {
 void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, float pathReach, inout vec3 gA, inout vec3 gB, inout vec3 gC) {
   if (hi <= lo) return;
   // Points closer along the path than the stretch of one pass inside the reach are the same pass.
+  float unit = melodyUnit();
   vec4 hits[4];
-  int count = pathHits(uPath, fc, pathReach * iResolution.y, 0.3 * iResolution.y, lo, hi, hits);
+  int count = pathHits(uPath, fc, pathReach * unit, 0.3 * unit, lo, hi, hits);
   float endTol = max(1e-3, gLen * 1e-5);
   for (int j = 0; j < 4; j++) {
     if (j >= count) break;
     float u = (headAt - hits[j].y) / gTail;
-    float d = hits[j].x / iResolution.y;
+    float d = hits[j].x / unit;
     float sd = d * hits[j].z;
     float env = 4.0 * u * (1.0 - u);
     float angW = u * 7.8 - phase * 6.28318;
@@ -1211,7 +1217,7 @@ void ribbonPasses(vec2 fc, float lo, float hi, float headAt, float phase, float 
     float dC = abs(sd + waveC + 0.015);
     if (!gClosed && (hits[j].y <= endTol || hits[j].y >= gLen - endTol)) {
       vec4 ep = pathAt(uPath, hits[j].y <= endTol ? 0.0 : gLen);
-      vec2 rel = (fc - ep.xy) / iResolution.y;
+      vec2 rel = (fc - ep.xy) / unit;
       vec2 t = ep.zw;
       vec2 n = vec2(t.y, -t.x);
       float past = max(0.0, hits[j].y <= endTol ? -dot(rel, t) : dot(rel, t));
@@ -1230,8 +1236,9 @@ vec4 pathBox() {
   vec4 b = texelFetch(uPath, ivec2(1, 1), 0);
   vec2 lo = b.xy * f.z + f.xy;
   vec2 hi = b.zw * f.z + f.xy;
-  vec2 a = (vec2(lo.x, iResolution.y - hi.y) - 0.5 * iResolution.xy) / iResolution.y;
-  vec2 c = (vec2(hi.x, iResolution.y - lo.y) - 0.5 * iResolution.xy) / iResolution.y;
+  float unit = melodyUnit();
+  vec2 a = (vec2(lo.x, iResolution.y - hi.y) - 0.5 * iResolution.xy) / unit;
+  vec2 c = (vec2(hi.x, iResolution.y - lo.y) - 0.5 * iResolution.xy) / unit;
   return vec4(a, c);
 }
 
@@ -1289,9 +1296,10 @@ float sparkleStar(vec2 d, float sz) {
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
-  vec2 p = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;
+  float unit = melodyUnit();
+  vec2 p = (fragCoord - 0.5 * iResolution.xy) / unit;
   float aspect = iResolution.x / iResolution.y;
-  float px = 1.0 / iResolution.y;
+  float px = 1.0 / unit;
   float rx = min(aspect * 0.37, 0.60);
   float phase = uAnimate ? fract(iTime * uSpeed / 8.0) : uProgress;
 
